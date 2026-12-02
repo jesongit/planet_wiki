@@ -1,0 +1,184 @@
+{
+  "updatedAt": "2026-12-02",
+  "activities": [
+    {
+      "id": "lottery-mushroom",
+      "title": "杏鲍菇转转乐",
+      "category": "网页抽奖",
+      "region": "国服",
+      "badge": "送 10,000 份真实杏鲍菇",
+      "color": "gold",
+      "coverImage": "assets/official/event-lottery-bg.jpg",
+      "startTime": "2026-12-01T10:00:00+08:00",
+      "startLabel": "2026-12-01（预下载开启起）",
+      "endTime": "2026-12-25T10:00:00+08:00",
+      "endLabel": "2026-12-25 10:00（UTC+8）",
+      "url": "https://mhyurl.cn/MSMIOizvo?m_code=M19D6B9C7F3LRRXN",
+      "summary": "登录米哈游通行证完成《星布谷地》预下载可获 1 次抽奖机会；每成功邀请 1 位好友完成抽奖再获 1 次（最多邀请 24 位），单人最高 25 次，100% 中奖。",
+      "rewards": [
+        "巨大杏鲍菇 ×1（实物礼盒，0.56%，助农合作产地福建漳州）",
+        "游戏道具·杏鲍菇 ×1（99.44%，活动结束后发至飞件箱）"
+      ],
+      "rules": [
+        "官方页面规则：即日起 - 2026年12月25日 10:00（随 12 月 1 日预下载同步上线）。",
+        "米哈游通行证用户可通过活动页或游戏内入口参与；bilibili 账号用户需在公测开启后从游戏内「活动中心」对应页签跳转参与。",
+        "中奖实物奖品需在活动结束前填写收件地址（海外及港澳台、新疆、西藏、青海、内蒙古、宁夏、甘肃暂不支持寄送）。",
+        "虚拟道具将于活动结束后 15 个自然日内发至飞件箱，需在公测开启后 30 个自然日内完成创角。"
+      ]
+    },
+    {
+      "id": "archibao-team",
+      "title": "好星友就这么搭",
+      "category": "网页组队",
+      "region": "国服",
+      "badge": "三人成团必得",
+      "color": "green",
+      "coverImage": "assets/official/event-team-bg.jpg",
+      "startTime": "2026-10-30T10:00:00+08:00",
+      "startLabel": "2026-10-30 10:00（UTC+8）",
+      "endTime": "2026-12-25T10:00:00+08:00",
+      "endLabel": "2026-12-25 10:00（UTC+8）",
+      "url": "https://mhyurl.cn/MX5x9lbAb",
+      "summary": "三人组队成团后，全队成员均可获得「阿奇宝上衣自选包」，可在游戏内兑换任一款式阿奇宝上衣。",
+      "rewards": [
+        "阿奇宝上衣自选包 ×1（游戏内任选一款阿奇宝上衣）"
+      ],
+      "rules": [
+        "官方页面规则：2026年10月30日 10:00 - 2026年12月25日 10:00（UTC+8）。",
+        "每人仅可创建或加入 1 支小队，满 3 人即成团；成团后原则上不可退出、更换或解散小队，截止时未满 3 人不可领奖。",
+        "12 月 4 日 9:00 前通过米哈游通行证完成组队的玩家，公测后完成「奇迹花车广播」故事备忘即可在「活动中心」对应页签领奖。",
+        "使用 bilibili 账号体系登录的玩家，需在公测开启后通过游戏内「活动中心」跳转发起组队并分享链接成团领奖。"
+      ]
+    }
+  ],
+  "milestones": [
+    {
+      "id": "ms-predownload",
+      "date": "2026-12-01",
+      "timeLabel": "2026-12-01",
+      "title": "全平台预下载开启",
+      "desc": "PC / iOS / Android 开放预下载，官网同步上线「杏鲍菇转转乐」。",
+      "color": "blue"
+    },
+    {
+      "id": "ms-launch",
+      "date": "2026-12-04",
+      "timeLabel": "2026-12-04 09:00（UTC+8）",
+      "title": "全平台公测开服 & 兑换码生效",
+      "desc": "《星布谷地》正式公测，国服与国际服公测兑换码同步开放兑换。",
+      "color": "gold"
+    },
+    {
+      "id": "ms-web-end",
+      "date": "2026-12-25",
+      "timeLabel": "2026-12-25 10:00（UTC+8）",
+      "title": "杏鲍菇转转乐 & 好星友组队截止",
+      "desc": "两项网页活动同步结束，未填地址或未成团将无法领奖。",
+      "color": "coral"
+    },
+    {
+      "id": "ms-code-end",
+      "date": "2027-01-03",
+      "timeLabel": "2027-01-03 10:00（UTC+8）",
+      "title": "前瞻直播兑换码到期",
+      "desc": "国服 XBGD1204 与国际服 PTPL1204 兑换截止。",
+      "color": "purple"
+    }
+  ],
+  "codes": [
+    {
+      "id": "XBGD1204",
+      "region": "国服",
+      "code": "XBGD1204",
+      "reward": "奇物海哨 ×10（前瞻直播码）",
+      "startTime": "2026-12-04T09:00:00+08:00",
+      "startLabel": "2026-12-04 09:00",
+      "endTime": "2027-01-03T10:00:00+08:00",
+      "endLabel": "2027-01-03 10:00（UTC+8）",
+      "validityType": "limited",
+      "note": "公测前瞻特别节目直播兑换码，含限时截止日期"
+    },
+    {
+      "id": "XBGD1204CC",
+      "region": "国服",
+      "code": "XBGD1204CC",
+      "reward": "开服暖心小礼",
+      "startTime": "2026-12-04T09:00:00+08:00",
+      "startLabel": "2026-12-04 09:00",
+      "endTime": null,
+      "endLabel": "官方未标注截止",
+      "validityType": "unmarked",
+      "note": "开服福利兑换码，官方暂未标注截止时间，建议开服后尽早兑换"
+    },
+    {
+      "id": "XBGDbzYY",
+      "region": "国服",
+      "code": "XBGDbzYY",
+      "reward": "B 站专属头像",
+      "startTime": "2026-12-04T09:00:00+08:00",
+      "startLabel": "2026-12-04 09:00",
+      "endTime": null,
+      "endLabel": "官方标注长期有效",
+      "validityType": "permanent",
+      "note": "bilibili 渠道专属头像兑换码"
+    },
+    {
+      "id": "XBGDtapHP",
+      "region": "国服",
+      "code": "XBGDtapHP",
+      "reward": "TapTap 专属头像",
+      "startTime": "2026-12-04T09:00:00+08:00",
+      "startLabel": "2026-12-04 09:00",
+      "endTime": null,
+      "endLabel": "官方标注长期有效",
+      "validityType": "permanent",
+      "note": "TapTap 渠道专属头像兑换码"
+    },
+    {
+      "id": "XBGDhykbFX",
+      "region": "国服",
+      "code": "XBGDhykbFX",
+      "reward": "好游快爆专属头像",
+      "startTime": "2026-12-04T09:00:00+08:00",
+      "startLabel": "2026-12-04 09:00",
+      "endTime": null,
+      "endLabel": "官方标注长期有效",
+      "validityType": "permanent",
+      "note": "好游快爆渠道专属头像兑换码"
+    },
+    {
+      "id": "XBGD4399ICON",
+      "region": "国服",
+      "code": "XBGD4399ICON",
+      "reward": "4399 专属头像",
+      "startTime": "2026-12-04T09:00:00+08:00",
+      "startLabel": "2026-12-04 09:00",
+      "endTime": null,
+      "endLabel": "官方标注长期有效",
+      "validityType": "permanent",
+      "note": "4399 游戏盒渠道专属头像兑换码"
+    },
+    {
+      "id": "PTPL1204",
+      "region": "国际服",
+      "code": "PTPL1204",
+      "reward": "Curio Sea Whistle ×10",
+      "startTime": "2026-12-04T09:00:00+08:00",
+      "startLabel": "2026-12-04 09:00",
+      "endTime": "2027-01-03T10:00:00+08:00",
+      "endLabel": "2027-01-03 10:00（UTC+8）",
+      "validityType": "limited",
+      "note": "国际服公测前瞻直播兑换码（Petit Planet Launch Livestream Code）"
+    }
+  ],
+  "redeemGuide": [
+    {
+      "region": "国服",
+      "steps": "2026-12-04 09:00 公测开服后，进入游戏 → 打开【设置】→【账号】→【兑换码】输入即可兑换；奖励将发放至游戏内飞件箱，请注意及时领取。"
+    },
+    {
+      "region": "国际服",
+      "steps": "2026-12-04 09:00（UTC+8）公测开服后，进入游戏 → Settings → Account → Redeem Code 输入 PTPL1204 兑换，奖励将通过游戏内飞件箱（Mailbox）发放。"
+    }
+  ]
+}
