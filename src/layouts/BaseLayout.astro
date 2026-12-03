@@ -3,6 +3,7 @@ import "@/styles/global.css";
 import Nav from "@/components/Nav.astro";
 import Tools from "@/components/Tools.astro";
 import Footer from "@/components/Footer.astro";
+import Announcement from "@/components/Announcement.astro";
 import { sections } from "@/lib/navigation";
 import { asset } from "@/lib/wiki";
 
@@ -163,6 +164,8 @@ const panels = [
         <p class="lightbox-caption" data-lightbox-caption hidden></p>
       </div>
     </dialog>
+
+    <Announcement />
 
     <div class="toast" role="status" hidden></div>
     <script>

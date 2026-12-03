@@ -1,0 +1,269 @@
+---
+import { load } from "@/lib/wiki";
+const { dataVersion } = load("meta");
+---
+<dialog class="announce-dialog" id="announceDialog" aria-labelledby="announceTitle">
+  <div class="journal-panel announce-panel">
+    <header class="journal-panel-header">
+      <div class="journal-panel-title-wrap">
+        <div class="journal-panel-title-row">
+          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+          <h2 id="announceTitle">谷地公告</h2>
+        </div>
+        <p class="journal-panel-hint">数据版本 {dataVersion.id} · 最近更新</p>
+      </div>
+      <button class="icon-btn" type="button" data-announce-close aria-label="关闭公告">✕</button>
+    </header>
+
+    <div class="announce-body">
+      <ul class="announce-list">
+        <li>
+          <strong>🎮 版本内容持续更新</strong>
+          <span>图鉴数据已同步至最新版本，动物、菜谱、家具、外观等条目持续补全中，欢迎随时查阅。</span>
+        </li>
+        <li>
+          <strong>⭐ 手账功能上新</strong>
+          <span>心愿单、制作材料清单与手账备份功能已上线，收集进度保存在本地，换设备可一键导入导出。</span>
+        </li>
+        <li>
+          <strong>💬 加入玩家交流群</strong>
+          <span>遇到数据缺漏、想找搭子交换心得？欢迎加入 QQ 交流群 <b>164102240</b>，一起打理星布谷地～</span>
+        </li>
+      </ul>
+
+      <a
+        class="announce-qq-btn"
+        href="https://qm.qq.com/q/daa2LltuqQ"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <svg role="img" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+          <path d="M21.395 15.035a40 40 0 0 0-.803-2.264l-1.079-2.695c.001-.032.014-.562.014-.836C19.526 4.632 17.351 0 12 0S4.474 4.632 4.474 9.241c0 .274.013.804.014.836l-1.08 2.695a39 39 0 0 0-.802 2.264c-1.021 3.283-.69 4.643-.438 4.673.54.065 2.103-2.472 2.103-2.472 0 1.469.756 3.387 2.394 4.771-.612.188-1.363.479-1.845.835-.434.32-.379.646-.301.778.343.578 5.883.369 7.482.189 1.6.18 7.14.389 7.483-.189.078-.132.132-.458-.301-.778-.483-.356-1.233-.646-1.846-.836 1.637-1.384 2.393-3.302 2.393-4.771 0 0 1.563 2.537 2.103 2.472.251-.03.581-1.39-.438-4.673" />
+        </svg>
+        一键加入 Q 群：164102240
+      </a>
+    </div>
+
+    <footer class="announce-footer">
+      <button class="announce-today-btn" type="button" data-announce-today>今日不再弹出</button>
+      <button class="announce-later-btn" type="button" data-announce-close>下次再说</button>
+    </footer>
+  </div>
+</dialog>
+
+<div class="float-actions" id="floatActions" aria-label="页面工具">
+  <button
+    class="icon-btn float-btn"
+    type="button"
+    data-float-announce
+    title="查看公告"
+    aria-label="查看公告"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 10a6 6 0 0 1 12 0c0 3.2.6 4.6 1.4 5.6.4.5.1 1.4-.7 1.4H5.3c-.8 0-1.1-.9-.7-1.4C5.4 14.6 6 13.2 6 10Z" />
+      <path d="M10 20a2.2 2.2 0 0 0 4 0" />
+    </svg>
+  </button>
+  <button
+    class="icon-btn float-btn"
+    type="button"
+    data-float-top
+    title="回到顶部"
+    aria-label="回到顶部"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 19V5m-6 6 6-6 6 6" />
+    </svg>
+  </button>
+</div>
+
+<script>
+  const KEY = "pp_announce_skip_date";
+  const today = () => new Date().toISOString().slice(0, 10);
+  let skipToday = false;
+  try {
+    skipToday = localStorage.getItem(KEY) === today();
+  } catch {}
+
+  const dialog = document.getElementById("announceDialog") as HTMLDialogElement | null;
+
+  // 右下角悬浮按钮：公告 / 置顶
+  const floatBar = document.getElementById("floatActions");
+  if (floatBar) {
+    floatBar.querySelector("[data-float-announce]")?.addEventListener("click", () => {
+      if (dialog?.open) return;
+      try {
+        dialog?.showModal();
+      } catch {}
+    });
+    floatBar.querySelector("[data-float-top]")?.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  if (dialog && !skipToday) {
+    try {
+      dialog.showModal();
+    } catch {}
+  }
+
+  if (dialog) {
+    dialog.addEventListener("click", (e) => {
+      const target = e.target as HTMLElement;
+      if (target.closest("[data-announce-close]") || e.target === dialog) dialog.close();
+      const todayBtn = target.closest("[data-announce-today]");
+      if (todayBtn) {
+        try {
+          localStorage.setItem(KEY, today());
+        } catch {}
+        dialog.close();
+      }
+    });
+  }
+</script>
+
+<style>
+  .float-actions {
+    position: fixed;
+    right: clamp(12px, 2.5vw, 26px);
+    bottom: clamp(14px, 3vh, 30px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 60;
+  }
+  .float-btn {
+    background: #493c2e !important;
+    color: #fffdf7 !important;
+    box-shadow: 0 4px 12px rgba(34, 28, 22, 0.28);
+  }
+  [data-theme="night"] .float-btn {
+    background: #27385d !important;
+    color: #f6efe0 !important;
+  }
+  .float-btn:hover {
+    background: var(--yellow) !important;
+    color: #493c2e !important;
+    transform: translateY(-2px);
+  }
+  .announce-dialog {
+    background: var(--paper-card);
+    color: var(--ink);
+    padding: 0;
+    border: none;
+    width: min(26rem, calc(100% - 1.5rem));
+    max-height: 86dvh;
+    margin: auto;
+    border-radius: 26px;
+    box-shadow: var(--shadow-lg);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .announce-dialog::backdrop {
+    background: rgba(34, 28, 22, 0.46);
+    backdrop-filter: blur(4px);
+  }
+  .announce-body {
+    margin-top: 14px;
+  }
+  .announce-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .announce-list li {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 11px 14px;
+    border-radius: 13px;
+    background: var(--paper-bg);
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .announce-list strong {
+    color: var(--ink);
+    font-size: 13.5px;
+  }
+  .announce-list b {
+    color: var(--ink);
+  }
+  .announce-qq-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 11px 16px;
+    border-radius: 14px;
+    background: var(--paper-warm);
+    color: var(--ink) !important;
+    font-size: 13.5px;
+    font-weight: 900;
+    text-decoration: none;
+    border: 1.5px dashed var(--line-soft);
+    transition: background-color 0.14s ease, transform 0.12s ease;
+  }
+  .announce-qq-btn:hover {
+    background: var(--yellow-soft);
+    transform: translateY(-1px);
+  }
+  .announce-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1.5px dashed var(--line-soft);
+  }
+  .announce-today-btn,
+  .announce-later-btn {
+    padding: 8px 14px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    transition: background-color 0.14s ease;
+  }
+  .announce-today-btn {
+    background: var(--paper-soft);
+    color: var(--ink-2);
+  }
+  .announce-today-btn:hover {
+    background: var(--paper-warm);
+    color: var(--ink);
+  }
+  .announce-later-btn {
+    background: var(--paper-warm);
+    color: var(--ink);
+  }
+  .announce-later-btn:hover {
+    background: var(--yellow-soft);
+  }
+</style>

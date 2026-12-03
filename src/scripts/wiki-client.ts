@@ -5,6 +5,8 @@ import { wishlist, materials, backup, quantity } from "./panels";
 import { search } from "./search";
 
 const entries = all("[data-entry-actions]");
+// 筛选栏尽早初始化，避免页面加载后筛选区域延迟出现
+all("[data-filters]").forEach(filters);
 const themeIcon = document.getElementById("themeIcon")!;
 
 function showTheme() {
@@ -689,7 +691,6 @@ for (const builder of all("[data-recipe-builder]")) {
   paintBuilder();
 }
 
-all("[data-filters]").forEach(filters);
 document.addEventListener("journalchange", refresh);
 window.addEventListener("pageshow", () => {
   reload();

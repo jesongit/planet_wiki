@@ -40,30 +40,6 @@ const chainCounts = {
   activeNav="/gardening/crops/"
   description="整合农作物成熟周期、品质变异形态打卡、植物完整生长链对照与园艺肥料图鉴。"
 >
-  <header class="detail-sheet farming-hero">
-    <div class="section-head" style="margin-bottom: 6px;">
-      <div class="section-title-group">
-        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-        <h2 class="section-title">种田手账</h2>
-        <span class="portal-count-pill">
-          {crops.length} 种作物 · {chains.length} 条生长链 · {fertilizers.length} 种肥料
-        </span>
-      </div>
-      <div class="card-meta">
-        <a class="tag tag-xs tag-link" href="/gardening/flowers/">🌸 养花图鉴 →</a>
-        <a class="tag tag-xs tag-link" href="/guides/#tips">📖 培育提示 →</a>
-      </div>
-    </div>
-    <p class="detail-text" style="margin: 0;">
-      一站式查阅农作物成熟天数与变异形态打卡、各类种子到成株的完整生长链阶段，以及园艺肥料效果与来源。
-    </p>
-    <nav class="events-anchor-pills" aria-label="种田栏目导航">
-      <a class="events-anchor-pill" href="#crops">🌾 农作物与变异 ({crops.length})</a>
-      <a class="events-anchor-pill" href="#chains">🌱 植物生长链 ({chains.length})</a>
-      <a class="events-anchor-pill" href="#fertilizers">🧪 园艺肥料 ({fertilizers.length})</a>
-    </nav>
-  </header>
-
   <section class="wiki-section farming-section" id="crops">
     <div class="section-head">
       <div class="section-title-group">
@@ -326,11 +302,6 @@ const chainCounts = {
 </script>
 
 <style>
-  .farming-hero {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
   .farming-section {
     scroll-margin-top: 84px;
   }

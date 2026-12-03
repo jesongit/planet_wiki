@@ -335,15 +335,16 @@ textarea {
   top: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
-  width: 144px;
-  padding: 5px;
+  width: max-content;
+  min-width: 88px;
+  padding: 4px;
   border-radius: 8px;
   background: var(--paper-card);
   box-shadow: 0 4px 14px rgb(0 0 0 / 8%);
   border: 1px solid var(--line-soft);
   display: grid;
   grid-template-columns: 1fr;
-  gap: 2px;
+  gap: 1px;
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.12s ease, visibility 0.12s;
@@ -368,12 +369,12 @@ textarea {
 
 .nav-drop-item {
   display: block;
-  padding: 8px 12px;
+  padding: 6px 10px;
   border-radius: 4px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.45;
   white-space: nowrap;
 }
 
@@ -485,25 +486,10 @@ textarea {
   color: #493c2e;
 }
 
-.header-qq-btn {
-  text-decoration: none;
-  background: var(--paper-card) !important;
-  border: 1.5px solid var(--line-strong) !important;
-  color: var(--ink) !important;
-}
-[data-theme="night"] .header-qq-btn {
-  background: rgba(255, 255, 255, 0.06) !important;
-  border-color: rgba(255, 253, 247, 0.24) !important;
-  color: #f6efe0 !important;
-}
-.header-qq-btn:hover {
-  background: var(--yellow) !important;
-  border-color: var(--yellow) !important;
-  color: #493c2e !important;
-}
-
 .header-qq-btn svg {
   display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .badge-dot {
