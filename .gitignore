@@ -20,3 +20,6 @@ desktop.ini
 
 dist/
 .astro/
+
+# 未被数据引用的图片归档（本地留档，不入库）
+media_archive/
