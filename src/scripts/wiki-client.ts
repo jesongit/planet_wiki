@@ -308,19 +308,31 @@ function entryAction(entry: HTMLElement, action: string) {
       "";
     const sub = card?.querySelector(".tag, .card-sub, p")?.textContent?.trim() || "";
     const icon = card?.querySelector("img")?.getAttribute("src") || "";
-    // 关键信息标签：来源、地区、天气、捕捉方式、品质等；全天/全年之类通配值不收
-    const SKIP = /^(全天|全年|任意|任意天气|任意时段|全年四季|—|周期未明文)$/;
+    // 只保留对获取有帮助的信息：地点、天气、季节、时段、捕捉方式、来源等
+    const SKIP = /^(全天|全年|任意|任意天气|任意时段|全年四季|—|周期未明文|获取方式待确认)$/;
+    // 分类/难度类标签对获取没帮助，不收
+    const CATEGORY = /^(常规|稀有|传说|普通|简单|一般|饮品|汤品|菜品|小吃|饮品与汤品|主食|菜品与主食|工具台|工具|装饰|座椅|表面装饰|地面装饰|墙面装饰)$/;
     const tags = [...new Set(
       [...card?.querySelectorAll<HTMLElement>(".card-meta .tag") ?? []]
-        .map((t) => t.textContent?.trim() || "")
-        .filter((s) => s && !SKIP.test(s)),
+        .filter((t) => !(t instanceof HTMLAnchorElement) || t.classList.contains("source-pill"))
+        .map((t, i) => ({
+          text: t.textContent?.trim() || "",
+          isSpan: t.tagName === "SPAN",
+          i,
+          // 还原卡片标签的配色（tag-gold / tag-green / tag-blue / tag-purple / tag-red 等）
+          color: [...t.classList].find((c) => /^tag-(gold|yellow|green|blue|purple|pink|red|gray)$/.test(c)) || "",
+        }))
+        .filter((t) => t.text && !SKIP.test(t.text) && !(t.isSpan && t.i === 0 && CATEGORY.test(t.text)))
+        .map((t) => t.text + (t.color ? "\u0000" + t.color : "")),
     )].slice(0, 4);
+    const tagTexts = tags.map((s) => s.split("\u0000")[0]);
+    const tagColors = tags.map((s) => s.split("\u0000")[1] || "");
     const href =
       card?.querySelector("a.card-heading")?.getAttribute("href") ||
       location.pathname +
         "#" +
         (card?.id && !entry.closest("[data-entry-name]") ? card.id : entry.id);
-    state.wishlist.push({ kind, id, name, sub, href, icon, tags });
+    state.wishlist.push({ kind, id, name, sub, href, icon, tags: tagTexts, tagColors });
   }
   toast(
     save("wishlist")

@@ -13,7 +13,123 @@ function styledBtn(text: string, variant: "primary" | "secondary" | "ghost", cli
   return btn;
 }
 
-export function wishlist(root: HTMLElement) {
+function iconImg(src: string, cls: string) {
+  if (!src) return null;
+  const img = document.createElement("img");
+  // 数据集路径形如 assets/standalone/xx.png，站点伺服在 /assets/ 下，需归一化为绝对路径
+  img.src = "/assets/" + src.replace(/^\/?(?:assets\/)?/, "");
+  img.alt = "";
+  img.loading = "lazy";
+  img.className = cls;
+  return img;
+}
+
+// 旧数据兼容：展示时再过滤一次分类/难度类与无信息标签
+const SKIP_TAGS = /^(全天|全年|任意|任意天气|任意时段|全年四季|—|周期未明文|获取方式待确认|←.*)$/;
+const CATEGORY_TAGS = /^(常规|稀有|传说|普通|简单|一般|饮品|汤品|菜品|小吃|饮品与汤品|主食|菜品与主食|工具台|工具|装饰|座椅|表面装饰|地面装饰|墙面装饰)$/;
+function wishTags(wish: { tags?: string[]; tagColors?: string[] }) {
+  const pairs = (wish.tags ?? []).map((t, i) => ({ text: t, color: wish.tagColors?.[i] || "" }));
+  return pairs.filter((p) => p.text && !SKIP_TAGS.test(p.text) && !CATEGORY_TAGS.test(p.text));
+}
+
+interface TagPair { text: string; color: string }
+
+function pair(text: unknown, color: string): TagPair | null {
+  const t = typeof text === "string" ? text.trim() : "";
+  return t && !SKIP_TAGS.test(t) ? { text: t, color } : null;
+}
+
+type WishInfo = { name: string; icon: string; href: string; tags: TagPair[] };
+
+// 只凭 kind + id 从数据集现查卡片信息（与搜索索引同源），旧快照仅作兜底
+async function resolveWish(wish: { kind: string; id: string }): Promise<WishInfo | null> {
+  const id = Number(wish.id);
+  switch (wish.kind) {
+    case "creatures": {
+      const a = (await dataset("creatures")).find((r) => r.id === id);
+      if (!a) return null;
+      return {
+        name: a.name, icon: a.icon, href: `/creatures/${a.id}/`,
+        tags: [pair(a.region, ""), pair(a.habitat, "green"), pair(a.time, "gold"), pair(a.weather, "blue"), pair(a.season, "purple")].filter(Boolean) as TagPair[],
+      };
+    }
+    case "cooking": {
+      const r = (await dataset("cooking")).find((x) => x.id === id);
+      if (!r) return null;
+      return {
+        name: r.name, icon: r.icon, href: `/cooking/${r.id}/`,
+        tags: [pair(r.typeCn, "gold"), pair(r.obtain, "green"), r.isMiracle ? { text: "奇迹菜", color: "gold" } : null].filter(Boolean) as TagPair[],
+      };
+    }
+    case "furniture": {
+      const item = (await dataset("furniture")).items.find((i) => i.id === id);
+      if (!item) return null;
+      const tags: TagPair[] = [];
+      const additions = await fetch("/data/search-additions.json").then((res) => res.json() as Promise<{ quests: { id: number; title: string }[] }>);
+      for (const q of item.questSources ?? []) {
+        const t = additions.quests.find((x) => x.id === q.taskId);
+        if (t) tags.push({ text: "任务 · " + t.title, color: "blue" });
+      }
+      const neighbors = await dataset("neighbors");
+      for (const entry of item.neighborSources ?? []) {
+        const n = neighbors.find((x) => x.npcId === entry.npcId);
+        if (n) tags.push({ text: entry.kind === "其他" ? entry.sourceText : n.name + entry.kind, color: "green" });
+      }
+      if (!tags.length && item.source) tags.push(pair(item.source, "gray")!);
+      return { name: item.name, icon: item.icon, href: `/furniture/#item-${item.id}`, tags };
+    }
+    case "appearance": {
+      const item = (await dataset("appearance")).items.find((i) => i.id === id);
+      if (!item) return null;
+      return {
+        name: item.name, icon: item.icon, href: `/appearance/#item-${item.id}`,
+        tags: [item.setName ? { text: item.setName, color: "purple" } : null, pair(item.source, "gray")].filter(Boolean) as TagPair[],
+      };
+    }
+    case "crop-variants": {
+      const v = (await dataset("gardening")).crops.flatMap((c) => c.variants).find((x) => x.plantId === id);
+      if (!v) return null;
+      return {
+        name: v.fruitName || v.plantName, icon: v.icon, href: `/gardening/crops/#entry-crop-variants-${v.plantId}`,
+        tags: [pair(v.form && v.form !== "普通形态" ? v.form : "", ""), pair(v.mutation, "gold")].filter(Boolean) as TagPair[],
+      };
+    }
+    case "flowers": {
+      const f = (await dataset("gardening")).flowers.find((x) => x.plantId === id);
+      if (!f) return null;
+      return { name: f.plantName, icon: f.icon, href: `/gardening/flowers/#flower-${f.plantId}`, tags: [pair(f.source, "gray")].filter(Boolean) as TagPair[] };
+    }
+    case "achievement-tiers": {
+      const [achId, tier] = wish.id.split("-");
+      const a = (await dataset("achievements")).find((x) => String(x.id) === achId);
+      if (!a) return null;
+      const t = a.tiers.find((x) => String(x.tier) === tier);
+      return {
+        name: `${a.name} · 第 ${tier} 档`, icon: "", href: `/achievements/#achievement-${achId}`,
+        tags: [pair(a.minor, "gold"), pair(t ? `${t.tier}档 · ${t.target}` : "", "")].filter(Boolean) as TagPair[],
+      };
+    }
+    case "affinity": {
+      const [npcId, idx] = wish.id.split("-").map(Number);
+      const n = (await dataset("neighbors")).find((x) => x.npcId === npcId);
+      const a = n?.affinity?.[idx];
+      if (!n || !a) return null;
+      return {
+        name: `${n.name} · 等级 ${a.tier} ${a.title}`, icon: n.avatar || "", href: `/neighbors/${npcId}/`,
+        tags: [pair(`Lv.${a.tier}`, "gold"), pair([a.cond, a.hint].filter(Boolean).join(" · "), "")].filter(Boolean) as TagPair[],
+      };
+    }
+    case "codes": {
+      const c = (await dataset("events")).codes.find((x) => String(x.id) === wish.id);
+      if (!c) return null;
+      return { name: c.code, icon: "", href: `/#home-code-${c.id}`, tags: [pair(c.reward, "gold"), pair(c.region, "")].filter(Boolean) as TagPair[] };
+    }
+    default:
+      return null;
+  }
+}
+
+export async function wishlist(root: HTMLElement) {
   root.replaceChildren();
   if (!state.wishlist.length) {
     const empty = el("div", "心愿单还是空的，可在任意图鉴卡片中点亮「☆ 心愿单」星标。");
@@ -21,26 +137,33 @@ export function wishlist(root: HTMLElement) {
     root.append(empty);
     return;
   }
+  const resolved = await Promise.all(
+    state.wishlist.map(async (wish) => ({ wish, info: await resolveWish(wish).catch(() => null) })),
+  );
   const lines = ["我的心愿单"];
   for (const [kind, title] of Object.entries(labels)) {
-    const wishes = state.wishlist.filter((w) => w.kind === kind);
-    if (!wishes.length) continue;
-    const h = el("h3", `${title} · ${wishes.length}`);
+    const rows = resolved.filter((r) => r.wish.kind === kind);
+    if (!rows.length) continue;
+    const h = el("h3", `${title} · ${rows.length}`);
     h.className = "search-group-title";
     root.append(h);
     lines.push("【" + title + "】");
-    for (const wish of wishes) {
+    for (const { wish, info } of rows) {
+      const name = info?.name ?? wish.name;
+      const iconSrc = info?.icon ?? wish.icon;
+      const href = info?.href ?? wish.href;
+      const tags = info ? info.tags : wishTags(wish);
       const row = el("div");
       row.className = "journal-row";
       const link = el("a");
-      link.href = wish.href;
+      link.href = href;
       link.className = "journal-row-link";
-      const strong = el("strong", wish.name);
-      link.append(strong);
-      if (wish.sub) link.append(el("small", wish.sub));
-      for (const tag of wish.tags ?? []) {
-        const pill = el("span", tag);
-        pill.className = "tag tag-xs";
+      const icon = iconImg(iconSrc, "journal-icon");
+      if (icon) link.append(icon);
+      link.append(el("strong", name));
+      for (const { text, color } of tags) {
+        const pill = el("span", text);
+        pill.className = "tag tag-xs" + (color ? ` tag-${color}` : "");
         link.append(pill);
       }
       const rm = styledBtn("移除", "ghost", () => {
@@ -49,7 +172,7 @@ export function wishlist(root: HTMLElement) {
       });
       row.append(link, rm);
       root.append(row);
-      lines.push(wish.name + (wish.sub ? " · " + wish.sub : "") + (wish.tags?.length ? " · " + wish.tags.join(" · ") : ""));
+      lines.push(name + (tags.length ? " · " + tags.map((t) => t.text).join(" · ") : ""));
     }
   }
   root.append(
@@ -79,7 +202,7 @@ export async function materials(root: HTMLElement) {
     return;
   }
   const furniture = await dataset("furniture");
-  const totals = new Map<number, { name: string; qty: number }>();
+  const totals = new Map<number, { name: string; qty: number; icon: string }>();
   root.replaceChildren();
 
   const planHead = el("h3", "已选制作计划");
@@ -92,6 +215,8 @@ export async function materials(root: HTMLElement) {
     row.className = "journal-row";
     const title = el("a", `${item?.name || id} ×${qty}`);
     title.className = "journal-row-link";
+    const icon = iconImg(item?.icon || "", "journal-icon");
+    if (icon) title.prepend(icon);
     title.href = "/furniture/#item-" + id;
     row.append(
       title,
@@ -103,7 +228,7 @@ export async function materials(root: HTMLElement) {
     );
     root.append(row);
     item?.mats.forEach((m) => {
-      const total = totals.get(m.id) || { name: m.name, qty: 0 };
+      const total = totals.get(m.id) || { name: m.name, qty: 0, icon: m.icon || "" };
       total.qty += qty * m.qty;
       totals.set(m.id, total);
     });
@@ -116,7 +241,7 @@ export async function materials(root: HTMLElement) {
   totals.forEach((m) => {
     const pill = el("span");
     pill.className = "mat-pill";
-    pill.innerHTML = `${m.name} <strong>×${m.qty}</strong>`;
+    pill.innerHTML = `${m.icon ? `<img class="pill-icon" src="/assets/${m.icon.replace(/^\/?(?:assets\/)?/, "")}" alt="" loading="lazy">` : ""}${m.name} <strong>×${m.qty}</strong>`;
     pillWrap.append(pill);
   });
 
