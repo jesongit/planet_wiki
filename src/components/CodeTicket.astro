@@ -1,0 +1,81 @@
+---
+import type { load } from "@/lib/wiki";
+
+type Code = ReturnType<typeof load<"events">>["codes"][number];
+const { code: c, compact = false } = Astro.props as { code: Code; compact?: boolean };
+
+const validityLabel =
+  c.validityType === "limited" ? "限时" : c.validityType === "permanent" ? "长期" : "未标注";
+const validityTag =
+  c.validityType === "limited"
+    ? "tag-gold"
+    : c.validityType === "permanent"
+      ? "tag-green"
+      : "tag-purple";
+---
+
+{compact ? (
+  <article
+    class="home-cn-code-ticket"
+    id={"home-code-" + c.id}
+    data-code={c.code}
+    data-code-region={c.region}
+    data-copy-code={c.code}
+    role="button"
+    tabindex="0"
+    title={`点击复制兑换码 ${c.code}`}
+  >
+    <div class="home-cn-code-top">
+      <code>{c.code}</code>
+      <span class:list={["tag", validityTag, "tag-xs"]}>{validityLabel}</span>
+    </div>
+    <div class="home-cn-code-reward">{c.reward}</div>
+    <div class="home-cn-code-sub">
+      <span
+        class="home-cn-code-hint"
+        data-code-status
+        data-start={c.startTime}
+        data-end={c.endTime || ""}
+        data-validity={c.validityType}
+      >
+        {c.endLabel}
+      </span>
+      <span class="home-cn-code-copy-hint" aria-hidden="true">点击复制</span>
+    </div>
+  </article>
+) : (
+  <article class="code-ticket-card" id={"code-" + c.id} data-code={c.code} data-copy-code={c.code}>
+    <div class="code-ticket-head">
+      <div class="code-ticket-code-wrap">
+        <code class="code-ticket-code">{c.code}</code>
+        <span class:list={["tag", validityTag]}>{validityLabel}</span>
+        <span
+          class="code-live-badge"
+          hidden
+          data-code-status
+          data-start={c.startTime}
+          data-end={c.endTime || ""}
+          data-validity={c.validityType}
+        />
+      </div>
+      <span class="tag tag-blue">{c.region}</span>
+    </div>
+
+    <div class="code-ticket-reward">{c.reward}</div>
+
+    <div class="code-ticket-meta">
+      <span>有效期：{c.startLabel} ～ {c.endLabel}</span>
+      {c.note && <p class="code-ticket-note">{c.note}</p>}
+    </div>
+
+    <div class="code-ticket-foot" hidden data-code-controls>
+      <button class="btn btn-primary btn-sm" type="button" data-action="copy-code" data-code={c.code}>
+        <span>一键复制兑换码</span>
+        <img class="btn-corner-star" src="/assets/official/star-cream.png" alt="" />
+      </button>
+      <button class="entry-pill-btn is-collect" type="button" data-action="redeem" data-code={c.code}>
+        标记已兑换
+      </button>
+    </div>
+  </article>
+)}

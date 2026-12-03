@@ -1,0 +1,98 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, asset } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+import Pic from "@/components/Pic.astro";
+import Actions from "@/components/Actions.astro";
+import ItemSources from "../_ItemSources.astro";
+
+export function getStaticPaths() {
+  return load("furniture").sets.map((set) => ({
+    params: { id: String(set.id) },
+    props: { set },
+  }));
+}
+
+const { set: s } = Astro.props;
+const items = new Map(load("furniture").items.map((i) => [i.id, i] as const));
+---
+
+<BaseLayout
+  title={s.name + " · 家具套组"}
+  heading={s.name}
+  activeNav="/furniture/sets/"
+  description={s.desc || s.name + "套组成员一览"}
+  ogImage={s.icon}
+>
+  <article class="detail-sheet set-hero-sheet">
+    <div class="set-hero-grid">
+      {s.icon && (
+        <div class="set-hero-cover">
+          <Pic path={s.icon} alt={s.name} zoom />
+        </div>
+      )}
+      <div class="set-hero-info">
+        <div class="detail-title-bar">
+          <h2 class="detail-entry-title">{s.name}</h2>
+          {s.en && <span class="detail-entry-en">{s.en}</span>}
+        </div>
+        <div class="card-meta">
+          <span class="tag tag-green">家具套组</span>
+          <span class="tag tag-gold">共 {s.members.length} 件成员</span>
+        </div>
+        {s.desc && <blockquote class="storybook-quote">{s.desc}</blockquote>}
+        <div class="set-hero-actions">
+          <a class="btn btn-secondary btn-sm" href="/furniture/sets/">← 返回全部家具套组</a>
+          <button class="btn btn-primary btn-sm" type="button" data-action="materials">
+            查看制作材料清单
+          </button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <section class="wiki-section">
+    <div class="section-head">
+      <div class="section-title-group">
+        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+        <h2 class="section-title">套组成员一览</h2>
+        <span class="portal-count-pill">{s.members.length} 件</span>
+      </div>
+    </div>
+    <div class="grid compact-grid">
+      {s.members.map((m) => {
+        const full = items.get(m.id);
+        return (
+          <Card
+            title={m.name}
+            href={full ? "/furniture/#item-" + m.id : undefined}
+            path={m.icon}
+            thumbSize="sm"
+          >
+            <Actions slot="head-right" kind="furniture" id={m.id} craft={full?.craftable} inline />
+            <div class="card-meta">
+              <span class:list={["tag", "tag-xs", full?.craftable ? "tag-gold" : "tag-blue"]}>
+                {full?.craftable ? "DIY 可制作" : "非制作"}
+              </span>
+            </div>
+            {full?.craftable && full.mats && full.mats.length > 0 && (
+              <div class="mat-list">
+                {full.mats.map((mat) => (
+                  <span class="mat-pill mat-pill-sm">
+                    {mat.icon && <img class="pill-icon" loading="lazy" decoding="async" src={asset(mat.icon)} alt="" />}
+                    {mat.name} <strong>×{mat.qty}</strong>
+                  </span>
+                ))}
+              </div>
+            )}
+            {full ? (
+              <ItemSources item={full} source={m.source || full.source} />
+            ) : (
+              <p class="card-source-line">{m.source || "获取方式待确认"}</p>
+            )}
+          </Card>
+        );
+      })}
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,74 @@
+---
+import { load } from "@/lib/wiki";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Pic from "@/components/Pic.astro";
+import { lookupItem } from "./_items";
+
+const shop = load("shop");
+type Product = { rowId: number; name: string; icon?: string; conditions: string[] };
+const conditions = new Map<number, string[]>();
+for (const condition of shop.conditions as { rowId: number; text?: string }[]) {
+  const text = condition.text?.trim();
+  if (!text) continue;
+  if (!conditions.has(condition.rowId)) conditions.set(condition.rowId, []);
+  conditions.get(condition.rowId)!.push(text);
+}
+const products = new Map<number, Product[]>();
+for (const { rowId, groupId, itemId } of shop.rows) {
+  const item = lookupItem(itemId);
+  if (!item?.name.trim()) continue;
+  if (!products.has(groupId)) products.set(groupId, []);
+  products.get(groupId)!.push({ rowId, ...item, conditions: conditions.get(rowId) ?? [] });
+}
+const shelves = shop.tabs.map(tab => ({
+  ...tab, groups: tab.groupIds.flatMap(id => {
+    const rows = products.get(id);
+    return rows ? [{ rows, hasConditions: rows.some(row => row.conditions.length) }] : [];
+  }),
+})).filter(tab => tab.groups.length);
+---
+<BaseLayout title="格连商店" description="按货架查阅格连商店的商品。">
+  <header class="card">
+    <h2 class="section-title">格连商店</h2>
+    <nav class="events-anchor-pills" aria-label="货架页签">
+      {shelves.map(tab => <a class="events-anchor-pill" data-shelf-link href={`#tab-${tab.id}`}>{tab.title}</a>)}
+    </nav>
+  </header>
+  {shelves.map(tab => <section class="wiki-section" id={`tab-${tab.id}`} data-shelf>
+    <h2 class="section-title">{tab.title}</h2>
+    {tab.groups.map(({ rows, hasConditions }, index) => <section class="card shelf-group">
+      <h3>货架 {index + 1}</h3>
+      <table>
+        <thead><tr><th scope="col">商品</th>{hasConditions && <th scope="col">条件</th>}</tr></thead>
+        <tbody>{rows.map(row => <tr id={String(row.rowId)}>
+          <td><div class="product"><Pic path={row.icon} alt="" class="pill-icon" />{row.name}</div></td>
+          {hasConditions && <td>{row.conditions.map(text => <div>{text}</div>)}</td>}
+        </tr>)}</tbody>
+      </table>
+    </section>)}
+  </section>)}
+</BaseLayout>
+<script>
+  const shelves = [...document.querySelectorAll<HTMLElement>("[data-shelf]")];
+  function selectShelf() {
+    const target = document.getElementById(location.hash.slice(1));
+    const selected = target?.closest("[data-shelf]") ?? shelves[0];
+    for (const shelf of shelves) shelf.hidden = shelf !== selected;
+    if (target?.matches("tr")) target.scrollIntoView();
+    for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-shelf-link]")) {
+      if (selected && link.hash === "#" + selected.id) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  window.addEventListener("hashchange", selectShelf);
+  selectShelf();
+</script>
+<style>
+  [hidden] { display: none; }
+  [aria-current="true"] { font-weight: bold; text-decoration: underline; }
+  .shelf-group { margin-block: 1rem; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: .45rem; }
+  tbody tr { border-top: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 16%, transparent); }
+  .product { display: flex; align-items: center; gap: .5rem; }
+</style>

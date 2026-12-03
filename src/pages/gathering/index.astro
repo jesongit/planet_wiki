@@ -1,0 +1,50 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, groups } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+
+const { gathering } = load("gardening");
+---
+
+<BaseLayout
+  title="野外采集"
+  description="查询木材、矿产、野草、野果、树木、灌木与海滩等野外采集素材来源。"
+>
+  <div data-filters="gathering"></div>
+
+  {groups(gathering, (i) => i.category).map(([name, items]) => (
+    <section class="wiki-section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+          <h2 class="section-title">{name}</h2>
+          <span class="portal-count-pill">{items.length} 项</span>
+        </div>
+      </div>
+      <div class="grid compact-grid">
+        {items.map((i) => (
+          <Card
+            title={i.name}
+            subtitle={i.en}
+            path={i.icon}
+            thumbSize="md"
+            tier={name.includes("矿") || name.includes("宝石") ? "purple" : name.includes("果") || name.includes("海") ? "gold" : "green"}
+            tierLabel={name}
+            id={"gather-" + i.id}
+            data-category={name}
+            data-tag={i.tag}
+            data-en={i.en}
+            data-name={i.name}
+            data-id={i.id}
+          >
+            <div class="card-meta">
+              <span class="tag tag-xs tag-green">{name}</span>
+              {i.tag && i.tag !== name && <span class="tag tag-xs">{i.tag}</span>}
+            </div>
+            {(i.source || i.desc) && <p class="card-source-line">{i.source || i.desc}</p>}
+          </Card>
+        ))}
+      </div>
+    </section>
+  ))}
+</BaseLayout>

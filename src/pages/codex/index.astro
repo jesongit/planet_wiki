@@ -1,0 +1,30 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Pic from "@/components/Pic.astro";
+import { load } from "@/lib/wiki";
+
+const records = load("codex");
+const entries = records.filter((entry) => entry.description || entry.scientific_name_text || Object.keys(entry.research_objectives).length || entry.season_images.some((image) => image.url));
+---
+
+<BaseLayout title="拾光收藏" heading="拾光收藏" activeNav="/codex/" description="星布谷地拾光收藏说明、学名、研究课题与沐雪季收藏配图。">
+  <section class="wiki-section">
+    <p class="detail-text">收录 {entries.length} 条带有说明、课题或配图的拾光记录。季节配图对应沐雪季收藏，开放情况以游戏内为准。</p>
+    <div class="accordion">
+      {entries.map((entry) => (
+        <details class="accordion-item" id={"codex-" + entry.id}>
+          <summary>{entry.name || "拾光记录 " + entry.id}{entry.scientific_name_text?.zh && " · " + entry.scientific_name_text.zh}</summary>
+          <div class="detail-section">
+            {entry.description?.zh && <p class="detail-text">{entry.description.zh}</p>}
+            {Object.keys(entry.research_objectives).length > 0 && (
+              <ul>{Object.values(entry.research_objectives).filter((text) => text.zh).map((text) => <li>{text.zh}</li>)}</ul>
+            )}
+            {entry.season_images.filter((image) => image.url).map((image) => (
+              <Pic path={image.url} alt={(entry.name || "拾光记录 " + entry.id) + "沐雪季收藏配图"} class="wiki-plate" zoom />
+            ))}
+          </div>
+        </details>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,57 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Pic from "@/components/Pic.astro";
+import { tasks, namedTasks, chapterById, incoming } from "./_quests";
+import { lookupItem } from "../shop/_items";
+
+export function getStaticPaths() {
+  return tasks.map(task => ({ params: { id: String(task.id) }, props: { task } }));
+}
+const { task } = Astro.props;
+const title = namedTasks.get(task.id)?.title;
+const chapters = task.chapterIds.flatMap(id => chapterById.get(id) ?? []);
+function questText(text?: string | null) {
+  return text?.replace(/<\/?(?:dynamicsprite|sprite|style)\b[^>]*>/gi, "").trim();
+}
+const description = questText(task.description);
+const steps = task.steps.map(step => step.text.map(questText).filter(Boolean)).filter(lines => lines.length);
+const rewards = task.rewardGroups.map(group => group.items.flatMap(({ itemId, qty }) => {
+  const item = lookupItem(itemId);
+  return item?.name ? [{ ...item, qty }] : [];
+})).filter(items => items.length);
+const links = [
+  { label: "前置任务", ids: incoming.get(task.id) ?? [] },
+  { label: "后续任务", ids: task.nextTaskIds },
+].map(({ label, ids }) => ({ label, tasks: ids.flatMap(id => namedTasks.get(id) ?? []) }));
+---
+<BaseLayout title={title || "任务详情"} description={description || title || "任务详情"} activeNav="/quests/" noindex={!title}>
+  <nav><a href="/quests/">← 任务章节</a></nav>
+  <article class="card">
+    <header>
+      <h2 class="section-title">{title || "任务详情"}</h2>
+      {chapters.length > 0 && <p>所属章节 · {chapters.map(chapter =>
+        <a href={title ? `/quests/#chapter-${chapter.id}` : "/quests/"}>{chapter.title} </a>
+      )}</p>}
+      {description && <p class="original">{description}</p>}
+    </header>
+    {steps.length > 0 && <section>
+      <h3>步骤</h3>
+      <ol>{steps.map(lines => <li>{lines.map(line => <p class="original">{line}</p>)}</li>)}</ol>
+    </section>}
+    {rewards.length > 0 && <section>
+      <h3>奖励</h3>
+      {rewards.map(items => <ul>{items.map(item =>
+        <li><Pic path={item.icon} alt="" class="pill-icon" /> {item.name} × {item.qty}</li>
+      )}</ul>)}
+    </section>}
+    {links.filter(group => group.tasks.length).map(group => <section>
+      <h3>{group.label}</h3>
+      <ul>{group.tasks.map(linked => <li><a href={`/quests/${linked.id}/`}>{linked.title}</a></li>)}</ul>
+    </section>)}
+  </article>
+</BaseLayout>
+<style>
+  nav { margin-bottom: .75rem; }
+  .original { white-space: pre-wrap; overflow-wrap: anywhere; }
+  section { margin-top: 1rem; }
+</style>

@@ -1,0 +1,72 @@
+---
+import { load } from "@/lib/wiki";
+const { dataVersion, disclaimers } = load("meta");
+const { id, game } = dataVersion;
+---
+<footer class="official-bottom-bar">
+  <div class="official-bottom-inner">
+    <div class="bottom-mascot-brand">
+      <img src="/assets/official/mascot-smile.png" alt="星布谷地" />
+      <strong>星布谷地 Wiki · Petit Planet</strong>
+    </div>
+    <div class="bottom-social-row" aria-label="站长个人主页">
+      <a
+        class="bottom-social-icon"
+        href="https://space.bilibili.com/34941738"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Bilibili 主页"
+        aria-label="Bilibili 主页"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M7.5 4.5 10 7" />
+          <path d="M16.5 4.5 14 7" />
+          <rect x="3.5" y="7" width="17" height="12.5" rx="3.2" />
+          <path d="M8.2 12.2 10 11.4" />
+          <path d="M15.8 12.2 14 11.4" />
+          <path d="M10.4 15.2c.5.5 1.1.7 1.6.7s1.1-.2 1.6-.7" />
+        </svg>
+      </a>
+      <a
+        class="bottom-social-icon"
+        href="https://github.com/jesongit/planet_wiki"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="GitHub 仓库"
+        aria-label="GitHub 仓库"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.85"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21" />
+        </svg>
+      </a>
+    </div>
+  </div>
+  <div class="data-version">
+    <small>数据版本 {id}{game.version != null && ` · 游戏 ${game.branch} / ${game.revision}`}</small>
+    {disclaimers.map(line => <small>{line}</small>)}
+  </div>
+</footer>
+<style>
+  .data-version { margin-top: .5rem; text-align: center; }
+  .data-version small { display: block; }
+</style>

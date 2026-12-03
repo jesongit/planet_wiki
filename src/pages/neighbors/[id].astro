@@ -1,0 +1,288 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, asset, avatar, groups } from "@/lib/wiki";
+import Pic from "@/components/Pic.astro";
+import Actions from "@/components/Actions.astro";
+
+export function getStaticPaths() {
+  return load("neighbors").map((neighbor) => ({
+    params: { id: String(neighbor.npcId) },
+    props: { neighbor },
+  }));
+}
+
+const { neighbor: n } = Astro.props;
+const av = avatar(n.npcId);
+const materials = load("materials");
+const itemIcons = new Map<number, string>();
+for (const item of [...load("furniture").items, ...load("creatures")]) {
+  if (item.icon) itemIcons.set(item.id, item.icon);
+}
+const rewardGroups = groups(n.rewards, (reward) => reward.kind);
+const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
+  a.raw_row.fields["0"] - b.raw_row.fields["0"] || a.raw_row.fields["2"] - b.raw_row.fields["2"]
+);
+---
+
+<BaseLayout
+  title={n.name + "友邻档案"}
+  heading={n.name}
+  eyebrow="友邻档案"
+  subtitle={n.quotes[0] ? `「${n.quotes[0]}」` : "星海友邻的礼物偏好、亲密度任务、家装委托与故事手记"}
+  activeNav="/neighbors/"
+  description={n.name + "的礼物偏好、亲密度任务、家装委托与故事。"}
+  ogImage={av}
+>
+  <!-- 顶部档案卡 -->
+  <article class="detail-sheet neighbor-profile-sheet">
+    <div class="neighbor-profile-hero">
+      <div class="neighbor-avatar-frame is-lg">
+        {av ? (
+          <Pic path={av} alt={n.name} />
+        ) : (
+          <span class="neighbor-avatar-fallback">{n.name.slice(0, 1)}</span>
+        )}
+      </div>
+      <div class="neighbor-profile-meta">
+        <div class="detail-title-bar">
+          <h2 class="detail-entry-title">{n.name}</h2>
+          <a class="tag tag-link" href="/neighbors/">← 返回友邻档案</a>
+        </div>
+        <div class="card-meta">
+          <span class="tag tag-gold">亲密度任务 {n.affinity.length} 项</span>
+          <span class="tag tag-blue">家装委托 {n.decor.length} 项</span>
+          <span class="tag tag-purple">友邻故事 {n.stories.length} 篇</span>
+          <span class="tag tag-green">经典台词 {n.quotes.length} 句</span>
+        </div>
+        {n.quotes.length > 0 && (
+          <div class="neighbor-quotes-strip">
+            {n.quotes.slice(0, 4).map((q) => (
+              <blockquote class="storybook-quote is-compact">“{q}”</blockquote>
+            ))}
+          </div>
+        )}
+        {n.quotes.length > 4 && (
+          <details class="event-rules-details">
+            <summary>展开全部 {n.quotes.length} 句收录台词</summary>
+            <div class="neighbor-quotes-all">
+              {n.quotes.slice(4).map((q) => (
+                <span class="tag">{q}</span>
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+    </div>
+
+    <!-- 礼物偏好 -->
+    <section class="detail-section">
+      <h3>送礼偏好速查</h3>
+      <div class="grid grid-2">
+        <div class="pref-panel is-like">
+          <div class="pref-panel-head">
+            <span class="tag tag-green">喜爱礼物</span>
+            <span>{n.prefs.like.length} 项</span>
+          </div>
+          {n.prefs.like.length ? (
+            <div class="mat-list">
+              {n.prefs.like.map((i) => (
+                <span class="gift-pill is-like">
+                  {i.icon && <img loading="lazy" decoding="async" src={asset(i.icon)} alt="" />}
+                  <span>{i.name}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p class="detail-text">暂无喜爱礼物记录</p>
+          )}
+        </div>
+
+        <div class="pref-panel is-dislike">
+          <div class="pref-panel-head">
+            <span class="tag tag-pink">反感礼物</span>
+            <span>{n.prefs.dislike.length} 项</span>
+          </div>
+          {n.prefs.dislike.length ? (
+            <div class="mat-list">
+              {n.prefs.dislike.map((i) => (
+                <span class="gift-pill is-dislike">
+                  {i.icon && <img loading="lazy" decoding="async" src={asset(i.icon)} alt="" />}
+                  <span>{i.name}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p class="detail-text">暂无反感礼物记录</p>
+          )}
+        </div>
+      </div>
+      {n.prefs.neutralNote && (
+        <p class="detail-text">“好感”档暂无推荐物品。</p>
+      )}
+    </section>
+
+    {rewardGroups.length > 0 && (
+      <section class="detail-section">
+        <h3>可获得</h3>
+        <div class="grid grid-3 reward-groups">
+          {rewardGroups.map(([kind, rewards]) => (
+            <section class="pref-panel">
+              <div class="pref-panel-head"><h4>{kind}</h4><span>{rewards.length} 项</span></div>
+              <ul class="reward-list">
+                {rewards.map((reward) => {
+                  const icon = materials[reward.itemId]?.icon || itemIcons.get(reward.itemId);
+                  return (
+                    <li>
+                      <strong class="mat-pill">
+                        {icon && <img class="pill-icon" loading="lazy" decoding="async" src={asset(icon)} alt="" />}
+                        {reward.itemName}
+                      </strong>
+                      <p class="kv-label">{reward.sourceText}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {(n.specialAbilities?.length > 0 || n.foodCropComments?.length > 0) && (
+      <section class="detail-section">
+        <h3>友邻玩法与生活评论</h3>
+        {n.specialAbilities?.filter((ability) => ability.text).map((ability) => <p class="detail-text">{ability.text}</p>)}
+        {n.foodCropComments?.length > 0 && (
+          <details class="event-rules-details">
+            <summary>查看作物与料理评论（{n.foodCropComments.length}）</summary>
+            {n.foodCropComments.filter((comment) => comment.text).map((comment) => <blockquote class="storybook-quote is-compact">{comment.text}</blockquote>)}
+          </details>
+        )}
+      </section>
+    )}
+
+    <!-- 亲密度任务 -->
+    <section class="detail-section">
+      <h3>亲密度升级任务（{n.affinity.length}）</h3>
+      {!n.affinity.length ? (
+        <p class="detail-text">暂无收录任务。</p>
+      ) : (
+        <div class="affinity-list">
+          {n.affinity.map((a, i) => (
+            <div class="kv-item affinity-row" data-entry-name={n.name + " · 等级 " + a.tier + " " + a.title}>
+              <div class="affinity-row-main">
+                <span class="tag tag-gold">Lv.{a.tier}</span>
+                <div>
+                  <div class="kv-val">{a.title}</div>
+                  <div class="kv-label">
+                    {[...new Set([a.cond, a.hint, a.done].filter(Boolean))].join(" · ")}
+                  </div>
+                </div>
+              </div>
+              <Actions kind="affinity" id={n.npcId + "-" + i} compact />
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <!-- 家装委托 -->
+    <section class="detail-section">
+      <h3>家装委托（{n.decor.length}）</h3>
+      {!n.decor.length ? (
+        <p class="detail-text">暂无收录委托。</p>
+      ) : (
+        <div class="decor-showcase">
+          {n.decorImage && (
+            <div class="photo-frame-wrap">
+              <Pic path={n.decorImage} alt={n.name + "的家装委托"} class="wiki-plate" zoom />
+            </div>
+          )}
+          <div class="grid grid-2">
+            {n.decor.map((d) => (
+              <div class="kv-item decor-card">
+                <div class="slot-card-head">
+                  <strong>{d.title}</strong>
+                  {d.diff && <span class="tag tag-blue">{d.diff}</span>}
+                </div>
+                {d.request && <p class="detail-text">{d.request}</p>}
+                {d.reqs.length > 0 && (
+                  <ol class="decor-req-list">
+                    {d.reqs.map((r) => (
+                      <li>{r.text}</li>
+                    ))}
+                  </ol>
+                )}
+                {d.hint && <p class="kv-label">提示：{d.hint}</p>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+
+    {ratings.length > 0 && (
+      <section class="detail-section">
+        <h3>家装满意度与评价</h3>
+        <div class="table-wrap">
+          <table class="wiki-table">
+            <thead><tr><th>委托</th><th>满意度</th><th>评价</th></tr></thead>
+            <tbody>
+              {ratings.map((rating) => {
+                const orderId = rating.raw_row.fields["0"];
+                const order = n.decor.find((entry) => entry.id === orderId);
+                return (
+                  <tr>
+                    <th scope="row">{order?.title || "家装委托"}</th>
+                    <td>
+                      {rating.conflicts?.length
+                        ? "该档位数值以游戏内为准"
+                        : rating.satisfaction_localization?.zh || rating.raw_row.fields["3"]}
+                    </td>
+                    <td>{rating.response_localization?.zh}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    <!-- 友邻故事 -->
+    <section class="detail-section">
+      <h3>友邻故事与插画（{n.stories.length}）</h3>
+      {!n.stories.length ? (
+        <p class="detail-text">暂无收录故事。</p>
+      ) : (
+        <div class="accordion">
+          {n.stories.map((s) => (
+            <details class="accordion-item">
+              <summary class="accordion-head">
+                <span>{s.title}</span>
+                <span class="accordion-caret">▾</span>
+              </summary>
+              <div class="accordion-body">
+                <p class="wiki-prose">{s.body}</p>
+              </div>
+            </details>
+          ))}
+        </div>
+      )}
+      {n.storyImages.length > 0 && (
+        <div class="media-grid-2" style="margin-top:14px;">
+          {n.storyImages.map((img, i) => (
+            <div class="media-card-img is-contain">
+              <Pic path={img} alt={n.name + "故事插画 " + (i + 1)} zoom />
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .reward-groups { align-items: start; }
+  .reward-list { display: grid; gap: 1rem; list-style: none; padding: 0; }
+</style>

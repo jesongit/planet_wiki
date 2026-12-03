@@ -1,0 +1,33 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+
+const { chains } = load("gardening");
+---
+
+<BaseLayout
+  title="生长链"
+  description="查询种子、树苗到成株与开花产物的完整生长链对照。"
+>
+  <div data-filters="chains"></div>
+
+  <div class="grid grid-3">
+    {chains.map((c) => (
+      <Card
+        id={"chain-" + c.seedId}
+        title={c.seedName}
+        path={c.icon}
+        thumbSize="sm"
+        data-name={c.seedName}
+      >
+        <div class="chain-flow-box">{c.chain}</div>
+        {c.flower && (
+          <div class="card-meta">
+            <span class="tag tag-xs tag-purple">开花：{c.flower}</span>
+          </div>
+        )}
+      </Card>
+    ))}
+  </div>
+</BaseLayout>

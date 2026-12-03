@@ -1,0 +1,64 @@
+---
+interface Props {
+  kind: string;
+  id: number | string;
+  craft?: boolean;
+  compact?: boolean;
+  inline?: boolean;
+  collectOnly?: boolean;
+}
+const { kind, id, craft, compact = false, inline = false, collectOnly = false } = Astro.props;
+---
+
+<div
+  id={"entry-" + kind + "-" + id}
+  class:list={["entry-actions", { "is-compact": compact, "is-inline": inline }]}
+  data-entry-actions
+  data-kind={kind}
+  data-id={id}
+  hidden
+>
+  {craft && (
+    <button
+      class="entry-icon-btn is-craft"
+      type="button"
+      data-action="materials"
+      title="加入制作材料清单"
+      aria-label="加入制作材料清单"
+      aria-pressed="false"
+    >
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 10h18l-2.1 7.6a2 2 0 0 1-1.9 1.4H7a2 2 0 0 1-1.9-1.4L3 10Zm4 0 3-5m7 5-3-5m-2 8v4m-2-2h4" />
+      </svg>
+      <span class="icon-qty-badge" data-craft-qty hidden></span>
+    </button>
+  )}
+
+  {!collectOnly && (
+    <button
+      class="entry-icon-btn is-wish"
+      type="button"
+      data-action="wishlist"
+      title="加入心愿单"
+      aria-label="加入心愿单"
+      aria-pressed="false"
+    >
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+        <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />
+      </svg>
+    </button>
+  )}
+
+  <button
+    class="entry-icon-btn is-collect"
+    type="button"
+    data-action="collect"
+    title="标记已收集"
+    aria-label="标记已收集"
+    aria-pressed="false"
+  >
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  </button>
+</div>

@@ -1,0 +1,25 @@
+---
+import { asset } from "@/lib/wiki";
+interface Props {
+  path?: string | null;
+  alt: string;
+  class?: string;
+  zoom?: boolean;
+}
+const { path, alt, class: className, zoom = false } = Astro.props;
+const url = asset(path);
+---
+
+{url && (zoom ? (
+  <button
+    type="button"
+    class="lightbox-trigger"
+    data-lightbox-src={url}
+    data-lightbox-alt={alt}
+    title="点击放大查看"
+  >
+    <img loading="lazy" decoding="async" class={className} src={url} alt={alt} />
+  </button>
+) : (
+  <img loading="lazy" decoding="async" class={className} src={url} alt={alt} />
+))}

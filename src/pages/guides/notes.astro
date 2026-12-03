@@ -1,0 +1,33 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { groups, load } from "@/lib/wiki";
+
+const notes = load("guide-notes");
+const guides = new Map(load("guides").map(guide => [guide.id, guide]));
+const topics = groups(notes, (note) => note.topic);
+---
+
+<BaseLayout title="机制速查" description="生活指南 · 机制速查">
+  <nav class="flat-tabs" aria-label="专题">
+    {topics.map(([topic]) => <a class="flat-tab" href={`#${topic}`}>{topic}</a>)}
+  </nav>
+  {topics.map(([topic, entries]) => (
+    <section class="wiki-section" id={topic}>
+      <h2 class="section-title">{topic}</h2>
+      {entries.map((note) => (
+        <article class="detail-sheet" id={note.id}>
+          <p class="wiki-prose">{note.statement}</p>
+          {note.conflicts.length > 0
+            ? <p>该规则存在两种说明，以游戏内为准</p>
+            : note.quotes.map(quote => <blockquote>{quote.statement}</blockquote>)}
+          {note.pending.length > 0 && (
+            <div><strong>待实测</strong><ul>{note.pending.map((item) => <li>{item}</li>)}</ul></div>
+          )}
+          {!note.conflicts.length && note.relatedGuideIds.flatMap(id => guides.get(id) ?? []).map(guide => (
+            <a class="tag tag-link" href={`/guides/${guide.slug}/`}>{guide.question}</a>
+          ))}
+        </article>
+      ))}
+    </section>
+  ))}
+</BaseLayout>

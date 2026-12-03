@@ -1,0 +1,112 @@
+---
+import { load } from "@/lib/wiki";
+
+const { milestones, activities, codes } = load("events");
+const limitedCodes = codes.filter((c) => c.startTime && c.endTime);
+const shortDate = (iso: string) => iso.slice(5, 10).replace("-", ".");
+const tracks = activities.map((a) => ({
+  id: a.id, title: a.title, category: a.category, color: a.color || "gold",
+  startMs: Date.parse(a.startTime), endMs: Date.parse(a.endTime),
+  rangeLabel: `${shortDate(a.startTime)} — ${shortDate(a.endTime)}`,
+  href: a.id.startsWith("ms-") ? "/#homeEventsSection" : `/#${a.id}`,
+  startIso: a.startTime, endIso: a.endTime,
+}));
+if (limitedCodes.length) {
+  const startMs = Math.min(...limitedCodes.map((c) => Date.parse(c.startTime)));
+  const endMs = Math.max(...limitedCodes.map((c) => Date.parse(c.endTime!)));
+  tracks.push({
+    id: "codes-limited", title: "前瞻直播兑换码", category: "限时福利", color: "purple",
+    startMs, endMs,
+    rangeLabel: `${shortDate(new Date(startMs).toISOString())} — ${shortDate(new Date(endMs).toISOString())}`,
+    href: "/#homeCodesDesk", startIso: new Date(startMs).toISOString(), endIso: new Date(endMs).toISOString(),
+  });
+}
+const allPoints = [
+  ...tracks.flatMap((t) => [t.startMs, t.endMs]),
+  ...milestones.map((m) => Date.parse(`${m.date}T00:00:00+08:00`)),
+].filter(Number.isFinite);
+const padMs = 2 * 86400000;
+const minMs = allPoints.length ? Math.min(...allPoints) - padMs : 0;
+const maxMs = allPoints.length ? Math.max(...allPoints) + padMs : 86400000;
+const spanMs = Math.max(86400000, maxMs - minMs);
+const pctOf = (ms: number) => ((ms - minMs) / spanMs) * 100;
+const ticks = Array.from({ length: 6 }, (_, i) => {
+  const ms = minMs + spanMs * i / 5;
+  return { pct: i * 20, label: new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit" }).format(ms).replace("/", ".") };
+});
+const barColor = (color: string) => `var(--${color === "gold" ? "yellow" : color === "purple" ? "lavender" : color})`;
+---
+
+<section
+  class="events-timeline-card timeline-v2 home-calendar"
+  aria-labelledby="calendar-title"
+  data-timeline-board
+  data-min-ms={minMs}
+  data-max-ms={maxMs}
+>
+  <header class="timeline-card-head">
+    <div class="timeline-head-left">
+      <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+      <h2 class="timeline-head-title" id="calendar-title">谷地日程轴</h2>
+      <span class="timeline-head-sub">活动与兑换码周期一览</span>
+    </div>
+    {milestones.length > 0 && (
+      <div class="timeline-milestones-legend" aria-label="重要节点">
+        {milestones.map((m) => (
+          <span class="timeline-ms-chip" title={m.desc}>
+            <i class={`tl-ms-dot is-${m.color || "gold"}`}></i>
+            <span>{m.date.slice(5).replace("-", ".")}</span>
+            <b>{m.title}</b>
+          </span>
+        ))}
+      </div>
+    )}
+  </header>
+
+  <div class="timeline-board timeline-board-full">
+    <div class="timeline-axis-row timeline-axis-full" aria-hidden="true">
+      <div class="timeline-track-col">
+        <div class="timeline-axis-ticks">
+          {ticks.map((t, i) => (
+            <span
+              class:list={["timeline-tick-pin", { "is-shift-right": i === 0, "is-shift-left": i === ticks.length - 1 }]}
+              style={`left:${t.pct}%`}
+            >
+              <i></i><b>{t.label}</b>
+            </span>
+          ))}
+          <b class="timeline-today-badge" data-timeline-today-badge hidden>今天</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="timeline-rows-wrap timeline-rows-full" data-timeline-rows>
+      <div class="timeline-grid-lines" aria-hidden="true">
+        {ticks.map((t) => <i class="timeline-grid-line" style={`left:${t.pct}%`}></i>)}
+      </div>
+      <div class="timeline-today-line timeline-today-line-full" data-timeline-today-line hidden></div>
+      {tracks.map((t) => (
+        <a class="timeline-row timeline-row-full" href={t.href} title={`${t.category} · ${t.rangeLabel}`}>
+          <div class="timeline-track-col">
+            <div class="timeline-track-bg timeline-track-tall">
+              <span
+                class={`timeline-bar timeline-bar-${t.color} timeline-bar-merged`}
+                style={`left:${pctOf(t.startMs)}%;width:${pctOf(t.endMs) - pctOf(t.startMs)}%`}
+              >
+                <span class="tl-bar-left">
+                  <i class="tl-bar-dot" style={`background:${barColor(t.color)}`}></i>
+                  <span class="tl-bar-cat">{t.category}</span>
+                  <span class="tl-bar-title">{t.title}</span>
+                </span>
+                <span class="tl-bar-meta">
+                  <span class="tl-bar-range">{t.rangeLabel}</span>
+                  <span class="tl-bar-status" data-activity-status data-compact-status data-start={t.startIso} data-end={t.endIso} hidden></span>
+                </span>
+              </span>
+            </div>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>

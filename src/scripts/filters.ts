@@ -1,0 +1,791 @@
+import { all, collected, el } from "./journal";
+
+const pillDimensions: Record<string, string[]> = {
+  creatures: ["category", "quality", "region", "time", "weather", "season"],
+  cooking: ["quality", "appliance", "typeCn", "dishTags", "clientTierCn"],
+  furniture: ["craftable", "quality", "group", "set"],
+  appearance: ["category", "quality", "set"],
+  gathering: ["category"],
+  crops: ["quality"],
+  flowers: [],
+  chains: [],
+  guides: ["category"],
+  achievements: ["category"],
+  neighbors: [],
+};
+
+const names: Record<string, string> = {
+  category: "分类",
+  quality: "品质",
+  region: "地区",
+  time: "时段",
+  weather: "天气",
+  season: "季节",
+  appliance: "厨具",
+  typeCn: "类型",
+  dishTags: "菜式",
+  clientTierCn: "菜谱档位",
+  craftable: "来源",
+  group: "大类",
+  set: "套组",
+};
+
+const placeholders: Record<string, string> = {
+  creatures: "搜索动物名称、英文名、生境或捕捉方式...",
+  cooking: "搜索菜谱名、英文名、厨具或食材...",
+  furniture: "搜索家具名称、图纸名、材料或套组...",
+  appearance: "搜索外观名称、标签、来源或套组...",
+  gathering: "搜索采集素材名称、标签或来源...",
+  crops: "搜索作物名称、幼苗或果实形态...",
+  flowers: "搜索花株、花苞、花艺素材或来源...",
+  chains: "搜索种子、树苗或生长阶段...",
+  guides: "搜索生活问答关键词，如：浇水、联机...",
+  achievements: "搜索成就名称、大类或描述...",
+  neighbors: "搜索友邻名字、台词或偏爱礼物...",
+};
+
+const collectLabels: Record<string, { label: string; missing: string; done: string }> = {
+  creatures: { label: "收录", missing: "未收录", done: "已收录" },
+  cooking: { label: "收集", missing: "未收集", done: "已收集" },
+  furniture: { label: "解锁", missing: "未解锁", done: "已解锁" },
+  appearance: { label: "收集", missing: "未收集", done: "已收集" },
+  crops: { label: "收集", missing: "未集齐", done: "已集齐" },
+  flowers: { label: "收集", missing: "未收集", done: "已收集" },
+  achievements: { label: "进度", missing: "未满档", done: "已满档" },
+};
+
+const SEASONS = ["春季", "夏季", "秋季", "冬季"] as const;
+
+const qualityOrder: Record<string, number> = {
+  金色品质: 1,
+  星屿特产: 1,
+  "DIY 套组": 1,
+  限定外观: 1,
+  含金色果王: 1,
+  紫色品质: 2,
+  限定出没: 2,
+  "DIY 图纸": 2,
+  主题套组: 3,
+  套装单品: 2,
+  含变异形态: 2,
+  普通品质: 4,
+  常规生物: 4,
+  常规家具: 4,
+  常规外观: 4,
+  常规作物: 4,
+};
+
+function qualityScore(node: HTMLElement): number {
+  const tier = node.dataset.tier || "";
+  if (tier === "gold") return 40;
+  if (tier === "purple") return 30;
+  if (tier === "blue") return 20;
+  if (tier === "green") return 15;
+  if (tier === "gray") return 5;
+  const q = node.dataset.quality || "";
+  if (q && qualityOrder[q]) return 50 - qualityOrder[q] * 10;
+  return 10;
+}
+
+function qualityDotClass(value: string): string {
+  if (/金色|特产|DIY 套组|限定外观|果王/.test(value)) return "is-gold";
+  if (/紫色|限定出没|DIY 图纸|主题套组|套装单品|变异/.test(value)) return "is-purple";
+  if (/常规作物/.test(value)) return "is-green";
+  return "is-blue";
+}
+
+function formatOptionLabel(key: string, value: string): string {
+  if (key === "craftable") return value === "true" ? "DIY 可制作" : "非制作家具";
+  if (key === "region") return value.replace(/星屿特产$/, "") || value;
+  if (key === "weather") return value === "任意天气" ? "任意" : value;
+  if (key === "appliance") return value === "通用厨具" ? "通用" : value;
+  if (key === "typeCn") {
+    if (value === "常规菜谱") return "常规";
+    if (value === "初始自带") return "初始";
+    if (value === "隐藏/秘制") return "秘制";
+  }
+  return value;
+}
+
+export function getLocalTimeContext() {
+  const now = new Date();
+  const h = now.getHours();
+  const m = now.getMinutes();
+  const month = now.getMonth() + 1;
+  const period = h >= 6 && h < 18 ? "白天" : "夜晚";
+  const season =
+    month >= 3 && month <= 5
+      ? "春季"
+      : month >= 6 && month <= 8
+        ? "夏季"
+        : month >= 9 && month <= 11
+          ? "秋季"
+          : "冬季";
+  const hhmm = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  return { hhmm, period, season };
+}
+
+function matchesNow(node: HTMLElement, ctx: ReturnType<typeof getLocalTimeContext>) {
+  const time = node.dataset.time || "全天";
+  const season = node.dataset.season || "全年";
+  const timeOk = !time || time.includes("全天") || time.includes("任意") || time.includes(ctx.period);
+  const seasonOk = !season || season.includes("全年") || season.includes("任意") || season.includes(ctx.season);
+  return timeOk && seasonOk;
+}
+
+function isAchievementFull(node: HTMLElement): boolean {
+  const tierNodes = all<HTMLElement>('[data-entry-actions][data-kind="achievement-tiers"]', node);
+  if (!tierNodes.length) return false;
+  return tierNodes.every((nodeEl) => collected("achievement-tiers", nodeEl.dataset.id!));
+}
+
+function isCropFull(node: HTMLElement): boolean {
+  const ids = (node.dataset.cropIds || "").split(",").filter(Boolean);
+  if (!ids.length) return false;
+  return ids.every((id) => collected("crop-variants", id));
+}
+
+function isCardCollected(kind: string, node: HTMLElement): boolean {
+  if (kind === "achievements") return isAchievementFull(node);
+  if (kind === "crops") return isCropFull(node);
+  return collected(kind, node.dataset.id || "");
+}
+
+function extractNumericId(node: HTMLElement, fallbackIndex: number): number {
+  const raw = node.dataset.id || node.id.match(/\d+/)?.[0] || "";
+  return raw && /^\d+$/.test(raw) ? Number(raw) : fallbackIndex;
+}
+
+type SortField = "id" | "name" | "quality" | "missing";
+
+export function filters(root: HTMLElement) {
+  const kind = root.dataset.filters!;
+  root.classList.add("toolbar", "filter-panel");
+
+  const cards = all("[data-name]").map((node, index) => ({
+    node,
+    parent: node.parentElement,
+    section: node.closest("section"),
+    index,
+    numId: extractNumericId(node, index),
+    name: (node.dataset.name || "").trim(),
+    qualityRank: qualityScore(node),
+    text: [node.dataset.name, node.dataset.en, node.textContent].join(" ").toLowerCase(),
+  }));
+
+  const sections = new Set(cards.map((c) => c.section).filter((s): s is HTMLElement => s !== null));
+  const sectionOrder = new Map<HTMLElement | null, number>();
+  for (const card of cards) {
+    if (!sectionOrder.has(card.parent)) sectionOrder.set(card.parent, sectionOrder.size);
+  }
+  const hasQuality = cards.some((c) => Boolean(c.node.dataset.tier || c.node.dataset.quality));
+  const hasCollectState = Boolean(collectLabels[kind]);
+
+  let collectMode: "all" | "missing" | "done" = "all";
+  let nowOnly = kind === "creatures" && new URLSearchParams(location.search).get("now") === "1";
+  let sortField: SortField = "id";
+  let sortDir: "asc" | "desc" = "asc";
+  let collapsed = false;
+  const selectedPills = new Map<string, string>();
+  const selectedSeasons = new Set<string>();
+
+  // 1. 顶部搜索栏 + 收起展开按钮（在搜索栏右侧）
+  const searchRow = el("div");
+  searchRow.className = "filter-search-row";
+
+  const searchWrap = el("div");
+  searchWrap.className = "filter-search-box";
+
+  const input = el("input");
+  input.type = "search";
+  input.className = "input-box";
+  input.placeholder = placeholders[kind] || "输入关键词筛选...";
+  input.setAttribute("aria-label", "关键词筛选");
+
+  const clearBtn = el("button", "清除");
+  clearBtn.type = "button";
+  clearBtn.className = "filter-clear-btn";
+  clearBtn.hidden = true;
+  clearBtn.onclick = () => {
+    input.value = "";
+    clearBtn.hidden = true;
+    input.focus();
+    update();
+  };
+
+  searchWrap.append(input, clearBtn);
+
+  const quickTools = el("div");
+  quickTools.className = "filter-quick-tools";
+
+  let nowBtn: HTMLButtonElement | undefined;
+  if (kind === "creatures") {
+    const ctx = getLocalTimeContext();
+    nowBtn = el("button", "⚡ 此刻可抓");
+    nowBtn.type = "button";
+    nowBtn.className = nowOnly ? "filter-now-btn active" : "filter-now-btn";
+    nowBtn.title = `当前 ${ctx.hhmm}（${ctx.period} · ${ctx.season}）出没且未收录`;
+    nowBtn.setAttribute("aria-pressed", String(nowOnly));
+    quickTools.append(nowBtn);
+  }
+
+  const toggleBtn = el("button", "收起筛选 ▴");
+  toggleBtn.type = "button";
+  toggleBtn.className = "filter-collapse-btn";
+  toggleBtn.setAttribute("aria-expanded", "true");
+
+  const resetBtn = el("button", "重置筛选");
+  resetBtn.type = "button";
+  resetBtn.className = "filter-reset-btn";
+  resetBtn.hidden = true;
+
+  const output = el("output");
+  output.className = "count-badge";
+
+  quickTools.append(toggleBtn, resetBtn, output);
+  searchRow.append(searchWrap, quickTools);
+  root.append(searchRow);
+
+  // 2. 可收起的筛选条件与排序容器（收起后只剩搜索栏和分页导航）
+  const collapsible = el("div");
+  collapsible.className = "filter-collapsible";
+
+  const pillGroupSyncers: Array<() => void> = [];
+  const rowsContainer = el("div");
+  rowsContainer.className = "filter-panel-rows";
+
+  // 一行一种条件
+  for (const key of pillDimensions[kind] || []) {
+    if (key === "season") {
+      const frow = el("div");
+      frow.className = "filter-group-row";
+      const flabel = el("span", names[key] || key);
+      flabel.className = "filter-group-label";
+      const fbody = el("div");
+      fbody.className = "filter-group-pills";
+      fbody.setAttribute("role", "group");
+      fbody.setAttribute("aria-label", "选择季节");
+
+      const allBtn = el("button", "全部");
+      allBtn.type = "button";
+      allBtn.className = "filter-pill active";
+      allBtn.setAttribute("aria-pressed", "true");
+
+      const seasonBtns: HTMLButtonElement[] = [];
+      const syncSeasonPills = () => {
+        const isAll = selectedSeasons.size === 0 || selectedSeasons.size === SEASONS.length;
+        if (selectedSeasons.size === SEASONS.length) selectedSeasons.clear();
+        allBtn.classList.toggle("active", isAll);
+        allBtn.setAttribute("aria-pressed", String(isAll));
+        for (const btn of seasonBtns) {
+          const on = selectedSeasons.has(btn.dataset.val!);
+          btn.classList.toggle("active", on);
+          btn.setAttribute("aria-pressed", String(on));
+        }
+      };
+
+      allBtn.onclick = () => {
+        selectedSeasons.clear();
+        syncSeasonPills();
+        update();
+      };
+      fbody.append(allBtn);
+
+      for (const s of SEASONS) {
+        const btn = el("button", s);
+        btn.type = "button";
+        btn.className = "filter-pill";
+        btn.dataset.val = s;
+        btn.setAttribute("aria-pressed", "false");
+        btn.onclick = () => {
+          if (selectedSeasons.has(s)) selectedSeasons.delete(s);
+          else selectedSeasons.add(s);
+          syncSeasonPills();
+          update();
+        };
+        seasonBtns.push(btn);
+        fbody.append(btn);
+      }
+
+      pillGroupSyncers.push(syncSeasonPills);
+      frow.append(flabel, fbody);
+      rowsContainer.append(frow);
+      continue;
+    }
+
+    const rawValues = [...new Set(cards.flatMap((c) => (c.node.dataset[key] || "").split("、")).filter(Boolean))];
+    const creatureWeather = kind === "creatures" && key === "weather";
+    if (rawValues.length <= 1 && !creatureWeather) continue;
+    if (key === "quality") {
+      rawValues.sort((a, b) => (qualityOrder[a] ?? 99) - (qualityOrder[b] ?? 99));
+    }
+
+    const frow = el("div");
+    frow.className = "filter-group-row";
+    const groupLabel = creatureWeather ? "天气限定" : names[key] || key;
+    const flabel = el("span", groupLabel);
+    flabel.className = "filter-group-label";
+    const fbody = el("div");
+    fbody.className = rawValues.length > 14 ? "filter-group-pills is-many" : "filter-group-pills";
+    fbody.setAttribute("role", "group");
+    fbody.setAttribute("aria-label", groupLabel);
+
+    const buttons: HTMLButtonElement[] = [];
+    const makePill = (val: string, text: string) => {
+      const btn = el("button");
+      btn.type = "button";
+      btn.className = val === "" ? "filter-pill active" : "filter-pill";
+      btn.dataset.val = val;
+      btn.setAttribute("aria-pressed", String(val === ""));
+      if (key === "quality" && val) {
+        const dot = el("i");
+        dot.className = `tier-dot ${qualityDotClass(val)}`;
+        btn.append(dot, el("span", text));
+      } else {
+        btn.textContent = text;
+      }
+      btn.onclick = () => {
+        if (val === "" || selectedPills.get(key) === val) selectedPills.delete(key);
+        else selectedPills.set(key, val);
+        syncGroup();
+        update();
+        if (creatureWeather && val) {
+          (matched[0]?.section || output).scrollIntoView({ block: "start", behavior: "instant" });
+        }
+      };
+      buttons.push(btn);
+      return btn;
+    };
+
+    const syncGroup = () => {
+      const activeVal = selectedPills.get(key) || "";
+      for (const btn of buttons) {
+        const isOn = (btn.dataset.val || "") === activeVal;
+        btn.classList.toggle("active", isOn);
+        btn.setAttribute("aria-pressed", String(isOn));
+      }
+    };
+
+    const showCounts = key === "dishTags" || key === "clientTierCn";
+    fbody.append(makePill("", showCounts ? `全部（${cards.length}）` : "全部"));
+    for (const value of rawValues) {
+      const label = formatOptionLabel(key, value);
+      const count = showCounts && cards.filter(({ node }) => node.dataset[key]?.split("、").includes(value)).length;
+      fbody.append(makePill(value, showCounts ? `${label}（${count}）` : label));
+    }
+
+    pillGroupSyncers.push(syncGroup);
+    frow.append(flabel, fbody);
+    (creatureWeather ? root : rowsContainer).append(frow);
+  }
+
+  // 收录/收集状态单独成行
+  if (hasCollectState) {
+    const meta = collectLabels[kind];
+    const frow = el("div");
+    frow.className = "filter-group-row";
+    const flabel = el("span", meta.label);
+    flabel.className = "filter-group-label";
+    const fbody = el("div");
+    fbody.className = "filter-group-pills";
+    fbody.setAttribute("role", "group");
+    fbody.setAttribute("aria-label", `${meta.label}状态`);
+
+    const stateOptions: Array<{ val: "all" | "missing" | "done"; text: string }> = [
+      { val: "all", text: "全部" },
+      { val: "missing", text: meta.missing },
+      { val: "done", text: meta.done },
+    ];
+    const stateBtns: HTMLButtonElement[] = [];
+
+    const syncCollectState = () => {
+      for (const btn of stateBtns) {
+        const on = btn.dataset.val === collectMode;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
+      }
+      if (nowBtn) {
+        nowBtn.classList.toggle("active", nowOnly);
+        nowBtn.setAttribute("aria-pressed", String(nowOnly));
+      }
+    };
+
+    for (const opt of stateOptions) {
+      const btn = el("button", opt.text);
+      btn.type = "button";
+      btn.className = opt.val === "all" ? "filter-pill active" : "filter-pill";
+      btn.dataset.val = opt.val;
+      btn.setAttribute("aria-pressed", String(opt.val === "all"));
+      btn.onclick = () => {
+        collectMode = collectMode === opt.val ? "all" : opt.val;
+        if (collectMode === "done") nowOnly = false;
+        syncCollectState();
+        update();
+      };
+      stateBtns.push(btn);
+      fbody.append(btn);
+    }
+
+    if (nowBtn) {
+      nowBtn.onclick = () => {
+        nowOnly = !nowOnly;
+        if (nowOnly && collectMode === "done") collectMode = "all";
+        syncCollectState();
+        update();
+      };
+    }
+
+    pillGroupSyncers.push(syncCollectState);
+    frow.append(flabel, fbody);
+    rowsContainer.append(frow);
+  }
+
+  // 3. 排序行（单按钮点击切换升降序）
+  const sortRow = el("div");
+  sortRow.className = "filter-group-row filter-sort-row";
+
+  const sortLabel = el("span", "排序");
+  sortLabel.className = "filter-group-label";
+
+  const sortPills = el("div");
+  sortPills.className = "filter-group-pills";
+  sortPills.setAttribute("role", "group");
+  sortPills.setAttribute("aria-label", "排序方式");
+
+  const sortOptions: Array<{ field: SortField; label: string; defaultDir: "asc" | "desc"; toggleable: boolean }> = [
+    { field: "id", label: "默认", defaultDir: "asc", toggleable: false },
+    { field: "name", label: "名称", defaultDir: "asc", toggleable: true },
+  ];
+  if (hasQuality) {
+    sortOptions.push({ field: "quality", label: "品质", defaultDir: "desc", toggleable: true });
+  }
+  if (hasCollectState) {
+    sortOptions.push({ field: "missing", label: `${collectLabels[kind].missing}优先`, defaultDir: "asc", toggleable: true });
+  }
+
+  const sortBtns: Array<{ opt: (typeof sortOptions)[number]; btn: HTMLButtonElement }> = [];
+  const syncSortPills = () => {
+    for (const { opt, btn } of sortBtns) {
+      const on = opt.field === sortField;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+      if (!opt.toggleable) {
+        btn.textContent = opt.label;
+      } else if (!on) {
+        btn.textContent = opt.label;
+      } else {
+        const arrow = sortDir === "asc" ? "↑" : "↓";
+        btn.textContent =
+          opt.field === "missing"
+            ? sortDir === "asc"
+              ? `${collectLabels[kind].missing}优先`
+              : `${collectLabels[kind].done}优先`
+            : `${opt.label} ${arrow}`;
+      }
+    }
+  };
+
+  for (const opt of sortOptions) {
+    const btn = el("button", opt.label);
+    btn.type = "button";
+    btn.className = opt.field === "id" ? "filter-pill active" : "filter-pill";
+    btn.setAttribute("aria-pressed", String(opt.field === "id"));
+    btn.onclick = () => {
+      if (sortField === opt.field) {
+        if (!opt.toggleable) return;
+        sortDir = sortDir === "asc" ? "desc" : "asc";
+      } else {
+        sortField = opt.field;
+        sortDir = opt.defaultDir;
+      }
+      syncSortPills();
+      update();
+    };
+    sortBtns.push({ opt, btn });
+    sortPills.append(btn);
+  }
+
+  sortRow.append(sortLabel, sortPills);
+  rowsContainer.append(sortRow);
+
+  collapsible.append(rowsContainer);
+  root.append(collapsible);
+
+  collapsed = rowsContainer.childElementCount > 2;
+  collapsible.hidden = collapsed;
+
+  function syncToggleLabel(activeFilterCount: number) {
+    toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+    toggleBtn.classList.toggle("has-active", collapsed && activeFilterCount > 0);
+    if (collapsed) {
+      toggleBtn.textContent = activeFilterCount > 0 ? `展开筛选 (${activeFilterCount}) ▾` : "展开筛选 ▾";
+    } else {
+      toggleBtn.textContent = "收起筛选 ▴";
+    }
+  }
+
+  toggleBtn.onclick = () => {
+    collapsed = !collapsed;
+    collapsible.hidden = collapsed;
+    syncToggleLabel(countActiveFilters());
+  };
+
+  resetBtn.onclick = () => {
+    input.value = "";
+    clearBtn.hidden = true;
+    collectMode = "all";
+    nowOnly = false;
+    sortField = "id";
+    sortDir = "asc";
+    selectedPills.clear();
+    selectedSeasons.clear();
+    pillGroupSyncers.forEach((fn) => fn());
+    syncSortPills();
+    update();
+  };
+
+  // 4. 紧凑分页导航
+  const pageSize = 48;
+  const paginated = cards.length > pageSize;
+  let page = 0;
+  let matched = cards;
+  const pagers: {
+    nav: HTMLElement;
+    prev: HTMLButtonElement;
+    next: HTMLButtonElement;
+    numbers: HTMLOListElement;
+    label: HTMLElement;
+  }[] = [];
+
+  if (paginated) {
+    for (let i = 0; i < 2; i++) {
+      const nav = el("nav");
+      nav.className = i === 0 ? "catalog-pagination is-top" : "catalog-pagination is-bottom";
+      nav.setAttribute("aria-label", i ? "图鉴底部分页" : "图鉴顶部分页");
+
+      const label = el("span");
+      label.className = "catalog-pagination-label";
+      if (i === 0) {
+        label.setAttribute("role", "status");
+        label.setAttribute("aria-atomic", "true");
+      }
+
+      const controls = el("div");
+      controls.className = "catalog-pagination-controls";
+
+      const prev = el("button", "‹");
+      const next = el("button", "›");
+      prev.type = next.type = "button";
+      prev.className = next.className = "page-btn page-arrow";
+      prev.setAttribute("aria-label", "上一页");
+      next.setAttribute("aria-label", "下一页");
+      prev.title = "上一页";
+      next.title = "下一页";
+      prev.onclick = () => changePage(page - 1);
+      next.onclick = () => changePage(page + 1);
+
+      const numbers = el("ol");
+      numbers.className = "catalog-pagination-numbers";
+      numbers.setAttribute("aria-label", "选择页码");
+
+      controls.append(prev, numbers, next);
+      nav.append(label, controls);
+      if (i === 0) root.append(nav);
+      else {
+        const last = cards.at(-1)?.node;
+        (last?.closest("section") || last?.parentElement)?.after(nav);
+      }
+      pagers.push({ nav, prev, next, numbers, label });
+    }
+  }
+
+  function countActiveFilters(): number {
+    let count = selectedPills.size;
+    if (selectedSeasons.size > 0 && selectedSeasons.size < SEASONS.length) count++;
+    if (collectMode !== "all") count++;
+    if (sortField !== "id") count++;
+    return count;
+  }
+
+  function compareCards(a: (typeof cards)[number], b: (typeof cards)[number]): number {
+    const parentDiff = (sectionOrder.get(a.parent) ?? 0) - (sectionOrder.get(b.parent) ?? 0);
+    if (parentDiff !== 0) return parentDiff;
+
+    let diff = 0;
+    if (sortField === "name") {
+      diff = a.name.localeCompare(b.name, "zh-CN");
+      if (sortDir === "desc") diff = -diff;
+    } else if (sortField === "quality") {
+      diff = sortDir === "desc" ? b.qualityRank - a.qualityRank : a.qualityRank - b.qualityRank;
+    } else if (sortField === "missing") {
+      const aDone = isCardCollected(kind, a.node) ? 1 : 0;
+      const bDone = isCardCollected(kind, b.node) ? 1 : 0;
+      diff = sortDir === "asc" ? aDone - bDone : bDone - aDone;
+    }
+    if (diff !== 0) return diff;
+    if (a.numId !== b.numId) return a.numId - b.numId;
+    return a.index - b.index;
+  }
+
+  function applyDomOrder(ordered: typeof cards) {
+    const byParent = new Map<HTMLElement, HTMLElement[]>();
+    for (const c of ordered) {
+      if (!c.parent) continue;
+      let list = byParent.get(c.parent);
+      if (!list) {
+        list = [];
+        byParent.set(c.parent, list);
+      }
+      list.push(c.node);
+    }
+    for (const [parent, nodes] of byParent) {
+      const frag = document.createDocumentFragment();
+      for (const n of nodes) frag.append(n);
+      parent.append(frag);
+    }
+  }
+
+  function paintPage() {
+    const pages = Math.max(1, Math.ceil(matched.length / pageSize));
+    page = Math.max(0, Math.min(page, pages - 1));
+    const visible = new Set(paginated ? matched.slice(page * pageSize, (page + 1) * pageSize) : matched);
+    const shown = new Set<HTMLElement | null>();
+    for (const card of cards) {
+      const hidden = !visible.has(card);
+      if (card.node.hidden !== hidden) card.node.hidden = hidden;
+      if (!hidden) shown.add(card.section);
+    }
+    sections.forEach((s) => {
+      s.hidden = !shown.has(s);
+    });
+
+    const start = Math.max(1, Math.min(page - 1, pages - 4));
+    const end = Math.min(pages - 2, Math.max(page + 1, 3));
+    const pageNumbers = new Set([0, pages - 1]);
+    for (let n = start; n <= end; n++) pageNumbers.add(n);
+    const ordered = [...pageNumbers].sort((a, b) => a - b);
+
+    for (const { nav, prev, next, numbers, label } of pagers) {
+      nav.hidden = pages <= 1;
+      if (pages <= 1) continue;
+      prev.disabled = page === 0;
+      next.disabled = page >= pages - 1;
+      const first = matched.length ? page * pageSize + 1 : 0;
+      const last = Math.min((page + 1) * pageSize, matched.length);
+      label.textContent = `${first}–${last} / ${matched.length} 条 · 第 ${page + 1}/${pages} 页`;
+      numbers.replaceChildren();
+      ordered.forEach((n, index) => {
+        if (index > 0 && n - ordered[index - 1] > 1) {
+          const gap = el("li", "…");
+          gap.className = "catalog-pagination-gap";
+          gap.setAttribute("aria-hidden", "true");
+          numbers.append(gap);
+        }
+        const item = el("li");
+        const button = el("button", String(n + 1));
+        button.type = "button";
+        button.className = n === page ? "page-btn active" : "page-btn";
+        button.setAttribute("aria-label", `第 ${n + 1} 页`);
+        if (n === page) {
+          button.setAttribute("aria-current", "page");
+          button.setAttribute("aria-pressed", "true");
+        }
+        button.onclick = () => changePage(n);
+        item.append(button);
+        numbers.append(item);
+      });
+    }
+  }
+
+  function changePage(next: number) {
+    page = next;
+    paintPage();
+    root.scrollIntoView({ block: "start", behavior: "instant" });
+    pagers[0]?.numbers.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus({ preventScroll: true });
+  }
+
+  function revealHash() {
+    let anchor: string;
+    try {
+      anchor = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
+    const target = document.getElementById(anchor);
+    const index = matched.findIndex(({ node }) => node === target || (target !== null && node.contains(target)));
+    if (index < 0) return;
+    page = Math.floor(index / pageSize);
+    paintPage();
+    requestAnimationFrame(() => target?.scrollIntoView({ block: "center", behavior: "instant" }));
+  }
+
+  function update() {
+    const q = input.value.trim().toLowerCase();
+    clearBtn.hidden = q.length === 0;
+    const ctx = nowOnly ? getLocalTimeContext() : null;
+    const filterBySeason = selectedSeasons.size > 0 && selectedSeasons.size < SEASONS.length;
+
+    const activeFilterCount = countActiveFilters();
+    resetBtn.hidden = q.length === 0 && !nowOnly && activeFilterCount === 0;
+    syncToggleLabel(activeFilterCount);
+
+    matched = [];
+
+    for (const card of cards) {
+      const { node, text } = card;
+      const hideByQuery = q.length > 0 && !text.includes(q);
+
+      let hideByCollect = false;
+      if (hasCollectState && (collectMode !== "all" || nowOnly)) {
+        const done = isCardCollected(kind, node);
+        if (nowOnly || collectMode === "missing") hideByCollect = done;
+        else if (collectMode === "done") hideByCollect = !done;
+      }
+
+      const hideByNow = ctx ? !matchesNow(node, ctx) : false;
+
+      let hideByPill = false;
+      for (const [key, val] of selectedPills) {
+        const parts = (node.dataset[key] || "").split("、");
+        if (!parts.includes(val)) {
+          hideByPill = true;
+          break;
+        }
+      }
+
+      let hideBySeason = false;
+      if (filterBySeason) {
+        const rawSeason = node.dataset.season || "";
+        const isAllYear = !rawSeason || rawSeason.includes("全年") || rawSeason.includes("任意");
+        if (!isAllYear) {
+          const parts = rawSeason.split("、");
+          hideBySeason = !parts.some((p) => selectedSeasons.has(p));
+        }
+      }
+
+      if (!(hideByQuery || hideByCollect || hideByNow || hideByPill || hideBySeason)) {
+        matched.push(card);
+      }
+    }
+
+    matched.sort(compareCards);
+    applyDomOrder(matched);
+    page = 0;
+    paintPage();
+    output.textContent = matched.length ? `共 ${matched.length} / ${cards.length}` : "0 匹配";
+  }
+
+  let pendingFrame = 0;
+  input.oninput = () => {
+    cancelAnimationFrame(pendingFrame);
+    pendingFrame = requestAnimationFrame(update);
+  };
+  document.addEventListener("journalchange", () => {
+    if (collectMode !== "all" || nowOnly || sortField === "missing") update();
+  });
+  update();
+  if (paginated) {
+    revealHash();
+    window.addEventListener("hashchange", revealHash);
+  }
+}

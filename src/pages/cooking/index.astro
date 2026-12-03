@@ -1,0 +1,111 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, asset, shortAppliance, shortTypeCn } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+import Actions from "@/components/Actions.astro";
+
+const recipes = load("cooking");
+const slotNames = new Set(recipes.flatMap(r => r.conds.map(c => c.itemName || c.label)));
+const staples = Object.values(load("materials")).filter((m) =>
+  slotNames.has(m.name) || m.status === "候选" || (!m.source && m.sourceDesc),
+);
+
+type Recipe = (typeof recipes)[number];
+
+const recipeTier = (r: Recipe): { tier: "gold" | "purple" | "blue" | "green"; label: string; quality: string } => {
+  const conds = r.conds || [];
+  const text = `${r.name}${r.summary || ""}`;
+  if (conds.some((c) => c.tier === "gold") || /金色|梦幻|奇迹/.test(text)) {
+    return { tier: "gold", label: "金色 · 稀有", quality: "金色品质" };
+  }
+  if (r.type === "SECRET" || conds.some((c) => c.tier === "purple") || /紫色/.test(r.summary || "")) {
+    return {
+      tier: "purple",
+      label: r.type === "SECRET" ? "秘制 · 紫色" : "紫色 · 进阶",
+      quality: "紫色品质",
+    };
+  }
+  if (r.type === "INNATE") {
+    return { tier: "green", label: "初始自带", quality: "普通品质" };
+  }
+  return { tier: "blue", label: "普通菜谱", quality: "普通品质" };
+};
+---
+
+<BaseLayout
+  title="烹饪菜谱"
+  description="查阅全部菜谱、厨具、食材槽位和具体搭配。"
+>
+  <div class="progress-card" data-page-progress="cooking" data-total={recipes.length} data-label="烹饪菜谱收集进度">
+    <div class="progress-card-info">
+      <strong data-progress-text>烹饪菜谱收集进度：0 / {recipes.length}</strong>
+      <span class="progress-card-pct" data-progress-pct>0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" data-progress-fill style="width:0%"></div>
+    </div>
+  </div>
+
+  <div data-filters="cooking"></div>
+
+  <details class="staples-drawer" aria-label="材料来源速查">
+    <summary class="staples-head">
+      <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+      <strong>材料来源速查</strong>
+      <span class="staples-toggle-hint">展开/收起 ▾</span>
+    </summary>
+    <div class="staples-grid">
+      {staples.map((m) => (
+        <div class="staple-mini-card">
+          {m.icon && (
+            <span class="thumb-box thumb-sm">
+              <img loading="lazy" decoding="async" src={asset(m.icon)} alt={m.name} />
+            </span>
+          )}
+          <div>
+            <strong>{m.name}</strong>
+            {m.status === "候选" && <span class="tag tag-xs">获取地点待确认</span>}
+            <p>{m.source || m.sourceDesc}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </details>
+
+  <div class="grid compact-grid">
+    {recipes.map((r) => {
+      const t = recipeTier(r);
+      return (
+        <Card
+          title={r.name}
+          subtitle={r.en}
+          path={r.icon}
+          thumbSize="md"
+          tier={t.tier}
+          tierLabel={t.label}
+          href={"/cooking/" + r.id + "/"}
+          data-id={r.id}
+          data-en={r.en}
+          data-name={r.name}
+          data-appliance={r.appliance}
+          data-type={r.type}
+          data-type-cn={r.typeCn}
+          data-dish-tags={r.dishTags.join("、")}
+          data-client-tier-cn={r.clientTierCn}
+          data-quality={t.quality}
+        >
+          <Actions slot="head-right" kind="cooking" id={r.id} inline />
+
+          <div class="card-meta">
+            <span class="tag tag-xs tag-blue">{shortAppliance(r.appliance)}</span>
+            <span class="tag tag-xs">{shortTypeCn(r.typeCn)}</span>
+            {r.dishTags.map((tag) => <span class="tag tag-xs">{tag}</span>)}
+            <span class="tag tag-xs">{r.clientTierCn}</span>
+          </div>
+
+          <p class="compact-recipe-line">{r.summary || "自定义食材探索"}</p>
+        </Card>
+      );
+    })}
+  </div>
+</BaseLayout>

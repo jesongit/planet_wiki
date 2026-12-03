@@ -1,0 +1,19 @@
+{
+  "references": 17030,
+  "logical_paths": 9393,
+  "image_paths": 8726,
+  "files": 8549,
+  "statuses": {
+    "exported": 8723,
+    "non_image_reference": 493,
+    "missing_record": 177
+  },
+  "failures": 0,
+  "item_icon_reuse": {
+    "paths": 7044,
+    "records_prefiltered": 6945
+  },
+  "container_bypass_paths": 0,
+  "errors": [],
+  "sample_limit": null
+}

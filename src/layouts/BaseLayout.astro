@@ -1,0 +1,172 @@
+---
+import "@/styles/global.css";
+import Nav from "@/components/Nav.astro";
+import Tools from "@/components/Tools.astro";
+import Footer from "@/components/Footer.astro";
+import { sections } from "@/lib/navigation";
+import { asset } from "@/lib/wiki";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  noindex?: boolean;
+  ogImage?: string;
+  jsonLd?: object | object[];
+  activeNav?: string;
+  heading?: string;
+  subtitle?: string;
+  badge?: string;
+  eyebrow?: string;
+}
+
+const {
+  title,
+  description,
+  canonicalPath = Astro.url.pathname,
+  ogImage,
+  jsonLd,
+  activeNav = canonicalPath,
+  heading = title,
+} = Astro.props;
+
+const canonical = new URL(canonicalPath, Astro.site);
+const fullTitle = title + " · 星布谷地 Wiki";
+const parents = sections.filter(
+  ([, path]) => path === "/" || (canonicalPath.startsWith(path) && path !== canonicalPath),
+);
+const crumbs = [...parents, [heading, canonicalPath]];
+const structured = [...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
+if (parents.length && canonicalPath !== "/")
+  structured.push({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(([name, path], i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name,
+      item: new URL(path, Astro.site).href,
+    })),
+  });
+
+const panels = [
+  { id: "search", name: "全站极速搜索", hint: "动物、菜谱、家具、外观、友邻、兑换码与攻略问答" },
+  { id: "wishlist", name: "我的心愿单", hint: "在图鉴条目中点亮星标，集中追踪想要收集的目标" },
+  { id: "materials", name: "制作材料清单", hint: "自动汇总 DIY 家具所需基础材料与总数量" },
+  { id: "backup", name: "手账备份与缺漏分享", hint: "本地进度导入导出，一键生成发给搭子的缺漏清单" },
+] as const;
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="day">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {Astro.props.noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/assets/official/hyg-favicon.ico" />
+    <link rel="preconnect" href="https://cn.windfonts.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cn.windfonts.com/api/css?family=wenfeng-zyytrhr&weight=regular&subset=zh"
+    />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="星布谷地 Wiki" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta
+      property="og:image"
+      content={new URL(asset(ogImage || "assets/official/official-logo-dark.png")!, Astro.site)}
+    />
+    {structured.length > 0 && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify(structured).replace(/</g, "\\u003c")}
+      />
+    )}
+    <script is:inline>
+      try {
+        document.documentElement.dataset.theme =
+          localStorage.getItem("pp_wiki_theme") === "night" ? "night" : "day";
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/" aria-label="星布谷地 Wiki 首页">
+          <img
+            class="official-brand-logo logo-day"
+            src="/assets/official/official-logo-dark.png"
+            alt="星布谷地"
+          />
+          <img
+            class="official-brand-logo logo-night"
+            src="/assets/official/official-logo-light.png"
+            alt="星布谷地"
+          />
+          <span class="brand-wiki-tag">WIKI</span>
+        </a>
+        <nav class="main-nav" aria-label="主导航">
+          <Nav activeNav={activeNav} />
+        </nav>
+        <Tools />
+        <details class="mobile-journal" data-mobile-menu>
+          <summary class="icon-btn" aria-label="展开导航菜单">
+            ☰
+          </summary>
+          <nav aria-label="移动端导航">
+            <div class="mobile-nav-brand">
+              <img src="/assets/official/star-brown.png" alt="" />
+              <strong>星布谷地手账导航</strong>
+            </div>
+            <Nav activeNav={activeNav} />
+          </nav>
+        </details>
+      </div>
+    </header>
+
+    <main class="app-main" data-page={canonicalPath}>
+      {canonicalPath !== "/" && <h1 class="sr-only">{heading}</h1>}
+      <slot />
+    </main>
+
+    <Footer />
+
+    {panels.map(({ id, name, hint }) => (
+      <dialog data-panel={id} aria-labelledby={"panel-" + id}>
+        <div class="journal-panel">
+          <header class="journal-panel-header">
+            <div class="journal-panel-title-wrap">
+              <div class="journal-panel-title-row">
+                <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+                <h2 id={"panel-" + id}>{name}</h2>
+              </div>
+              <p class="journal-panel-hint">{hint}</p>
+            </div>
+            <button class="icon-btn" type="button" data-close aria-label="关闭">✕</button>
+          </header>
+          <div data-panel-content={id}></div>
+        </div>
+      </dialog>
+    ))}
+
+    <dialog class="lightbox-dialog" data-lightbox aria-label="图片预览">
+      <div class="lightbox-stage" data-lightbox-backdrop>
+        <button class="lightbox-close icon-btn" type="button" data-close aria-label="关闭图片预览">✕</button>
+        <img class="lightbox-img" data-lightbox-img src="" alt="" />
+        <p class="lightbox-caption" data-lightbox-caption hidden></p>
+      </div>
+    </dialog>
+
+    <div class="toast" role="status" hidden></div>
+    <script>
+      import "@/scripts/wiki-client";
+    </script>
+  </body>
+</html>

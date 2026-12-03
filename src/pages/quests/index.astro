@@ -1,0 +1,56 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { chapters, namedTasks } from "./_quests";
+
+const sections = chapters.map(chapter => ({
+  key: String(chapter.id), title: chapter.title,
+  tasks: chapter.taskIds.flatMap(id => namedTasks.get(id) ?? []),
+}));
+sections.push({
+  key: "unassigned", title: "其他任务",
+  tasks: [...namedTasks.values()].filter(task => !task.chapterIds.length),
+});
+---
+<BaseLayout title="任务章节" description="按章节查阅任务描述、步骤和奖励。">
+  <header class="card">
+    <h2 class="section-title">任务章节</h2>
+    <label>筛选任务 <input type="search" id="quest-query" placeholder="输入任务标题" /></label>
+  </header>
+  <p id="quest-empty" role="status" hidden>没有匹配的任务</p>
+  {sections.filter(section => section.tasks.length).map(section => (
+    <section class="wiki-section" id={`chapter-${section.key}`} data-quest-section>
+      <h2 class="section-title">{section.title}</h2>
+      <ul class="quest-links">
+        {section.tasks.map(task => <li><a href={`/quests/${task.id}/`}>{task.title}</a></li>)}
+      </ul>
+    </section>
+  ))}
+</BaseLayout>
+<script>
+  const query = document.querySelector<HTMLInputElement>("#quest-query")!;
+  const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-quest-section]"), section => ({
+    section, rows: Array.from(section.querySelectorAll("li"), row => ({
+      row, text: row.textContent!.toLowerCase(),
+    })),
+  }));
+  function filter() {
+    const term = query.value.trim().toLowerCase();
+    let any = false;
+    for (const { section, rows } of sections) {
+      let visible = false;
+      for (const entry of rows) {
+        entry.row.hidden = !entry.text.includes(term);
+        if (!entry.row.hidden) visible = true;
+      }
+      section.hidden = !visible;
+      if (visible) any = true;
+    }
+    document.querySelector<HTMLElement>("#quest-empty")!.hidden = any;
+  }
+  query.addEventListener("input", filter);
+  filter();
+</script>
+<style>
+  .quest-links { list-style: none; padding: 0; display: grid; gap: .5rem 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+  [hidden] { display: none; }
+</style>

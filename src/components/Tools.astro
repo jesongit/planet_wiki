@@ -1,0 +1,146 @@
+<noscript><style is:inline>.header-actions button, .header-actions .journal-tools { display: none; }</style></noscript>
+<div class="header-actions">
+  <button
+    class="header-search-pill"
+    id="openGlobalSearch"
+    data-action="search"
+    type="button"
+    title="全局极速搜索 (Ctrl+K)"
+    aria-label="全局搜索"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.4"
+      stroke-linecap="round"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+    <span class="header-search-text">搜索图鉴</span>
+    <kbd class="header-search-kbd">Ctrl K</kbd>
+  </button>
+
+  <div class="journal-tools" role="group" aria-label="手账工具">
+    <button
+      class="icon-btn"
+      id="wishlistBtn"
+      data-action="wishlist"
+      type="button"
+      title="心愿单"
+      aria-label="心愿单"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />
+      </svg>
+      <span class="badge-dot badge-gold" id="wishlistCount" aria-hidden="true" hidden>
+        0
+      </span>
+    </button>
+    <button
+      class="icon-btn"
+      id="craftBagBtn"
+      data-action="materials"
+      type="button"
+      title="制作材料清单"
+      aria-label="制作材料清单"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 10h18l-2.2 8a2 2 0 0 1-1.9 1.5H7.1A2 2 0 0 1 5.2 18L3 10Zm4 0 3-5m7 5-3-5m-5 8 .6 3m5.4-3-.6 3" />
+      </svg>
+      <span class="badge-dot badge-gold" id="craftBagCount" aria-hidden="true" hidden>
+        0
+      </span>
+    </button>
+    <button
+      class="icon-btn"
+      id="journalBackupBtn"
+      data-action="backup"
+      type="button"
+      title="数据备份与缺漏分享"
+      aria-label="数据备份与缺漏分享"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 3v12m-4-4 4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+      </svg>
+    </button>
+  </div>
+
+  <a
+    class="icon-btn header-qq-btn"
+    id="qqGroupLink"
+    href="https://qm.qq.com/q/daa2LltuqQ"
+    target="_blank"
+    rel="noopener noreferrer"
+    title="加入交流 QQ 群：164102240"
+    aria-label="加入交流 QQ 群：164102240"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      width="19"
+      height="19"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7.2 9.8C7.2 5.8 9.2 3.2 12 3.2s4.8 2.6 4.8 6.6" />
+      <path d="M6.9 10.7c1.6.9 3.3 1.3 5.1 1.3s3.5-.4 5.1-1.3" />
+      <path d="M6.8 12.4c1.6.8 3.4 1.2 5.2 1.2s3.6-.4 5.2-1.2" />
+      <path d="M14.5 13v3.1c0 .5.4.8.9.6l1.1-.4" />
+      <path d="M6.9 11.4c-1.5 1.3-2.5 3.1-2.5 4.4 0 .7.4 1.1.9 1.1.6 0 1.2-.6 1.7-1.5" />
+      <path d="M17.1 11.4c1.5 1.3 2.5 3.1 2.5 4.4 0 .7-.4 1.1-.9 1.1-.6 0-1.2-.6-1.7-1.5" />
+      <path d="M7.1 15.4c.5 2.1 2.4 3.4 4.9 3.4s4.4-1.3 4.9-3.4" />
+      <path d="M8.5 18.6c-1.4.4-2.3.9-2.3 1.5 0 .7 1.3 1.2 3.1 1.2 1.1 0 2-.2 2.7-.5.7.3 1.6.5 2.7.5 1.8 0 3.1-.5 3.1-1.2 0-.6-.9-1.1-2.3-1.5" />
+      <path d="M9.6 9.1c.8.6 1.6.9 2.4.9s1.6-.3 2.4-.9c-.8-.4-1.6-.6-2.4-.6s-1.6.2-2.4.6z" />
+      <path d="M10.1 6.7v1" />
+      <path d="M13.9 6.7v1" />
+    </svg>
+  </a>
+  <button
+    class="icon-btn"
+    id="themeToggle"
+    data-action="theme"
+    type="button"
+    title="切换白昼谷地 / 星空夜航"
+    aria-label="切换主题"
+  >
+    <span class="theme-icon" id="themeIcon">
+      ☀
+    </span>
+  </button>
+</div>

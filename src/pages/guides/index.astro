@@ -1,0 +1,70 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, groups } from "@/lib/wiki";
+
+const guides = load("guides");
+const tips = load("gardening").tips.filter(t => !("template" in t && t.template === true));
+---
+
+<BaseLayout
+  title="生活指南"
+  badge={`${guides.length} 篇问答 · ${tips.length} 条培育提示`}
+  subtitle="收录星球生活高频问答、操作指南与培育提示，支持按分类与关键词快速检索，内含 PC 键鼠与移动端配图步骤。"
+  description="按主题查找星球生活问答、花色与农作物培育提示及 PC、移动端图文步骤。"
+>
+  <div data-filters="guides"></div>
+
+  <section id="tips" class="wiki-section">
+    <div class="section-head">
+      <div class="section-title-group">
+        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+        <h2 class="section-title">培育提示</h2>
+        <span class="portal-count-pill">{tips.length} 条</span>
+      </div>
+    </div>
+    <div class="grid grid-3">
+      {groups(tips, (t) => t.topic).map(([topic, rows]) => (
+        <article class="tip-note-card" id={`tips-${topic}`}
+          data-name={["培育提示", topic, ...rows.map(t => t.text)].join(" ")}
+          data-category="培育提示"
+        >
+          <h3 class="tip-note-head">{topic}</h3>
+          {rows.map(t => <p>{t.text}</p>)}
+        </article>
+      ))}
+    </div>
+  </section>
+
+  {groups(guides, (g) => g.cat).map(([cat, rows]) => (
+    <section class="wiki-section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+          <h2 class="section-title">{cat}</h2>
+          <span class="portal-count-pill">{rows.length} 篇</span>
+        </div>
+      </div>
+      <div class="grid grid-3">
+        {rows.map((g) => (
+          <a
+            class="card card-hover guide-link-card"
+            href={"/guides/" + g.slug + "/"}
+            data-name={g.question}
+            data-category={cat}
+          >
+            <div class="guide-link-top">
+              <span class="tag tag-green">{cat}</span>
+              <span class="tag tag-xs">{g.pages.length} 步</span>
+            </div>
+            <strong class="guide-link-title">{g.question}</strong>
+            <span class="guide-link-arrow">查看图文步骤 →</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+</BaseLayout>
+
+<style>
+  .tip-note-card p { white-space: pre-line; }
+</style>

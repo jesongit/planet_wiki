@@ -1,0 +1,61 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, asset } from "@/lib/wiki";
+
+const g = load("gardening");
+const hubs = [
+  {
+    href: "/gathering/",
+    title: "野外采集",
+    count: `${g.gathering.length} 项`,
+    thumb: "/assets/official/icon-tab-bag.png",
+    desc: "木材、矿产、野草、野果、树木、灌木与海滩素材来源速查。",
+  },
+  {
+    href: "/gardening/crops/",
+    title: "农作物",
+    count: `${g.crops.length} 种`,
+    thumb: asset(g.crops[0]?.icon),
+    desc: "查看全部农作物成熟周期与品质变异形态，直接点击形态打卡。",
+  },
+  {
+    href: "/gardening/flowers/",
+    title: "花艺花株",
+    count: `${g.flowers.length} 组`,
+    thumb: "/assets/official/deco-flower.png",
+    desc: "花株、花苞与花艺素材图鉴，支持关键词检索与进度收集。",
+  },
+  {
+    href: "/gardening/chains/",
+    title: "生长链",
+    count: `${g.chains.length} 条`,
+    thumb: asset(g.chains[0]?.icon),
+    desc: "种子 → 幼苗 → 成熟植株与开花产物的完整生长阶段对照。",
+  },
+];
+---
+
+<BaseLayout
+  title="采集与种植"
+  description="前往野外采集、农作物、花艺花株与生长链图鉴，培育提示请查阅生活指南。"
+>
+  <div class="portal-grid portal-grid-compact">
+    {hubs.map((p) => (
+      <a class="portal-card portal-card-compact" href={p.href}>
+        <div class="portal-compact-head">
+          <span class="portal-icon-box">
+            <img loading="lazy" decoding="async" src={p.thumb} alt="" />
+          </span>
+          <div class="portal-compact-title">
+            <h3>{p.title}</h3>
+            <span class="portal-count-pill">{p.count}</span>
+          </div>
+        </div>
+        <p>{p.desc}</p>
+      </a>
+    ))}
+  </div>
+  <p id="tips" class="seo-summary">
+    浇水、施肥与杂交技巧已归入生活指南：<a href="/guides/#tips">查看培育提示 →</a>
+  </p>
+</BaseLayout>

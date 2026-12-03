@@ -1,0 +1,9 @@
+# Python 3.11+. GCC and FFmpeg must also be available on PATH.
+UnityPy==1.25.4
+Pillow>=12,<13
+numpy>=2,<3
+lz4>=4.4,<5
+capstone>=5,<6
+pefile==2024.8.26
+# Alternatively use --xxhash-library pointing to a local xxHash DLL.
+xxhash>=3.4,<4

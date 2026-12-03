@@ -1,18 +1,21 @@
+import argparse
 import csv
+from pathlib import Path
 import json
 import os
 import re
 import sqlite3
-from collections import defaultdict
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
 
 DB_PATH = os.path.join('data_src', '专题查询.sqlite')
 WIKI_DB_PATH = os.path.join('data_src', 'wiki.sqlite')
 CATALOG_PATH = os.path.join('data_src', 'catalog.json')
 ICON_CSV = os.path.join('data_src', 'icons', '物品图片对照.csv')
-ASSET_DIR = os.path.join('site', 'assets')
-WIKI_MEDIA_DIR = os.path.join('site', 'assets', 'wiki')
-OUT_DIR = os.path.join('site', 'data')
-os.makedirs(OUT_DIR, exist_ok=True)
+ASSET_DIR = os.path.join('public', 'assets')
+WIKI_MEDIA_DIR = os.path.join('public', 'assets', 'wiki')
+OUT_DIR = os.path.join('public', 'data')
+SITE_DISCLAIMERS = ['客户端配置不证明线上开放、发奖时机、售价或概率。']
 
 
 def load_icon_map():
@@ -93,7 +96,7 @@ def load_wiki_extras():
         'guide_frames': defaultdict(list),
         'outfit_frames': defaultdict(list),
         'npc_prefs': defaultdict(lambda: {'like': [], 'dislike': []}),
-        'revision': '1661945',
+        'revision': '',
     }
     if os.path.isfile(CATALOG_PATH):
         try:
@@ -105,7 +108,7 @@ def load_wiki_extras():
             pass
 
     if not os.path.isfile(WIKI_DB_PATH):
-        print('wiki.sqlite not found, skipping wiki-export extras:', WIKI_DB_PATH)
+        print('wiki.sqlite not found, skipping client extension index:', WIKI_DB_PATH)
         return extras
 
     wconn = sqlite3.connect(WIKI_DB_PATH)
@@ -281,6 +284,129 @@ def parse_cooking_cond(raw_cond: str, item_name: str) -> dict:
     return {'label': label, 'tier': tier, 'tierLabel': tier_label}
 
 
+INVALID_NAME = re.compile(r'test|测试|占位|废弃|临时方案', re.I)
+SCENE_FURNITURE = re.compile(
+    r'点位|样板间|门洞|咖啡馆|地编|蓝图|交互|素材星|EBP宿主|^BP商品|'
+    r'^(街市_|商店_|大都会|格连商店|友邻中心-|车站|聚餐用)|^商店[沙凳]|^[12](窗台|灯 |门上)'
+)
+UNLOCK_CARDS = {'发型解锁卡', '眼睛解锁卡', '瞳色解锁卡'}
+
+
+def appearance_category(item):
+    tag = item['tag'].split(',')[0]
+    if tag == '工具皮肤':
+        return '工具皮肤'
+    if tag in UNLOCK_CARDS:
+        return '妆容发型'
+    if item['group'] != '服装与外观':
+        return None
+    if tag in {'短发', '长发', '发型', '眼睛', '眉毛', '面妆', '肤色'}:
+        return '妆容发型'
+    if tag in {'帽子', '头饰', '头盔'}:
+        return '头饰帽饰'
+    if '鞋' in tag or '袜' in tag or tag == '靴子':
+        return '鞋袜'
+    if '饰' in tag or tag in {'眼镜', '口罩', '手套'}:
+        return '饰品手持'
+    return '服装'
+
+
+def gathering_category(item):
+    group, tag = item['group'], item['tag'].split(',')[0]
+    if group in {'树木', '灌木', '草'}:
+        return '野草' if group == '草' else group
+    if item['tag2'] == '水果' or tag == '蘑菇':
+        return '野果与蘑菇'
+    if tag in {'木材', '树枝'}:
+        return '木材'
+    if tag in {'矿产', '矿石矿'}:
+        return '矿产'
+    if tag == '沙滩生物':
+        return '海滩材料'
+    if '图鉴杂草' in item['tag']:
+        return '野草'
+    if '树胶' in item['tag'] or item['name'] in {'雪晶', '纯净雪花'}:
+        return '其他采集材料'
+    return None
+
+
+def load_sets(cur, item_map, lookup_map, get_icon, outfit_frames):
+    groups = {'服装套组': {}, '家具套组': {}}
+    membership = {}
+    for row in cur.execute('SELECT * FROM "relations_套组与成员" ORDER BY 类型, 套组物品ID, 成员配置ID'):
+        kind, sid, mid = row['类型'], row['套组物品ID'], row['成员配置ID']
+        if sid not in groups[kind]:
+            item = item_map[sid]
+            entry = {k: item[k] for k in ('id', 'name', 'en', 'desc')}
+            entry.update(icon=get_icon(sid, True), members=[])
+            if kind == '服装套组':
+                entry['frames'] = outfit_frames.get(sid, [])
+            groups[kind][sid] = entry
+        entry = groups[kind][sid]
+        entry['members'].append({
+            'id': mid, 'name': row['对应物品名'] or '',
+            'source': lookup_map.get(mid, {}).get('source', ''), 'icon': get_icon(mid),
+        })
+        membership[kind, mid] = (sid, entry['name'])
+    return list(groups['服装套组'].values()), list(groups['家具套组'].values()), membership
+
+
+def index_cooking_ingredients(item_map: dict) -> dict:
+    """Index exact cooking tags and broader categories supported by the source data."""
+    category_tags = {
+        '水果': '食材_水果',
+        '水果作物': '食材_水果',
+        '谷类作物': '食材_谷物',
+        '蔬菜作物': '食材_蔬菜',
+        '野外蔬菜': '食材_蔬菜',
+    }
+    fish_tags = {'食材_淡水鱼', '食材_海鱼'}
+    seafood_tags = {'食材_蟹', '食材_虾', '食材_龙虾', '食材_贝类', '食材_海胆'}
+    ingredient_ids = defaultdict(set)
+    for item_id, item in item_map.items():
+        name = item['name'].strip()
+        if not name or INVALID_NAME.search(name):
+            continue
+
+        # Slot 327 field 15 contains cooking tags. Fields 6 and 7 also mark raw materials.
+        raw_tags = {
+            tag.strip()
+            for field in (item['tag'], item['tag2'], item['cookingTags'])
+            for tag in field.split(',')
+        }
+        if raw_tags & {'任务道具', '食材_毒性'}:
+            continue
+        tags = {tag for tag in raw_tags if tag.startswith('食材_')}
+        if not tags:
+            continue
+
+        # Field 7 classifies produce. Slot 329 examples group fish separately from
+        # shore-caught seafood, but its IDs may disagree with the actual item index.
+        tags.update(category_tags[tag] for tag in raw_tags if tag in category_tags)
+        if tags & fish_tags:
+            tags.add('食材_鱼')
+        if tags & seafood_tags:
+            tags.add('食材_海鲜')
+        for tag in tags:
+            ingredient_ids[tag].add(item_id)
+    return ingredient_ids
+
+
+def cooking_choices(raw_cond: str, item_map: dict, ingredient_ids: dict, get_icon) -> list:
+    item_ids = set()
+    for alternative in raw_cond.split('|'):
+        tokens = [token.strip() for token in alternative.split('&')]
+        item_ids.update(set.intersection(*(ingredient_ids.get(token, set()) for token in tokens)))
+
+    choices = []
+    for item_id in sorted(item_ids):
+        choice = {'itemId': item_id, 'name': item_map[item_id]['name'].strip()}
+        if icon := get_icon(item_id):
+            choice['icon'] = icon
+        choices.append(choice)
+    return choices
+
+
 def write_json(name: str, data) -> int:
     path = os.path.join(OUT_DIR, name)
     with open(path, 'w', encoding='utf-8') as f:
@@ -290,7 +416,23 @@ def write_json(name: str, data) -> int:
     return size
 
 
+def guide_platform_text(bodies):
+    return {mode: clean_rich_text(bodies.get(mode) or next(iter(bodies.values()), ''), mode)
+            for mode in ('pc', 'touch')}
+
+
 def main():
+    import derived_datasets
+    from derive_weather import weather_routes
+    from client_data import ClientSources, apply_client_data, field
+    from guide_notes import guide_notes
+    from metadata_version import build_data_version, write_manifest
+
+    outputs = {}
+
+    def collect_json(name, data):
+        outputs[name] = data
+
     icon_map = load_icon_map()
     wiki_extras = load_wiki_extras()
 
@@ -311,7 +453,8 @@ def main():
 
     # 0. Item index map for enrichment
     item_map = {}
-    for r in cur.execute('SELECT * FROM "items_item-index"'):
+    for r in cur.execute('SELECT * FROM "items_item-index" ORDER BY 配置编号'):
+        tags = json.loads(r['其它原始标签（字段号）'] or '{}')
         item_map[r['配置编号']] = {
             'id': r['配置编号'],
             'name': r['简体中文名'] or '',
@@ -319,8 +462,9 @@ def main():
             'desc': clean_rich_text(r['中文描述（同号行去重）']),
             'tag': r['字段6原始标签'] or '',
             'tag2': r['字段7原始标签'] or '',
+            'cookingTags': tags.get('15', ''),
             'group': r['浏览分组（推定）'] or '其他',
-            'catId': r['字段2分类号'],
+            'npcOnly': '友邻专属' in tags.get('13', '').split(','),
         }
 
     # Lookup source map
@@ -333,6 +477,40 @@ def main():
             'reward': r['奖励组与备注（仅表明入组）'] or '',
             'tag': r['类别标签'] or '',
         }
+
+    outfit_sets, furniture_sets, membership = load_sets(
+        cur, item_map, lookup_map, get_icon, wiki_extras['outfit_frames']
+    )
+
+    def catalog_item(iid):
+        item = item_map.get(iid, {})
+        return {
+            'id': iid, 'name': item.get('name', '').strip(), 'en': item.get('en', ''),
+            'tag': item.get('tag', ''), 'source': lookup_map.get(iid, {}).get('source', ''),
+            'desc': item.get('desc', ''), 'icon': get_icon(iid), 'iconBig': get_icon(iid, True),
+        }
+
+    appearance = []
+    gathering = []
+    seen_cards = set()
+    for iid, item in item_map.items():
+        name = item['name'].strip()
+        if not name or INVALID_NAME.search(name):
+            continue
+        category = appearance_category(item)
+        if category and not item['npcOnly'] and name not in {'空帽子', '空鞋子'}:
+            if item['tag'] in UNLOCK_CARDS:
+                key = (item['tag'], name)
+                if key in seen_cards:
+                    continue
+                seen_cards.add(key)
+            sid, set_name = membership.get(('服装套组', iid), (None, ''))
+            appearance.append(dict(catalog_item(iid), category=category, setId=sid, setName=set_name))
+        category = gathering_category(item)
+        if category and not re.search(r'^海底水草[0-9]+$|^流程|^正式场景|掉落物$|初见-|^藏背包的树$', name):
+            gathering.append(dict(catalog_item(iid), category=category))
+
+    collect_json('appearance.json', {'items': appearance, 'sets': outfit_sets})
 
     # 1. Creatures (生物图鉴)
     creatures = []
@@ -351,6 +529,8 @@ def main():
             cat = '赶海生物'
         else:
             cat = im.get('group') or '其他'
+        if INVALID_NAME.search(r['名称'] or im.get('name', '')):
+            continue
         gal_rec = wiki_extras['creature_gallery'].get(iid)
         creatures.append({
             'id': iid,
@@ -369,14 +549,18 @@ def main():
             'iconBig': get_icon(iid, True),
             'gallery': gal_rec[0] if gal_rec else '',
         })
-    write_json('creatures.json', creatures)
+    collect_json('creatures.json', creatures)
 
     # 2. Cooking (烹饪菜谱)
+    ingredient_ids = index_cooking_ingredients(item_map)
+    recipe_ingredients = {}
     cook_conds = defaultdict(list)
     for r in cur.execute('SELECT * FROM "cooking_材料条件" ORDER BY "配方配置编号", "材料位"'):
         raw_cond = r['标签条件原文'] or ''
         item_name = r['指定物品名'] or ''
         parsed = parse_cooking_cond(raw_cond, item_name)
+        if raw_cond and r['指定物品编号'] is None and raw_cond not in recipe_ingredients:
+            recipe_ingredients[raw_cond] = cooking_choices(raw_cond, item_map, ingredient_ids, get_icon)
         cook_conds[r['配方配置编号']].append({
             'slot': r['材料位'],
             'cond': raw_cond,
@@ -434,7 +618,8 @@ def main():
             'icon': get_icon(pid, False),
             'iconBig': get_icon(pid, True),
         })
-    write_json('cooking.json', recipes)
+    collect_json('cooking.json', recipes)
+    collect_json('recipe-ingredients.json', dict(sorted(recipe_ingredients.items())))
 
     # 3. Crafting (家具制作 / 创想卡与制作)
     craft_mats = defaultdict(list)
@@ -446,32 +631,54 @@ def main():
             'icon': get_icon(r['材料ID'], False),
         })
 
-    crafting = []
-    for r in cur.execute('SELECT * FROM "relations_创想卡与制作结果" ORDER BY "创想卡ID"'):
-        cid = r['创想卡ID']
-        pid = r['成品ID']
-        im = item_map.get(pid, {})
-        lk_card = lookup_map.get(cid, {})
-        lk_prod = lookup_map.get(pid, {})
-        icon_s = get_icon(pid, False) or get_icon(cid, False)
-        icon_b = get_icon(pid, True) or get_icon(cid, True)
-        crafting.append({
-            'id': cid,
-            'cardName': r['创想卡名'] or '',
-            'productId': pid,
-            'productName': r['成品名'] or im.get('name') or f'编号 {pid}',
-            'en': im.get('en', ''),
-            'group': im.get('group', '家具与装饰'),
-            'tag': im.get('tag', ''),
-            'matsText': r['材料与数量（按字段配对）'] or '',
-            'mats': craft_mats.get(cid, []),
-            'cardSource': lk_card.get('source', ''),
-            'prodSource': lk_prod.get('source', ''),
-            'desc': im.get('desc', ''),
-            'icon': icon_s,
-            'iconBig': icon_b,
-        })
-    write_json('crafting.json', crafting)
+    diy = {r['成品ID']: r for r in cur.execute('SELECT * FROM "relations_创想卡与制作结果"')}
+    furniture = []
+    for pid in sorted(item_map.keys() | diy.keys()):
+        item = item_map.get(pid, {})
+        group = item.get('group', '')
+        tag = item.get('tag', '')
+        sid, set_name = membership.get(('家具套组', pid), (None, ''))
+        row = diy.get(pid)
+        if row is None and not (group in {'家具与装饰', '地板与墙面'} or tag in {'道路解锁', '生态缸'} or sid):
+            continue
+        product = catalog_item(pid)
+        name, source = product['name'], product['source']
+        if row is None:
+            if not name or INVALID_NAME.search(name):
+                continue
+            if not source and (SCENE_FURNITURE.search(name) or tag in {'咖啡杯', '演出道具', '建筑'}
+                               or name in {'斜坡', '建筑牌', '营地沙发', '街市悲伤椅'}):
+                continue
+        cid = row['创想卡ID'] if row else None
+        card_name = row['创想卡名'] if row else ''
+        card_source = lookup_map.get(cid, {}).get('source', '')
+        product.update(
+            name=name or card_name.removeprefix('创想卡：'), craftable=row is not None,
+            cardId=cid, cardName=card_name, group=tag if tag in {'道路解锁', '生态缸'} else group or '家具与装饰',
+            mats=craft_mats.get(cid, []), matsText=(row['材料与数量（按字段配对）'] or '') if row else '',
+            cardSource=card_source, prodSource=source, source=source or ('创想卡制作' if row else ''),
+            icon=product['icon'] or get_icon(cid), iconBig=product['iconBig'] or get_icon(cid, True),
+            setId=sid, setName=set_name,
+        )
+        if not name and card_name:
+            product['nameFromCard'] = True
+        if cid and not card_source:
+            product['status'] = '未核实'
+        furniture.append(product)
+    collect_json('furniture.json', {'items': furniture, 'sets': furniture_sets})
+
+    # A single source record per ingredient, including exact-only and DIY materials.
+    material_ids = set().union(*ingredient_ids.values())
+    for slots in (*cook_conds.values(), *cook_exact.values()):
+        material_ids.update(slot['itemId'] for slot in slots if slot['itemId'] is not None)
+    for slots in craft_mats.values():
+        material_ids.update(slot['id'] for slot in slots)
+    materials = {}
+    for iid in sorted(material_ids):
+        item = catalog_item(iid)
+        item['name'] = item['name'] or f'未具名材料（{iid}）'
+        materials[iid] = {key: item[key] for key in ('name', 'en', 'source', 'icon')}
+    collect_json('materials.json', materials)
 
     # 4. Neighbors (友邻档案)
     neighbor_ids = {}
@@ -508,10 +715,21 @@ def main():
 
     decor_reqs = defaultdict(list)
     for r in cur.execute('SELECT * FROM "topics_友邻家装制作要求" ORDER BY "委托编号", "条目序号"'):
+        template = r['要求模板'] or ''
+        param = r['参数']
+        qty = r['数量参数（字段14）']
+        item_name = (r['指定物品'] or item_map.get(param, {}).get('name', '')) if '{name}' in template else ''
+        # Slot 436 tag parameters have a separate ID space and no dictionary in this export.
+        target = f"{r['家具分组'] or '家具'}（标签 {param}）"
+        text = template.replace('{number}', str(qty)).replace('{name}', item_name or f'物品 {param}')
+        text = text.replace('{tag}', target)
         decor_reqs[r['委托编号']].append({
             'seq': r['条目序号'],
             'group': r['家具分组'] or '',
-            'template': r['要求模板'] or '',
+            'template': text,
+            'text': text,
+            'itemName': item_name,
+            'tagName': '',
             'param': r['参数'] or '',
             'item': r['指定物品'] or '',
             'qty': r['数量参数（字段14）'],
@@ -589,7 +807,7 @@ def main():
             'storyImages': story_imgs,
             'prefs': {'like': prefs_like, 'dislike': prefs_dislike},
         })
-    write_json('neighbors.json', neighbors)
+    collect_json('neighbors.json', neighbors)
 
     # 5. Gardening (种植与花艺)
     crop_variants = defaultdict(list)
@@ -662,6 +880,8 @@ def main():
     growth_chains = []
     for r in cur.execute('SELECT * FROM "ecology_seed-growth" ORDER BY "种子编号"'):
         sid = r['种子编号']
+        if INVALID_NAME.search(r['名称链（含种子）'] or ''):
+            continue
         growth_chains.append({
             'seedId': sid,
             'seedName': r['种子名'] or '',
@@ -676,42 +896,18 @@ def main():
         if txt and '%s' not in txt:
             gardening_tips.append({'topic': r['主题'] or '', 'text': txt})
 
-    write_json('gardening.json', {
+    collect_json('gardening.json', {
         'crops': crops,
         'flowers': flowers,
         'chains': growth_chains,
         'tips': gardening_tips,
+        'gathering': gathering,
     })
-
-    # 6. Sets (家具/服装套组)
-    sets_map = defaultdict(lambda: {'members': []})
-    for r in cur.execute('SELECT * FROM "relations_套组与成员" ORDER BY "类型", "套组物品ID", "成员配置ID"'):
-        key = (r['类型'], r['套组物品ID'])
-        s = sets_map[key]
-        sid = r['套组物品ID']
-        sim = item_map.get(sid, {})
-        s['type'] = r['类型']
-        s['id'] = sid
-        s['name'] = r['套组名'] or sim.get('name', '')
-        s['en'] = sim.get('en', '')
-        s['desc'] = sim.get('desc', '')
-        s['icon'] = get_icon(sid, True)
-        s['frames'] = wiki_extras['outfit_frames'].get(sid, []) if r['类型'] == '服装套组' else []
-        mid = r['成员配置ID']
-        lk = lookup_map.get(mid, {})
-        s['members'].append({
-            'id': mid,
-            'name': r['对应物品名'] or '',
-            'source': lk.get('source', ''),
-            'icon': get_icon(mid, False),
-        })
-    sets_list = list(sets_map.values())
-    write_json('sets.json', sets_list)
 
     # 7. World: Islands, Season, Activities, TV Shopping
     islands = []
     for r in cur.execute('SELECT * FROM "topics_星海岛屿" ORDER BY "配置编号"'):
-        if not r['岛屿']:
+        if not r['岛屿'] or INVALID_NAME.search((r['岛屿'] or '') + (r['主题（字段25）'] or '')):
             continue
         islands.append({
             'id': r['配置编号'],
@@ -769,7 +965,7 @@ def main():
         })
     tv_shopping = [{'channel': k, 'items': v} for k, v in tv_groups.items()]
 
-    write_json('world.json', {
+    collect_json('world.json', {
         'islands': islands,
         'season': season,
         'activities': activities,
@@ -787,7 +983,7 @@ def main():
     ach_grouped = defaultdict(lambda: {'tiers': []})
     for r in cur.execute('SELECT * FROM "relations_成就本地化名称" ORDER BY "成就编号", "档位"'):
         aid = r['成就编号']
-        cat = ach_cat.get(aid, {'major': '其他', 'minor': ''})
+        cat = ach_cat.get(aid, {'major': '分类待核', 'minor': ''})
         entry = ach_grouped[aid]
         entry['id'] = aid
         entry['major'] = cat['major']
@@ -799,10 +995,12 @@ def main():
             'target': r['目标值'],
         })
     achievements = list(ach_grouped.values())
-    write_json('achievements.json', achievements)
+    collect_json('achievements.json', achievements)
 
     # 9. Guides QA (生活指南问答) - merge PC/Mobile teaching images & video frames
     qa_grouped = defaultdict(lambda: {'pages': {}})
+    platform_by_id = {field(row, 1): {1: 'pc', 2: 'touch'}.get(field(row, 15))
+                      for row in ClientSources.jsonl(Path(DB_PATH).parent / 'raw/ed-725.jsonl.gz')}
     for r in cur.execute('SELECT * FROM "topics_生活指南问答" ORDER BY "分类", "页序", "指南编号"'):
         cat = r['分类'] or '基础功能'
         q = r['问题'] or ''
@@ -812,16 +1010,15 @@ def main():
         seq = r['页序'] or 1
         key = (cat, q)
         g = qa_grouped[key]
+        g.setdefault('id', gid)
         g['cat'] = cat
         g['question'] = q
-        page = g['pages'].setdefault(seq, {'seq': seq, 'pc': '', 'touch': '', 'imgPc': '', 'imgTouch': ''})
+        page = g['pages'].setdefault(seq, {'seq': seq, 'bodies': {}, 'imgPc': '', 'imgTouch': ''})
 
-        pc_txt = clean_rich_text(r['正文'], 'pc')
-        touch_txt = clean_rich_text(r['正文'], 'touch')
-        if pc_txt and not page['pc']:
-            page['pc'] = pc_txt
-        if touch_txt and not page['touch']:
-            page['touch'] = touch_txt
+        if '[test]' in (r['正文'] or '').lower():
+            continue
+        if r['正文']:
+            page['bodies'].setdefault(platform_by_id.get(gid), r['正文'])
 
         # Attach teaching PNGs (field 13) or video frames
         for gi in wiki_extras['guide_gallery'].get(gid, []):
@@ -848,6 +1045,7 @@ def main():
         pages = []
         for seq in sorted(g['pages'].keys()):
             p = g['pages'][seq]
+            p.update(guide_platform_text(p.pop('bodies')))
             if not p['pc'] and not p['touch'] and not p['imgPc'] and not p['imgTouch']:
                 continue
             if not p['imgTouch'] and p['imgPc']:
@@ -856,39 +1054,14 @@ def main():
                 p['imgPc'] = p['imgTouch']
             pages.append(p)
         if pages:
-            guides.append({'cat': g['cat'], 'question': g['question'], 'pages': pages})
-    write_json('guides.json', guides)
+            guides.append({'id': g['id'], 'slug': str(g['id']), 'cat': g['cat'], 'question': g['question'], 'pages': pages})
+    if len({g['id'] for g in guides}) != len(guides):
+        raise ValueError('Duplicate guide IDs')
+    collect_json('guides.json', guides)
+    derived_datasets.apply(outputs, Path(DB_PATH).parent)
+    collect_json('weather-routes.json', weather_routes(outputs['creatures.json']))
 
-    # 10. Items full catalog (物品图鉴 - exclude test items, compact format)
-    items_out = []
-    items_with_icon = 0
-    for iid, im in sorted(item_map.items()):
-        name = im['name'].strip()
-        if not name:
-            continue
-        low = name.lower()
-        if 'test' in low or '测试' in name or '占位' in name:
-            continue
-        lk = lookup_map.get(iid, {})
-        ic_s = get_icon(iid, False)
-        ic_b = get_icon(iid, True)
-        if ic_s:
-            items_with_icon += 1
-        items_out.append([
-            iid,
-            name,
-            im['en'],
-            im['group'],
-            im['tag'],
-            lk.get('source', ''),
-            im['desc'][:140],
-            ic_s,
-            ic_b if ic_b != ic_s else '',
-        ])
-    write_json('items.json', {
-        'cols': ['id', 'name', 'en', 'group', 'tag', 'source', 'desc', 'icon', 'iconBig'],
-        'rows': items_out,
-    })
+    collect_json('guide-notes.json', guide_notes())
 
     # 11. Site meta
     rev = wiki_extras['revision']
@@ -896,23 +1069,29 @@ def main():
         'version': f'live_1.0 · 数据集 {rev}',
         'revision': rev,
         'counts': {
-            'items': len(items_out),
-            'itemsWithIcon': items_with_icon,
+            'appearance': len(appearance),
+            'outfitSets': len(outfit_sets),
+            'furniture': len(furniture),
+            'craftableFurniture': sum(item['craftable'] for item in furniture),
+            'nonCraftableFurniture': sum(not item['craftable'] for item in furniture),
+            'furnitureSets': len(furniture_sets),
+            'gathering': len(gathering),
+            'appearanceByCategory': Counter(i['category'] for i in appearance),
+            'furnitureByGroup': Counter(i['group'] for i in furniture),
+            'gatheringByCategory': Counter(i['category'] for i in gathering),
+            'materials': len(materials),
+            'chains': len(growth_chains),
+            'tips': len(gardening_tips),
             'creatures': len(creatures),
             'creaturesWithIcon': sum(1 for x in creatures if x['icon']),
             'creaturesWithGallery': sum(1 for x in creatures if x['gallery']),
             'recipes': len(recipes),
             'recipesWithIcon': sum(1 for x in recipes if x['icon']),
-            'crafting': len(crafting),
-            'craftingWithIcon': sum(1 for x in crafting if x['icon']),
             'neighbors': len(neighbors),
             'neighborsWithPrefs': sum(1 for x in neighbors if x['prefs']['like'] or x['prefs']['dislike']),
             'neighborsWithDecorImage': sum(1 for x in neighbors if x['decorImage']),
             'crops': len(crops),
             'flowers': len(flowers),
-            'sets': len(sets_list),
-            'setsWithIcon': sum(1 for x in sets_list if x['icon']),
-            'setsWithFrames': sum(1 for x in sets_list if x['frames']),
             'islands': len(islands),
             'achievements': len(achievements),
             'achievementTiers': sum(len(a['tiers']) for a in achievements),
@@ -921,10 +1100,46 @@ def main():
             'activities': len(activities),
         },
     }
-    write_json('meta.json', meta)
+    collect_json('meta.json', meta)
+    apply_client_data(outputs, source_dir=Path(DB_PATH).parent,
+                      asset_dir=Path(WIKI_MEDIA_DIR) / 'client', clean_text=clean_rich_text)
+    for achievement in achievements:
+        if achievement.get('categoryKnown') is False:
+            achievement['major'] = '分类待核'
+    for entry in outputs.get('codex.json', []):
+        item = item_map.get(entry['id'], {})
+        entry.update(name=item.get('name') or entry.get('name', ''),
+                     en=item.get('en') or entry.get('en', ''),
+                     icon=entry.get('icon') or get_icon(entry['id']))
+    outputs.pop('meta.json')
+    for name, data in outputs.items():
+        write_json(name, data)
     conn.close()
+    source_dir = Path(DB_PATH).parent
+    report = json.loads((source_dir / 'client-report.json').read_bytes())
+    branch = report.get('branch')
+    # This release is documented in data_src/数据说明.md; older reports omit version.
+    version = report.get('version') or {('live_1.0', '1661945'): '1.0.0'}.get((branch, rev))
+    game = dict(version=version, branch=branch, revision=rev, platform=report.get('platform'))
+    meta['dataVersion'] = build_data_version(OUT_DIR, game, report['source_sha256'], now=datetime.now(timezone.utc))
+    meta['disclaimers'] = SITE_DISCLAIMERS
+    inputs = [Path(path).relative_to(source_dir) for path in (DB_PATH, WIKI_DB_PATH, CATALOG_PATH, ICON_CSV)]
+    write_manifest(source_dir, inputs, meta['dataVersion'])
+    write_json('meta.json', meta)
     print('Done! Meta:', json.dumps(meta, ensure_ascii=False))
 
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description='Build website datasets from rebuilt client exports.')
+    parser.add_argument('--data-dir', type=Path, default=Path('data_src'))
+    parser.add_argument('--public-dir', type=Path, default=Path('public'))
+    args = parser.parse_args()
+    DB_PATH = str(args.data_dir / '专题查询.sqlite')
+    WIKI_DB_PATH = str(args.data_dir / 'wiki.sqlite')
+    CATALOG_PATH = str(args.data_dir / 'catalog.json')
+    ICON_CSV = str(args.data_dir / 'icons/物品图片对照.csv')
+    ASSET_DIR = str(args.public_dir / 'assets')
+    WIKI_MEDIA_DIR = str(args.public_dir / 'assets/wiki')
+    OUT_DIR = str(args.public_dir / 'data')
+    os.makedirs(OUT_DIR, exist_ok=True)
     main()

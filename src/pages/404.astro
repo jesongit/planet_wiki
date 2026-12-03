@@ -1,0 +1,26 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="404 · 手账缺页"
+  heading="这页手账被星风吹走啦"
+  canonicalPath="/404.html"
+  description="返回星布谷地 Wiki 首页或继续查阅核心攻略。"
+>
+  <article class="detail-sheet notfound-card">
+    <img class="notfound-mascot" src="/assets/official/mascot-smile.png" alt="星布谷地" />
+    <h2>回到熟悉的谷地角落</h2>
+    <p class="detail-text">也可以按 <code>Ctrl + K</code> 打开全站搜索，直接查找任意动物、菜谱、家具或兑换码。</p>
+    <div class="notfound-links">
+      <a class="btn btn-primary" href="/">
+        <span>返回手账首页</span>
+        <img class="btn-corner-star" src="/assets/official/star-cream.png" alt="" />
+      </a>
+      <a class="btn btn-secondary" href="/neighbors/">友邻档案</a>
+      <a class="btn btn-secondary" href="/creatures/">动物图鉴</a>
+      <a class="btn btn-secondary" href="/cooking/">烹饪菜谱</a>
+      <a class="btn btn-secondary" href="/guides/">生活指南</a>
+    </div>
+  </article>
+</BaseLayout>

@@ -1,0 +1,45 @@
+---
+import { load } from "@/lib/wiki";
+import { taskById } from "../quests/_quests";
+
+interface Props {
+  source?: string;
+  item: ReturnType<typeof load<"furniture">>["items"][number];
+}
+const { item, source = item.source } = Astro.props;
+const neighbors = load("neighbors");
+const questRewards = (item.questSources ?? []).flatMap(({ taskId }) => {
+  const task = taskById.get(taskId);
+  return task?.title ? [task] : [];
+});
+const neighborRewards = (item.neighborSources ?? []).flatMap((entry) => {
+  const neighbor = neighbors.find((n) => n.npcId === entry.npcId);
+  if (!neighbor) return [];
+  const label = entry.kind === "其他" ? entry.sourceText : neighbor.name + entry.kind;
+  return [{ neighbor, label, sourceText: entry.sourceText }];
+});
+const showSource = source && !neighborRewards.some((entry) => entry.sourceText === source);
+---
+
+{showSource && <p class="card-source-line">{source}</p>}
+{(item.status === "未核实" || (!source && !questRewards.length && !neighborRewards.length)) && (
+  <div class="card-meta"><span class="tag tag-xs tag-gold">获取方式待确认</span></div>
+)}
+{!!questRewards.length && (
+  <ul class="source-list">
+    {questRewards.map((task) => (
+      <li><a href={`/quests/${task.id}/`}>任务奖励：{task.title}</a></li>
+    ))}
+  </ul>
+)}
+{!!neighborRewards.length && (
+  <ul class="source-list">
+    {neighborRewards.map(({ neighbor, label }) => (
+      <li><a href={`/neighbors/${neighbor.npcId}/`}>{label}</a></li>
+    ))}
+  </ul>
+)}
+
+<style>
+  .source-list { padding-inline-start: 1.25em; font-size: .875rem; }
+</style>

@@ -1,0 +1,132 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, asset, shortRegion, shortWeather } from "@/lib/wiki";
+import Pic from "@/components/Pic.astro";
+import Actions from "@/components/Actions.astro";
+
+export function getStaticPaths() {
+  return load("creatures").map((animal) => ({
+    params: { id: String(animal.id) },
+    props: { animal },
+  }));
+}
+
+const { animal: a } = Astro.props;
+const allCreatures = load("creatures");
+const summary =
+  [
+    a.name + "可在" + [a.region, a.habitat].filter(Boolean).join(" · ") + "找到",
+    a.time,
+    a.weather,
+    a.season,
+    "获取方式：" + a.method,
+  ].join("；") + "。";
+
+const relatedIds = Array.isArray(a.relatedExhibitionId) ? a.relatedExhibitionId : [a.relatedExhibitionId];
+const related = allCreatures.filter((b) => relatedIds.includes(b.id));
+const isCodexDescription = a.exhibitionSource === "codexDescription";
+const exhibitionText = isCodexDescription ? a.codex?.description?.zh : a.exhibitionText;
+
+const specs = [
+  { label: "所属地区", value: shortRegion(a.region) || "全地区" },
+  { label: "栖息生境", value: a.habitat || "—" },
+  { label: "出没时段", value: a.time || "全天" },
+  { label: "天气要求", value: shortWeather(a.weather) || "任意" },
+  { label: "季节要求", value: a.season || "全年" },
+  { label: "捕捉方式", value: a.method || a.source || "—" },
+];
+---
+
+<BaseLayout
+  title={a.name + "捕捉攻略"}
+  heading={a.name}
+  activeNav="/creatures/"
+  description={summary}
+  ogImage={a.gallery || a.icon}
+>
+  <article class="detail-sheet detail-hero-sheet">
+    <div class="detail-hero-grid">
+      <div class="detail-hero-media">
+        <div class="thumb-box thumb-xl">
+          <Pic path={a.iconBig || a.icon} alt={a.name} />
+        </div>
+      </div>
+
+      <div class="detail-hero-info">
+        <div class="detail-title-bar">
+          <h2 class="detail-entry-title">{a.name}</h2>
+          {a.en && <span class="detail-entry-en">{a.en}</span>}
+        </div>
+
+        <div class="card-meta">
+          <span class="tag tag-blue">{a.cat}</span>
+          {a.time && <span class="tag tag-gold">{a.time}</span>}
+          {a.weather && <span class="tag tag-green">{shortWeather(a.weather)}</span>}
+          {a.season && <span class="tag tag-purple">{a.season}</span>}
+          <a class="tag tag-link" href="/creatures/">← 返回动物图鉴</a>
+        </div>
+
+        {a.desc && <blockquote class="storybook-quote">{a.desc}</blockquote>}
+
+        <div class="kv-grid">
+          {specs.map((s) => (
+            <div class="kv-item">
+              <div class="kv-label">{s.label}</div>
+              <div class="kv-val">{s.value}</div>
+            </div>
+          ))}
+        </div>
+
+        <div class="detail-action-bar">
+          <Actions kind="creatures" id={a.id} />
+        </div>
+      </div>
+    </div>
+
+    {a.exhibitionSource && exhibitionText && (
+      <section class="detail-section">
+        <h3>{isCodexDescription ? "拾光描述" : "展陈手记"}</h3>
+        {a.exhibitionReused && <span class="tag tag-gold">多种生物共用这段介绍</span>}
+        <p class="detail-text">{exhibitionText}</p>
+        {a.codex?.scientific_name_text?.zh && <p class="kv-label">学名：{a.codex.scientific_name_text.zh}</p>}
+        <a class="tag tag-link" href={"/codex/#codex-" + a.id}>查看拾光课题与收藏配图 →</a>
+      </section>
+    )}
+
+    {a.gallery && (
+      <section class="detail-section">
+        <h3>图鉴实景留念</h3>
+        <div class="photo-frame-wrap">
+          <Pic path={a.gallery} alt={a.name + "图鉴实景"} class="wiki-plate" zoom />
+        </div>
+      </section>
+    )}
+  </article>
+
+  {related.length > 0 && (
+    <section class="wiki-section">
+      <div class="section-head">
+        <div class="section-title-group">
+          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+          <h2 class="section-title">相关生物</h2>
+        </div>
+        <a class="today-block-link" href="/creatures/">返回动物图鉴 →</a>
+      </div>
+      <div class="related-chip-grid">
+        {related.map((b) => (
+          <a class="related-mini-card" href={"/creatures/" + b.id + "/"}>
+            {b.icon && (
+              <span class="thumb-box thumb-sm">
+                <img loading="lazy" decoding="async" src={asset(b.icon)} alt="" />
+              </span>
+            )}
+            <div class="related-mini-meta">
+              <strong>{b.name}</strong>
+              <span>{b.habitat || shortRegion(b.region)} · {b.time}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</BaseLayout>

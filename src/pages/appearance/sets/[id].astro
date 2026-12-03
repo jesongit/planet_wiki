@@ -1,0 +1,85 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, asset } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+import Pic from "@/components/Pic.astro";
+import Actions from "@/components/Actions.astro";
+
+export function getStaticPaths() {
+  return load("appearance").sets.map((set) => ({
+    params: { id: String(set.id) },
+    props: { set },
+  }));
+}
+
+const { set: s } = Astro.props;
+const items = new Map(load("appearance").items.map((i) => [i.id, i] as const));
+---
+
+<BaseLayout
+  title={s.name + " · 服装套组"}
+  heading={s.name}
+  activeNav="/appearance/sets/"
+  description={s.desc || s.name + "套组成员一览"}
+  ogImage={s.icon}
+>
+  <article class="detail-sheet set-hero-sheet">
+    <div class="set-hero-grid">
+      {s.icon && (
+        <div class="set-hero-cover is-suit">
+          <Pic path={s.icon} alt={s.name} zoom />
+        </div>
+      )}
+      <div class="set-hero-info">
+        <div class="detail-title-bar">
+          <h2 class="detail-entry-title">{s.name}</h2>
+          {s.en && <span class="detail-entry-en">{s.en}</span>}
+        </div>
+        <div class="card-meta">
+          <span class="tag tag-purple">服装套组</span>
+          <span class="tag tag-gold">共 {s.members.length} 件单品</span>
+        </div>
+        {s.desc && <blockquote class="storybook-quote">{s.desc}</blockquote>}
+        <div class="set-hero-actions">
+          <a class="btn btn-secondary btn-sm" href="/appearance/sets/">← 返回全部服装套组</a>
+        </div>
+      </div>
+    </div>
+
+    {s.frames.length > 0 && (
+      <section class="detail-section">
+        <h3>实机动态展示帧（{s.frames.length}）</h3>
+        <div class="media-grid-2">
+          {s.frames.map((p, i) => (
+            <div class="media-card-img is-contain">
+              <Pic path={p} alt={s.name + "展示 " + (i + 1)} zoom />
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+  </article>
+
+  <section class="wiki-section">
+    <div class="section-head">
+      <div class="section-title-group">
+        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+        <h2 class="section-title">套组成员一览</h2>
+        <span class="portal-count-pill">{s.members.length} 件</span>
+      </div>
+    </div>
+    <div class="grid compact-grid">
+      {s.members.map((m) => (
+        <Card
+          title={m.name}
+          href={items.has(m.id) ? "/appearance/#item-" + m.id : undefined}
+          path={m.icon}
+          thumbSize="sm"
+        >
+          <Actions slot="head-right" kind="appearance" id={m.id} inline />
+          <p class="card-source-line">来源：{m.source || items.get(m.id)?.source || "待补录"}</p>
+        </Card>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,66 @@
+---
+import Pic from "./Pic.astro";
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  path?: string | null;
+  href?: string;
+  thumbSize?: "sm" | "md" | "lg";
+  cover?: string | null;
+  coverVariant?: "wide" | "suit";
+  tier?: "gold" | "purple" | "blue" | "green" | "gray";
+  tierLabel?: string;
+  class?: string;
+  [key: string]: unknown;
+}
+
+const {
+  title,
+  subtitle,
+  path,
+  href,
+  thumbSize = "md",
+  cover,
+  coverVariant = "wide",
+  tier,
+  tierLabel,
+  class: className,
+  ...attributes
+} = Astro.props;
+
+const Tag = href ? "a" : "div";
+const isIconCore = Boolean(path) && !cover;
+---
+
+<article
+  class:list={["card", "wiki-card", { "card-hover": Boolean(href), "card-icon-core": isIconCore }, className]}
+  data-tier={tier}
+  {...attributes}
+>
+  {cover && (
+    <Tag class:list={["set-cover", { "is-suit": coverVariant === "suit" }]} href={href}>
+      <Pic path={cover} alt={title} />
+    </Tag>
+  )}
+  <div class="card-head">
+    <Tag class="card-title-row card-heading" href={href}>
+      {path && (
+        <span class:list={["thumb-box", `thumb-${thumbSize}`, { "card-tier-orb": isIconCore }]}>
+          <Pic path={path} alt="" />
+        </span>
+      )}
+      <div class="card-title-text">
+        <strong class="card-title">{title}</strong>
+        {tierLabel && <span class="card-tier-pill">{tierLabel}</span>}
+        {subtitle && <div class="card-sub">{subtitle}</div>}
+      </div>
+    </Tag>
+    {Astro.slots.has("head-right") && (
+      <div class="card-head-right">
+        <slot name="head-right" />
+      </div>
+    )}
+  </div>
+  <slot />
+</article>
