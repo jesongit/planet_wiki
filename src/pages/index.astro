@@ -171,7 +171,7 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
           <a class="home-catch-pill" href="/creatures/?now=1">
             <img src="/assets/official/icon-task-ghost.png" alt="" />
             <span class="home-catch-meta">
-              <strong>此刻可抓生物 ↗</strong>
+              <strong>此刻可抓<span class="home-catch-extra">生物 ↗</span></strong>
               <span data-live-clock-hint>按时段、天气与季节速筛</span>
             </span>
           </a>
@@ -248,7 +248,23 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
           </span>
         </div>
         <button class="btn btn-secondary btn-sm" type="button" data-action="backup">
-          导出进度 / 缺漏清单
+          <span class="progress-export-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3v12m-4-4 4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+            </svg>
+          </span>
+          <span class="progress-export-label"
+            >导出<span class="progress-export-extra">进度 / 缺漏清单</span></span
+          >
         </button>
       </div>
       <div class="progress-grid progress-grid-compact">
@@ -261,6 +277,9 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
             data-label={m.label}
             data-ids={m.ids}
           >
+            <div class="progress-ring" data-progress-ring aria-hidden="true">
+              <span data-progress-pct>0%</span>
+            </div>
             <div class="progress-card-top">
               <span class="progress-card-label">
                 <img src="/assets/official/star-brown.png" alt="" />

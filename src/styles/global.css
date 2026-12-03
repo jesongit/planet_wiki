@@ -4147,33 +4147,55 @@ textarea {
   list-style: none;
 }
 
-.mobile-journal > nav {
+.mobile-drawer-backdrop {
   position: fixed;
-  top: 72px;
-  right: 12px;
-  max-height: calc(100dvh - 86px);
-  overflow-y: auto;
-  width: min(88vw, 320px);
-  background: var(--paper-card);
-  box-shadow: var(--shadow-lg);
-  border: 1px solid var(--line-soft);
-  border-radius: 22px;
-  padding: 14px;
+  inset: 0;
+  z-index: 110;
+  background: rgba(52, 42, 30, 0.42);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.mobile-journal[open] .mobile-drawer-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mobile-drawer-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
   z-index: 120;
+  width: min(86vw, 340px);
+  background: var(--paper-card);
+  border-left: 1px solid var(--line-soft);
+  box-shadow: var(--shadow-lg);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  transform: translateX(105%);
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0.28, 1);
+}
+
+.mobile-journal[open] .mobile-drawer-panel {
+  transform: translateX(0);
 }
 
 .mobile-nav-brand {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 8px 10px;
+  padding: 16px 14px 12px;
   border-bottom: 1.5px dashed var(--line-soft);
-  margin-bottom: 4px;
   font-size: 14px;
   color: var(--ink);
+  flex-shrink: 0;
+}
+
+.mobile-nav-brand strong {
+  flex: 1;
 }
 
 .mobile-nav-brand img {
@@ -4182,44 +4204,101 @@ textarea {
   object-fit: contain;
 }
 
-.mobile-journal nav > a,
-.mobile-journal .nav-drop-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: var(--paper-bg);
-  color: var(--ink);
-  font-weight: 800;
-  font-size: 14px;
+.mobile-drawer-close {
+  flex-shrink: 0;
 }
 
-.mobile-journal nav > a.active {
+.mobile-drawer-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 抽屉顶部快捷工具：沿用头部圆形图标样式 */
+.mobile-drawer-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 2px 12px;
+  border-bottom: 1.5px dashed var(--line-soft);
+  margin-bottom: 6px;
+}
+
+.mobile-drawer-tools .icon-btn {
+  background: #493c2e;
+  color: #fffdf7;
+}
+
+[data-theme="night"] .mobile-drawer-tools .icon-btn {
+  background: #27385d;
+  color: #f6efe0;
+}
+
+.mobile-drawer-tools .icon-btn:hover {
   background: var(--yellow);
   color: #493c2e;
 }
 
-.mobile-journal .nav-drop-trigger::after {
-  display: none;
+.mobile-drawer-tools .badge-dot {
+  top: -4px;
+  right: -4px;
 }
 
-.mobile-journal .nav-drop-menu {
-  position: static;
-  transform: none !important;
-  width: auto;
-  box-shadow: none;
-  border: 0;
-  background: transparent;
-  padding: 6px 0 2px 8px;
-  grid-template-columns: 1fr;
-  opacity: 1;
-  visibility: visible;
-  display: none;
+/* 抽屉导航：分组 + 磁贴网格 */
+.drawer-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.mobile-journal .nav-drop-wrap[open] > .nav-drop-menu {
+.drawer-nav-title {
+  margin: 0 0 6px;
+  padding: 0 2px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.drawer-nav-grid {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.drawer-nav-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 4px;
+  border-radius: 11px;
+  background: var(--paper-bg);
+  border: 1px solid transparent;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 13px;
+  text-align: center;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.drawer-nav-chip:hover {
+  background: var(--yellow-soft);
+}
+
+.drawer-nav-chip.active {
+  background: var(--yellow);
+  border-color: var(--yellow-hover);
+  color: #493c2e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-drawer-backdrop,
+  .mobile-drawer-panel {
+    transition: none;
+  }
 }
 
 @media (max-width: 1130px) {
@@ -4228,6 +4307,13 @@ textarea {
   }
   .mobile-journal {
     display: block;
+  }
+  .header-actions {
+    margin-left: auto;
+  }
+  .header-actions .journal-tools,
+  .header-actions #themeToggle {
+    display: none;
   }
 }
 
@@ -5813,7 +5899,7 @@ body {
 
 @media (max-width: 460px) {
   .header-qq-btn {
-    display: none;
+    display: inline-grid;
   }
 }
 
@@ -7790,5 +7876,187 @@ body {
   .suit-sets-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+}
+
+/* =========================================================
+   手机端优化：右上角图标按钮 + 收集度圆形进度环
+   ========================================================= */
+.home-catch-icon,
+.progress-export-icon,
+.progress-ring {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  /* 此刻可抓 → 区域右上角圆形图标按钮（"抓"字） */
+  .home-journal .right-page-header {
+    position: relative;
+    padding-right: 46px;
+    align-items: center;
+  }
+
+  .home-journal .right-page-title {
+    font-size: 15.5px;
+    font-weight: 900;
+    line-height: 28px;
+  }
+
+  .home-journal .home-catch-pill {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    height: 28px;
+    padding: 0 11px;
+    align-items: center;
+    border-radius: 999px;
+    gap: 0;
+    box-shadow: none;
+  }
+
+  .home-journal .home-catch-pill img,
+  .home-journal .home-catch-pill .home-catch-meta span,
+  .home-catch-extra {
+    display: none;
+  }
+
+  /* 覆盖桌面端 hover 位移，保持垂直居中不被破坏 */
+  .home-journal .home-catch-pill:hover {
+    transform: translateY(-50%);
+  }
+
+  .home-journal .home-catch-pill .home-catch-meta strong {
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  /* 导出进度 → 区域右上角圆形图标按钮 */
+  .progress-storybook-board .section-head {
+    align-items: center;
+  }
+
+  .progress-storybook-board .section-head .btn {
+    flex-shrink: 0;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 11px;
+    border-radius: 999px;
+    align-items: center;
+  }
+
+  .progress-export-icon {
+    display: none;
+  }
+
+  .progress-export-label {
+    display: inline;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .progress-export-extra {
+    display: none;
+  }
+
+  /* 收集度 → 圆形进度环，一行 3 个 */
+  .progress-grid-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .progress-grid-compact .progress-item-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 12px 6px 10px;
+    gap: 7px;
+  }
+
+  .progress-grid-compact .progress-item-card .progress-ring {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: conic-gradient(var(--yellow-hover, #e8a33d) calc(var(--p, 0%)), var(--paper-bg) 0);
+    position: relative;
+    flex-shrink: 0;
+    transition: background 0.3s ease;
+  }
+
+  .progress-grid-compact .progress-item-card .progress-ring::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: var(--paper-card);
+  }
+
+  .progress-grid-compact .progress-item-card .progress-ring span {
+    position: relative;
+    z-index: 1;
+    font-size: 11.5px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  .progress-grid-compact .progress-card-top {
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 0;
+    white-space: normal;
+  }
+
+  .progress-grid-compact .progress-card-label {
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .progress-grid-compact .progress-card-label img {
+    width: 12px;
+    height: 12px;
+  }
+
+  .progress-grid-compact .flat-bar {
+    display: none;
+  }
+
+  /* 兑换码：一行 2-3 个紧凑排布，压缩高度 */
+  .home-left-codes .home-cn-codes-scroll {
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 7px;
+  }
+
+  .home-left-codes .today-desk-codes-block {
+    padding: 9px 10px;
+    gap: 6px;
+  }
+
+  .home-left-codes .home-cn-code-ticket {
+    padding: 7px 9px;
+    gap: 3px;
+  }
+
+  .home-left-codes .home-cn-code-top code {
+    font-size: 12px;
+  }
+
+  .home-left-codes .home-cn-code-reward {
+    font-size: 11px;
+  }
+
+  .home-left-codes .home-cn-code-sub {
+    font-size: 10px;
+  }
+
+  .home-left-codes .home-cn-code-copy-hint {
+    display: none;
+  }
+
+  /* 兑换路径说明在手机端隐藏，进一步压缩首屏 */
+  .home-left-codes .home-redeem-guide {
+    display: none;
   }
 }

@@ -7,10 +7,9 @@ import { search } from "./search";
 const entries = all("[data-entry-actions]");
 // 筛选栏尽早初始化，避免页面加载后筛选区域延迟出现
 all("[data-filters]").forEach(filters);
-const themeIcon = document.getElementById("themeIcon")!;
-
 function showTheme() {
-  themeIcon.textContent = document.documentElement.dataset.theme === "night" ? "☾" : "☀";
+  const icon = document.documentElement.dataset.theme === "night" ? "☾" : "☀";
+  for (const el of all<HTMLElement>(".theme-icon")) el.textContent = icon;
 }
 showTheme();
 
@@ -38,6 +37,8 @@ const dashMeters = all("[data-collection-dashboard] [data-progress]").map((node)
   node,
   valEl: node.querySelector<HTMLElement>("[data-progress-val]"),
   fillEl: node.querySelector<HTMLElement>("[data-progress-fill]"),
+  ringEl: node.querySelector<HTMLElement>("[data-progress-ring]") || undefined,
+  pctEl: node.querySelector<HTMLElement>("[data-progress-pct]") || undefined,
   total: Number(node.dataset.total) || 1,
   valid: node.dataset.ids ? new Set(node.dataset.ids.split(",")) : undefined,
 }));
@@ -118,6 +119,17 @@ function refresh() {
     "craftBagCount",
     Object.values(state.craftBag).reduce((a, b) => a + b, 0),
   );
+  const sync = (selector: string, n: number) => {
+    for (const node of all<HTMLElement>(selector)) {
+      node.textContent = String(n);
+      node.hidden = !n;
+    }
+  };
+  sync("[data-wishlist-count]", state.wishlist.length);
+  sync(
+    "[data-craftbag-count]",
+    Object.values(state.craftBag).reduce((a, b) => a + b, 0),
+  );
 
   // Update homepage dashboard
   if (dashMeters.length) {
@@ -130,6 +142,8 @@ function refresh() {
       grandTotal += m.total;
       if (m.valEl) m.valEl.textContent = `${n}/${m.total} (${pct}%)`;
       if (m.fillEl) m.fillEl.style.width = `${pct}%`;
+      m.ringEl?.style.setProperty("--p", `${pct}%`);
+      if (m.pctEl) m.pctEl.textContent = `${pct}%`;
     }
     const grandEl = document.querySelector<HTMLElement>("[data-grand-progress]");
     if (grandEl && grandTotal) {
