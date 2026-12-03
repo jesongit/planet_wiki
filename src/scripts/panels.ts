@@ -38,13 +38,18 @@ export function wishlist(root: HTMLElement) {
       const strong = el("strong", wish.name);
       link.append(strong);
       if (wish.sub) link.append(el("small", wish.sub));
+      for (const tag of wish.tags ?? []) {
+        const pill = el("span", tag);
+        pill.className = "tag tag-xs";
+        link.append(pill);
+      }
       const rm = styledBtn("移除", "ghost", () => {
         state.wishlist = state.wishlist.filter((w) => w !== wish);
         save("wishlist");
       });
       row.append(link, rm);
       root.append(row);
-      lines.push(wish.name + (wish.sub ? " · " + wish.sub : ""));
+      lines.push(wish.name + (wish.sub ? " · " + wish.sub : "") + (wish.tags?.length ? " · " + wish.tags.join(" · ") : ""));
     }
   }
   root.append(
@@ -263,12 +268,20 @@ export function backup(root: HTMLElement) {
     }
   });
 
+  const importRow = el("div");
+  importRow.className = "journal-controls backup-import-row";
+  const genGroup = el("div");
+  genGroup.className = "backup-gen-group";
+  genGroup.append(generate, copyReport);
+  importRow.append(
+    styledBtn("导入粘贴文本", "secondary", () => importText(area.value)),
+    genGroup,
+  );
+
   const h1 = el("h3", "导出手账备份");
   h1.className = "search-group-title";
   const h2 = el("h3", "恢复备份");
   h2.className = "search-group-title";
-  const h3 = el("h3", "发给搭子的缺漏清单");
-  h3.className = "search-group-title";
 
   const tip = el("p", "支持选择本地备份文件（或拖拽 JSON 到上方区域），也可以在下方粘贴备份文本。导入后当前收集进度、心愿单和材料清单将被备份替换。");
   tip.className = "detail-text";
@@ -290,9 +303,7 @@ export function backup(root: HTMLElement) {
     dropZone,
     file,
     areaWrap,
-    controls(styledBtn("导入粘贴文本", "secondary", () => importText(area.value))),
-    h3,
-    controls(generate, copyReport),
+    importRow,
     report,
   );
 }

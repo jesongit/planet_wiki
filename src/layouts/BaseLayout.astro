@@ -294,6 +294,10 @@ const panels = [
 
     <div class="toast" role="status" hidden></div>
     <script>
+      // 筛选栏初始化（轻量 chunk，优先执行）
+      import "@/scripts/wiki-filters-boot";
+    </script>
+    <script>
       import "@/scripts/wiki-client";
     </script>
   </body>

@@ -70,7 +70,7 @@ async function build() {
     .filter((r) => Boolean(r.source?.trim()))
     .forEach((r) => add("养花", r.plantName, "/gardening/flowers/#flower-" + r.plantId, r));
   plants.gathering.forEach((r) => add("野外采集", r.name, "/gathering/#gather-" + r.id, r));
-  plants.chains.forEach((r) => add("种田 · 生长链", r.seedName, "/gardening/crops/#chain-" + r.seedId, r));
+  plants.chains.forEach((r) => add("种田 · 生长链", r.seedName, "/gardening/chains/#chain-" + r.seedId, r));
   plants.tips.forEach(t => {
     if ("template" in t && t.template === true) return;
     add("培育提示", t.text, "/guides/#tips-" + encodeURIComponent(t.topic), t.topic);

@@ -2,6 +2,8 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, groups } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
 
 const { gathering } = load("gardening");
 ---
@@ -10,7 +12,7 @@ const { gathering } = load("gardening");
   title="野外采集"
   description="查询木材、矿产、野草、野果、树木、灌木与海滩等野外采集素材来源。"
 >
-  <div data-filters="gathering"></div>
+  <FilterBarSkeleton count={gathering.length} kind="gathering" rows={buildFilterRows("gathering", gathering.map((i) => ({ category: i.category })))} />
 
   {groups(gathering, (i) => i.category).map(([name, items]) => (
     <section class="wiki-section">

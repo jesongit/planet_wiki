@@ -11,6 +11,7 @@ export const sections = [
   ["友邻", "/neighbors/"],
   ["成就", "/achievements/"],
   ["野外采集", "/gathering/"],
+  ["生长链", "/gardening/chains/"],
   ["星海奇季", "/world/"],
   ["拾光收藏", "/codex/"],
   ["生活指南", "/guides/"],
@@ -41,6 +42,6 @@ export const navigation = [
   },
   {
     label: "更多",
-    links: linksFor("/gathering/", "/world/", "/codex/", "/guides/", "/guides/notes/", "/quests/", "/shop/"),
+    links: linksFor("/gathering/", "/gardening/chains/", "/world/", "/codex/", "/guides/", "/guides/notes/", "/quests/", "/shop/"),
   },
 ];

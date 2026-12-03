@@ -2,6 +2,8 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, groups } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
 
 const data = load("achievements");
 const totalTiers = data.reduce((n, a) => n + a.tiers.length, 0);
@@ -26,7 +28,7 @@ const totalTiers = data.reduce((n, a) => n + a.tiers.length, 0);
     </div>
   </div>
 
-  <div data-filters="achievements"></div>
+  <FilterBarSkeleton count={data.length} kind="achievements" rows={buildFilterRows("achievements", data.map((a) => ({ category: a.categoryKnown ? a.major : "其他成就" })))} />
 
   {groups(data, (a) => a.categoryKnown ? a.major : "其他成就").map(([major, rows]) => (
     <section class="wiki-section">

@@ -15,9 +15,16 @@ const hubs = [
   {
     href: "/gardening/crops/",
     title: "种田",
-    count: `${g.crops.length} 作物 · ${g.chains.length} 生长链`,
+    count: `${g.crops.length} 作物`,
     thumb: asset(g.crops[0]?.icon),
-    desc: "农作物成熟周期、品质变异形态打卡、植物生长链对照与园艺肥料图鉴。",
+    desc: "农作物成熟周期、品质变异形态打卡。",
+  },
+  {
+    href: "/gardening/chains/",
+    title: "生长链",
+    count: `${g.chains.length} 条`,
+    thumb: "/assets/official/deco-flower.png",
+    desc: "种子 → 幼苗 → 成株完整生长阶段对照，支持类型筛选与关键词搜索。",
   },
   {
     href: "/gardening/flowers/",

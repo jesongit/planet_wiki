@@ -5728,6 +5728,14 @@ body:has(dialog[open]) {
   min-width: 120px;
   color: var(--ink) !important;
   font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.journal-row-link .tag {
+  flex: none;
 }
 
 .journal-row-link:hover {
@@ -5761,6 +5769,18 @@ body:has(dialog[open]) {
 
 .backup-textarea-wrap textarea.input-box {
   margin-top: 0;
+  height: auto;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line, rgba(0, 0, 0, 0.18));
+  border-radius: 14px;
+  background: var(--paper-bg);
+  font-weight: 500;
+}
+
+.backup-textarea-wrap textarea.input-box:focus {
+  border-color: var(--gold, #c9a24a);
+  background: var(--paper-bg);
+  box-shadow: none;
 }
 
 .backup-textarea-hint {
@@ -5772,6 +5792,15 @@ body:has(dialog[open]) {
   pointer-events: none;
   color: var(--ink-muted, var(--ink-2));
   font-size: 13px;
+}
+
+.backup-import-row {
+  justify-content: space-between;
+}
+
+.backup-gen-group {
+  display: flex;
+  gap: 8px;
 }
 
 .backup-dropzone {
@@ -7289,6 +7318,13 @@ body {
   gap: 7px;
 }
 
+/* 手机端：JS 接管（默认收起）之前先隐藏筛选面板，避免展开→收起的闪烁 */
+@media (max-width: 760px) {
+  .filter-collapsible:not([data-ready]) {
+    display: none;
+  }
+}
+
 .filter-panel-rows {
   display: flex;
   flex-direction: column;
@@ -7605,6 +7641,27 @@ body {
   gap: 9px;
 }
 
+/* 响应式列数必须放在所有 .compact-grid 基础规则之后，否则会被覆盖导致手机端卡片挤压 */
+@media (max-width: 1140px) {
+  .compact-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .compact-grid,
+  #achGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .compact-grid,
+  #achGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .compact-grid .card {
   padding: 10px 11px 9px;
   border-radius: 15px;
@@ -7756,7 +7813,26 @@ body {
   }
   .filter-quick-tools {
     margin-left: 0;
-    width: 100%;
+  }
+  /* 手机端不展示筛选行前的 分类/季节 等标题，直接展示筛选条件 */
+  .filter-group-label {
+    display: none;
+  }
+  /* 搜索框缩短，与 此刻可抓/收起筛选 保持一行 */
+  .filter-search-row {
+    flex-wrap: nowrap;
+  }
+  .filter-search-box {
+    flex: 1 1 120px;
+    min-width: 120px;
+    padding: 3px 4px 3px 10px;
+  }
+  .filter-now-btn,
+  .filter-collapse-btn,
+  .filter-reset-btn {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11.5px;
   }
   .catalog-pagination {
     justify-content: center;

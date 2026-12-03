@@ -2,6 +2,8 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, groups } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
 
 const { items, sets } = load("appearance");
@@ -27,12 +29,20 @@ const appearanceTier = (i: AppearanceItem): { tier: "gold" | "purple" | "blue"; 
     <div class="progress-bar">
       <div class="progress-fill" data-progress-fill style="width:0%"></div>
     </div>
-    <div class="progress-card-actions">
-      <a class="btn btn-primary btn-sm" href="/appearance/sets/">浏览外观套装 ({sets.length}) →</a>
-    </div>
   </div>
 
-  <div data-filters="appearance"></div>
+  <FilterBarSkeleton count={items.length}
+    kind="appearance"
+    rows={buildFilterRows(
+      "appearance",
+      items.map((i) => ({
+        category: i.category,
+        quality: appearanceTier(i).quality,
+        set: i.setName,
+        tier: appearanceTier(i).tier,
+      })),
+    )}
+  />
 
   {sections.map(([name, rows]) => (
     <section class="wiki-section">

@@ -2,6 +2,8 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, asset, shortAppliance, shortTypeCn } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
 
 const recipes = load("cooking");
@@ -49,7 +51,21 @@ const recipeTier = (r: Recipe): { tier: "gold" | "purple" | "blue" | "green"; la
     </div>
   </div>
 
-  <div data-filters="cooking"></div>
+  <FilterBarSkeleton count={recipes.length}
+    kind="cooking"
+    rows={buildFilterRows(
+      "cooking",
+      recipes.map((r) => ({
+        quality: recipeTier(r).quality,
+        appliance: r.appliance,
+        typeCn: r.typeCn,
+        dishTags: r.dishTags.join("、"),
+        effects: effectKinds(r).join("、") || "无效果",
+        clientTierCn: r.clientTierCn,
+        tier: recipeTier(r).tier,
+      })),
+    )}
+  />
 
   <details class="staples-drawer" aria-label="材料来源速查">
     <summary class="staples-head">

@@ -1,80 +1,14 @@
 import { all, collected, el } from "./journal";
-
-const pillDimensions: Record<string, string[]> = {
-  creatures: ["category", "quality", "region", "time", "weather", "season"],
-  cooking: ["quality", "appliance", "typeCn", "dishTags", "effects", "clientTierCn"],
-  furniture: ["craftable", "quality", "group", "set"],
-  appearance: ["category", "quality", "set"],
-  gathering: ["category"],
-  crops: ["quality"],
-  flowers: [],
-  chains: [],
-  guides: ["category"],
-  achievements: ["category"],
-  neighbors: [],
-};
-
-const names: Record<string, string> = {
-  category: "分类",
-  quality: "品质",
-  region: "地区",
-  time: "时段",
-  weather: "天气",
-  season: "季节",
-  appliance: "厨具",
-  typeCn: "类型",
-  dishTags: "菜式",
-  effects: "效果",
-  clientTierCn: "档位",
-  craftable: "来源",
-  group: "大类",
-  set: "套组",
-};
-
-const placeholders: Record<string, string> = {
-  creatures: "搜索动物名称、英文名、生境或捕捉方式...",
-  cooking: "搜索菜谱名、英文名、厨具或食材...",
-  furniture: "搜索家具名称、图纸名、材料或套组...",
-  appearance: "搜索外观名称、标签、来源或套组...",
-  gathering: "搜索采集素材名称、标签或来源...",
-  crops: "搜索作物名称、幼苗或果实形态...",
-  flowers: "搜索花株、花苞、花艺素材或来源...",
-  chains: "搜索种子、树苗或生长阶段...",
-  guides: "搜索生活问答关键词，如：浇水、联机...",
-  achievements: "搜索成就名称、大类或描述...",
-  neighbors: "搜索友邻名字、台词或偏爱礼物...",
-};
-
-const collectLabels: Record<string, { label: string; missing: string; done: string }> = {
-  creatures: { label: "收录", missing: "未收录", done: "已收录" },
-  cooking: { label: "收集", missing: "未收集", done: "已收集" },
-  furniture: { label: "解锁", missing: "未解锁", done: "已解锁" },
-  appearance: { label: "收集", missing: "未收集", done: "已收集" },
-  crops: { label: "收集", missing: "未集齐", done: "已集齐" },
-  flowers: { label: "收集", missing: "未收集", done: "已收集" },
-  achievements: { label: "进度", missing: "未满档", done: "已满档" },
-};
-
-const SEASONS = ["春季", "夏季", "秋季", "冬季"] as const;
-
-const qualityOrder: Record<string, number> = {
-  金色品质: 1,
-  星屿特产: 1,
-  "DIY 套组": 1,
-  限定外观: 1,
-  含金色果王: 1,
-  紫色品质: 2,
-  限定出没: 2,
-  "DIY 图纸": 2,
-  主题套组: 3,
-  套装单品: 2,
-  含变异形态: 2,
-  普通品质: 4,
-  常规生物: 4,
-  常规家具: 4,
-  常规外观: 4,
-  常规作物: 4,
-};
+import {
+  pillDimensions,
+  names,
+  placeholders,
+  collectLabels,
+  SEASONS,
+  qualityOrder,
+  qualityDotClass,
+  formatOptionLabel,
+} from "../lib/filter-config";
 
 function qualityScore(node: HTMLElement): number {
   const tier = node.dataset.tier || "";
@@ -86,26 +20,6 @@ function qualityScore(node: HTMLElement): number {
   const q = node.dataset.quality || "";
   if (q && qualityOrder[q]) return 50 - qualityOrder[q] * 10;
   return 10;
-}
-
-function qualityDotClass(value: string): string {
-  if (/金色|特产|DIY 套组|限定外观|果王/.test(value)) return "is-gold";
-  if (/紫色|限定出没|DIY 图纸|主题套组|套装单品|变异/.test(value)) return "is-purple";
-  if (/常规作物/.test(value)) return "is-green";
-  return "is-blue";
-}
-
-function formatOptionLabel(key: string, value: string): string {
-  if (key === "craftable") return value === "true" ? "DIY 可制作" : "非制作家具";
-  if (key === "region") return value.replace(/星屿特产$/, "") || value;
-  if (key === "weather") return value === "任意天气" ? "任意" : value;
-  if (key === "appliance") return value === "通用厨具" ? "通用" : value;
-  if (key === "typeCn") {
-    if (value === "常规菜谱") return "常规";
-    if (value === "初始自带") return "初始";
-    if (value === "隐藏/秘制") return "秘制";
-  }
-  return value;
 }
 
 export function getLocalTimeContext() {
@@ -141,6 +55,11 @@ function isAchievementFull(node: HTMLElement): boolean {
 }
 
 function isCropFull(node: HTMLElement): boolean {
+  // 新结构：每张卡就是一个产物形态，直接按该条目判断
+  if (node.querySelector('[data-entry-actions][data-kind="crop-variants"]')) {
+    const entry = node.querySelector<HTMLElement>('[data-entry-actions][data-kind="crop-variants"]')!;
+    return collected("crop-variants", entry.dataset.id!);
+  }
   const ids = (node.dataset.cropIds || "").split(",").filter(Boolean);
   if (!ids.length) return false;
   return ids.every((id) => collected("crop-variants", id));
@@ -190,23 +109,57 @@ export function filters(root: HTMLElement) {
   const selectedPills = new Map<string, string>();
   const selectedSeasons = new Set<string>();
 
-  // 1. 顶部搜索栏 + 收起展开按钮（在搜索栏右侧）
-  const searchRow = el("div");
-  searchRow.className = "filter-search-row";
+  // 1. 顶部搜索栏 + 收起展开按钮（优先复用静态预渲染骨架，无则现场创建）
+  const prerendered = Boolean(root.querySelector(".filter-search-row"));
+  let searchRow = root.querySelector<HTMLDivElement>(".filter-search-row")!;
+  let searchWrap = root.querySelector<HTMLDivElement>(".filter-search-box")!;
+  let input = root.querySelector<HTMLInputElement>(".filter-search-box input")!;
+  let clearBtn = root.querySelector<HTMLButtonElement>(".filter-clear-btn")!;
+  let quickTools = root.querySelector<HTMLDivElement>(".filter-quick-tools")!;
+  let toggleBtn = root.querySelector<HTMLButtonElement>(".filter-collapse-btn")!;
+  let resetBtn = root.querySelector<HTMLButtonElement>(".filter-reset-btn")!;
+  let output = root.querySelector<HTMLElement>(".count-badge")!;
 
-  const searchWrap = el("div");
-  searchWrap.className = "filter-search-box";
+  if (!prerendered) {
+    searchRow = el("div");
+    searchRow.className = "filter-search-row";
 
-  const input = el("input");
-  input.type = "search";
-  input.className = "input-box";
-  input.placeholder = placeholders[kind] || "输入关键词筛选...";
-  input.setAttribute("aria-label", "关键词筛选");
+    searchWrap = el("div");
+    searchWrap.className = "filter-search-box";
 
-  const clearBtn = el("button", "清除");
-  clearBtn.type = "button";
-  clearBtn.className = "filter-clear-btn";
-  clearBtn.hidden = true;
+    input = el("input");
+    input.type = "search";
+    input.className = "input-box";
+    input.placeholder = placeholders[kind] || "输入关键词筛选...";
+    input.setAttribute("aria-label", "关键词筛选");
+
+    clearBtn = el("button", "清除");
+    clearBtn.type = "button";
+    clearBtn.className = "filter-clear-btn";
+    clearBtn.hidden = true;
+
+    quickTools = el("div");
+    quickTools.className = "filter-quick-tools";
+
+    toggleBtn = el("button", "收起筛选 ▴");
+    toggleBtn.type = "button";
+    toggleBtn.className = "filter-collapse-btn";
+    toggleBtn.setAttribute("aria-expanded", "true");
+
+    resetBtn = el("button", "重置筛选");
+    resetBtn.type = "button";
+    resetBtn.className = "filter-reset-btn";
+    resetBtn.hidden = true;
+
+    output = el("output");
+    output.className = "count-badge";
+
+    searchWrap.append(input, clearBtn);
+    quickTools.append(toggleBtn, resetBtn, output);
+    searchRow.append(searchWrap, quickTools);
+    root.append(searchRow);
+  }
+
   clearBtn.onclick = () => {
     input.value = "";
     clearBtn.hidden = true;
@@ -214,49 +167,176 @@ export function filters(root: HTMLElement) {
     update();
   };
 
-  searchWrap.append(input, clearBtn);
-
-  const quickTools = el("div");
-  quickTools.className = "filter-quick-tools";
-
+  const nowBtnExisting = quickTools.querySelector<HTMLButtonElement>(".filter-now-btn");
   let nowBtn: HTMLButtonElement | undefined;
   if (kind === "creatures") {
     const ctx = getLocalTimeContext();
-    nowBtn = el("button", "⚡ 此刻可抓");
-    nowBtn.type = "button";
-    nowBtn.className = nowOnly ? "filter-now-btn active" : "filter-now-btn";
+    if (nowBtnExisting) {
+      nowBtn = nowBtnExisting;
+    } else {
+      nowBtn = el("button", "⚡ 此刻可抓");
+      nowBtn.type = "button";
+      nowBtn.className = "filter-now-btn";
+      quickTools.prepend(nowBtn);
+    }
     nowBtn.title = `当前 ${ctx.hhmm}（${ctx.period} · ${ctx.season}）出没且未收录`;
     nowBtn.setAttribute("aria-pressed", String(nowOnly));
-    quickTools.append(nowBtn);
+    nowBtn.classList.toggle("active", nowOnly);
+  } else {
+    nowBtnExisting?.remove();
   }
 
-  const toggleBtn = el("button", "收起筛选 ▴");
-  toggleBtn.type = "button";
-  toggleBtn.className = "filter-collapse-btn";
-  toggleBtn.setAttribute("aria-expanded", "true");
-
-  const resetBtn = el("button", "重置筛选");
-  resetBtn.type = "button";
-  resetBtn.className = "filter-reset-btn";
-  resetBtn.hidden = true;
-
-  const output = el("output");
-  output.className = "count-badge";
-
-  quickTools.append(toggleBtn, resetBtn, output);
-  searchRow.append(searchWrap, quickTools);
-  root.append(searchRow);
-
-  // 2. 可收起的筛选条件与排序容器（收起后只剩搜索栏和分页导航）
-  const collapsible = el("div");
-  collapsible.className = "filter-collapsible";
-
+  // 2. 筛选行：优先接管静态预渲染的 DOM（仅绑定行为），否则现场创建
   const pillGroupSyncers: Array<() => void> = [];
-  const rowsContainer = el("div");
+  let syncCollectState: (() => void) | undefined;
+  let syncSortPills: () => void = () => {};
+  const prerenderedRows = prerendered ? all<HTMLElement>(".filter-group-row[data-dim]", root) : [];
+  const adoptedDims = new Set<string>(prerenderedRows.map((row) => row.dataset.dim!));
+
+  const wireSeasonRow = (row: HTMLElement) => {
+    const btns = all<HTMLButtonElement>(".filter-pill", row);
+    const allBtn = btns[0];
+    const seasonBtns = btns.slice(1);
+    const syncSeasonPills = () => {
+      const isAll = selectedSeasons.size === 0 || selectedSeasons.size === SEASONS.length;
+      if (selectedSeasons.size === SEASONS.length) selectedSeasons.clear();
+      allBtn.classList.toggle("active", isAll);
+      allBtn.setAttribute("aria-pressed", String(isAll));
+      for (const btn of seasonBtns) {
+        const on = selectedSeasons.has(btn.dataset.val!);
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
+      }
+    };
+    allBtn.onclick = () => {
+      selectedSeasons.clear();
+      syncSeasonPills();
+      update();
+    };
+    for (const btn of seasonBtns) {
+      const s = btn.dataset.val!;
+      btn.onclick = () => {
+        if (selectedSeasons.has(s)) selectedSeasons.delete(s);
+        else selectedSeasons.add(s);
+        syncSeasonPills();
+        update();
+      };
+    }
+    pillGroupSyncers.push(syncSeasonPills);
+  };
+
+  const wirePillRow = (row: HTMLElement, key: string) => {
+    const creatureWeather = kind === "creatures" && key === "weather";
+    const buttons = all<HTMLButtonElement>(".filter-pill", row);
+    const syncGroup = () => {
+      const activeVal = selectedPills.get(key) || "";
+      for (const btn of buttons) {
+        const isOn = (btn.dataset.val || "") === activeVal;
+        btn.classList.toggle("active", isOn);
+        btn.setAttribute("aria-pressed", String(isOn));
+      }
+    };
+    for (const btn of buttons) {
+      const val = btn.dataset.val || "";
+      btn.onclick = () => {
+        if (val === "" || selectedPills.get(key) === val) selectedPills.delete(key);
+        else selectedPills.set(key, val);
+        syncGroup();
+        update();
+        if (creatureWeather && val) {
+          (matched[0]?.section || output).scrollIntoView({ block: "start", behavior: "instant" });
+        }
+      };
+    }
+    pillGroupSyncers.push(syncGroup);
+  };
+
+  const wireCollectRow = (row: HTMLElement) => {
+    const stateBtns = all<HTMLButtonElement>(".filter-pill", row);
+    syncCollectState = () => {
+      for (const btn of stateBtns) {
+        const on = btn.dataset.val === collectMode;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
+      }
+      if (nowBtn) {
+        nowBtn.classList.toggle("active", nowOnly);
+        nowBtn.setAttribute("aria-pressed", String(nowOnly));
+      }
+    };
+    for (const btn of stateBtns) {
+      const val = (btn.dataset.val || "all") as "all" | "missing" | "done";
+      btn.onclick = () => {
+        collectMode = collectMode === val ? "all" : val;
+        if (collectMode === "done") nowOnly = false;
+        syncCollectState!();
+        update();
+      };
+    }
+    pillGroupSyncers.push(syncCollectState);
+  };
+
+  const wireSortRow = (row: HTMLElement) => {
+    const sortBtns = all<HTMLButtonElement>(".filter-pill", row).map((btn) => ({
+      opt: {
+        field: (btn.dataset.field || "id") as SortField,
+        label: btn.dataset.origlabel || btn.textContent || "",
+        defaultDir: (btn.dataset.dir as "asc" | "desc") || "asc",
+        toggleable: btn.dataset.toggleable === "true",
+      },
+      btn,
+    }));
+    syncSortPills = () => {
+      for (const { opt, btn } of sortBtns) {
+        const on = opt.field === sortField;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
+        if (!opt.toggleable || !on) {
+          btn.textContent = opt.label;
+        } else {
+          const arrow = sortDir === "asc" ? "↑" : "↓";
+          btn.textContent =
+            opt.field === "missing"
+              ? sortDir === "asc"
+                ? `${collectLabels[kind].missing}优先`
+                : `${collectLabels[kind].done}优先`
+              : `${opt.label} ${arrow}`;
+        }
+      }
+    };
+    for (const { opt, btn } of sortBtns) {
+      btn.onclick = () => {
+        if (sortField === opt.field) {
+          if (!opt.toggleable) return;
+          sortDir = sortDir === "asc" ? "desc" : "asc";
+        } else {
+          sortField = opt.field;
+          sortDir = opt.defaultDir;
+        }
+        syncSortPills();
+        update();
+      };
+    }
+  };
+
+  for (const row of prerenderedRows) {
+    const dim = row.dataset.dim!;
+    if (dim === "season") wireSeasonRow(row);
+    else if (dim === "collect") wireCollectRow(row);
+    else if (dim === "sort") wireSortRow(row);
+    else wirePillRow(row, dim);
+  }
+
+  const collapsibleExisting = root.querySelector<HTMLDivElement>(".filter-collapsible");
+  const collapsible = collapsibleExisting || el("div");
+  collapsible.className = "filter-collapsible";
+  const rowsContainer =
+    (prerendered && collapsible.querySelector<HTMLDivElement>(".filter-panel-rows")) || el("div");
   rowsContainer.className = "filter-panel-rows";
 
-  // 一行一种条件
+  // 一行一种条件（仅创建未被预渲染覆盖的维度）
   for (const key of pillDimensions[kind] || []) {
+    if (adoptedDims.has(key)) continue;
     if (key === "season") {
       const frow = el("div");
       frow.className = "filter-group-row";
@@ -323,7 +403,7 @@ export function filters(root: HTMLElement) {
 
     const frow = el("div");
     frow.className = "filter-group-row";
-    const groupLabel = creatureWeather ? "天气限定" : names[key] || key;
+    const groupLabel = creatureWeather ? "天气" : names[key] || key;
     const flabel = el("span", groupLabel);
     flabel.className = "filter-group-label";
     const fbody = el("div");
@@ -380,8 +460,8 @@ export function filters(root: HTMLElement) {
     (creatureWeather ? root : rowsContainer).append(frow);
   }
 
-  // 收录/收集状态单独成行
-  if (hasCollectState) {
+  // 收录/收集状态单独成行（未预渲染时才创建）
+  if (hasCollectState && !adoptedDims.has("collect")) {
     const meta = collectLabels[kind];
     const frow = el("div");
     frow.className = "filter-group-row";
@@ -399,7 +479,7 @@ export function filters(root: HTMLElement) {
     ];
     const stateBtns: HTMLButtonElement[] = [];
 
-    const syncCollectState = () => {
+    syncCollectState = () => {
       for (const btn of stateBtns) {
         const on = btn.dataset.val === collectMode;
         btn.classList.toggle("active", on);
@@ -420,20 +500,11 @@ export function filters(root: HTMLElement) {
       btn.onclick = () => {
         collectMode = collectMode === opt.val ? "all" : opt.val;
         if (collectMode === "done") nowOnly = false;
-        syncCollectState();
+        syncCollectState!();
         update();
       };
       stateBtns.push(btn);
       fbody.append(btn);
-    }
-
-    if (nowBtn) {
-      nowBtn.onclick = () => {
-        nowOnly = !nowOnly;
-        if (nowOnly && collectMode === "done") collectMode = "all";
-        syncCollectState();
-        update();
-      };
     }
 
     pillGroupSyncers.push(syncCollectState);
@@ -441,82 +512,96 @@ export function filters(root: HTMLElement) {
     rowsContainer.append(frow);
   }
 
-  // 3. 排序行（单按钮点击切换升降序）
-  const sortRow = el("div");
-  sortRow.className = "filter-group-row filter-sort-row";
-
-  const sortLabel = el("span", "排序");
-  sortLabel.className = "filter-group-label";
-
-  const sortPills = el("div");
-  sortPills.className = "filter-group-pills";
-  sortPills.setAttribute("role", "group");
-  sortPills.setAttribute("aria-label", "排序方式");
-
-  const sortOptions: Array<{ field: SortField; label: string; defaultDir: "asc" | "desc"; toggleable: boolean }> = [
-    { field: "id", label: "默认", defaultDir: "asc", toggleable: false },
-    { field: "name", label: "名称", defaultDir: "asc", toggleable: true },
-  ];
-  if (hasQuality) {
-    sortOptions.push({ field: "quality", label: "品质", defaultDir: "desc", toggleable: true });
-  }
-  if (hasCollectState) {
-    sortOptions.push({ field: "missing", label: `${collectLabels[kind].missing}优先`, defaultDir: "asc", toggleable: true });
-  }
-
-  const sortBtns: Array<{ opt: (typeof sortOptions)[number]; btn: HTMLButtonElement }> = [];
-  const syncSortPills = () => {
-    for (const { opt, btn } of sortBtns) {
-      const on = opt.field === sortField;
-      btn.classList.toggle("active", on);
-      btn.setAttribute("aria-pressed", String(on));
-      if (!opt.toggleable) {
-        btn.textContent = opt.label;
-      } else if (!on) {
-        btn.textContent = opt.label;
-      } else {
-        const arrow = sortDir === "asc" ? "↑" : "↓";
-        btn.textContent =
-          opt.field === "missing"
-            ? sortDir === "asc"
-              ? `${collectLabels[kind].missing}优先`
-              : `${collectLabels[kind].done}优先`
-            : `${opt.label} ${arrow}`;
-      }
-    }
-  };
-
-  for (const opt of sortOptions) {
-    const btn = el("button", opt.label);
-    btn.type = "button";
-    btn.className = opt.field === "id" ? "filter-pill active" : "filter-pill";
-    btn.setAttribute("aria-pressed", String(opt.field === "id"));
-    btn.onclick = () => {
-      if (sortField === opt.field) {
-        if (!opt.toggleable) return;
-        sortDir = sortDir === "asc" ? "desc" : "asc";
-      } else {
-        sortField = opt.field;
-        sortDir = opt.defaultDir;
-      }
-      syncSortPills();
+  if (hasCollectState && nowBtn) {
+    nowBtn.onclick = () => {
+      nowOnly = !nowOnly;
+      if (nowOnly && collectMode === "done") collectMode = "all";
+      syncCollectState?.();
       update();
     };
-    sortBtns.push({ opt, btn });
-    sortPills.append(btn);
   }
 
-  sortRow.append(sortLabel, sortPills);
-  rowsContainer.append(sortRow);
+  // 3. 排序行（单按钮点击切换升降序；未预渲染时才创建）
+  if (!adoptedDims.has("sort")) {
+    const sortRow = el("div");
+    sortRow.className = "filter-group-row filter-sort-row";
+
+    const sortLabel = el("span", "排序");
+    sortLabel.className = "filter-group-label";
+
+    const sortPills = el("div");
+    sortPills.className = "filter-group-pills";
+    sortPills.setAttribute("role", "group");
+    sortPills.setAttribute("aria-label", "排序方式");
+
+    const sortOptions: Array<{ field: SortField; label: string; defaultDir: "asc" | "desc"; toggleable: boolean }> = [
+      { field: "id", label: "默认", defaultDir: "asc", toggleable: false },
+      { field: "name", label: "名称", defaultDir: "asc", toggleable: true },
+    ];
+    if (hasQuality) {
+      sortOptions.push({ field: "quality", label: "品质", defaultDir: "desc", toggleable: true });
+    }
+    if (hasCollectState) {
+      sortOptions.push({ field: "missing", label: `${collectLabels[kind].missing}优先`, defaultDir: "asc", toggleable: true });
+    }
+
+    const sortBtns: Array<{ opt: (typeof sortOptions)[number]; btn: HTMLButtonElement }> = [];
+    syncSortPills = () => {
+      for (const { opt, btn } of sortBtns) {
+        const on = opt.field === sortField;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
+        if (!opt.toggleable) {
+          btn.textContent = opt.label;
+        } else if (!on) {
+          btn.textContent = opt.label;
+        } else {
+          const arrow = sortDir === "asc" ? "↑" : "↓";
+          btn.textContent =
+            opt.field === "missing"
+              ? sortDir === "asc"
+                ? `${collectLabels[kind].missing}优先`
+                : `${collectLabels[kind].done}优先`
+              : `${opt.label} ${arrow}`;
+        }
+      }
+    };
+
+    for (const opt of sortOptions) {
+      const btn = el("button", opt.label);
+      btn.type = "button";
+      btn.className = opt.field === "id" ? "filter-pill active" : "filter-pill";
+      btn.setAttribute("aria-pressed", String(opt.field === "id"));
+      btn.onclick = () => {
+        if (sortField === opt.field) {
+          if (!opt.toggleable) return;
+          sortDir = sortDir === "asc" ? "desc" : "asc";
+        } else {
+          sortField = opt.field;
+          sortDir = opt.defaultDir;
+        }
+        syncSortPills();
+        update();
+      };
+      sortBtns.push({ opt, btn });
+      sortPills.append(btn);
+    }
+
+    sortRow.append(sortLabel, sortPills);
+    rowsContainer.append(sortRow);
+  }
 
   collapsible.append(rowsContainer);
-  root.append(collapsible);
+  if (!prerendered) root.append(collapsible);
 
-  // 筛选条件默认全部展开；仅当筛选+排序总行数 > 3 时才提供收起/展开
+  // 筛选条件默认收起（移动端尤其）；仅当筛选+排序总行数 > 3 时才提供收起/展开
   const canCollapse = rowsContainer.childElementCount > 3;
-  collapsed = false;
-  collapsible.hidden = false;
+  collapsed =
+    canCollapse && typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches;
+  collapsible.hidden = collapsed;
+  collapsible.setAttribute("data-ready", "");
   toggleBtn.hidden = !canCollapse;
+  if (canCollapse) syncToggleLabel(0);
 
   function syncToggleLabel(activeFilterCount: number) {
     if (!canCollapse) return;

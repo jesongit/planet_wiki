@@ -1,0 +1,78 @@
+---
+// 筛选栏静态骨架（含筛选胶囊行）：随 HTML 一起渲染，无需等待 JS。
+// filters.ts 客户端会复用这些 DOM（data-filters-prerendered 标记），只负责绑定行为。
+import { placeholders } from "@/lib/filter-config";
+import type { FilterRowData } from "@/lib/filter-options";
+
+interface Props {
+  kind: string;
+  now?: boolean;
+  rows?: FilterRowData[];
+  /** 卡片总数，用于预渲染计数徽章，避免 JS 填充时闪烁 */
+  count?: number;
+}
+const { kind, now = false, rows = [], count } = Astro.props;
+const insideRows = rows.filter((r) => !r.outside);
+const outsideRows = rows.filter((r) => r.outside);
+---
+
+<div data-filters={kind} data-filters-prerendered class="toolbar filter-panel">
+  <div class="filter-search-row">
+    <div class="filter-search-box">
+      <input type="search" class="input-box" placeholder={placeholders[kind] ?? "输入关键词筛选..."} aria-label="关键词筛选" />
+      <button class="filter-clear-btn" type="button" hidden>清除</button>
+    </div>
+    <div class="filter-quick-tools">
+      {now && <button class="filter-now-btn" type="button" title="当前时段出没且未收录" aria-pressed="false">⚡ 此刻可抓</button>}
+      <button class="filter-collapse-btn" type="button" aria-expanded="true">收起筛选 ▴</button>
+      <button class="filter-reset-btn" type="button" hidden>重置筛选</button>
+      <output class="count-badge">{count !== undefined && count > 0 ? `共 ${count} / ${count}` : ""}</output>
+    </div>
+  </div>
+
+  {outsideRows.map((row) => (
+    <div class="filter-group-row" data-dim={row.dim}>
+      <span class="filter-group-label">{row.label}</span>
+      <div class:list={["filter-group-pills", row.many && "is-many"]} role="group" aria-label={row.aria}>
+        {row.pills.map((p) => (
+          <button
+            class:list={["filter-pill", p.active && "active"]}
+            type="button"
+            data-val={p.val}
+            aria-pressed={p.active ? "true" : "false"}
+          >
+            {p.dot && <i class={`tier-dot ${p.dot}`}></i>}
+            <span>{p.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  ))}
+
+  <div class="filter-collapsible">
+    <div class="filter-panel-rows">
+      {insideRows.map((row) => (
+        <div class:list={["filter-group-row", row.dim === "sort" && "filter-sort-row"]} data-dim={row.dim}>
+          <span class="filter-group-label">{row.label}</span>
+          <div class:list={["filter-group-pills", row.many && "is-many"]} role="group" aria-label={row.aria}>
+            {row.pills.map((p) => (
+              <button
+                class:list={["filter-pill", p.active && "active"]}
+                type="button"
+                data-val={p.val}
+                aria-pressed={p.active ? "true" : "false"}
+                data-field={p.field}
+                data-dir={p.dir}
+                data-toggleable={p.toggleable === undefined ? undefined : String(p.toggleable)}
+                data-origlabel={p.field !== undefined ? p.label : undefined}
+              >
+                {p.dot && <i class={`tier-dot ${p.dot}`}></i>}
+                <span>{p.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</div>

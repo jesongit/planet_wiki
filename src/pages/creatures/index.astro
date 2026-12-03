@@ -2,6 +2,8 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, groups, shortRegion, shortWeather } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
 
 const animals = load("creatures");
@@ -42,7 +44,27 @@ const creatureTier = (a: Creature, limited: boolean): { tier: "gold" | "purple" 
     </div>
   </div>
 
-  <div data-filters="creatures"></div>
+  <FilterBarSkeleton count={animals.length}
+    kind="creatures"
+    now
+    rows={buildFilterRows(
+      "creatures",
+      animals.map((a) => {
+        const weatherLimited = Boolean(a.weather && a.weather !== "任意天气");
+        const seasonLimited = Boolean(a.season && !/全年|任意|未知/.test(a.season));
+        const t = creatureTier(a, weatherLimited || seasonLimited);
+        return {
+          category: a.cat,
+          quality: t.quality,
+          region: a.region,
+          time: a.time,
+          weather: a.weather,
+          season: a.season,
+          tier: t.tier,
+        };
+      }),
+    )}
+  />
 
   {sections.map(([name, rows]) => (
     <section class="wiki-section">

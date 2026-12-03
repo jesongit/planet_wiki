@@ -5,7 +5,7 @@ export const labels: Record<string, string> = {
   "crop-variants": "作物变体", flowers: "花株", "achievement-tiers": "成就档位",
   affinity: "亲密度任务", codes: "兑换码",
 };
-export interface Wish { kind: string; id: string; name: string; sub: string; href: string; icon: string }
+export interface Wish { kind: string; id: string; name: string; sub: string; href: string; icon: string; tags?: string[] }
 type Journal = { collected: Record<string, string[]>; wishlist: Wish[]; craftBag: Record<string, number> };
 const keys = { collected: "pp_wiki_collected", wishlist: "pp_wiki_wishlist", craftBag: "pp_wiki_craft_bag" };
 export const state: Journal = { collected: {}, wishlist: [], craftBag: {} };
@@ -44,6 +44,7 @@ const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v ===
 function valid(field: keyof Journal, value: unknown) {
   if (field === "wishlist") return Array.isArray(value) && value.every(w => record(w)
     && ["id", "kind", "name", "sub", "href", "icon"].every(k => typeof w[k] === "string")
+    && (w.tags === undefined || (Array.isArray(w.tags) && w.tags.every(t => typeof t === "string")))
     && Object.hasOwn(labels, String(w.kind)) && /^\/[\w/-]*(?:#[\w%-]+)?$/.test(String(w.href))
     && !String(w.href).startsWith("//"));
   if (!record(value)) return false;

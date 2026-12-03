@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { load, asset, avatar } from "@/lib/wiki";
 
 const neighbors = load("neighbors");
@@ -22,7 +23,7 @@ const totalAffinity = neighbors.reduce((s, n) => s + n.affinity.length, 0);
     </div>
   </div>
 
-  <div data-filters="neighbors"></div>
+  <FilterBarSkeleton kind="neighbors" />
 
   <div class="grid grid-3">
     {neighbors.map((n) => {

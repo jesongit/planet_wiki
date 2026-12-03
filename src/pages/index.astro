@@ -88,16 +88,16 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
       <!-- 左页：手账标题 + 福利兑换码 -->
       <div class="spread-left-page home-season-left">
         <div class="journal-left-head">
-          <div class="spread-kicker">
-            <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-            <span class="paper-pill-tag">奇季生活手册</span>
-            <img class="official-new-sticker" src="/assets/official/badge-new.png" alt="NEW" />
-          </div>
           <h2 class="spread-title" id="journal-title">
             今日谷地手账
             <span class="spread-title-ribbon">JOURNAL</span>
           </h2>
-          <p class="spread-lead">当季故事、实时可抓生物与福利兑换码，一页速览。</p>
+          <div class="journal-live-strip" aria-label="当前实时时间与季节">
+            <span class="journal-live-clock" data-live-clock-time>--:--</span>
+            <span class="journal-live-tag" data-live-clock-period>白天</span>
+            <span class="journal-live-tag" data-live-clock-season>冬季</span>
+            <span class="journal-live-season" data-live-clock-season-name>{season.name} · {season.subtitle}</span>
+          </div>
         </div>
 
         <div class="today-desk-codes-block home-left-codes">
@@ -168,13 +168,7 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
             <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
             谷地生活便笺
           </span>
-          <a class="home-catch-pill" href="/creatures/?now=1">
-            <img src="/assets/official/icon-task-ghost.png" alt="" />
-            <span class="home-catch-meta">
-              <strong>此刻可抓<span class="home-catch-extra">生物 ↗</span></strong>
-              <span data-live-clock-hint>按时段、天气与季节速筛</span>
-            </span>
-          </a>
+          <a class="home-catch-pill" href="/creatures/?now=1">此刻可抓 ↗</a>
         </div>
 
         <div class="scrapbook-photo-card">

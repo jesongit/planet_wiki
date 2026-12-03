@@ -1,12 +1,10 @@
 import "./images";
 import { all, collected, state, toast, copy, save, reload } from "./journal";
-import { filters, getLocalTimeContext } from "./filters";
+import { getLocalTimeContext } from "./filters";
 import { wishlist, materials, backup, quantity } from "./panels";
 import { search } from "./search";
 
 const entries = all("[data-entry-actions]");
-// 筛选栏尽早初始化，避免页面加载后筛选区域延迟出现
-all("[data-filters]").forEach(filters);
 function showTheme() {
   const icon = document.documentElement.dataset.theme === "night" ? "☾" : "☀";
   for (const el of all<HTMLElement>(".theme-icon")) el.textContent = icon;
@@ -310,12 +308,19 @@ function entryAction(entry: HTMLElement, action: string) {
       "";
     const sub = card?.querySelector(".tag, .card-sub, p")?.textContent?.trim() || "";
     const icon = card?.querySelector("img")?.getAttribute("src") || "";
+    // 关键信息标签：来源、地区、天气、捕捉方式、品质等；全天/全年之类通配值不收
+    const SKIP = /^(全天|全年|任意|任意天气|任意时段|全年四季|—|周期未明文)$/;
+    const tags = [...new Set(
+      [...card?.querySelectorAll<HTMLElement>(".card-meta .tag") ?? []]
+        .map((t) => t.textContent?.trim() || "")
+        .filter((s) => s && !SKIP.test(s)),
+    )].slice(0, 4);
     const href =
       card?.querySelector("a.card-heading")?.getAttribute("href") ||
       location.pathname +
         "#" +
         (card?.id && !entry.closest("[data-entry-name]") ? card.id : entry.id);
-    state.wishlist.push({ kind, id, name, sub, href, icon });
+    state.wishlist.push({ kind, id, name, sub, href, icon, tags });
   }
   toast(
     save("wishlist")
@@ -402,11 +407,19 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Homepage live clock hint
-const liveClockHint = document.querySelector<HTMLElement>("[data-live-clock-hint]");
-if (liveClockHint) {
+// Homepage live clock: journal left-page strip
+const liveTimeEl = document.querySelector<HTMLElement>("[data-live-clock-time]");
+const livePeriodEl = document.querySelector<HTMLElement>("[data-live-clock-period]");
+const liveSeasonEl = document.querySelector<HTMLElement>("[data-live-clock-season]");
+function renderLiveClock() {
   const ctx = getLocalTimeContext();
-  liveClockHint.textContent = `${ctx.hhmm} · ${ctx.period} · ${ctx.season} 可捕获鱼虫赶海速筛`;
+  if (liveTimeEl) liveTimeEl.textContent = ctx.hhmm;
+  if (livePeriodEl) livePeriodEl.textContent = ctx.period;
+  if (liveSeasonEl) liveSeasonEl.textContent = ctx.season;
+}
+if (liveTimeEl) {
+  renderLiveClock();
+  setInterval(renderLiveClock, 30000);
 }
 
 // Homepage season chapter auto-carousel

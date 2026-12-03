@@ -3,6 +3,8 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, groups, asset } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
 import Actions from "@/components/Actions.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
 import ItemSources from "./_ItemSources.astro";
 
 const { items, sets } = load("furniture");
@@ -28,24 +30,30 @@ const furnitureTier = (i: FurnitureItem): { tier: "gold" | "purple" | "blue"; la
     data-page-progress="furniture"
     data-total={craftableItems.length}
     data-ids={craftableIds}
-    data-label="DIY 家具解锁进度"
+    data-label="家具解锁进度"
   >
     <div class="progress-card-info">
-      <strong data-progress-text>DIY 家具解锁进度：0 / {craftableItems.length}</strong>
+      <strong data-progress-text>家具解锁进度：0 / {craftableItems.length}</strong>
       <span class="progress-card-pct" data-progress-pct>0%</span>
     </div>
     <div class="progress-bar">
       <div class="progress-fill" data-progress-fill style="width:0%"></div>
     </div>
-    <div class="progress-card-actions">
-      <a class="btn btn-secondary btn-sm" href="/furniture/sets/">家具套装 ({sets.length}) →</a>
-      <button class="btn btn-primary btn-sm" type="button" data-action="materials">
-        制作材料清单
-      </button>
-    </div>
   </div>
 
-  <div data-filters="furniture"></div>
+  <FilterBarSkeleton count={items.length}
+    kind="furniture"
+    rows={buildFilterRows(
+      "furniture",
+      items.map((i) => ({
+        craftable: String(i.craftable),
+        quality: furnitureTier(i).quality,
+        group: i.group,
+        set: i.setName,
+        tier: furnitureTier(i).tier,
+      })),
+    )}
+  />
 
   {sections.map(([name, rows]) => (
     <section class="wiki-section">

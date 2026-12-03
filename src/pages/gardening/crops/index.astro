@@ -2,53 +2,129 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, asset } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
+import Actions from "@/components/Actions.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
 
-const { crops, chains, fertilizers } = load("gardening");
-const materials = load("materials");
-const totalVariants = crops.reduce((s, c) => s + c.variants.length, 0);
+const { crops } = load("gardening");
+const products = crops.flatMap((c) =>
+  c.variants.map((v) => ({ crop: c, v })),
+);
+const totalVariants = products.length;
 
-const rankCls = (rankCode?: string) => {
-  if (rankCode === "top" || rankCode === "gold" || rankCode === "king") return "rank-gold";
-  if (rankCode === "rare" || rankCode === "purple" || rankCode === "excellent") return "rank-purple";
-  if (rankCode === "inferior") return "rank-inferior";
-  return "rank-normal";
+// 产物品质：颜色回归产物本体，种子卡保持中性
+const tierOf = (rankCode?: string) =>
+  rankCode === "top" ? "gold" : rankCode === "rare" ? "purple" : rankCode === "inferior" ? "gray" : "green";
+
+// 从「变异绿,变异青」这类文案中提取颜色名，用于胶囊上的色点。
+const MUTATION_COLORS: Record<string, string> = {
+  红: "#d9564f",
+  黄: "#d99a1f",
+  绿: "#5cad5a",
+  青: "#2fa39a",
+  蓝: "#4a7fc9",
+  紫: "#8e5bd0",
+};
+const mutationDots = (text?: string) =>
+  [...(text ?? "").matchAll(/变异(绿|青|红|黄|蓝|紫)/g)]
+    .map((m) => m[1])
+    .filter((v, i, arr) => arr.indexOf(v) === i);
+
+const daysLabel = (days?: number | string) => (days ? `${days} 天成熟` : "周期未明文");
+const cropName = (seedName: string) => seedName.replace(/种子$/, "");
+
+// 种法演示：按培育目标分组呈现，配合田格图示与简明要点。
+// 格子状态：n=普通株 f=丰硕株 s=奇异株 e=空地；数字=异类株编号（统一底色）
+type Cell = "n" | "f" | "s" | "e" | `${number}`;
+const CELL_TEXT: Record<Cell, string> = { n: "普", f: "丰", s: "奇", e: "" };
+type Grid = { cols: number; rows: number; cells: Cell[] };
+type MethodTone = "bountiful" | "exotic" | "king";
+type Method = {
+  name: string;
+  category: string;
+  tone: MethodTone;
+  desc: string;
+  grid: Grid;
 };
 
-const chainTypeOf = (c: (typeof chains)[number]) => {
-  if (c.initialEffect === "ITEM_USE_EFFECT_PLANT_TREE_SEEDLING") return "tree";
-  if (c.flower) return "flower";
-  return "shrub";
+const make = (cols: number, rows: number, fn: (x: number, y: number) => Cell): Grid => ({
+  cols,
+  rows,
+  cells: Array.from({ length: cols * rows }, (_, i) => fn(i % cols, Math.floor(i / cols))),
+});
+// 基础种法：3×3 周期内左上 2×2 是「丰 奇 / 普 普」，其余留空
+const basic = (x: number, y: number): Cell => {
+  const lx = x % 3, ly = y % 3;
+  return lx < 2 && ly < 2 ? (ly === 0 ? (lx === 0 ? "f" : "s") : "n") : "e";
 };
 
-const chainTypeMeta = {
-  flower: { label: "花卉花株", tier: "purple" as const, tagCls: "tag-purple" },
-  tree: { label: "树木果树", tier: "gold" as const, tagCls: "tag-gold" },
-  shrub: { label: "灌木草本", tier: "green" as const, tagCls: "tag-green" },
-};
+const methods: Method[] = [
+  {
+    name: "定向丰硕",
+    category: "丰硕",
+    tone: "bountiful",
+    desc: "同种 3×3 连片种植，稳定培育丰硕株",
+    grid: make(3, 3, () => "n"),
+  },
+  {
+    name: "四格混种",
+    category: "全体奇异",
+    tone: "exotic",
+    desc: "4 种作物按 2×2 循环混种，全场可出奇异",
+    grid: make(4, 4, (x, y) => (x % 2 === 0 && y % 2 === 0 ? "n" : `${(y % 2) * 2 + (x % 2)}` as Cell)),
+  },
+  {
+    name: "常规混种",
+    category: "定向奇异",
+    tone: "exotic",
+    desc: "中心种目标作物，四周 8 格各放不同作物",
+    grid: make(3, 3, (x, y) => {
+      if (x === 1 && y === 1) return "n";
+      const ring: [number, number, Cell][] = [
+        [0, 0, "1"], [1, 0, "2"], [2, 0, "3"],
+        [2, 1, "4"], [2, 2, "5"], [1, 2, "6"],
+        [0, 2, "7"], [0, 1, "8"],
+      ];
+      return ring.find(([rx, ry]) => rx === x && ry === y)?.[2] ?? "e";
+    }),
+  },
+  {
+    name: "基础种法",
+    category: "梦幻果王",
+    tone: "king",
+    desc: "2×2 同类「丰奇普普」组合，四周留空隔开",
+    grid: make(5, 5, basic),
+  },
+  {
+    name: "六格增强",
+    category: "梦幻果王",
+    tone: "king",
+    desc: "两列普通配一列丰奇交替，侧边留空扩产",
+    grid: make(4, 4, (x, y) => (x === 3 ? "e" : x === 2 ? (y % 2 === 0 ? "s" : "f") : "n")),
+  },
+  {
+    name: "终极铺满",
+    category: "梦幻果王",
+    tone: "king",
+    desc: "普通列与丰奇列无缝交替，最大化果王产出",
+    grid: make(4, 4, (x, y) => (x % 2 === 0 ? "n" : y % 2 === 0 ? "s" : "f")),
+  },
+];
 
-const chainCounts = {
-  all: chains.length,
-  flower: chains.filter((c) => chainTypeOf(c) === "flower").length,
-  tree: chains.filter((c) => chainTypeOf(c) === "tree").length,
-  shrub: chains.filter((c) => chainTypeOf(c) === "shrub").length,
-};
+const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] = [
+  { tone: "bountiful", name: "丰硕", key: "同种连片", hint: "同类相邻培育" },
+  { tone: "exotic", name: "奇异", key: "异种混种", hint: "不同作物相邻" },
+  { tone: "king", name: "梦幻果王", key: "同类四合一", hint: "丰 + 奇 + 双普" },
+];
 ---
 
 <BaseLayout
   title="种田"
   heading="种田"
   activeNav="/gardening/crops/"
-  description="整合农作物成熟周期、品质变异形态打卡、植物完整生长链对照与园艺肥料图鉴。"
+  description="农作物产物形态图鉴：每种果实的来源、品质与变异色打卡，附丰硕、奇异与梦幻果王的九宫格种植排布攻略与种子来源速查。"
 >
   <section class="wiki-section farming-section" id="crops">
-    <div class="section-head">
-      <div class="section-title-group">
-        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-        <h2 class="section-title">农作物与变异形态</h2>
-        <span class="portal-count-pill">{crops.length} 种 · {totalVariants} 形态</span>
-      </div>
-    </div>
-
     <div
       class="progress-card"
       data-page-progress="crop-variants"
@@ -64,190 +140,154 @@ const chainCounts = {
       </div>
     </div>
 
-    <div data-filters="crops"></div>
+    <FilterBarSkeleton
+      count={totalVariants}
+      kind="crops"
+      rows={buildFilterRows(
+        "crops",
+        products.map(({ crop, v }) => ({
+          quality: v.rank || "普通",
+          crop: cropName(crop.seedName),
+          mutation: mutationDots(v.mutation).join("、"),
+        })),
+      )}
+    />
 
-    <div class="grid grid-3">
-      {crops.map((c) => {
-        const hasGold = c.variants.some((v) => v.rankCode === "top" || v.rankCode === "gold" || v.rankCode === "king");
-        const hasMutation = c.variants.some((v) => v.mutation);
-        const cropTier = hasGold ? "gold" : hasMutation ? "purple" : "green";
-        const cropTierLabel = hasGold ? "含金色果王" : hasMutation ? "含变异形态" : "常规作物";
-        return (
-          <Card
-            id={"crop-" + c.seedId}
-            title={c.seedName}
-            subtitle={c.sprout ? `幼苗：${c.sprout}` : c.en}
-            path={c.icon}
-            thumbSize="md"
-            tier={cropTier}
-            tierLabel={cropTierLabel}
-            data-name={c.seedName}
-            data-en={c.en}
-            data-quality={cropTierLabel}
-            data-crop-card
-            data-crop-total={c.variants.length}
-            data-crop-ids={c.variants.map((v) => v.plantId).join(",")}
-          >
-            <span slot="head-right" class:list={["tag", "tag-xs", c.days ? "tag-green" : ""]}>
-              {c.days ? `${c.days} 天成熟` : "周期未明文"}
+  <details class="staples-drawer seeds-drawer" id="seeds" aria-label="种子来源速查">
+    <summary class="staples-head">
+      <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+      <strong>种子来源速查</strong>
+      <span class="portal-count-pill">{crops.length} 种</span>
+      <span class="staples-toggle-hint">展开/收起 ▾</span>
+    </summary>
+    <div class="staples-grid">
+      {crops.map((c) => (
+        <div
+          class="staple-mini-card"
+          id={"crop-" + c.seedId}
+          data-name={c.seedName}
+          data-en={c.en}
+          data-crop-card
+          data-crop-total={c.variants.length}
+          data-crop-ids={c.variants.map((v) => v.plantId).join(",")}
+        >
+          {c.icon && (
+            <span class="thumb-box thumb-sm">
+              <img loading="lazy" decoding="async" src={asset(c.icon)} alt={c.seedName} />
             </span>
-
-            <div class="card-meta">
-              <span class="tag tag-xs tag-gold" data-crop-count>
-                已收 0 / {c.variants.length}
-              </span>
-              {hasMutation && <span class="tag tag-xs tag-pink">含变异色</span>}
-              {c.source && <span class="tag tag-xs">{c.source}</span>}
-            </div>
-
-            <div class="mini-bar">
-              <div class="mini-bar-fill" data-crop-fill style="width:0%"></div>
-            </div>
-
-            <div class="crop-variants-grid" role="group" aria-label={`${c.seedName} 形态打卡`}>
-              {c.variants.map((v) => {
-                const label = v.fruitName || v.plantName;
-                const title = [label, v.form, v.rank, v.mutation].filter(Boolean).join(" · ");
-                return (
-                  <div
-                    class="variant-action-wrap"
-                    id={"entry-crop-variants-" + v.plantId}
-                    data-entry-actions
-                    data-variant-mode
-                    data-kind="crop-variants"
-                    data-id={v.plantId}
-                    data-entry-name={label}
-                  >
-                    <button
-                      type="button"
-                      class:list={["variant-toggle-pill", rankCls(v.rankCode)]}
-                      data-action="collect"
-                      title={`${title}（点击标记已收集）`}
-                      aria-pressed="false"
-                    >
-                      {v.icon && (
-                        <img class="pill-icon" loading="lazy" decoding="async" src={asset(v.icon)} alt="" />
-                      )}
-                      <span class="variant-pill-text">{label}</span>
-                      <span class="variant-check-mark" aria-hidden="true">✓</span>
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-        );
-      })}
+          )}
+          <div>
+            <strong>{c.seedName}</strong>
+            <span class:list={["tag", "tag-xs", c.days ? "tag-green" : ""]}>{daysLabel(c.days)}</span>
+            <p>{[c.sprout && `幼苗：${c.sprout}`, c.source || "来源未收录"].filter(Boolean).join(" · ")}</p>
+          </div>
+        </div>
+      ))}
     </div>
-  </section>
+  </details>
 
-  <section class="wiki-section farming-section" id="chains">
-    <div class="section-head">
-      <div class="section-title-group">
-        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-        <h2 class="section-title">植物生长链对照</h2>
-        <span class="portal-count-pill" id="chains-count">{chains.length} 条</span>
-      </div>
-      <span class="tag tag-xs tag-blue">种子 → 幼苗 → 成株阶段一览</span>
-    </div>
+  <details class="staples-drawer seeds-drawer layouts-drawer" id="layouts" aria-label="种植排布攻略">
+    <summary class="staples-head">
+      <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+      <strong>种植排布攻略</strong>
+      <span class="portal-count-pill">{methods.length} 种排布</span>
+      <span class="staples-toggle-hint">展开/收起 ▾</span>
+    </summary>
 
-    <div class="detail-sheet chains-toolbar-sheet">
-      <div class="chains-toolbar">
-        <input
-          type="search"
-          id="chains-query"
-          class="chains-search-input"
-          placeholder="搜索种子、树苗、花苞或开花产物…"
-          aria-label="筛选植物生长链"
-        />
-        <div class="flat-tabs" role="group" aria-label="按植物类型筛选生长链">
-          <button type="button" class="flat-tab is-active" data-chain-filter="all">
-            全部 ({chainCounts.all})
-          </button>
-          <button type="button" class="flat-tab" data-chain-filter="flower">
-            花卉花株 ({chainCounts.flower})
-          </button>
-          <button type="button" class="flat-tab" data-chain-filter="tree">
-            树木果树 ({chainCounts.tree})
-          </button>
-          <button type="button" class="flat-tab" data-chain-filter="shrub">
-            灌木草本 ({chainCounts.shrub})
-          </button>
+    <div class="layouts-body">
+      <div class="layouts-overview">
+        <div class="layouts-formulas" aria-label="培育核心口诀">
+          {keywords.map((k) => (
+            <div class:list={["formula-chip", `is-${k.tone}`]}>
+              <span class="formula-badge">{k.name}</span>
+              <strong class="formula-key">{k.key}</strong>
+              <span class="formula-hint">{k.hint}</span>
+            </div>
+          ))}
+        </div>
+
+        <div class="demo-legend" aria-label="田格图例">
+          <span class="demo-legend-label">图例</span>
+          <span class="demo-legend-item"><i class="demo-sw is-n">普</i>同类普通</span>
+          <span class="demo-legend-item"><i class="demo-sw is-f">丰</i>同类丰硕</span>
+          <span class="demo-legend-item"><i class="demo-sw is-s">奇</i>同类奇异</span>
+          <span class="demo-legend-item"><i class="demo-sw is-num">n</i>异类普通</span>
+          <span class="demo-legend-item"><i class="demo-sw is-e"></i>空地</span>
         </div>
       </div>
-    </div>
 
-    <div class="detail-sheet chains-empty" id="chains-empty" role="status" hidden>
-      <p class="detail-text" style="margin: 0;">没有找到匹配的生长链记录，换个关键词试试吧。</p>
-    </div>
-
-    <div class="grid grid-3 chains-grid">
-      {chains.map((c) => {
-        const type = chainTypeOf(c);
-        const meta = chainTypeMeta[type];
-        const steps = c.chain.split(/\s*→\s*/).filter(Boolean);
-        const searchBlob = [c.seedName, c.chain, c.flower, meta.label].filter(Boolean).join(" ").toLowerCase();
-        return (
-          <Card
-            id={"chain-" + c.seedId}
-            title={c.seedName}
-            path={c.icon}
-            thumbSize="sm"
-            tier={meta.tier}
-            tierLabel={meta.label}
-            class="chain-card"
-            data-chain-card
-            data-chain-type={type}
-            data-search={searchBlob}
-          >
-            <span slot="head-right" class="tag tag-xs">
-              {steps.length} 阶段
-            </span>
-            <ol class="chain-steps" aria-label={`${c.seedName} 生长阶段`}>
-              {steps.map((step, idx) => (
-                <li class:list={["chain-step", { "is-final": idx === steps.length - 1 }]}>
-                  <span class="chain-step-pill">{step}</span>
-                  {idx < steps.length - 1 && (
-                    <span class="chain-step-arrow" aria-hidden="true">→</span>
-                  )}
-                </li>
-              ))}
-            </ol>
-            {c.flower && (
-              <div class="card-meta">
-                <span class="tag tag-xs tag-purple">🌸 开花产物：{c.flower}</span>
+      <div class="demo-methods">
+        {methods.map((m) => (
+          <article class:list={["demo-method", `is-${m.tone}`]}>
+            <div class="demo-plot-stage">
+              <div
+                class:list={["demo-grid", m.grid.cols === 4 && "is-mid", m.grid.cols >= 5 && "is-compact"]}
+                style={`--cols:${m.grid.cols}`}
+                role="img"
+                aria-label={`${m.category} ${m.name} 排布图示`}
+              >
+                {m.grid.cells.map((c) => {
+                  const isNum = /^\d+$/.test(c);
+                  return (
+                    <span class:list={["demo-cell", isNum ? "is-num" : `is-${c}`]}>
+                      {isNum ? c : CELL_TEXT[c]}
+                    </span>
+                  );
+                })}
               </div>
-            )}
-          </Card>
-        );
-      })}
-    </div>
-  </section>
+            </div>
 
-  <section class="wiki-section farming-section" id="fertilizers">
-    <div class="section-head">
-      <div class="section-title-group">
-        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-        <h2 class="section-title">园艺肥料图鉴</h2>
-        <span class="portal-count-pill">{fertilizers.length} 种</span>
+            <div class="demo-method-info">
+              <header class="demo-method-head">
+                <span class="demo-method-cat">{m.category}</span>
+                <span class="demo-method-size">{m.grid.cols}×{m.grid.rows}</span>
+              </header>
+              <strong class="demo-method-name">{m.name}</strong>
+              <p class="demo-method-desc">{m.desc}</p>
+            </div>
+          </article>
+        ))}
       </div>
-      <span class="tag tag-xs tag-gold">肥料搭配与单日成熟效果以游戏实测为准</span>
+
+      <div class="demo-tips" role="note">
+        <span class="demo-tips-badge">重要提示</span>
+        <p class="demo-tips-text">丰硕、奇异长出后<strong>不要采摘</strong>，用铲子挖起后移栽到一起。</p>
+      </div>
     </div>
-    <div class="grid grid-3 fertilizers-grid">
-      {fertilizers.map((f) => {
-        const mat = materials[f.itemId];
+  </details>
+
+    <div class="grid compact-grid">
+      {products.map(({ crop, v }) => {
+        const label = v.fruitName || v.plantName;
+        const dots = mutationDots(v.mutation);
         return (
           <Card
-            id={"fertilizer-" + f.itemId}
-            title={f.name}
-            path={mat?.icon}
-            thumbSize="sm"
-            tier="green"
-            tierLabel="园艺肥料"
+            title={label}
+            subtitle={`种植 ${crop.seedName}`}
+            path={v.icon}
+            thumbSize="md"
+            tier={tierOf(v.rankCode)}
+            tierLabel={v.rank || "普通"}
+            data-name={[label, v.plantName, crop.seedName].filter(Boolean).join(" ")}
+            data-en={crop.en}
+            data-quality={v.rank || "普通"}
+            data-crop={cropName(crop.seedName)}
+            data-mutation={dots.join("、")}
           >
-            {f.desc && <p class="fertilizer-desc">{f.desc}</p>}
+            <Actions slot="head-right" kind="crop-variants" id={v.plantId} inline collectOnly />
             <div class="card-meta">
-              <span class="tag tag-xs tag-green">来源：{mat?.source || "—"}</span>
+              <span class="tag tag-xs">{v.form || "普通形态"}</span>
+              {crop.days && <span class="tag tag-xs tag-green">{daysLabel(crop.days)}</span>}
+              {dots.length > 0 && (
+                <span class="tag tag-xs" aria-label={`变异色：${dots.join("、")}`}>
+                  变异
+                  <span class="mutation-dots">
+                    {dots.map((color) => (
+                      <i class="mutation-dot" style={`background:${MUTATION_COLORS[color]}`} />
+                    ))}
+                  </span>
+                </span>
+              )}
             </div>
           </Card>
         );
@@ -257,147 +297,398 @@ const chainCounts = {
 </BaseLayout>
 
 <script>
-  const chainQuery = document.querySelector<HTMLInputElement>("#chains-query");
-  const chainCards = Array.from(document.querySelectorAll<HTMLElement>("[data-chain-card]"));
-  const chainBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-chain-filter]"));
-  const chainCountEl = document.querySelector<HTMLElement>("#chains-count");
-  const chainEmptyEl = document.querySelector<HTMLElement>("#chains-empty");
-  let activeChainType = "all";
-
-  function filterChains() {
-    const term = (chainQuery?.value ?? "").trim().toLowerCase();
-    let visible = 0;
-    for (const card of chainCards) {
-      const matchTerm = !term || (card.dataset.search ?? "").includes(term);
-      const matchType = activeChainType === "all" || card.dataset.chainType === activeChainType;
-      const show = matchTerm && matchType;
-      card.hidden = !show;
-      if (show) visible += 1;
-    }
-    if (chainCountEl) chainCountEl.textContent = `${visible} 条`;
-    if (chainEmptyEl) chainEmptyEl.hidden = visible > 0;
+  // 旧锚点兼容：生长链与肥料已迁出本页
+  const hash = location.hash.slice(1);
+  if (hash.startsWith("chain-")) {
+    location.replace("/gardening/chains/#" + hash);
+  } else if (hash.startsWith("fertilizer-")) {
+    location.replace("/guides/#" + hash);
   }
-
-  chainQuery?.addEventListener("input", filterChains);
-  for (const btn of chainBtns) {
-    btn.addEventListener("click", () => {
-      activeChainType = btn.dataset.chainFilter || "all";
-      for (const b of chainBtns) b.classList.toggle("is-active", b === btn);
-      filterChains();
-    });
-  }
-
-  function highlightChainFromHash() {
-    const id = location.hash.slice(1);
-    if (!id.startsWith("chain-")) return;
-    const target = document.getElementById(id);
-    if (!target) return;
-    target.hidden = false;
-    target.classList.add("is-highlight");
-    target.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-
-  window.addEventListener("hashchange", highlightChainFromHash);
-  highlightChainFromHash();
+  // 深链到种子速查时自动展开折叠区
+  const openSeedsIfNeeded = () => {
+    if (!location.hash.slice(1).startsWith("crop-")) return;
+    document.getElementById("seeds")?.setAttribute("open", "");
+  };
+  window.addEventListener("hashchange", openSeedsIfNeeded);
+  openSeedsIfNeeded();
 </script>
 
 <style>
   .farming-section {
+    /* 本页无其他 section，去掉全局 wiki-section 的 20px 顶部间距，与其他页面进度卡位置对齐 */
+    margin-top: 0;
     scroll-margin-top: 84px;
   }
-  .chains-toolbar-sheet {
-    padding: 14px 18px;
-    margin-bottom: 14px;
-    border-radius: 20px;
+  .seeds-drawer {
+    scroll-margin-top: 84px;
+    margin-bottom: 10px;
   }
-  .chains-toolbar {
+  .seeds-drawer[open] {
+    margin-bottom: 26px;
+  }
+  /* 种植排布攻略：紧凑绘本手账横向田格卡片体系 */
+  .layouts-body {
+    padding: 10px 12px 12px;
+    display: grid;
+    gap: 10px;
+    background: linear-gradient(180deg, rgba(250, 243, 223, 0.35) 0%, transparent 100%);
+  }
+  [data-theme="night"] .layouts-body {
+    background: linear-gradient(180deg, rgba(34, 49, 84, 0.35) 0%, transparent 100%);
+  }
+
+  .layouts-overview {
+    display: grid;
+    gap: 8px;
+  }
+  .layouts-formulas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .formula-chip {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 10px 14px;
-  }
-  .chains-search-input {
-    flex: 1 1 220px;
-    max-width: 340px;
-    height: 38px;
-    padding: 0 16px;
-    border: none;
-    border-radius: var(--radius-pill);
+    flex-wrap: wrap;
+    gap: 4px 7px;
+    padding: 7px 10px;
+    border-radius: 12px;
     background: var(--paper-soft);
+    border: 1px solid var(--line-soft);
+  }
+  .formula-chip.is-bountiful {
+    background: color-mix(in srgb, var(--purple-soft) 68%, var(--paper-card));
+    border-color: color-mix(in srgb, var(--purple-ink) 18%, var(--line-soft));
+  }
+  .formula-chip.is-exotic {
+    background: color-mix(in srgb, var(--blue-soft) 72%, var(--paper-card));
+    border-color: color-mix(in srgb, var(--blue-ink) 18%, var(--line-soft));
+  }
+  .formula-chip.is-king {
+    background: color-mix(in srgb, var(--yellow-soft) 78%, var(--paper-card));
+    border-color: color-mix(in srgb, var(--gold) 28%, var(--line-soft));
+  }
+  .formula-badge {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.4;
+    flex: none;
+  }
+  .formula-chip.is-bountiful .formula-badge {
+    background: #e3c8f8;
+    color: #5b1f8a;
+  }
+  .formula-chip.is-exotic .formula-badge {
+    background: #cfe2fb;
+    color: #24508f;
+  }
+  .formula-chip.is-king .formula-badge {
+    background: var(--note-yellow);
+    color: #7c5106;
+  }
+  [data-theme="night"] .formula-chip.is-king .formula-badge {
+    background: rgba(247, 211, 94, 0.24);
+    color: var(--yellow);
+  }
+  .formula-key {
+    font-size: 12.5px;
+    font-weight: 900;
     color: var(--ink);
-    font-family: inherit;
-    font-size: 13.5px;
-    outline: none;
-    box-shadow: inset 0 0 0 1.5px var(--line-soft);
-    transition: box-shadow 0.16s ease, background-color 0.16s ease;
   }
-  .chains-search-input:focus {
-    background: var(--paper-card);
-    box-shadow: inset 0 0 0 2px var(--yellow-hover);
+  .formula-hint {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
   }
-  .chains-empty {
-    text-align: center;
-    padding: 24px;
-  }
-  .chains-grid {
-    align-items: stretch;
-  }
-  .chain-card {
-    scroll-margin-top: 88px;
-  }
-  .chain-card[hidden],
-  .chains-empty[hidden] {
-    display: none;
-  }
-  .chain-card.is-highlight {
-    box-shadow: 0 0 0 2.5px var(--yellow-hover), var(--shadow-hover);
-  }
-  .chain-steps {
-    list-style: none;
-    margin: 4px 0 0;
-    padding: 10px 12px;
-    border-radius: 14px;
-    background: var(--paper-soft);
+
+  .demo-legend {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px 4px;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: var(--paper-soft);
+    border: 1px dashed var(--line-strong);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink-2);
   }
-  .chain-step {
+  .demo-legend-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-muted);
+    padding-right: 6px;
+    border-right: 1px solid var(--line-strong);
+  }
+  .demo-legend-item {
     display: inline-flex;
     align-items: center;
+    gap: 5px;
+  }
+  .demo-sw {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    font-size: 10px;
+    font-weight: 900;
+    font-style: normal;
+    line-height: 1;
+  }
+
+  .demo-methods {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .demo-method {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 11px 9px 10px;
+    border-radius: 14px;
+    background: var(--paper-card);
+    border: 1px solid var(--line-soft);
+    box-shadow: var(--shadow-card);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+  .demo-method:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--line-strong);
+  }
+  .demo-method.is-bountiful {
+    border-left: 3.5px solid #c595ec;
+  }
+  .demo-method.is-exotic {
+    border-left: 3.5px solid #8eb8f0;
+  }
+  .demo-method.is-king {
+    border-left: 3.5px solid var(--yellow-hover);
+  }
+
+  .demo-method-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
     gap: 4px;
   }
-  .chain-step-pill {
-    display: inline-flex;
+  .demo-method-head {
+    display: flex;
     align-items: center;
-    padding: 2px 9px;
-    border-radius: var(--radius-pill);
-    background: var(--paper-card);
-    color: var(--ink-2);
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.45;
-    box-shadow: 0 1px 3px rgba(73, 60, 46, 0.06);
+    justify-content: space-between;
+    gap: 6px;
   }
-  .chain-step.is-final .chain-step-pill {
+  .demo-method-cat {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1.4;
+  }
+  .demo-method.is-bountiful .demo-method-cat {
+    background: var(--purple-soft);
+    color: var(--purple-ink);
+  }
+  .demo-method.is-exotic .demo-method-cat {
+    background: var(--blue-soft);
+    color: var(--blue-ink);
+  }
+  .demo-method.is-king .demo-method-cat {
     background: var(--yellow-soft);
-    color: var(--ink);
-    font-weight: 900;
+    color: #8a5c07;
   }
-  .chain-step-arrow {
+  [data-theme="night"] .demo-method.is-king .demo-method-cat {
+    color: var(--yellow);
+  }
+  .demo-method-name {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .demo-method-size {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 7px;
+    background: var(--paper-soft);
+    border: 1px solid var(--line-soft);
+    font-size: 10.5px;
+    font-weight: 800;
     color: var(--ink-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .demo-plot-stage {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 112px;
+    height: 112px;
+    padding: 5px;
+    border-radius: 11px;
+    background: var(--paper-soft);
+    border: 1px dashed var(--line-strong);
+  }
+  .demo-grid {
+    --cell: 26px;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--cols), var(--cell));
+    grid-auto-rows: var(--cell);
+    gap: 3px;
+    padding: 5px;
+    border-radius: 9px;
+    background: var(--paper-card);
+    box-shadow: inset 0 0 0 1px var(--line-soft), 0 2px 6px rgba(73, 60, 46, 0.05);
+  }
+  .demo-grid.is-mid {
+    --cell: 20px;
+    gap: 2.5px;
+    padding: 4.5px;
+  }
+  .demo-grid.is-compact {
+    --cell: 16px;
+    gap: 2px;
+    padding: 4px;
+  }
+  .demo-cell {
+    display: grid;
+    place-items: center;
+    border-radius: 5.5px;
     font-size: 11px;
     font-weight: 900;
+    line-height: 1;
+    color: var(--ink);
+    user-select: none;
   }
-  .fertilizers-grid {
-    align-items: stretch;
+  .demo-grid.is-mid .demo-cell {
+    border-radius: 4.5px;
+    font-size: 10px;
   }
-  .fertilizer-desc {
+  .demo-grid.is-compact .demo-cell {
+    border-radius: 3.5px;
+    font-size: 9px;
+  }
+
+  /* 株态配色：同类=普绿/丰紫/奇蓝；异类株统一底色，格内填编号 */
+  .demo-cell.is-n, .demo-sw.is-n {
+    background: #dff3e3;
+    color: #216139;
+    box-shadow: inset 0 -1.5px 0 rgba(33, 97, 57, 0.14);
+  }
+  .demo-cell.is-f, .demo-sw.is-f {
+    background: #e5ccfa;
+    color: #5a1f88;
+    box-shadow: inset 0 -1.5px 0 rgba(90, 31, 136, 0.16);
+  }
+  .demo-cell.is-s, .demo-sw.is-s {
+    background: #cfe3fc;
+    color: #204d8c;
+    box-shadow: inset 0 -1.5px 0 rgba(32, 77, 140, 0.16);
+  }
+  .demo-cell.is-num, .demo-sw.is-num {
+    background: #ece3d2;
+    color: #675741;
+    box-shadow: inset 0 -1.5px 0 rgba(103, 87, 65, 0.14);
+  }
+  .demo-cell.is-e, .demo-sw.is-e {
+    background: rgba(243, 234, 211, 0.35);
+    border: 1px dashed var(--line-strong);
+  }
+  [data-theme="night"] .demo-cell.is-n, [data-theme="night"] .demo-sw.is-n { background: #2c5b43; color: #d9f7e3; }
+  [data-theme="night"] .demo-cell.is-f, [data-theme="night"] .demo-sw.is-f { background: #56377a; color: #f0dcff; }
+  [data-theme="night"] .demo-cell.is-s, [data-theme="night"] .demo-sw.is-s { background: #2a4c7d; color: #dcebff; }
+  [data-theme="night"] .demo-cell.is-num, [data-theme="night"] .demo-sw.is-num { background: #474139; color: #f0e4cf; }
+  [data-theme="night"] .demo-cell.is-e, [data-theme="night"] .demo-sw.is-e {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: var(--line-strong);
+  }
+
+  .demo-method-desc {
     margin: 0;
-    font-size: 13px;
-    line-height: 1.6;
+    font-size: 11.5px;
+    line-height: 1.5;
     color: var(--ink-2);
-    white-space: pre-line;
+  }
+
+  .demo-tips {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    padding: 8px 11px;
+    border-radius: 12px;
+    background: var(--yellow-soft);
+    border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--line-soft));
+  }
+  .demo-tips-badge {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--yellow);
+    color: #5a3a05;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 1.4;
+  }
+  .demo-tips-text {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .demo-tips-text strong {
+    color: #8a5605;
+  }
+  [data-theme="night"] .demo-tips {
+    background: rgba(247, 211, 94, 0.12);
+    border-color: rgba(247, 211, 94, 0.28);
+  }
+  [data-theme="night"] .demo-tips-text strong {
+    color: var(--yellow);
+  }
+
+  @media (max-width: 1020px) {
+    .demo-methods {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 900px) {
+    .layouts-formulas {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .layouts-body {
+      padding: 10px;
+    }
+    .layouts-formulas,
+    .demo-methods {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  /* 变异色点 */
+  .mutation-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: none;
+    align-self: center;
+  }
+  .mutation-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(255, 253, 247, 0.9);
   }
 </style>
