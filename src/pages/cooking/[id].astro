@@ -97,13 +97,21 @@ const slots = r.conds.map((c) => {
       </div>
     </div>
 
-    {r.effects.length > 0 && <section class="detail-section">
-      <h3>食用效果</h3>
-      {r.effects.map((effect) => <div>
-        <strong>{effect.name}</strong>
-        <p class="detail-text original-text">{effect.desc}</p>
-      </div>)}
-    </section>}
+    {r.effects.length > 0 && (
+      <section class="detail-section">
+        <h3>食用效果</h3>
+        <div class="cooking-effects-grid">
+          {r.effects.map((effect) => (
+            <div class="cooking-effect-card">
+              <div class="cooking-effect-head">
+                <span class="tag tag-xs tag-green">{effect.name}</span>
+              </div>
+              <p class="detail-text original-text cooking-effect-desc">{effect.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
 
     <section class="detail-section" data-recipe-builder>
       <div class="section-head" style="margin-bottom:12px;">
@@ -197,4 +205,26 @@ const slots = r.conds.map((c) => {
   .original-text { white-space: pre-wrap; }
   [data-slot-preview][hidden] { display: none; }
   .builder-preview [hidden] { display: none; }
+  .cooking-effects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: 10px;
+  }
+  .cooking-effect-card {
+    padding: 12px 15px;
+    border-radius: 16px;
+    background: var(--paper-soft);
+    display: grid;
+    gap: 6px;
+  }
+  .cooking-effect-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cooking-effect-desc {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
 </style>

@@ -56,14 +56,14 @@ const bgUrl = asset(act.coverImage);
     </div>
 
     {act.rules.length > 0 && (
-      <details class="event-rules-details">
-        <summary>展开官方参与规则与领奖说明</summary>
+      <div class="event-rules-details">
+        <div class="kv-label">官方参与规则与领奖说明</div>
         <ul>
           {act.rules.map((r) => (
             <li>{r}</li>
           ))}
         </ul>
-      </details>
+      </div>
     )}
   </div>
 </article>

@@ -5,53 +5,245 @@ import { tasks, namedTasks, chapterById, incoming } from "./_quests";
 import { lookupItem } from "../shop/_items";
 
 export function getStaticPaths() {
-  return tasks.map(task => ({ params: { id: String(task.id) }, props: { task } }));
+  return tasks.map((task) => ({ params: { id: String(task.id) }, props: { task } }));
 }
 const { task } = Astro.props;
 const title = namedTasks.get(task.id)?.title;
-const chapters = task.chapterIds.flatMap(id => chapterById.get(id) ?? []);
+const chapters = task.chapterIds.flatMap((id) => chapterById.get(id) ?? []);
 function questText(text?: string | null) {
   return text?.replace(/<\/?(?:dynamicsprite|sprite|style)\b[^>]*>/gi, "").trim();
 }
 const description = questText(task.description);
-const steps = task.steps.map(step => step.text.map(questText).filter(Boolean)).filter(lines => lines.length);
-const rewards = task.rewardGroups.map(group => group.items.flatMap(({ itemId, qty }) => {
-  const item = lookupItem(itemId);
-  return item?.name ? [{ ...item, qty }] : [];
-})).filter(items => items.length);
+const steps = task.steps
+  .map((step) => step.text.map(questText).filter(Boolean))
+  .filter((lines) => lines.length);
+const rewards = task.rewardGroups
+  .map((group) =>
+    group.items.flatMap(({ itemId, qty }) => {
+      const item = lookupItem(itemId);
+      return item?.name ? [{ ...item, qty }] : [];
+    }),
+  )
+  .filter((items) => items.length);
 const links = [
   { label: "前置任务", ids: incoming.get(task.id) ?? [] },
   { label: "后续任务", ids: task.nextTaskIds },
-].map(({ label, ids }) => ({ label, tasks: ids.flatMap(id => namedTasks.get(id) ?? []) }));
+].map(({ label, ids }) => ({ label, tasks: ids.flatMap((id) => namedTasks.get(id) ?? []) }));
+const activeLinks = links.filter((group) => group.tasks.length > 0);
 ---
-<BaseLayout title={title || "任务详情"} description={description || title || "任务详情"} activeNav="/quests/" noindex={!title}>
-  <nav><a href="/quests/">← 任务章节</a></nav>
-  <article class="card">
-    <header>
-      <h2 class="section-title">{title || "任务详情"}</h2>
-      {chapters.length > 0 && <p>所属章节 · {chapters.map(chapter =>
-        <a href={title ? `/quests/#chapter-${chapter.id}` : "/quests/"}>{chapter.title} </a>
-      )}</p>}
-      {description && <p class="original">{description}</p>}
+
+<BaseLayout
+  title={title || "任务详情"}
+  description={description || title || "任务详情"}
+  activeNav="/quests/"
+  noindex={!title}
+>
+  <article class="detail-sheet quest-detail-sheet">
+    <header class="quest-detail-head">
+      <div class="detail-title-bar">
+        <h2 class="detail-entry-title">{title || "任务详情"}</h2>
+        <a class="tag tag-link" href="/quests/">← 返回任务章节</a>
+      </div>
+      <div class="card-meta">
+        {chapters.map((chapter) => (
+          <a class="tag tag-blue tag-link" href={title ? `/quests/#chapter-${chapter.id}` : "/quests/"}>
+            所属章节 · {chapter.title}
+          </a>
+        ))}
+        {steps.length > 0 && <span class="tag tag-gold">{steps.length} 个步骤</span>}
+        {rewards.length > 0 && (
+          <span class="tag tag-green">
+            {rewards.reduce((sum, items) => sum + items.length, 0)} 项奖励
+          </span>
+        )}
+      </div>
+      {description && <blockquote class="storybook-quote original">{description}</blockquote>}
     </header>
-    {steps.length > 0 && <section>
-      <h3>步骤</h3>
-      <ol>{steps.map(lines => <li>{lines.map(line => <p class="original">{line}</p>)}</li>)}</ol>
-    </section>}
-    {rewards.length > 0 && <section>
-      <h3>奖励</h3>
-      {rewards.map(items => <ul>{items.map(item =>
-        <li><Pic path={item.icon} alt="" class="pill-icon" /> {item.name} × {item.qty}</li>
-      )}</ul>)}
-    </section>}
-    {links.filter(group => group.tasks.length).map(group => <section>
-      <h3>{group.label}</h3>
-      <ul>{group.tasks.map(linked => <li><a href={`/quests/${linked.id}/`}>{linked.title}</a></li>)}</ul>
-    </section>)}
+
+    {steps.length > 0 && (
+      <section class="detail-section">
+        <h3>任务步骤（{steps.length}）</h3>
+        <ol class="quest-step-list">
+          {steps.map((lines, index) => (
+            <li class="quest-step-card">
+              <span class="quest-step-num" aria-hidden="true">{index + 1}</span>
+              <div class="quest-step-body">
+                {lines.map((line) => (
+                  <p class="original">{line}</p>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    {rewards.length > 0 && (
+      <section class="detail-section">
+        <h3>任务奖励</h3>
+        <div class="quest-reward-groups">
+          {rewards.map((items, idx) => (
+            <div class="quest-reward-box">
+              {rewards.length > 1 && (
+                <div class="quest-reward-group-label">奖励组 {idx + 1}</div>
+              )}
+              <div class="mat-list">
+                {items.map((item) => (
+                  <span class="mat-pill">
+                    <Pic path={item.icon} alt="" class="pill-icon" />
+                    <span>{item.name}</span>
+                    <span class="quest-qty">× {item.qty}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {activeLinks.length > 0 && (
+      <section class="detail-section">
+        <h3>关联任务</h3>
+        <div class="grid grid-2 quest-rel-columns">
+          {activeLinks.map((group) => (
+            <div class="quest-rel-panel">
+              <div class="quest-rel-head">
+                <span class="tag tag-xs tag-purple">{group.label}</span>
+                <span class="kv-label">{group.tasks.length} 项</span>
+              </div>
+              <ul class="quest-rel-list">
+                {group.tasks.map((linked) => (
+                  <li>
+                    <a class="quest-rel-link" href={`/quests/${linked.id}/`}>
+                      <span>{linked.title}</span>
+                      <span class="quest-rel-arrow" aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
   </article>
 </BaseLayout>
+
 <style>
-  nav { margin-bottom: .75rem; }
-  .original { white-space: pre-wrap; overflow-wrap: anywhere; }
-  section { margin-top: 1rem; }
+  .quest-detail-head {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .original {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .quest-step-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .quest-step-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 16px;
+    background: var(--paper-soft);
+  }
+  .quest-step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--yellow);
+    color: #493c2e;
+    font-weight: 900;
+    font-size: 12.5px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .quest-step-body {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .quest-step-body p {
+    margin: 0;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .quest-reward-groups {
+    display: grid;
+    gap: 10px;
+  }
+  .quest-reward-box {
+    padding: 12px 15px;
+    border-radius: 16px;
+    background: var(--paper-soft);
+    display: grid;
+    gap: 8px;
+  }
+  .quest-reward-group-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink-2);
+  }
+  .quest-qty {
+    color: var(--ink-2);
+    font-weight: 800;
+    font-size: 12px;
+  }
+  .quest-rel-columns {
+    align-items: start;
+  }
+  .quest-rel-panel {
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: var(--paper-soft);
+    display: grid;
+    gap: 10px;
+  }
+  .quest-rel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .quest-rel-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .quest-rel-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 13px;
+    border-radius: 12px;
+    background: var(--paper-card);
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 13.5px;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.14s ease, background-color 0.14s ease;
+  }
+  .quest-rel-link:hover {
+    transform: translateY(-1px);
+    background: var(--yellow-soft);
+  }
+  .quest-rel-arrow {
+    color: var(--ink-muted);
+    flex-shrink: 0;
+  }
 </style>

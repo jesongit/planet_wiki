@@ -3,6 +3,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, asset } from "@/lib/wiki";
 
 const g = load("gardening");
+const visibleFlowers = g.flowers.filter((f) => Boolean(f.source?.trim()));
 const hubs = [
   {
     href: "/gathering/",
@@ -13,24 +14,17 @@ const hubs = [
   },
   {
     href: "/gardening/crops/",
-    title: "农作物",
-    count: `${g.crops.length} 种`,
+    title: "种田",
+    count: `${g.crops.length} 作物 · ${g.chains.length} 生长链`,
     thumb: asset(g.crops[0]?.icon),
-    desc: "查看全部农作物成熟周期与品质变异形态，直接点击形态打卡。",
+    desc: "农作物成熟周期、品质变异形态打卡、植物生长链对照与园艺肥料图鉴。",
   },
   {
     href: "/gardening/flowers/",
-    title: "花艺花株",
-    count: `${g.flowers.length} 组`,
+    title: "养花",
+    count: `${visibleFlowers.length} 组`,
     thumb: "/assets/official/deco-flower.png",
     desc: "花株、花苞与花艺素材图鉴，支持关键词检索与进度收集。",
-  },
-  {
-    href: "/gardening/chains/",
-    title: "生长链",
-    count: `${g.chains.length} 条`,
-    thumb: asset(g.chains[0]?.icon),
-    desc: "种子 → 幼苗 → 成熟植株与开花产物的完整生长阶段对照。",
   },
 ];
 ---

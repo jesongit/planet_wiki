@@ -20,55 +20,285 @@ for (const { rowId, groupId, itemId } of shop.rows) {
   if (!products.has(groupId)) products.set(groupId, []);
   products.get(groupId)!.push({ rowId, ...item, conditions: conditions.get(rowId) ?? [] });
 }
-const shelves = shop.tabs.map(tab => ({
-  ...tab, groups: tab.groupIds.flatMap(id => {
-    const rows = products.get(id);
-    return rows ? [{ rows, hasConditions: rows.some(row => row.conditions.length) }] : [];
-  }),
-})).filter(tab => tab.groups.length);
+const shelves = shop.tabs
+  .map((tab) => {
+    const groups = tab.groupIds.flatMap((id) => {
+      const rows = products.get(id);
+      return rows ? [{ rows, hasConditions: rows.some((row) => row.conditions.length) }] : [];
+    });
+    const itemCount = groups.reduce((sum, g) => sum + g.rows.length, 0);
+    return { ...tab, groups, itemCount };
+  })
+  .filter((tab) => tab.groups.length);
+const totalProducts = shelves.reduce((sum, tab) => sum + tab.itemCount, 0);
 ---
+
 <BaseLayout title="格连商店" description="按货架查阅格连商店的商品。">
-  <header class="card">
-    <h2 class="section-title">格连商店</h2>
-    <nav class="events-anchor-pills" aria-label="货架页签">
-      {shelves.map(tab => <a class="events-anchor-pill" data-shelf-link href={`#tab-${tab.id}`}>{tab.title}</a>)}
-    </nav>
+  <header class="detail-sheet shop-hero">
+    <div class="section-head" style="margin-bottom: 6px;">
+      <div class="section-title-group">
+        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+        <h2 class="section-title">格连商店货架</h2>
+        <span class="portal-count-pill">{shelves.length} 个货架 · {totalProducts} 件商品</span>
+      </div>
+    </div>
+    <p class="detail-text" style="margin: 0;">
+      切换下方页签浏览各货架常驻与条件解锁商品，支持按商品名称或解锁条件快速检索。
+    </p>
+    <div class="shop-toolbar">
+      <input
+        type="search"
+        id="shop-query"
+        class="shop-search-input"
+        placeholder="搜索商品名称或解锁条件…"
+        aria-label="筛选商店商品"
+      />
+      <nav class="flat-tabs shop-tabs" aria-label="货架页签">
+        {shelves.map((tab) => (
+          <a class="flat-tab" data-shelf-link href={`#tab-${tab.id}`}>
+            {tab.title}
+            <span class="shop-tab-count">{tab.itemCount}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
   </header>
-  {shelves.map(tab => <section class="wiki-section" id={`tab-${tab.id}`} data-shelf>
-    <h2 class="section-title">{tab.title}</h2>
-    {tab.groups.map(({ rows, hasConditions }, index) => <section class="card shelf-group">
-      <h3>货架 {index + 1}</h3>
-      <table>
-        <thead><tr><th scope="col">商品</th>{hasConditions && <th scope="col">条件</th>}</tr></thead>
-        <tbody>{rows.map(row => <tr id={String(row.rowId)}>
-          <td><div class="product"><Pic path={row.icon} alt="" class="pill-icon" />{row.name}</div></td>
-          {hasConditions && <td>{row.conditions.map(text => <div>{text}</div>)}</td>}
-        </tr>)}</tbody>
-      </table>
-    </section>)}
-  </section>)}
+
+  <div class="detail-sheet shop-empty" id="shop-empty" role="status" hidden>
+    <p class="detail-text" style="margin: 0;">当前货架没有匹配的商品，试试切换货架或更换关键词。</p>
+  </div>
+
+  {shelves.map((tab) => (
+    <section class="wiki-section shop-shelf-section" id={`tab-${tab.id}`} data-shelf>
+      <div class="section-head">
+        <div class="section-title-group">
+          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+          <h2 class="section-title">{tab.title}</h2>
+          <span class="portal-count-pill">{tab.groups.length} 组 · {tab.itemCount} 件</span>
+        </div>
+      </div>
+
+      <div class="shop-groups">
+        {tab.groups.map(({ rows, hasConditions }, index) => (
+          <section class="table-wrap shop-group-card" data-shelf-group>
+            <div class="shop-group-head">
+              <div class="shop-group-title">
+                <span class="tag tag-xs tag-gold">货架 {index + 1}</span>
+                <span class="kv-label" data-group-count>{rows.length} 件商品</span>
+              </div>
+              {hasConditions && <span class="tag tag-xs tag-blue">含解锁条件</span>}
+            </div>
+            <table class="wiki-table shop-table">
+              <thead>
+                <tr>
+                  <th scope="col">商品</th>
+                  {hasConditions && <th scope="col">解锁 / 购买条件</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr
+                    id={String(row.rowId)}
+                    data-shop-row
+                    data-search={[row.name, ...row.conditions].join(" ").toLowerCase()}
+                  >
+                    <td>
+                      <div class="item-cell shop-product">
+                        <span class="thumb-box thumb-sm shop-thumb">
+                          <Pic path={row.icon} alt="" class="pill-icon" />
+                        </span>
+                        <strong class="shop-product-name">{row.name}</strong>
+                      </div>
+                    </td>
+                    {hasConditions && (
+                      <td>
+                        {row.conditions.length > 0 ? (
+                          <div class="shop-cond-list">
+                            {row.conditions.map((text) => (
+                              <span class="shop-cond-pill">{text}</span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span class="kv-label">无特殊条件</span>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ))}
+      </div>
+    </section>
+  ))}
 </BaseLayout>
+
 <script>
   const shelves = [...document.querySelectorAll<HTMLElement>("[data-shelf]")];
+  const queryInput = document.querySelector<HTMLInputElement>("#shop-query");
+  const emptyEl = document.querySelector<HTMLElement>("#shop-empty");
+  let activeShelf: HTMLElement | undefined = shelves[0];
+
+  function applyFilter() {
+    if (!activeShelf) return;
+    const term = (queryInput?.value ?? "").trim().toLowerCase();
+    let totalVisible = 0;
+    for (const group of activeShelf.querySelectorAll<HTMLElement>("[data-shelf-group]")) {
+      let groupVisible = 0;
+      for (const row of group.querySelectorAll<HTMLTableRowElement>("[data-shop-row]")) {
+        const matched = !term || (row.dataset.search ?? "").includes(term);
+        row.hidden = !matched;
+        if (matched) groupVisible += 1;
+      }
+      group.hidden = groupVisible === 0;
+      const badge = group.querySelector<HTMLElement>("[data-group-count]");
+      if (badge) badge.textContent = `${groupVisible} 件商品`;
+      totalVisible += groupVisible;
+    }
+    if (emptyEl) emptyEl.hidden = totalVisible > 0;
+  }
+
   function selectShelf() {
     const target = document.getElementById(location.hash.slice(1));
-    const selected = target?.closest("[data-shelf]") ?? shelves[0];
+    const selected = (target?.closest("[data-shelf]") as HTMLElement | null) ?? shelves[0];
+    activeShelf = selected;
     for (const shelf of shelves) shelf.hidden = shelf !== selected;
-    if (target?.matches("tr")) target.scrollIntoView();
     for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-shelf-link]")) {
-      if (selected && link.hash === "#" + selected.id) link.setAttribute("aria-current", "true");
+      const isCurrent = Boolean(selected && link.hash === "#" + selected.id);
+      link.classList.toggle("is-active", isCurrent);
+      if (isCurrent) link.setAttribute("aria-current", "true");
       else link.removeAttribute("aria-current");
     }
+    applyFilter();
+    if (target?.matches("tr")) {
+      target.hidden = false;
+      const group = target.closest<HTMLElement>("[data-shelf-group]");
+      if (group) group.hidden = false;
+      target.classList.add("is-highlight");
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
   }
+
+  queryInput?.addEventListener("input", applyFilter);
   window.addEventListener("hashchange", selectShelf);
   selectShelf();
 </script>
+
 <style>
-  [hidden] { display: none; }
-  [aria-current="true"] { font-weight: bold; text-decoration: underline; }
-  .shelf-group { margin-block: 1rem; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td { text-align: left; padding: .45rem; }
-  tbody tr { border-top: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 16%, transparent); }
-  .product { display: flex; align-items: center; gap: .5rem; }
+  .shop-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .shop-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  .shop-search-input {
+    flex: 1 1 220px;
+    max-width: 320px;
+    height: 38px;
+    padding: 0 16px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--paper-soft);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--line-soft);
+    transition: box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  .shop-search-input:focus {
+    background: var(--paper-card);
+    box-shadow: inset 0 0 0 2px var(--yellow-hover);
+  }
+  .shop-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .shop-tab-count {
+    margin-left: 5px;
+    padding: 1px 6px;
+    border-radius: var(--radius-pill);
+    background: var(--paper-soft);
+    color: var(--ink-2);
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .flat-tab.is-active .shop-tab-count {
+    background: rgba(73, 60, 46, 0.12);
+    color: #493c2e;
+  }
+  .shop-groups {
+    display: grid;
+    gap: 16px;
+  }
+  .shop-group-card {
+    padding: 0;
+  }
+  .shop-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1.5px dashed var(--line-soft);
+    background: var(--paper-card);
+  }
+  .shop-group-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .shop-thumb {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    padding: 4px;
+    background: var(--paper-soft);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .shop-thumb :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .shop-product-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .shop-cond-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .shop-cond-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--paper-soft);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .shop-table tbody tr.is-highlight {
+    background: var(--yellow-soft);
+  }
+  .shop-empty {
+    text-align: center;
+    padding: 24px;
+  }
+  [hidden] {
+    display: none;
+  }
 </style>

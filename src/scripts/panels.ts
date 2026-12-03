@@ -186,14 +186,44 @@ export function backup(root: HTMLElement) {
   const json = () => JSON.stringify({ version: 3, ...state }, null, 2);
   const area = el("textarea");
   area.className = "input-box";
-  area.placeholder = "在这里粘贴 v3 备份 JSON";
+  area.removeAttribute("placeholder");
   area.setAttribute("aria-label", "备份文本");
+
+  const areaWrap = el("div");
+  areaWrap.className = "backup-textarea-wrap";
+  const areaHint = el("span", "在此粘贴备份文本");
+  areaHint.className = "backup-textarea-hint";
+  areaHint.setAttribute("aria-hidden", "true");
+  const syncHint = () => {
+    areaHint.hidden = area.value.length > 0 || document.activeElement === area;
+  };
+  area.addEventListener("focus", syncHint);
+  area.addEventListener("blur", syncHint);
+  area.addEventListener("input", syncHint);
+  areaWrap.append(area, areaHint);
 
   const file = el("input");
   file.type = "file";
   file.accept = ".json,application/json";
-  file.className = "input-box";
-  file.setAttribute("aria-label", "选择备份文件");
+  file.hidden = true;
+  file.setAttribute("aria-hidden", "true");
+  file.setAttribute("tabindex", "-1");
+
+  const dropZone = el("button", "点击选择备份文件，或拖拽到此处");
+  dropZone.type = "button";
+  dropZone.className = "backup-dropzone";
+  dropZone.onclick = () => file.click();
+  dropZone.ondragover = (e) => {
+    e.preventDefault();
+    dropZone.classList.add("is-dragover");
+  };
+  dropZone.ondragleave = () => dropZone.classList.remove("is-dragover");
+  dropZone.ondrop = (e) => {
+    e.preventDefault();
+    dropZone.classList.remove("is-dragover");
+    const dropped = e.dataTransfer?.files?.[0];
+    if (dropped) readBackupFile(dropped);
+  };
 
   function importText(raw: string) {
     try {
@@ -203,15 +233,15 @@ export function backup(root: HTMLElement) {
       toast("导入失败，请检查 v3 备份格式与浏览器存储空间");
     }
   }
-  file.onchange = async () => {
+  function readBackupFile(selected: File) {
+    selected
+      .text()
+      .then(importText)
+      .catch(() => toast("无法读取备份文件"));
+  }
+  file.onchange = () => {
     const selected = file.files?.[0];
-    if (selected) {
-      try {
-        importText(await selected.text());
-      } catch {
-        toast("无法读取备份文件");
-      }
-    }
+    if (selected) readBackupFile(selected);
     file.value = "";
   };
 
@@ -235,12 +265,12 @@ export function backup(root: HTMLElement) {
 
   const h1 = el("h3", "导出手账备份");
   h1.className = "search-group-title";
-  const h2 = el("h3", "从文件或文本恢复");
+  const h2 = el("h3", "恢复备份");
   h2.className = "search-group-title";
   const h3 = el("h3", "发给搭子的缺漏清单");
   h3.className = "search-group-title";
 
-  const tip = el("p", "导入后，当前收集进度、心愿单和材料清单将由备份替换。");
+  const tip = el("p", "支持选择本地备份文件（或拖拽 JSON 到上方区域），也可以在下方粘贴备份文本。导入后当前收集进度、心愿单和材料清单将被备份替换。");
   tip.className = "detail-text";
 
   root.replaceChildren(
@@ -257,8 +287,9 @@ export function backup(root: HTMLElement) {
     ),
     h2,
     tip,
+    dropZone,
     file,
-    area,
+    areaWrap,
     controls(styledBtn("导入粘贴文本", "secondary", () => importText(area.value))),
     h3,
     controls(generate, copyReport),

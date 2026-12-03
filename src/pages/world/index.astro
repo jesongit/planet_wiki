@@ -86,10 +86,17 @@ const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
             </div>
             <p class="detail-text wiki-prose">{c.summary}</p>
             {!!chapterTasks.length && (
-              <details>
+              <details class="event-rules-details world-details">
                 <summary>章节任务（{chapterTasks.length} 项）</summary>
-                <ol class="detail-text">
-                  {chapterTasks.map((task) => <li><a href={`/quests/${task.id}/`}>{task.title}</a></li>)}
+                <ol class="world-task-list">
+                  {chapterTasks.map((task) => (
+                    <li>
+                      <a class="world-task-link" href={`/quests/${task.id}/`}>
+                        <span>{task.title}</span>
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </li>
+                  ))}
                 </ol>
               </details>
             )}
@@ -119,9 +126,9 @@ const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
             <Card id={"island-" + i.id} title={i.name} subtitle={i.nameEn} cover={i.images?.[0]?.url} class="island-mini-card">
               <span slot="head-right">{i.themeRaw && <span class="tag tag-green">{i.themeRaw}</span>}</span>
               {!!i.creatures.length && (
-                <details>
+                <details class="event-rules-details world-details">
                   <summary>可找鱼虫（{i.creatures.length} 条）</summary>
-                  <div class="mat-list">
+                  <div class="mat-list world-creature-list">
                     {i.creatures.map((ref) => {
                       const creature = creatures.get(ref.creatureId)!;
                       return (
@@ -226,6 +233,30 @@ const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
   .chapter-print:is(:hover, :focus-visible) { box-shadow: var(--shadow-hover); text-decoration: underline; }
   .chapter-print img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: var(--radius-sm); }
   .season-chapter-card { scroll-margin-top: 5rem; }
+  .world-details {
+    margin-top: 10px;
+  }
+  .world-task-list {
+    margin: 8px 0 2px;
+    padding-left: 18px;
+    display: grid;
+    gap: 5px;
+  }
+  .world-task-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .world-task-link:hover {
+    color: var(--blue-ink);
+    text-decoration: underline;
+  }
+  .world-creature-list {
+    margin-top: 8px;
+  }
   @media (max-width: 820px) {
     .season-journal { grid-template-columns: 1fr; }
   }

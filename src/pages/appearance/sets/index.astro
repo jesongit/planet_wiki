@@ -15,13 +15,14 @@ const { sets } = load("appearance");
     <a class="btn btn-secondary btn-sm" href="/appearance/">全部外观列表 →</a>
   </div>
 
-  <div class="grid grid-3">
+  <div class="grid grid-4 suit-sets-grid">
     {sets.map((s) => (
       <Card
         title={s.name}
         subtitle={s.en}
         cover={s.icon}
         coverVariant="suit"
+        class="suit-set-card"
         href={"/appearance/sets/" + s.id + "/"}
       >
         <span slot="head-right" class="tag tag-gold">

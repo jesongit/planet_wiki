@@ -4,27 +4,251 @@ import Pic from "@/components/Pic.astro";
 import { load } from "@/lib/wiki";
 
 const records = load("codex");
-const entries = records.filter((entry) => entry.description || entry.scientific_name_text || Object.keys(entry.research_objectives).length || entry.season_images.some((image) => image.url));
+const entries = records.filter(
+  (entry) =>
+    entry.description ||
+    entry.scientific_name_text ||
+    Object.keys(entry.research_objectives).length ||
+    entry.season_images.some((image) => image.url),
+);
+const withPhotos = entries.filter((entry) => entry.season_images.some((image) => image.url)).length;
+const withObjectives = entries.filter((entry) => Object.keys(entry.research_objectives).length > 0).length;
 ---
 
-<BaseLayout title="拾光收藏" heading="拾光收藏" activeNav="/codex/" description="星布谷地拾光收藏说明、学名、研究课题与沐雪季收藏配图。">
+<BaseLayout
+  title="拾光收藏"
+  heading="拾光收藏"
+  activeNav="/codex/"
+  description="星布谷地拾光收藏说明、学名、研究课题与沐雪季收藏配图。"
+>
   <section class="wiki-section">
-    <p class="detail-text">收录 {entries.length} 条带有说明、课题或配图的拾光记录。季节配图对应沐雪季收藏，开放情况以游戏内为准。</p>
-    <div class="accordion">
-      {entries.map((entry) => (
-        <details class="accordion-item" id={"codex-" + entry.id}>
-          <summary>{entry.name || "拾光记录 " + entry.id}{entry.scientific_name_text?.zh && " · " + entry.scientific_name_text.zh}</summary>
-          <div class="detail-section">
-            {entry.description?.zh && <p class="detail-text">{entry.description.zh}</p>}
-            {Object.keys(entry.research_objectives).length > 0 && (
-              <ul>{Object.values(entry.research_objectives).filter((text) => text.zh).map((text) => <li>{text.zh}</li>)}</ul>
-            )}
-            {entry.season_images.filter((image) => image.url).map((image) => (
-              <Pic path={image.url} alt={(entry.name || "拾光记录 " + entry.id) + "沐雪季收藏配图"} class="wiki-plate" zoom />
-            ))}
-          </div>
-        </details>
-      ))}
+    <header class="detail-sheet codex-hero">
+      <div class="section-head" style="margin-bottom: 10px;">
+        <div class="section-title-group">
+          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+          <h2 class="section-title">拾光收藏手记</h2>
+          <span class="portal-count-pill">{entries.length} 条收录</span>
+        </div>
+        <div class="card-meta">
+          <span class="tag tag-xs tag-blue">含收藏配图 {withPhotos}</span>
+          <span class="tag tag-xs tag-purple">含研究课题 {withObjectives}</span>
+        </div>
+      </div>
+      <p class="detail-text">
+        收录带有说明、学名、研究课题或收藏配图的拾光记录。季节配图对应沐雪季收藏，开放情况以游戏内为准。
+      </p>
+      <div class="codex-toolbar">
+        <input
+          type="search"
+          id="codex-query"
+          class="search-input codex-search"
+          placeholder="搜索名称、学名、描述或研究课题…"
+          aria-label="筛选拾光收藏"
+        />
+        <div class="flat-tabs" role="group" aria-label="按内容筛选">
+          <button type="button" class="flat-tab is-active" data-codex-filter="all">全部 ({entries.length})</button>
+          <button type="button" class="flat-tab" data-codex-filter="photo">含配图 ({withPhotos})</button>
+          <button type="button" class="flat-tab" data-codex-filter="objective">含课题 ({withObjectives})</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="detail-sheet codex-empty" id="codex-empty" role="status" hidden>
+      <p class="detail-text" style="margin:0;">没有找到匹配的拾光记录，换个关键词试试吧。</p>
+    </div>
+
+    <div class="accordion" id="codex-list">
+      {entries.map((entry) => {
+        const title = entry.name || "拾光记录 " + entry.id;
+        const sciName = entry.scientific_name_text?.zh;
+        const objectives = Object.values(entry.research_objectives)
+          .map((text) => text.zh)
+          .filter(Boolean);
+        const images = entry.season_images.filter((image) => image.url);
+        const searchBlob = [title, sciName, entry.description?.zh, ...objectives].filter(Boolean).join(" ").toLowerCase();
+        return (
+          <details
+            class="accordion-item codex-item"
+            id={"codex-" + entry.id}
+            data-codex-item
+            data-search={searchBlob}
+            data-has-photo={images.length > 0 ? "1" : "0"}
+            data-has-objective={objectives.length > 0 ? "1" : "0"}
+          >
+            <summary class="accordion-head">
+              <div class="codex-summary-main">
+                <span class="codex-entry-name">{title}</span>
+                {sciName && <span class="tag tag-xs tag-blue">{sciName}</span>}
+              </div>
+              <div class="codex-summary-right">
+                {objectives.length > 0 && <span class="tag tag-xs tag-purple">{objectives.length} 项课题</span>}
+                {images.length > 0 && <span class="tag tag-xs tag-gold">{images.length} 张配图</span>}
+                <span class="accordion-caret" aria-hidden="true">▾</span>
+              </div>
+            </summary>
+            <div class="accordion-body codex-body">
+              {entry.description?.zh && (
+                <blockquote class="storybook-quote">{entry.description.zh}</blockquote>
+              )}
+              {objectives.length > 0 && (
+                <div class="codex-objectives">
+                  <div class="codex-subhead">
+                    <span class="tag tag-xs tag-purple">研究课题</span>
+                  </div>
+                  <ul class="codex-objective-list">
+                    {objectives.map((text) => <li>{text}</li>)}
+                  </ul>
+                </div>
+              )}
+              {images.length > 0 && (
+                <div class="codex-gallery">
+                  {images.map((image) => (
+                    <div class="photo-frame-wrap">
+                      <Pic path={image.url} alt={title + "沐雪季收藏配图"} class="wiki-plate" zoom />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </details>
+        );
+      })}
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  const queryInput = document.querySelector<HTMLInputElement>("#codex-query");
+  const items = Array.from(document.querySelectorAll<HTMLDetailsElement>("[data-codex-item]"));
+  const filterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-codex-filter]"));
+  const emptyEl = document.querySelector<HTMLElement>("#codex-empty");
+  let activeFilter = "all";
+
+  function applyFilter() {
+    const term = (queryInput?.value ?? "").trim().toLowerCase();
+    let visible = 0;
+    for (const item of items) {
+      const matchTerm = !term || (item.dataset.search ?? "").includes(term);
+      const matchType =
+        activeFilter === "all" ||
+        (activeFilter === "photo" && item.dataset.hasPhoto === "1") ||
+        (activeFilter === "objective" && item.dataset.hasObjective === "1");
+      const show = matchTerm && matchType;
+      item.hidden = !show;
+      if (show) visible += 1;
+    }
+    if (emptyEl) emptyEl.hidden = visible > 0;
+  }
+
+  function openFromHash() {
+    const id = location.hash.slice(1);
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (target instanceof HTMLDetailsElement) {
+      target.hidden = false;
+      target.open = true;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  queryInput?.addEventListener("input", applyFilter);
+  for (const btn of filterBtns) {
+    btn.addEventListener("click", () => {
+      activeFilter = btn.dataset.codexFilter || "all";
+      for (const b of filterBtns) b.classList.toggle("is-active", b === btn);
+      applyFilter();
+    });
+  }
+  window.addEventListener("hashchange", openFromHash);
+  openFromHash();
+</script>
+
+<style>
+  .codex-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .codex-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .codex-search {
+    flex: 1 1 240px;
+    max-width: 380px;
+    height: 38px;
+    padding: 0 16px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--paper-soft);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--line-soft);
+    transition: box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  .codex-search:focus {
+    background: var(--paper-card);
+    box-shadow: inset 0 0 0 2px var(--yellow-hover);
+  }
+  .codex-item {
+    scroll-margin-top: 84px;
+  }
+  .codex-item[hidden],
+  .codex-empty[hidden] {
+    display: none;
+  }
+  .codex-summary-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .codex-entry-name {
+    font-weight: 900;
+    color: var(--ink);
+  }
+  .codex-summary-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .codex-body {
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    white-space: normal;
+  }
+  .codex-objectives {
+    padding: 12px 15px;
+    border-radius: var(--radius-md);
+    background: var(--paper-soft);
+  }
+  .codex-subhead {
+    margin-bottom: 8px;
+  }
+  .codex-objective-list {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 5px;
+    color: var(--ink);
+    font-size: 13.5px;
+  }
+  .codex-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .codex-empty {
+    text-align: center;
+    padding: 24px;
+  }
+</style>

@@ -8,7 +8,7 @@ const tracks = activities.map((a) => ({
   id: a.id, title: a.title, category: a.category, color: a.color || "gold",
   startMs: Date.parse(a.startTime), endMs: Date.parse(a.endTime),
   rangeLabel: `${shortDate(a.startTime)} — ${shortDate(a.endTime)}`,
-  href: a.id.startsWith("ms-") ? "/#homeEventsSection" : `/#${a.id}`,
+  href: a.url,
   startIso: a.startTime, endIso: a.endTime,
 }));
 if (limitedCodes.length) {
@@ -86,7 +86,13 @@ const barColor = (color: string) => `var(--${color === "gold" ? "yellow" : color
       </div>
       <div class="timeline-today-line timeline-today-line-full" data-timeline-today-line hidden></div>
       {tracks.map((t) => (
-        <a class="timeline-row timeline-row-full" href={t.href} title={`${t.category} · ${t.rangeLabel}`}>
+        <a
+          class="timeline-row timeline-row-full"
+          href={t.href}
+          target={t.href.startsWith("http") ? "_blank" : undefined}
+          rel={t.href.startsWith("http") ? "noopener noreferrer" : undefined}
+          title={`${t.category} · ${t.rangeLabel}`}
+        >
           <div class="timeline-track-col">
             <div class="timeline-track-bg timeline-track-tall">
               <span

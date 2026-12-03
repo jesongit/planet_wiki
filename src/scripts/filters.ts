@@ -2,7 +2,7 @@ import { all, collected, el } from "./journal";
 
 const pillDimensions: Record<string, string[]> = {
   creatures: ["category", "quality", "region", "time", "weather", "season"],
-  cooking: ["quality", "appliance", "typeCn", "dishTags", "clientTierCn"],
+  cooking: ["quality", "appliance", "typeCn", "dishTags", "effects", "clientTierCn"],
   furniture: ["craftable", "quality", "group", "set"],
   appearance: ["category", "quality", "set"],
   gathering: ["category"],
@@ -24,7 +24,8 @@ const names: Record<string, string> = {
   appliance: "厨具",
   typeCn: "类型",
   dishTags: "菜式",
-  clientTierCn: "菜谱档位",
+  effects: "效果",
+  clientTierCn: "档位",
   craftable: "来源",
   group: "大类",
   set: "套组",
@@ -366,7 +367,7 @@ export function filters(root: HTMLElement) {
       }
     };
 
-    const showCounts = key === "dishTags" || key === "clientTierCn";
+    const showCounts = key === "dishTags" || key === "effects" || key === "clientTierCn";
     fbody.append(makePill("", showCounts ? `全部（${cards.length}）` : "全部"));
     for (const value of rawValues) {
       const label = formatOptionLabel(key, value);
@@ -511,10 +512,14 @@ export function filters(root: HTMLElement) {
   collapsible.append(rowsContainer);
   root.append(collapsible);
 
-  collapsed = rowsContainer.childElementCount > 2;
-  collapsible.hidden = collapsed;
+  // 筛选条件默认全部展开；仅当筛选+排序总行数 > 3 时才提供收起/展开
+  const canCollapse = rowsContainer.childElementCount > 3;
+  collapsed = false;
+  collapsible.hidden = false;
+  toggleBtn.hidden = !canCollapse;
 
   function syncToggleLabel(activeFilterCount: number) {
+    if (!canCollapse) return;
     toggleBtn.setAttribute("aria-expanded", String(!collapsed));
     toggleBtn.classList.toggle("has-active", collapsed && activeFilterCount > 0);
     if (collapsed) {

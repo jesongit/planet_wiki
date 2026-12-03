@@ -24,7 +24,7 @@ const items = new Map(load("appearance").items.map((i) => [i.id, i] as const));
   ogImage={s.icon}
 >
   <article class="detail-sheet set-hero-sheet">
-    <div class="set-hero-grid">
+    <div class="set-hero-grid is-suit-hero">
       {s.icon && (
         <div class="set-hero-cover is-suit">
           <Pic path={s.icon} alt={s.name} zoom />

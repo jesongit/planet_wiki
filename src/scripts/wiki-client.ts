@@ -225,9 +225,55 @@ function toggleCollection(kind: string, id: string) {
   );
 }
 
+function parseTierNum(id: string): number {
+  const m = id.match(/-(\d+)$/);
+  return m ? Number(m[1]) : 0;
+}
+
+function toggleAchievementTier(entry: HTMLElement, id: string) {
+  const clickedTier = parseTierNum(id);
+  const card = entry.closest("article");
+  const siblingIds = card
+    ? all<HTMLElement>('[data-entry-actions][data-kind="achievement-tiers"]', card)
+        .map((node) => node.dataset.id || "")
+        .filter(Boolean)
+    : [id];
+
+  const current = new Set(state.collected["achievement-tiers"] || []);
+  const had = current.has(id);
+
+  if (had) {
+    for (const sid of siblingIds) {
+      if (parseTierNum(sid) >= clickedTier) current.delete(sid);
+    }
+  } else {
+    for (const sid of siblingIds) {
+      if (parseTierNum(sid) <= clickedTier) current.add(sid);
+    }
+  }
+
+  state.collected["achievement-tiers"] = [...current];
+  const saved = save("collected");
+  const multi = siblingIds.length > 1;
+  toast(
+    saved
+      ? had
+        ? multi && siblingIds.some((sid) => parseTierNum(sid) > clickedTier)
+          ? "已取消该档及更高档位"
+          : "已取消标记"
+        : multi && siblingIds.some((sid) => parseTierNum(sid) < clickedTier)
+          ? "已记录该档及前置档位"
+          : "已记录收集进度"
+      : "本次已记录，浏览器无法保存进度",
+  );
+}
+
 function entryAction(entry: HTMLElement, action: string) {
   const { kind, id } = entry.dataset as { kind: string; id: string };
-  if (action === "collect") return toggleCollection(kind, id);
+  if (action === "collect") {
+    if (kind === "achievement-tiers") return toggleAchievementTier(entry, id);
+    return toggleCollection(kind, id);
+  }
   if (action === "materials") {
     toast(
       quantity(id, (state.craftBag[id] || 0) + 1)

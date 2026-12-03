@@ -26,120 +26,8 @@ const cover = chapters[0];
 const cnCodes = codes.filter((c) => c.region === "国服");
 const intlCodes = codes.filter((c) => c.region !== "国服");
 
-const portals = [
-  {
-    href: "/neighbors/",
-    group: "world",
-    title: "友邻档案",
-    count: `${counts.neighbors} 位`,
-    thumb: asset(neighbors.find(n => n.avatar)?.avatar),
-    desc: "送礼喜爱与反感清单、亲密度升级任务、家装委托与友邻故事。",
-  },
-  {
-    href: "/creatures/",
-    group: "eco",
-    title: "动物图鉴",
-    count: `${counts.creatures} 种`,
-    thumb: asset(creatures[0]?.icon),
-    desc: "河鱼、海鱼、昆虫与赶海生物，按时段、天气、季节与栖息地速筛。",
-  },
-  {
-    href: "/gathering/",
-    group: "eco",
-    title: "野外采集",
-    count: `${counts.gathering} 项`,
-    thumb: "/assets/official/icon-tab-bag.png",
-    desc: "木材、矿产、野草、野果、树木、灌木与海滩素材来源速查。",
-  },
-  {
-    href: "/gardening/crops/",
-    group: "eco",
-    title: "农作物",
-    count: `${counts.crops} 种`,
-    thumb: asset(gardening.crops[0]?.icon),
-    desc: "农作物成熟周期与品质变异形态一览，点击胶囊直接标记收集。",
-  },
-  {
-    href: "/gardening/flowers/",
-    group: "eco",
-    title: "花艺花株",
-    count: `${counts.flowers} 组`,
-    thumb: "/assets/official/deco-flower.png",
-    desc: "花株、花苞与花艺素材图鉴，支持关键词检索与进度收集。",
-  },
-  {
-    href: "/gardening/chains/",
-    group: "eco",
-    title: "生长链",
-    count: `${gardening.chains.length} 条`,
-    thumb: asset(gardening.chains[0]?.icon),
-    desc: "乔木、灌木与作物多阶段成长与产出链路速查。",
-  },
-  {
-    href: "/cooking/",
-    group: "home",
-    title: "烹饪菜谱",
-    count: `${counts.recipes} 道`,
-    thumb: asset(cooking[0]?.icon),
-    desc: "覆盖煮锅、烤炉与饮品机，支持各槽位自定义食材组合预览。",
-  },
-  {
-    href: "/furniture/",
-    group: "home",
-    title: "家具图鉴",
-    count: `${counts.furniture} 件`,
-    thumb: asset(furniture.items[0]?.icon),
-    desc: "收录 DIY 图纸材料与非制作家具获取途径，一键加入制作材料清单。",
-  },
-  {
-    href: "/furniture/sets/",
-    group: "home",
-    title: "家具套装",
-    count: `${counts.furnitureSets} 套`,
-    thumb: asset(furniture.sets[0]?.icon),
-    desc: `${counts.furnitureSets} 套主题家具全套实景展示与单件成员收集进度追踪。`,
-  },
-  {
-    href: "/appearance/",
-    group: "home",
-    title: "外观图鉴",
-    count: `${counts.appearance} 件`,
-    thumb: asset(appearance.items[0]?.icon),
-    desc: "服装、妆容发型、鞋袜、头饰帽饰、手持与工具皮肤图鉴。",
-  },
-  {
-    href: "/appearance/sets/",
-    group: "home",
-    title: "外观套装",
-    count: `${counts.outfitSets} 套`,
-    thumb: asset(appearance.sets[0]?.icon),
-    desc: "整套外观穿搭展示、实机动态展示帧与单件来源速查。",
-  },
-  {
-    href: "/achievements/",
-    group: "world",
-    title: "成就手账",
-    count: `${counts.achievements} 项`,
-    thumb: "/assets/official/icon-my-rewards.png",
-    desc: "按成长路线查阅各档位成就目标，逐档打卡记录星光足迹。",
-  },
-  {
-    href: "/world/",
-    group: "world",
-    title: "星海奇季",
-    count: `${counts.islands} 岛屿`,
-    thumb: "/assets/png/UISprite/Load/StarMap/Icon_Archpor_Blue_B.png",
-    desc: "奇季章节剧情纪念照、星海岛屿主题、奇季活动与电视购物目录。",
-  },
-  {
-    href: "/guides/",
-    group: "world",
-    title: "生活指南",
-    count: `${counts.guides} 篇 · ${gardening.tips.length} 条培育提示`,
-    thumb: "/assets/official/icon-task-chat.png",
-    desc: "生活问答与培育提示，收录浇水、施肥、杂交要点及 PC、移动端配图步骤。",
-  },
-];
+const visibleFlowers = gardening.flowers.filter((f) => Boolean(f.source?.trim()));
+const visibleFlowerIds = visibleFlowers.map((f) => f.plantId).join(",");
 
 const craftableIds = furniture.items
   .filter((i) => i.craftable)
@@ -161,7 +49,13 @@ const dashMetrics = [
   },
   { href: "/appearance/", label: "外观图鉴", key: "appearance", total: counts.appearance },
   { href: "/gardening/crops/", label: "作物形态", key: "crop-variants", total: totalCropVariants },
-  { href: "/gardening/flowers/", label: "花株收集", key: "flowers", total: counts.flowers },
+  {
+    href: "/gardening/flowers/",
+    label: "花株收集",
+    key: "flowers",
+    total: visibleFlowers.length,
+    ids: visibleFlowerIds,
+  },
   { href: "/achievements/", label: "成就档位", key: "achievement-tiers", total: counts.achievementTiers },
 ];
 
@@ -174,10 +68,7 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
 >
   <h1 class="sr-only">星布谷地攻略百科</h1>
 
-  <!-- 0. 活动周期时间轴（置顶全宽展示） -->
-  <Timeline />
-
-  <!-- 1. 双页绘本手账本（标题页 + 便签页，v2 手账风） -->
+  <!-- 0. 双页绘本手账本（标题页 + 便签页，v2 手账风） -->
   <section
     class="home-journal"
     aria-labelledby="journal-title"
@@ -342,42 +233,10 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
     </div>
   </section>
 
-  <!-- 2. 攻略资料导航 -->
-  <section class="wiki-section" id="wikiPortalsSection">
-    <div class="section-head">
-      <div class="section-title-group">
-        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-        <h2 class="section-title">攻略资料导航</h2>
-        <span class="section-sub">{portals.length} 大核心图鉴与实用栏目，一站直达</span>
-      </div>
-      <div class="flat-tabs" data-portal-tabs>
-        <button class="flat-tab is-active" type="button" data-portal-filter="all">
-          全部 ({portals.length})
-        </button>
-        <button class="flat-tab" type="button" data-portal-filter="world">友邻与实用 (4)</button>
-        <button class="flat-tab" type="button" data-portal-filter="eco">生态采集 (5)</button>
-        <button class="flat-tab" type="button" data-portal-filter="home">家园穿搭 (5)</button>
-      </div>
-    </div>
-    <div class="portal-grid portal-grid-compact portal-grid-3" data-portal-grid>
-      {portals.map((p) => (
-        <a class="portal-card portal-card-compact" href={p.href} data-portal-group={p.group}>
-          <div class="portal-compact-head">
-            <span class="portal-icon-box">
-              <img loading="lazy" decoding="async" src={p.thumb} alt="" />
-            </span>
-            <div class="portal-compact-title">
-              <h3>{p.title}</h3>
-              <span class="portal-count-pill">{p.count}</span>
-            </div>
-          </div>
-          <p>{p.desc}</p>
-        </a>
-      ))}
-    </div>
-  </section>
+  <!-- 1. 活动周期时间轴（置顶全宽展示） -->
+  <Timeline />
 
-  <!-- 3. 我的小星球收集度 -->
+  <!-- 2. 我的小星球收集度 -->
   <section class="wiki-section" id="wikiProgressSection">
     <div class="progress-storybook-board" data-collection-dashboard>
       <div class="section-head" style="margin:0;">
@@ -420,7 +279,7 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
     </div>
   </section>
 
-  <!-- 4. 官方网页活动海报 -->
+  <!-- 3. 官方网页活动海报 -->
   <section class="wiki-section" id="homeEventsSection">
     <div class="section-head">
       <div class="section-title-group">

@@ -1,13 +1,16 @@
 ---
 import { load } from "@/lib/wiki";
-const { dataVersion, disclaimers } = load("meta");
-const { id, game } = dataVersion;
+const { dataVersion } = load("meta");
+const { id } = dataVersion;
 ---
 <footer class="official-bottom-bar">
   <div class="official-bottom-inner">
     <div class="bottom-mascot-brand">
       <img src="/assets/official/mascot-smile.png" alt="星布谷地" />
-      <strong>星布谷地 Wiki · Petit Planet</strong>
+      <span class="bottom-mascot-brand-text">
+        <strong>星布谷地 Wiki · Petit Planet</strong>
+        <small class="bottom-brand-sub">数据版本 {id}</small>
+      </span>
     </div>
     <div class="bottom-social-row" aria-label="站长个人主页">
       <a
@@ -61,12 +64,17 @@ const { id, game } = dataVersion;
       </a>
     </div>
   </div>
-  <div class="data-version">
-    <small>数据版本 {id}{game.version != null && ` · 游戏 ${game.branch} / ${game.revision}`}</small>
-    {disclaimers.map(line => <small>{line}</small>)}
-  </div>
 </footer>
 <style>
-  .data-version { margin-top: .5rem; text-align: center; }
-  .data-version small { display: block; }
+  .bottom-mascot-brand-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .bottom-brand-sub {
+    font-size: 0.72rem;
+    opacity: 0.75;
+    font-weight: 400;
+  }
 </style>

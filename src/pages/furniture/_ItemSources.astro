@@ -25,21 +25,29 @@ const showSource = source && !neighborRewards.some((entry) => entry.sourceText =
 {(item.status === "未核实" || (!source && !questRewards.length && !neighborRewards.length)) && (
   <div class="card-meta"><span class="tag tag-xs tag-gold">获取方式待确认</span></div>
 )}
-{!!questRewards.length && (
-  <ul class="source-list">
+{(questRewards.length > 0 || neighborRewards.length > 0) && (
+  <div class="card-meta source-pill-list">
     {questRewards.map((task) => (
-      <li><a href={`/quests/${task.id}/`}>任务奖励：{task.title}</a></li>
+      <a class="tag tag-xs tag-blue tag-link source-pill" href={`/quests/${task.id}/`}>
+        任务 · {task.title}
+      </a>
     ))}
-  </ul>
-)}
-{!!neighborRewards.length && (
-  <ul class="source-list">
     {neighborRewards.map(({ neighbor, label }) => (
-      <li><a href={`/neighbors/${neighbor.npcId}/`}>{label}</a></li>
+      <a class="tag tag-xs tag-green tag-link source-pill" href={`/neighbors/${neighbor.npcId}/`}>
+        {label}
+      </a>
     ))}
-  </ul>
+  </div>
 )}
 
 <style>
-  .source-list { padding-inline-start: 1.25em; font-size: .875rem; }
+  .source-pill-list {
+    margin-top: 2px;
+  }
+  .source-pill {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 </style>
