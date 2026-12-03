@@ -1,4 +1,5 @@
 import { all, collected, el } from "./journal";
+import { catalogPageSize } from "../lib/catalog-page";
 import {
   pillDimensions,
   names,
@@ -90,7 +91,7 @@ export function filters(root: HTMLElement) {
     numId: extractNumericId(node, index),
     name: (node.dataset.name || "").trim(),
     qualityRank: qualityScore(node),
-    text: [node.dataset.name, node.dataset.en, node.textContent].join(" ").toLowerCase(),
+    text: undefined as string | undefined,
   }));
 
   const sections = new Set(cards.map((c) => c.section).filter((s): s is HTMLElement => s !== null));
@@ -635,7 +636,7 @@ export function filters(root: HTMLElement) {
   };
 
   // 4. 紧凑分页导航
-  const pageSize = 48;
+  const pageSize = catalogPageSize;
   const paginated = cards.length > pageSize;
   let page = 0;
   let matched = cards;
@@ -645,22 +646,29 @@ export function filters(root: HTMLElement) {
     next: HTMLButtonElement;
     numbers: HTMLOListElement;
     label: HTMLElement;
+    controls: HTMLElement;
+    keepSummary: boolean;
   }[] = [];
 
   if (paginated) {
+    const staticPagers = all("[data-catalog-static-pagination]", root.closest("main") ?? document);
     for (let i = 0; i < 2; i++) {
-      const nav = el("nav");
+      const existing = staticPagers[i];
+      const nav = existing ?? el("nav");
       nav.className = i === 0 ? "catalog-pagination is-top" : "catalog-pagination is-bottom";
       nav.setAttribute("aria-label", i ? "图鉴底部分页" : "图鉴顶部分页");
+      nav.removeAttribute("data-catalog-static-pagination");
+      const keepSummary = i === 0 && Boolean(existing);
+      nav.toggleAttribute("data-catalog-page-summary", keepSummary);
 
-      const label = el("span");
+      const label = nav.querySelector<HTMLElement>(".catalog-pagination-label") ?? el("span");
       label.className = "catalog-pagination-label";
       if (i === 0) {
         label.setAttribute("role", "status");
         label.setAttribute("aria-atomic", "true");
       }
 
-      const controls = el("div");
+      const controls = nav.querySelector<HTMLElement>(".catalog-pagination-controls") ?? el("div");
       controls.className = "catalog-pagination-controls";
 
       const prev = el("button", "‹");
@@ -674,18 +682,20 @@ export function filters(root: HTMLElement) {
       prev.onclick = () => changePage(page - 1);
       next.onclick = () => changePage(page + 1);
 
-      const numbers = el("ol");
+      const numbers = controls.querySelector<HTMLOListElement>(".catalog-pagination-numbers") ?? el("ol");
       numbers.className = "catalog-pagination-numbers";
       numbers.setAttribute("aria-label", "选择页码");
 
-      controls.append(prev, numbers, next);
-      nav.append(label, controls);
-      if (i === 0) root.append(nav);
-      else {
-        const last = cards.at(-1)?.node;
-        (last?.closest("section") || last?.parentElement)?.after(nav);
+      controls.replaceChildren(prev, numbers, next);
+      if (!existing) {
+        nav.append(label, controls);
+        if (i === 0) root.append(nav);
+        else {
+          const last = cards.at(-1)?.node;
+          (last?.closest("section") || last?.parentElement)?.after(nav);
+        }
       }
-      pagers.push({ nav, prev, next, numbers, label });
+      pagers.push({ nav, prev, next, numbers, label, controls, keepSummary });
     }
   }
 
@@ -748,6 +758,9 @@ export function filters(root: HTMLElement) {
     sections.forEach((s) => {
       s.hidden = !shown.has(s);
     });
+    if (root.closest("main")?.querySelector("[data-catalog-cards]")) {
+      document.dispatchEvent(new Event("catalogpagechange"));
+    }
 
     const start = Math.max(1, Math.min(page - 1, pages - 4));
     const end = Math.min(pages - 2, Math.max(page + 1, 3));
@@ -755,14 +768,19 @@ export function filters(root: HTMLElement) {
     for (let n = start; n <= end; n++) pageNumbers.add(n);
     const ordered = [...pageNumbers].sort((a, b) => a - b);
 
-    for (const { nav, prev, next, numbers, label } of pagers) {
-      nav.hidden = pages <= 1;
-      if (pages <= 1) continue;
-      prev.disabled = page === 0;
-      next.disabled = page >= pages - 1;
+    for (const { nav, prev, next, numbers, label, controls, keepSummary } of pagers) {
+      const singlePage = pages <= 1;
+      nav.hidden = singlePage && !keepSummary;
+      if (nav.hidden) continue;
       const first = matched.length ? page * pageSize + 1 : 0;
       const last = Math.min((page + 1) * pageSize, matched.length);
-      label.textContent = `${first}–${last} / ${matched.length} 条 · 第 ${page + 1}/${pages} 页`;
+      label.textContent = matched.length
+        ? `${first}–${last} / ${matched.length} 条 · 第 ${page + 1}/${pages} 页`
+        : "0 条匹配结果";
+      controls.hidden = singlePage;
+      if (singlePage) continue;
+      prev.disabled = page === 0;
+      next.disabled = page >= pages - 1;
       numbers.replaceChildren();
       ordered.forEach((n, index) => {
         if (index > 0 && n - ordered[index - 1] > 1) {
@@ -822,8 +840,10 @@ export function filters(root: HTMLElement) {
     matched = [];
 
     for (const card of cards) {
-      const { node, text } = card;
-      const hideByQuery = q.length > 0 && !text.includes(q);
+      const { node } = card;
+      const hideByQuery = q.length > 0 && !(
+        card.text ??= [node.dataset.name, node.dataset.en, node.textContent].join(" ").toLowerCase()
+      ).includes(q);
 
       let hideByCollect = false;
       if (hasCollectState && (collectMode !== "all" || nowOnly)) {

@@ -1,0 +1,12 @@
+---
+import Catalog from "../_Catalog.astro";
+import { catalogPagePaths, type CatalogPage } from "@/lib/catalog-page";
+import { load } from "@/lib/wiki";
+
+export function getStaticPaths() {
+  return catalogPagePaths(load("furniture").items.length);
+}
+const { page } = Astro.props as { page: CatalogPage };
+---
+
+<Catalog page={page} />

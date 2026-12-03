@@ -1,0 +1,112 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, groups } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
+import Actions from "@/components/Actions.astro";
+import { catalogPageHref, prepareCatalogSections, type CatalogPage } from "@/lib/catalog-page";
+import CatalogPagination from "@/components/CatalogPagination.astro";
+
+const { page } = Astro.props as { page: CatalogPage };
+const { items } = load("appearance");
+type AppearanceItem = (typeof items)[number];
+const grouped = groups(items, (i) => i.category);
+
+const sections = prepareCatalogSections(grouped, page);
+const itemIds = page === "all" ? undefined : prepareCatalogSections(grouped, "all").flatMap(({ rows }) => rows.map(({ id }) => id)).join(",");
+
+const appearanceTier = (i: AppearanceItem): { tier: "gold" | "purple" | "blue"; label: string; quality: string } => {
+  if (i.category === "工具皮肤") return { tier: "gold", label: "工具皮肤", quality: "限定外观" };
+  if (i.setId) return { tier: "purple", label: "套装单品", quality: "套装单品" };
+  return { tier: "blue", label: "常规外观", quality: "常规外观" };
+};
+---
+
+<BaseLayout
+  activeNav={'/appearance/'}
+  noindex={page === "all"}
+  title="外观图鉴"
+  description="查询外观分类、套组及获取来源。"
+>
+  <div class="progress-card" data-page-progress="appearance" data-total={items.length} data-label="外观图鉴收集进度">
+    <div class="progress-card-info">
+      <strong data-progress-text>外观图鉴收集进度：0 / {items.length}</strong>
+      <span class="progress-card-pct" data-progress-pct>0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" data-progress-fill style="width:0%"></div>
+    </div>
+  </div>
+
+  <FilterBarSkeleton count={items.length}
+    kind="appearance"
+    catalogFullHref={page === "all" ? undefined : catalogPageHref("appearance", "all")}
+    catalogPage={page === "all" ? undefined : page}
+    catalogItemIds={itemIds}
+    rows={buildFilterRows(
+      "appearance",
+      items.map((i) => ({
+        category: i.category,
+        quality: appearanceTier(i).quality,
+        set: i.setName,
+        tier: appearanceTier(i).tier,
+      })),
+    )}
+  >
+    <Fragment slot="pagination">
+      {page !== "all" && <CatalogPagination kind="appearance" page={page} total={items.length} />}
+    </Fragment>
+  </FilterBarSkeleton>
+
+  <div data-catalog-cards>
+    {sections.map(({ name, rows, total }) => (
+      <section class="wiki-section">
+        <div class="section-head">
+          <div class="section-title-group">
+            <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+            <h2 class="section-title">{name}</h2>
+            <span class="portal-count-pill">{total} 件</span>
+          </div>
+        </div>
+        <div class="grid compact-grid">
+          {rows.map((i) => {
+            const t = appearanceTier(i);
+            return (
+              <Card
+                title={i.name}
+                subtitle={i.en}
+                path={i.icon}
+                thumbSize="md"
+                tier={t.tier}
+                tierLabel={t.label}
+                id={"item-" + i.id}
+                data-id={i.id}
+                data-en={i.en}
+                data-name={i.name}
+                data-tag={i.tag}
+                data-set={i.setName}
+                data-category={i.category}
+                data-quality={t.quality}
+              >
+                <Actions slot="head-right" kind="appearance" id={i.id} inline showOnLoad />
+
+                <div class="card-meta">
+                  <span class="tag tag-xs tag-blue">{i.category}</span>
+                  {i.setId && (
+                    <a class="tag tag-xs tag-purple tag-link" href={"/appearance/sets/" + i.setId + "/"}>
+                      {i.setName}
+                    </a>
+                  )}
+                </div>
+
+                <p class="card-source-line">{i.source || "待补录"}</p>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+    ))}
+  </div>
+  {page !== "all" && <CatalogPagination kind="appearance" page={page} total={items.length} bottom />}
+</BaseLayout>

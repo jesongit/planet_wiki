@@ -2,6 +2,7 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import Pic from "@/components/Pic.astro";
 import { load } from "@/lib/wiki";
+import titleStar from "/assets/official/star-brown.png?inline";
 
 const records = load("codex");
 const entries = records.filter(
@@ -25,7 +26,7 @@ const withObjectives = entries.filter((entry) => Object.keys(entry.research_obje
     <header class="detail-sheet codex-hero">
       <div class="section-head" style="margin-bottom: 10px;">
         <div class="section-title-group">
-          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+          <img class="official-star-bullet" src={titleStar} alt="" />
           <h2 class="section-title">拾光收藏手记</h2>
           <span class="portal-count-pill">{entries.length} 条收录</span>
         </div>

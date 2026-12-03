@@ -6,8 +6,9 @@ interface Props {
   compact?: boolean;
   inline?: boolean;
   collectOnly?: boolean;
+  showOnLoad?: boolean;
 }
-const { kind, id, craft, compact = false, inline = false, collectOnly = false } = Astro.props;
+const { kind, id, craft, compact = false, inline = false, collectOnly = false, showOnLoad = false } = Astro.props;
 ---
 
 <div
@@ -16,7 +17,7 @@ const { kind, id, craft, compact = false, inline = false, collectOnly = false } 
   data-entry-actions
   data-kind={kind}
   data-id={id}
-  hidden
+  hidden={!showOnLoad}
 >
   {craft && (
     <button

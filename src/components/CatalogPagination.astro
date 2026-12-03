@@ -1,0 +1,47 @@
+---
+import { catalogPageHref, catalogPageNumbers, catalogPageSize, type CatalogKind } from "@/lib/catalog-page";
+
+interface Props {
+  kind: CatalogKind;
+  page: number;
+  total: number;
+  bottom?: boolean;
+}
+const { kind, page, total, bottom = false } = Astro.props;
+const pages = Math.ceil(total / catalogPageSize);
+const numbers = catalogPageNumbers(page, pages);
+const href = (number: number) => catalogPageHref(kind, number);
+---
+
+{pages > 1 && (
+  <nav
+    class:list={["catalog-pagination", bottom ? "is-bottom" : "is-top"]}
+    aria-label={bottom ? "图鉴底部分页" : "图鉴顶部分页"}
+    data-catalog-static-pagination
+  >
+    <span class="catalog-pagination-label" role={bottom ? undefined : "status"} aria-atomic={bottom ? undefined : "true"}>
+      {(page - 1) * catalogPageSize + 1}–{Math.min(page * catalogPageSize, total)} / {total} 条 · 第 {page}/{pages} 页
+    </span>
+    <div class="catalog-pagination-controls">
+      {page > 1 ? <a class="page-btn page-arrow" href={href(page - 1)} aria-label="上一页">‹</a> :
+        <button class="page-btn page-arrow" type="button" disabled aria-label="上一页">‹</button>}
+      <ol class="catalog-pagination-numbers" aria-label="选择页码">
+        {numbers.map((number, index) => (
+          <>
+            {index > 0 && number - numbers[index - 1] > 1 && <li class="catalog-pagination-gap" aria-hidden="true">…</li>}
+            <li>
+              <a
+                class:list={["page-btn", { active: number === page }]}
+                href={href(number)}
+                aria-label={`第 ${number} 页`}
+                aria-current={number === page ? "page" : undefined}
+              >{number}</a>
+            </li>
+          </>
+        ))}
+      </ol>
+      {page < pages ? <a class="page-btn page-arrow" href={href(page + 1)} aria-label="下一页">›</a> :
+        <button class="page-btn page-arrow" type="button" disabled aria-label="下一页">›</button>}
+    </div>
+  </nav>
+)}

@@ -7588,6 +7588,10 @@ body {
   box-shadow: none;
 }
 
+.catalog-pagination.is-top:is([data-catalog-static-pagination], [data-catalog-page-summary]) {
+  min-height: 36px;
+}
+
 .catalog-pagination.is-bottom {
   margin: 14px 0 6px;
 }
@@ -7628,6 +7632,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  text-decoration: none;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 

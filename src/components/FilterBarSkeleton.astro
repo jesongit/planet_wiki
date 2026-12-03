@@ -10,13 +10,23 @@ interface Props {
   rows?: FilterRowData[];
   /** 卡片总数，用于预渲染计数徽章，避免 JS 填充时闪烁 */
   count?: number;
+  catalogFullHref?: string;
+  catalogPage?: number;
+  catalogItemIds?: string;
 }
-const { kind, now = false, rows = [], count } = Astro.props;
+const { kind, now = false, rows = [], count, catalogFullHref, catalogPage, catalogItemIds } = Astro.props;
 const insideRows = rows.filter((r) => !r.outside);
 const outsideRows = rows.filter((r) => r.outside);
 ---
 
-<div data-filters={kind} data-filters-prerendered class="toolbar filter-panel">
+<div
+  data-filters={kind}
+  data-filters-prerendered
+  data-catalog-full-href={catalogFullHref}
+  data-catalog-page={catalogPage}
+  data-catalog-item-ids={catalogItemIds}
+  class="toolbar filter-panel"
+>
   <div class="filter-search-row">
     <div class="filter-search-box">
       <input type="search" class="input-box" placeholder={placeholders[kind] ?? "输入关键词筛选..."} aria-label="关键词筛选" />
@@ -75,4 +85,5 @@ const outsideRows = rows.filter((r) => r.outside);
       ))}
     </div>
   </div>
+  <slot name="pagination" />
 </div>

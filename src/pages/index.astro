@@ -1,4 +1,6 @@
 ---
+import { existsSync } from "node:fs";
+import { basename, extname, join } from "node:path";
 import CodeTicket from "@/components/CodeTicket.astro";
 import EventPoster from "@/components/EventPoster.astro";
 import Timeline from "@/components/Timeline.astro";
@@ -16,11 +18,21 @@ const appearance = load("appearance");
 const gardening = load("gardening");
 const neighbors = load("neighbors");
 
-const chapters = season.chapters.map((ch) => ({
-  ...ch,
-  cover: asset(ch.photoImage || ch.cardImage) || "",
-  summaryFlat: (ch.summary || "").replace(/\n+/g, " "),
-}));
+const chapters = season.chapters.map((ch) => {
+  const original = asset(ch.photoImage || ch.cardImage) || "";
+  const name = basename(original, extname(original));
+  const webp = `/assets/home/season/${name}.webp`;
+  const smallWebp = `/assets/home/season/${name}-720.webp`;
+  const hasWebp = existsSync(join(process.cwd(), "public", webp));
+  const hasSmallWebp = hasWebp && existsSync(join(process.cwd(), "public", smallWebp));
+
+  return {
+    ...ch,
+    cover: hasWebp ? webp : original,
+    coverSrcset: hasSmallWebp ? `${smallWebp} 720w, ${webp} 1100w` : undefined,
+    summaryFlat: (ch.summary || "").replace(/\n+/g, " "),
+  };
+});
 const cover = chapters[0];
 
 const cnCodes = codes.filter((c) => c.region === "国服");
@@ -80,6 +92,7 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
         taskCount: c.taskCount,
         summary: c.summaryFlat,
         cover: c.cover,
+        coverSrcset: c.coverSrcset,
         href: `/world/#chapter-${c.id}`,
       })),
     )}
@@ -178,7 +191,14 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
             data-season-link
             title="点击进入星海奇季查看章节详情"
           >
-            <img data-season-img src={cover.cover} alt={cover.title} />
+            <img
+              data-season-img
+              src={cover.cover}
+              srcset={cover.coverSrcset}
+              sizes="(max-width: 1040px) calc(100vw - 64px), 550px"
+              fetchpriority="high"
+              alt={cover.title}
+            />
             <div class="home-season-scrim"></div>
             <div class="home-season-overlay">
               <div class="home-season-badges">

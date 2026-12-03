@@ -10,5 +10,8 @@ export default defineConfig({
   site: "https://xbgd.pid.im",
   output: "static",
   trailingSlash: "always",
-  integrations: [sitemap({ filter: url => !hiddenPaths.has(new URL(url).pathname) })],
+  integrations: [sitemap({ filter: url => {
+    const { pathname } = new URL(url);
+    return !hiddenPaths.has(pathname) && !/^\/(?:furniture|appearance)\/page\/all\/$/.test(pathname);
+  } })],
 });

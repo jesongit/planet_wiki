@@ -1,4 +1,4 @@
-import { state, labels, button, el, copy, dataset, collected, restore, save, toast } from "./journal";
+import { state, labels, button, el, copy, dataset, collected, restore, save, toast, quantity } from "./journal";
 
 function controls(...buttons: HTMLButtonElement[]) {
   const bar = el("div");
@@ -186,12 +186,6 @@ export async function wishlist(root: HTMLElement) {
       }),
     ),
   );
-}
-
-export function quantity(id: string, qty: number) {
-  if (qty > 0) state.craftBag[id] = qty;
-  else delete state.craftBag[id];
-  return save("craftBag");
 }
 
 export async function materials(root: HTMLElement) {

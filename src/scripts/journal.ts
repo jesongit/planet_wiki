@@ -72,6 +72,12 @@ export function save(field: keyof Journal) {
   document.dispatchEvent(new Event("journalchange"));
   return persisted;
 }
+export function quantity(id: string, qty: number) {
+  if (qty > 0) state.craftBag[id] = qty;
+  else delete state.craftBag[id];
+  return save("craftBag");
+}
+
 export function restore(raw: string) {
   const data = JSON.parse(raw);
   if (data?.version !== 3 || !fields.every(k => valid(k, data[k]))) throw Error("invalid backup");
