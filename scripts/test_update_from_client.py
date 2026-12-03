@@ -155,24 +155,43 @@ class UpdateTests(unittest.TestCase):
                 publish.assert_not_called()
             self.assertTrue(run.exists())
 
-    def test_cleanup_uses_all_dataset_references(self):
+    def test_cleanup_archives_unused_media_without_touching_referenced(self):
         with tempfile.TemporaryDirectory() as temp:
             public = Path(temp)
+            archive = Path(temp) / 'archive'
             media = public / 'assets/wiki'
             data = public / 'data'
             data.mkdir()
-            for rel in ('client/used.png', 'client/obsolete.png', 'expansion/obsolete.png'):
+            for rel in ('client/used.png', 'client/obsolete.png', 'expansion/obsolete.png', 'client/summary.json'):
                 target = media / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(b'png')
-            (media / 'client/client-media-summary.json').write_text('{}', encoding='utf8')
+                target.write_bytes(b'png-' + rel.encode())
             (data / 'extra.json').write_text(json.dumps({'image': 'assets/wiki/client/used.png'}), encoding='utf8')
-            with patch.object(updater, 'SITE_DIR', public), patch.object(updater, 'SITE_DATA_DIR', data), patch.object(updater, 'SITE_WIKI_MEDIA_DIR', media), contextlib.redirect_stdout(io.StringIO()):
+            with patch.object(updater, 'SITE_DIR', public), patch.object(updater, 'SITE_DATA_DIR', data), patch.object(updater, 'SITE_WIKI_MEDIA_DIR', media), patch.object(updater, 'MEDIA_ARCHIVE_DIR', archive), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(updater.clean_unused_wiki_media(), 1)
             self.assertTrue((media / 'client/used.png').exists())
-            self.assertTrue((media / 'client/client-media-summary.json').exists())
+            self.assertTrue((media / 'client/summary.json').exists())
             self.assertFalse((media / 'client/obsolete.png').exists())
             self.assertTrue((media / 'expansion/obsolete.png').exists())
+            self.assertEqual((archive / 'assets/wiki/client/obsolete.png').read_bytes(), b'png-client/obsolete.png')
+
+    def test_cleanup_archive_dedupes_identical_and_overwrites_changed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            public = Path(temp)
+            archive = Path(temp) / 'archive'
+            media = public / 'assets/wiki/client'
+            media.mkdir(parents=True)
+            (media / 'same.png').write_bytes(b'identical')
+            (media / 'changed.png').write_bytes(b'new-version')
+            archive.mkdir()
+            (archive / 'assets/wiki/client').mkdir(parents=True)
+            (archive / 'assets/wiki/client/same.png').write_bytes(b'identical')
+            (archive / 'assets/wiki/client/changed.png').write_bytes(b'old-version')
+            with patch.object(updater, 'SITE_DIR', public), patch.object(updater, 'SITE_DATA_DIR', public / 'data'), patch.object(updater, 'SITE_WIKI_MEDIA_DIR', public / 'assets/wiki'), patch.object(updater, 'MEDIA_ARCHIVE_DIR', archive), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(updater.clean_unused_wiki_media(), 2)
+            self.assertFalse((media / 'same.png').exists())
+            self.assertEqual((archive / 'assets/wiki/client/same.png').read_bytes(), b'identical')
+            self.assertEqual((archive / 'assets/wiki/client/changed.png').read_bytes(), b'new-version')
 
 
 if __name__ == '__main__':

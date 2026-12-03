@@ -31,7 +31,7 @@ pnpm build
 
 脚本读取客户端真实版本，从安装文件重建普通表、语言库、专题数据库、物品图标、全部配置引用的界面图片、友邻偏好及指南/套组视频帧。界面素材阶段会校验并复用同一次任务刚生成的物品图标，避免重复解码，同时继续检查其它配置路径。随后在临时目录生成网站数据，验证图片引用，通过后再发布到 `public/` 并保存本次原始表到 `data_src/`。失败会退出，生成阶段不会拿旧数据或旧图片填补缺项。源配置引用未命中客户端资源时会保留原因，结构与解码失败会明确报告。
 
-若未安装 Python `xxhash`，可以传入 `--xxhash-library "C:\path\xxhash.dll"`；脚本也会尝试发现本机 Scoop Wireshark 中的 DLL。使用 `--dry-run` 只检查安装、版本与依赖并显示提取计划；`--clean-unused-media` 在更新成功后仅清理本更新器生成的 `assets/wiki/client/` 与 `assets/wiki/media/` 中未被数据引用的旧素材。更新脚本负责数据和素材，HTML 使用 `pnpm build` 构建。
+若未安装 Python `xxhash`，可以传入 `--xxhash-library "C:\path\xxhash.dll"`；脚本也会尝试发现本机 Scoop Wireshark 中的 DLL。使用 `--dry-run` 只检查安装、版本与依赖并显示提取计划；`--clean-unused-media` 在更新成功后把不再被数据引用的旧扩展素材移动到 `media_archive/` 本地留档（该目录不入库），避免部署产物超出 Cloudflare Pages 文件上限。更新脚本负责数据和素材，HTML 使用 `pnpm build` 构建。
 
 家具和套组筛选、拾光说明与课题、展陈、生长阶段、角色台词和生活评论、岛屿与奇季资料、平台指南、菜谱来源和成就数值均从本次客户端配置生成，保留表槽与行偏移。拾光资料可从“更多 → 拾光收藏”浏览。本地原始表保留后，也可运行 `python scripts/build_data.py` 重新生成网站 JSON；这是构建步骤，不是另一个导入来源。
 

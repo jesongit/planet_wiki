@@ -31,6 +31,7 @@ SITE_DIR = PROJECT_ROOT / 'public'
 SITE_DATA_DIR = SITE_DIR / 'data'
 SITE_ASSETS_DIR = SITE_DIR / 'assets'
 SITE_WIKI_MEDIA_DIR = SITE_ASSETS_DIR / 'wiki'
+MEDIA_ARCHIVE_DIR = PROJECT_ROOT / 'media_archive'
 TOOLS_DIR = PROJECT_ROOT / 'scripts/client_tools'
 BUILD_SCRIPT = PROJECT_ROOT / 'scripts/build_data.py'
 MEDIA_SCRIPT = PROJECT_ROOT / 'scripts/extract_client_media.py'
@@ -341,6 +342,26 @@ def publish_client_outputs(stage_data, stage_public):
     log(f'发布完成：更新 {copied:,} 个网站文件')
 
 
+def archive_unused_media(path):
+    """Move an unreferenced file to media_archive, keeping its public/ path.
+
+    The archive stays out of git (see .gitignore) so future client updates or
+    data revisions can still reach the image locally without bloating deploys.
+    """
+    relative = path.relative_to(SITE_DIR)
+    target = MEDIA_ARCHIVE_DIR / relative
+    if target.is_file():
+        if file_sha256(path) == file_sha256(target):
+            path.unlink()
+            return
+        target.unlink()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.replace(path, target)
+    except OSError:
+        shutil.move(str(path), str(target))
+
+
 def clean_unused_wiki_media():
     referenced = set()
     for path in SITE_DATA_DIR.glob('*.json'):
@@ -349,7 +370,7 @@ def clean_unused_wiki_media():
     # Cleanup is restricted to namespaces owned by this importer. Other wiki
     # assets may be referenced directly by pages or maintained by the user.
     wiki = SITE_WIKI_MEDIA_DIR.resolve()
-    removed = 0
+    archived = 0
     for namespace in ('client', 'media'):
         root = (wiki / namespace).resolve()
         if not root.is_relative_to(wiki):
@@ -361,17 +382,17 @@ def clean_unused_wiki_media():
             if not resolved.is_relative_to(root):
                 raise ValueError(f'清理目标越界：{path}')
             if path.is_file() and path.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp'} and resolved not in expected:
-                path.unlink()
-                removed += 1
-    log(f'清理未引用旧素材：{removed} 项')
-    return removed
+                archive_unused_media(path)
+                archived += 1
+    log(f'归档未引用旧素材：{archived} 项 -> {MEDIA_ARCHIVE_DIR}')
+    return archived
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--client-dir', type=Path, required=True, help='客户端安装目录，包含 PetitPlanet_Data')
     parser.add_argument('--xxhash-library', type=Path, help='可选 XXH3 动态库；默认 Python xxhash 或本机 Wireshark DLL')
-    parser.add_argument('--clean-unused-media', action='store_true', help='成功发布后清理不再被引用的旧扩展素材')
+    parser.add_argument('--clean-unused-media', action='store_true', help='成功发布后将不再被引用的旧扩展素材归档到 media_archive（不删除）')
     parser.add_argument('--dry-run', action='store_true', help='检查客户端、版本和依赖并显示完整提取计划，不写入项目文件')
     args = parser.parse_args()
     client, revision, library = preflight(args.client_dir, args.xxhash_library)
