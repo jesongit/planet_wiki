@@ -1,6 +1,5 @@
 ---
-import { existsSync } from "node:fs";
-import { basename, extname, join } from "node:path";
+import { seasonCover } from "@/lib/asset-url";
 import CodeTicket from "@/components/CodeTicket.astro";
 import { sortCodes } from "@/lib/redeem-codes";
 import EventPoster from "@/components/EventPoster.astro";
@@ -17,17 +16,13 @@ const { codes, activities, redeemGuide, updatedAt } = load("events");
 const neighbors = load("neighbors");
 
 const chapters = season.chapters.map((ch) => {
-  const original = asset(ch.photoImage || ch.cardImage) || "";
-  const name = basename(original, extname(original));
-  const webp = `/assets/home/season/${name}.webp`;
-  const smallWebp = `/assets/home/season/${name}-720.webp`;
-  const hasWebp = existsSync(join(process.cwd(), "public", webp));
-  const hasSmallWebp = hasWebp && existsSync(join(process.cwd(), "public", smallWebp));
+  const path = ch.photoImage || ch.cardImage;
+  const variants = seasonCover(path);
 
   return {
     ...ch,
-    cover: hasWebp ? webp : original,
-    coverSrcset: hasSmallWebp ? `${smallWebp} 720w, ${webp} 1100w` : undefined,
+    cover: variants?.full ?? asset(path) ?? "",
+    coverSrcset: variants ? `${variants.small} 720w, ${variants.full} 1100w` : undefined,
     summaryFlat: (ch.summary || "").replace(/\n+/g, " "),
   };
 });

@@ -1,4 +1,6 @@
 ---
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, groups, asset, questTitles } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
@@ -8,6 +10,15 @@ const { season, islands, activities, tvShopping } = load("world");
 // 章节任务标题来自留档的 quests 数据层；任务章节页已删除，这里只展示文字、不链接。
 const taskById = questTitles;
 const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
+
+// 与 scripts/compress_world_images.py 使用相同的路径；更新数据后缺少衍生图时使用原图。
+const worldImageDir = "/assets/wiki/world/";
+function worldImage(path: string | null | undefined, kind: "nav" | "chapter" | "activity" | "island") {
+  const match = path?.match(/^\/?assets\/wiki\/client\/png\/([a-zA-Z0-9_-]+)\.png$/);
+  if (!match) return path;
+  const webp = `${worldImageDir}${kind}-${match[1]}.webp`;
+  return existsSync(join(process.cwd(), "public", webp.slice(1))) ? webp : path;
+}
 ---
 
 <BaseLayout
@@ -38,7 +49,7 @@ const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
         {season.chapters.map((chapter) => (
           <a href={`#chapter-${chapter.id}`} class="chapter-print">
             {(chapter.photoImage || chapter.cardImage) && (
-              <img src={asset(chapter.photoImage || chapter.cardImage)} alt="" />
+              <img src={asset(worldImage(chapter.photoImage || chapter.cardImage, "nav"))} decoding="async" alt="" />
             )}
             <span>{chapter.title}</span>
           </a>
@@ -67,13 +78,13 @@ const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
           <article class="card season-chapter-card" id={"chapter-" + c.id}>
             {imgs.length === 1 ? (
               <div class="season-cover is-contain">
-                <Pic path={imgs[0]} alt={c.title} zoom />
+                <Pic path={worldImage(imgs[0], "chapter")} alt={c.title} zoom />
               </div>
             ) : imgs.length >= 2 ? (
               <div class="media-grid-2">
                 {imgs.map((img, idx) => (
                   <div class="media-card-img is-contain">
-                    <Pic path={img} alt={`${c.title} 配图 ${idx + 1}`} zoom />
+                    <Pic path={worldImage(img, "chapter")} alt={`${c.title} 配图 ${idx + 1}`} zoom />
                   </div>
                 ))}
               </div>
@@ -121,7 +132,7 @@ const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
         </h3>
         <div class="grid grid-4">
           {rows.map((i) => (
-            <Card id={"island-" + i.id} title={i.name} subtitle={i.nameEn} cover={i.images?.[0]?.url} class="island-mini-card">
+            <Card id={"island-" + i.id} title={i.name} subtitle={i.nameEn} cover={worldImage(i.images?.[0]?.url, "island")} class="island-mini-card">
               <span slot="head-right">{i.themeRaw && <span class="tag tag-green">{i.themeRaw}</span>}</span>
               {!!i.creatures.length && (
                 <details class="event-rules-details world-details">
@@ -161,7 +172,11 @@ const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
         <Card id={"activity-" + a.id} title={a.name}>
           {!!a.images?.length && (
             <div class="media-grid-2">
-              {a.images.map((image) => <div class="media-card-img is-contain"><Pic path={image.url} alt={a.name + " 配图"} zoom /></div>)}
+              {a.images.map((image) => (
+                <div class="media-card-img is-contain">
+                  <Pic path={worldImage(image.url, "activity")} alt={a.name + " 配图"} zoom />
+                </div>
+              ))}
             </div>
           )}
           <p class="detail-text wiki-prose">{a.desc || "暂无详细说明"}</p>

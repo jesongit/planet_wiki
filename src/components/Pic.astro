@@ -1,5 +1,5 @@
 ---
-import { asset } from "@/lib/wiki";
+import { asset, originalAsset } from "@/lib/asset-url";
 interface Props {
   path?: string | null;
   alt: string;
@@ -14,7 +14,7 @@ const url = asset(path);
   <button
     type="button"
     class="lightbox-trigger"
-    data-lightbox-src={url}
+    data-lightbox-src={originalAsset(path)}
     data-lightbox-alt={alt}
     title="点击放大查看"
   >

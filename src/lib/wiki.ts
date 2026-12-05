@@ -127,9 +127,7 @@ export function load<K extends keyof Datasets>(name: K): Datasets[K] {
 /** 任务 ID → 标题；仅供文字标签使用，不再生成 /quests/ 链接。 */
 export const questTitles = new Map(load("quests").tasks.map(({ id, title }) => [id, title] as const));
 
-export function asset(path?: string | null) {
-  return path ? "/assets/" + path.replace(/^\/?(?:assets\/)?/, "") : undefined;
-}
+export { asset } from "./asset-url";
 
 export function avatar(id: number) {
   const neighbor = load("neighbors").find((entry) => entry.npcId === id);

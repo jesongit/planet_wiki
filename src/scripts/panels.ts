@@ -1,5 +1,6 @@
 import { state, labels, button, el, copy, dataset, collected, restore, save, toast, quantity } from "./journal";
 import { SITE_NAME } from "../lib/site";
+import { asset } from "../lib/asset-url";
 
 function controls(...buttons: HTMLButtonElement[]) {
   const bar = el("div");
@@ -17,8 +18,7 @@ function styledBtn(text: string, variant: "primary" | "secondary" | "ghost", cli
 function iconImg(src: string, cls: string) {
   if (!src) return null;
   const img = document.createElement("img");
-  // 数据集路径形如 assets/standalone/xx.png，站点伺服在 /assets/ 下，需归一化为绝对路径
-  img.src = "/assets/" + src.replace(/^\/?(?:assets\/)?/, "");
+  img.src = asset(src) ?? src;
   img.alt = "";
   img.loading = "lazy";
   img.className = cls;
@@ -231,7 +231,9 @@ export async function materials(root: HTMLElement) {
   totals.forEach((m) => {
     const pill = el("span");
     pill.className = "mat-pill";
-    pill.innerHTML = `${m.icon ? `<img class="pill-icon" src="/assets/${m.icon.replace(/^\/?(?:assets\/)?/, "")}" alt="" loading="lazy">` : ""}${m.name} <strong>×${m.qty}</strong>`;
+    const icon = iconImg(m.icon, "pill-icon");
+    if (icon) pill.append(icon);
+    pill.append(`${m.name} `, el("strong", `×${m.qty}`));
     pillWrap.append(pill);
   });
 

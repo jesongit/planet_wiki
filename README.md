@@ -52,6 +52,8 @@ pnpm dev
 
 ## 数据与素材更新
 
+更新图片后，可用 Pillow 12.2.0（libwebp 1.6.0）运行 `python scripts/compress_site_images.py` 来更新全站 WebP 和内部 URL 清单。脚本选择站点数据引用且 Git 跟踪的至少 500,000 字节的静态 PNG/JPEG，保留原图尺寸和透明度，对同内容的图片复用同一个衍生文件。首页沿用 720w、1100w 两档响应式封面，星海奇季专用图片由 `python scripts/compress_world_images.py` 生成。将衍生图片和清单随素材更新一起纳入版本管理，常规 Astro 构建直接使用这些文件。运行 `python scripts/compress_site_images.py --check` 可核对生成结果。
+
 更新脚本唯一的导入来源是本地游戏客户端。解析源码随仓库提供，首次运行也不需要已有的原始数据、成品导出或补充包。
 
 脚本先读取安装包的资源版本，再检查 `PetitPlanet_Data/Persistent/versions`。同一分支有更高的资源 revision 时，采用该版本的 `res_versions.json`，并用 `data_versions.json` 补充或覆盖同路径的配置。块、OBB 与视频按清单相对路径解析，优先读取 Persistent，未变更的文件从安装包读取；已退出清单的块不参与枚举。下载未结束、所需文件缺失或热更文件校验失败时会停止更新。没有适用热更时仍使用安装包。可在 `data_src/client-report.json` 和 `data_src/catalog.json` 中核对生效版本、来源目录及三个 OBB 的 SHA256。
