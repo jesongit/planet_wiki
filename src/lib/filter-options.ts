@@ -8,6 +8,7 @@ import {
   qualityOrder,
   qualityDotClass,
   formatOptionLabel,
+  noSortKinds,
 } from "./filter-config";
 
 export interface PillData {
@@ -34,9 +35,12 @@ export interface FilterRowData {
 
 export type OptionCard = Record<string, string | undefined> & { tier?: string };
 
-const countDims = new Set(["dishTags", "effects", "clientTierCn"]);
+export interface BuildFilterRowsOptions {
+  /** false：不生成「排序」行（默认按 filter-config 的 noSortKinds 判断）。 */
+  sort?: boolean;
+}
 
-export function buildFilterRows(kind: string, cards: OptionCard[]): FilterRowData[] {
+export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFilterRowsOptions = {}): FilterRowData[] {
   const rows: FilterRowData[] = [];
   const hasCollectState = Boolean(collectLabels[kind]);
   const hasQuality = cards.some((c) => Boolean(c.tier || c.quality));
@@ -63,20 +67,13 @@ export function buildFilterRows(kind: string, cards: OptionCard[]): FilterRowDat
       rawValues.sort((a, b) => (qualityOrder[a] ?? 99) - (qualityOrder[b] ?? 99));
     }
 
-    const showCounts = countDims.has(key);
-    const pills: PillData[] = [{ val: "", label: showCounts ? `全部（${cards.length}）` : "全部", active: true }];
+    const pills: PillData[] = [{ val: "", label: "全部", active: true }];
     for (const value of rawValues) {
-      const label = formatOptionLabel(key, value);
-      if (showCounts) {
-        const count = cards.filter((c) => c[key]?.split("、").includes(value)).length;
-        pills.push({ val: value, label: `${label}（${count}）` });
-      } else {
-        pills.push({
-          val: value,
-          label,
-          dot: key === "quality" && value ? qualityDotClass(value) : undefined,
-        });
-      }
+      pills.push({
+        val: value,
+        label: formatOptionLabel(key, value),
+        dot: key === "quality" && value ? qualityDotClass(value) : undefined,
+      });
     }
 
     rows.push({
@@ -104,13 +101,20 @@ export function buildFilterRows(kind: string, cards: OptionCard[]): FilterRowDat
     });
   }
 
+  if (opts.sort === false || noSortKinds.has(kind)) return rows;
+
   const sortOptions: Array<{ field: string; label: string; dir: "asc" | "desc"; toggleable: boolean }> = [
     { field: "id", label: "默认", dir: "asc", toggleable: false },
     { field: "name", label: "名称", dir: "asc", toggleable: true },
   ];
   if (hasQuality) sortOptions.push({ field: "quality", label: "品质", dir: "desc", toggleable: true });
+  // 数值型排序：仅当存在非空字段时出现（与 filters.ts 的运行时判断一致）。
+  if (cards.some((c) => Boolean(c.days))) sortOptions.push({ field: "days", label: "成熟天数", dir: "asc", toggleable: true });
+  if (cards.some((c) => Boolean(c.stamina))) {
+    sortOptions.push({ field: "stamina", label: "力气", dir: "desc", toggleable: true });
+  }
   if (hasCollectState) {
-    sortOptions.push({ field: "missing", label: `${collectLabels[kind].missing}优先`, dir: "asc", toggleable: true });
+    sortOptions.push({ field: "missing", label: "标记", dir: "asc", toggleable: true });
   }
   rows.push({
     dim: "sort",

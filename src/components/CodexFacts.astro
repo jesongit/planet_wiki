@@ -1,0 +1,153 @@
+---
+import { codexHasDaily, codexShopTitle, loadCodexFacts, type CodexFact } from "@/lib/codex";
+
+interface Props {
+  /** 拾光条目 ID；没有下放属性时整个组件不渲染。 */
+  id: number;
+  /** 卡片内的紧凑形式（标签 + 少量行），否则为详情页的 kv-grid 形式。 */
+  compact?: boolean;
+  /**
+   * 是否渲染商店标签：有页签时为「格连商店购买」（蓝，title 列出所在页签），
+   * 有每日刷新货架时为「每日刷新」（金，title 列出商店页号）。
+   * 紧凑与详情形式共用；详情形式把标签放在「拾光收藏」kv-grid 上方，并始终把这两条从 kv 中排除。
+   */
+  showShop?: boolean;
+  /**
+   * 紧凑形式是否输出「格连商店购买」标签（默认输出）。卡片把该项并入「获取：…」标签时传 false，
+   * 「每日刷新」不受影响，仍作为独立标签输出。
+   */
+  shopTag?: boolean;
+  /** 紧凑形式：卡片上已有的同名标签（如家具套组链接），拾光套组标签与之重复时不再输出。 */
+  existingLabels?: string[];
+  /** 详情页形式：无其它描述时才显示的物品说明。 */
+  itemDescription?: string;
+}
+
+const { id, compact = false, showShop = true, shopTag = true, existingLabels = [], itemDescription } = Astro.props;
+const fact = loadCodexFacts().get(id);
+
+const split = (text: string) => text.split("；").map((part) => part.trim()).filter(Boolean);
+const tagFieldLabels = new Set(["格连商店页签（配置）", "每日刷新商品（配置）"]);
+const hasDaily = codexHasDaily;
+const shopTitle = codexShopTitle;
+const hasShop = (f: CodexFact) => f.shopTabs.length > 0 || hasDaily(f);
+const hasList = (f: CodexFact) => f.objectives.length > 0 || f.milestones.length > 0 || f.researchPools.length > 0;
+const tuple = (label: string, value: string | undefined): [string, string] => [label, value ?? ""];
+const fullFields = (f: CodexFact): [string, string][] => ([
+  tuple("配置展示编号", f.displayNumber),
+  tuple("配置收藏积分", f.points === undefined ? undefined : String(f.points)),
+  tuple("季节归属", f.snowfall),
+  tuple("关联卡池", f.activity),
+  tuple("获取方式", f.sources.join("；")),
+  tuple("物品所属奖励池", f.itemRewardPools.join("、")),
+  ...f.shop,
+  ...f.road,
+] as [string, string][]).filter(([label, value]) => value && !tagFieldLabels.has(label));
+const hasFull = (f: CodexFact) => fullFields(f).length > 0 || hasList(f) || Boolean(f.suite) || Boolean(itemDescription)
+  || (showShop && hasShop(f));
+---
+
+{
+  fact && compact && (() => {
+    const showSuite = Boolean(fact.suite) && !existingLabels.includes(fact.suite!.name);
+    const showPoints = fact.points !== undefined && !existingLabels.includes(`收藏积分 ${fact.points}`);
+    const showActivity = Boolean(fact.activity) && !existingLabels.includes(fact.activity!);
+    const showBuy = showShop && shopTag && fact.shopTabs.length > 0;
+    const showDaily = showShop && hasDaily(fact);
+    const hasInfo = showPoints || showSuite || showActivity;
+    return (hasInfo || showBuy || showDaily) && (
+    <div class="codex-facts">
+      {hasInfo && (
+        <div class="card-meta">
+          {showPoints && <span class="tag tag-xs tag-gold">收藏积分 {fact.points}</span>}
+          {showSuite && <span class="tag tag-xs tag-purple">{fact.suite!.name}</span>}
+          {showActivity && <span class="tag tag-xs tag-blue">{fact.activity}</span>}
+        </div>
+      )}
+      {(showBuy || showDaily) && (
+        <div class="card-meta">
+          {showBuy && (
+            <span class="tag tag-xs tag-blue" title={shopTitle(fact)} tabindex="0">格连商店购买</span>
+          )}
+          {showDaily && (
+            <span class="tag tag-xs tag-gold" title={shopTitle(fact)} tabindex="0">每日刷新</span>
+          )}
+        </div>
+      )}
+    </div>
+    );
+  })()
+}
+
+{
+  fact && !compact && hasFull(fact) && (
+    <section class="detail-section">
+      <h3>拾光收藏</h3>
+      {/* 商店标签：title 多项以换行分隔，可键盘聚焦查看；文案由 shopTitle 生成，与紧凑形式共用。 */}
+      {showShop && hasShop(fact) && (
+        <div class="card-meta codex-fact-shop">
+          {fact.shopTabs.length > 0 && (
+            <span class="tag tag-xs tag-blue" title={shopTitle(fact)} tabindex="0">格连商店购买</span>
+          )}
+          {hasDaily(fact) && (
+            <span class="tag tag-xs tag-gold" title={shopTitle(fact)} tabindex="0">每日刷新</span>
+          )}
+        </div>
+      )}
+      {fullFields(fact).length > 0 && (
+        <div class="kv-grid">
+          {fullFields(fact).map(([label, value]) => (
+            <div class="kv-item">
+              <div class="kv-label">{label}</div>
+              <div class="kv-val codex-fact-lines">{split(value).map((line) => <span>{line}</span>)}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      {fact.suite && (
+        <div class="card-meta codex-fact-suite">
+          <span class="kv-label">所属套组</span>
+          <span class="tag tag-xs tag-purple">{fact.suite.name}</span>
+        </div>
+      )}
+      {fact.objectives.length > 0 && (
+        <ul class="detail-text codex-fact-list">
+          <li><strong>研究课题</strong></li>
+          {fact.objectives.map((text) => <li>{text}</li>)}
+        </ul>
+      )}
+      {(fact.objectives.length > 0 || fact.milestones.length > 0) && (
+        <p class="detail-text codex-fact-note">条件数字来自客户端配置文案。实际目标和完成进度以游戏内课题记录为准。</p>
+      )}
+      {fact.milestones.length > 0 && (
+        <ul class="detail-text codex-fact-list">
+          <li><strong>课题档位</strong></li>
+          {fact.milestones.map((text) => <li>{text}</li>)}
+        </ul>
+      )}
+      {fact.researchPools.length > 0 && (
+        <ul class="detail-text codex-fact-list">
+          <li><strong>研究配置引用的奖励池</strong></li>
+          {fact.researchPools.map((text) => <li>{text}</li>)}
+        </ul>
+      )}
+      {itemDescription && <p class="detail-text codex-fact-desc">{itemDescription}</p>}
+    </section>
+  )
+}
+
+<style>
+  .codex-facts { display: grid; margin: 4px 0; gap: 2px; color: var(--ink); font-size: 12px; }
+  .codex-facts dl { display: grid; margin: 0; gap: 2px; }
+  .codex-facts dl div { display: flex; gap: 6px; }
+  .codex-facts dt { flex-shrink: 0; font-weight: 700; }
+  .codex-facts dd { margin: 0; display: grid; gap: 2px; }
+  .codex-fact-lines { display: grid; gap: 3px; }
+  .codex-fact-suite { margin-top: 10px; align-items: center; }
+  .codex-fact-shop { margin-bottom: 8px; }
+  .codex-fact-suite .kv-label { margin: 0; }
+  .codex-fact-list { margin-top: 12px; padding-left: 18px; list-style: disc; display: grid; gap: 3px; }
+  .codex-fact-list strong { color: var(--ink); }
+  .codex-fact-note { margin-top: 8px; font-size: 12.5px; color: var(--ink-muted); }
+  .codex-fact-desc { margin-top: 12px; }
+</style>

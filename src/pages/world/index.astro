@@ -1,11 +1,12 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { load, groups, asset } from "@/lib/wiki";
+import { load, groups, asset, questTitles } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
 import Pic from "@/components/Pic.astro";
-import { taskById } from "../quests/_quests";
 
 const { season, islands, activities, tvShopping } = load("world");
+// 章节任务标题来自留档的 quests 数据层；任务章节页已删除，这里只展示文字、不链接。
+const taskById = questTitles;
 const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
 ---
 
@@ -58,8 +59,8 @@ const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
     <div class="grid grid-2" style="margin-top:14px;">
       {season.chapters.map((c) => {
         const chapterTasks = (c.tasks ?? []).flatMap(({ id }) => {
-          const task = taskById.get(id);
-          return task?.title ? [task] : [];
+          const title = taskById.get(id)?.trim();
+          return title ? [title] : [];
         });
         const imgs = [c.cardImage, c.photoImage].filter(Boolean);
         return (
@@ -91,10 +92,7 @@ const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
                 <ol class="world-task-list">
                   {chapterTasks.map((task) => (
                     <li>
-                      <a class="world-task-link" href={`/quests/${task.id}/`}>
-                        <span>{task.title}</span>
-                        <span aria-hidden="true">→</span>
-                      </a>
+                      <span class="world-task-link">{task}</span>
                     </li>
                   ))}
                 </ol>
@@ -249,10 +247,6 @@ const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
     color: var(--ink);
     text-decoration: none;
     font-weight: 700;
-  }
-  .world-task-link:hover {
-    color: var(--blue-ink);
-    text-decoration: underline;
   }
   .world-creature-list {
     margin-top: 8px;

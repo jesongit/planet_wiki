@@ -814,7 +814,7 @@ def main():
     rank_map = {
         'CROP_RANK_INFERIOR': ('inferior', '次品'),
         'CROP_RANK_NORMAL': ('normal', '普通'),
-        'CROP_RANK_RARE': ('rare', '紫色品质'),
+        'CROP_RANK_RARE': ('rare', '变异档'),
         'CROP_RANK_TOP': ('top', '金色果王'),
     }
     form_map = {

@@ -1,0 +1,16 @@
+---
+import { appearanceProperties } from "@/lib/appearance-properties";
+import type { AppearanceItem } from "@/lib/wiki";
+
+interface Props {
+  item?: AppearanceItem;
+}
+const tone = (label: string) => (label.startsWith("配置默认颜色") ? "tag-purple" : "tag-gold");
+const properties = appearanceProperties(Astro.props.item);
+---
+
+{properties.length > 0 && (
+  <div class="card-meta property-tag-list">
+    {properties.map(([label, value]) => <span class:list={["tag", "tag-xs", tone(label)]}>{value}</span>)}
+  </div>
+)}

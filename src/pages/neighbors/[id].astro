@@ -235,7 +235,7 @@ const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
                   <tr>
                     <th scope="row">{order?.title || "家装委托"}</th>
                     <td>
-                      {rating.conflicts?.length
+                      {(rating as { conflicts?: unknown[] }).conflicts?.length
                         ? "该档位数值以游戏内为准"
                         : rating.satisfaction_localization?.zh || rating.raw_row.fields["3"]}
                     </td>

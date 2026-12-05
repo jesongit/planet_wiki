@@ -3,14 +3,19 @@ import Pic from "./Pic.astro";
 
 interface Props {
   title: string;
+  /** 小字标题（旧位置）。传入 `sub` 插槽时不再渲染，改由插槽内的标签行取代。 */
   subtitle?: string;
   path?: string | null;
   href?: string;
   thumbSize?: "sm" | "md" | "lg";
   cover?: string | null;
   coverVariant?: "wide" | "suit";
-  tier?: "gold" | "purple" | "blue" | "green" | "gray";
+  tier?: "prismatic" | "gold" | "purple" | "blue" | "green" | "white" | "gray";
   tierLabel?: string;
+  /** 是否渲染标题旁的 tierLabel 胶囊；默认渲染，传 false 可只保留 data-tier 供筛选/样式使用。 */
+  showTier?: boolean;
+  /** 无图标（无 cover、无 path）时是否显示文字占位块；默认显示，传 false 可关闭，标题行占满整行。 */
+  showPlaceholder?: boolean;
   class?: string;
   [key: string]: unknown;
 }
@@ -25,12 +30,17 @@ const {
   coverVariant = "wide",
   tier,
   tierLabel,
+  showTier = true,
+  showPlaceholder = true,
   class: className,
   ...attributes
 } = Astro.props;
 
 const Tag = href ? "a" : "div";
 const isIconCore = Boolean(path) && !cover;
+/** 无图标占位：显示物品名首字；md/lg 宽度足够时取前两字。 */
+const hasPlaceholder = showPlaceholder && !cover && !path;
+const placeholderText = title.trim().slice(0, thumbSize === "sm" ? 1 : 2);
 ---
 
 <article
@@ -50,10 +60,23 @@ const isIconCore = Boolean(path) && !cover;
           <Pic path={path} alt="" />
         </span>
       )}
+      {hasPlaceholder && (
+        <span class:list={["thumb-box", `thumb-${thumbSize}`, "thumb-placeholder"]} aria-hidden="true">
+          <span class="thumb-placeholder-text" data-chars={placeholderText.length}>{placeholderText}</span>
+        </span>
+      )}
       <div class="card-title-text">
-        <strong class="card-title">{title}</strong>
-        {tierLabel && <span class="card-tier-pill">{tierLabel}</span>}
-        {subtitle && <div class="card-sub">{subtitle}</div>}
+        {/* 标题行：flex-wrap，物品名与主标签胶囊间距 7px（桌面与手机一致），放不下时胶囊整体换行、不错位 */}
+        <span class="card-title-line">
+          <strong class="card-title">{title}</strong>
+          {showTier && tierLabel && <span class="card-tier-pill">{tierLabel}</span>}
+        </span>
+        {/* 副标签行：占据原小字标题的位置；传入插槽时不再渲染 subtitle。 */}
+        {Astro.slots.has("sub") ? (
+          <div class="card-sub-tags"><slot name="sub" /></div>
+        ) : (
+          subtitle && <div class="card-sub">{subtitle}</div>
+        )}
       </div>
     </Tag>
     {Astro.slots.has("head-right") && (
@@ -64,3 +87,55 @@ const isIconCore = Boolean(path) && !cover;
   </div>
   <slot />
 </article>
+
+<style>
+  /* 无图标占位块：与 thumb-box 同尺寸同圆角（尺寸/圆角由全局 .thumb-sm/md/lg 及 compact-grid 覆盖提供）。 */
+  .thumb-placeholder {
+    background: var(--paper-soft);
+    color: var(--ink-3, var(--ink-2));
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0;
+    user-select: none;
+    /* 字号随占位块实际宽度缩放：单字 55%，双字 36%，任何尺寸下都不溢出 */
+    container-type: inline-size;
+  }
+  .thumb-placeholder-text {
+    font-size: 55cqw;
+  }
+  .thumb-placeholder-text[data-chars="2"] {
+    font-size: 36cqw;
+  }
+  /* 副标签行：标题下方、左对齐、自动换行；间距与 .card-meta 一致（compact 下 4px）。 */
+  .card-sub-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    margin-top: 3px;
+    min-width: 0;
+  }
+  :global(.compact-grid) .card-sub-tags {
+    gap: 4px;
+  }
+  /* 物品名 + 主标签胶囊：流式换行，间距固定 7px；胶囊 flex:none 不被压缩 */
+  .card-title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 7px;
+    min-width: 0;
+  }
+  .card-title-line .card-title {
+    min-width: 0;
+  }
+  .card-title-line :global(.card-tier-pill) {
+    flex: none;
+    margin-top: 0;
+  }
+  .card-sub-tags :global(.tag) {
+    max-width: 100%;
+    white-space: nowrap;
+  }
+</style>

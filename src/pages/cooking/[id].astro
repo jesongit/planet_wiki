@@ -3,6 +3,8 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, asset, shortAppliance, shortTypeCn } from "@/lib/wiki";
 import Pic from "@/components/Pic.astro";
 import Actions from "@/components/Actions.astro";
+import CodexFacts from "@/components/CodexFacts.astro";
+import { recipeQuality } from "@/lib/catalog-quality";
 
 export function getStaticPaths() {
   return load("cooking").map((recipe) => ({
@@ -12,6 +14,7 @@ export function getStaticPaths() {
 }
 
 const { recipe: r } = Astro.props;
+const quality = recipeQuality(r.productQualityRank);
 const aliases = [...new Set(r.nameVariants.map((variant) => variant.name.trim()))]
   .filter((name) => name && name !== r.name.trim());
 const rewardNames = [...new Set(r.rewardGroups.map((group) =>
@@ -64,6 +67,9 @@ const slots = r.conds.map((c) => {
         <div class="detail-title-bar">
           <h2 class="detail-entry-title">{r.name}</h2>
           {r.en && <span class="detail-entry-en">{r.en}</span>}
+          <div class="detail-action-bar">
+            <Actions kind="cooking" id={r.id} />
+          </div>
         </div>
 
         <div class="card-meta">
@@ -71,6 +77,7 @@ const slots = r.conds.map((c) => {
           <span class="tag tag-gold">{shortTypeCn(r.typeCn)}</span>
           {r.dishTags.map((tag) => <span class="tag">菜式：{tag}</span>)}
           {r.dishTagsMeatVeg.map((tag) => <span class="tag">荤素：{tag}</span>)}
+          {quality && <span class="tag"><span class:list={["tier-dot", `is-${quality.tier}`]} aria-hidden="true"></span>{quality.label}</span>}
           {r.clientTierCn && <span class="tag">{r.clientTierCn}</span>}
           {r.regionFlavor && <span class="tag">地域风味：{r.regionFlavor}</span>}
           {r.taste && <span class="tag">调味：{r.taste}</span>}
@@ -91,20 +98,30 @@ const slots = r.conds.map((c) => {
             <div class="kv-val">{r.obtain || (rewardNames.length ? `奖励来源：${rewardNames.join("、")}` : "获取方式待确认")}</div>
           </div>
         </div>
-        <div class="detail-action-bar">
-          <Actions kind="cooking" id={r.id} />
-        </div>
       </div>
     </div>
 
-    {r.effects.length > 0 && (
+    {(r.baseStamina || r.effects.length > 0) && (
       <section class="detail-section">
         <h3>食用效果</h3>
+        {r.baseStamina && (
+          <div class="cooking-effect-card">
+            <div class="cooking-effect-head">
+              <span class="tag tag-gold">{r.baseStamina.points} 力气</span>
+            </div>
+            <p class="detail-text cooking-effect-desc">
+              来源为客户端玩法数据 D{r.baseStamina.dataRevision} 的成品配置。背包会显示具体食物的效果，食用后的余额变化请以游戏内力气条为准。
+            </p>
+          </div>
+        )}
         <div class="cooking-effects-grid">
           {r.effects.map((effect) => (
-            <div class="cooking-effect-card">
+            <div class="cooking-effect-card" data-effect-id={effect.buffId} data-effect-field={effect.slotField}>
               <div class="cooking-effect-head">
                 <span class="tag tag-xs tag-green">{effect.name}</span>
+                {r.effects.some((other) => other !== effect && other.name === effect.name) && (
+                  <span class="section-sub">配置 {effect.buffId}</span>
+                )}
               </div>
               <p class="detail-text original-text cooking-effect-desc">{effect.desc}</p>
             </div>
@@ -113,7 +130,9 @@ const slots = r.conds.map((c) => {
       </section>
     )}
 
-    <section class="detail-section" data-recipe-builder>
+    <CodexFacts id={r.productId} />
+
+    <section class="detail-section" id="ingredient-options" data-recipe-builder>
       <div class="section-head" style="margin-bottom:12px;">
         <div class="section-title-group">
           <h3 style="margin:0;">自定义食材组合</h3>

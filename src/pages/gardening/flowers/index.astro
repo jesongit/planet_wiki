@@ -5,11 +5,13 @@ import Card from "@/components/Card.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
+import CodexHub from "@/components/CodexHub.astro";
+import { flowerQuality } from "@/lib/flower-quality";
+import { flowerRecipeGroups } from "@/lib/flower-recipes";
+import { flowerInHomepageCodex } from "@/lib/codex-homepage";
+import { tagTone } from "@/lib/tag-tones";
 
 const { flowers } = load("gardening");
-const visibleFlowers = flowers.filter((f) => Boolean(f.source?.trim()));
-const visibleFlowerIds = visibleFlowers.map((f) => f.plantId).join(",");
-const noteText = (text: string) => text.replace(/<\/?color(?:=#[\da-f]+)?>/gi, "");
 
 // 花名：去掉株名尾部的「株」，再按品种名截掉颜色前缀（白百合株 → 百合）
 const SPECIES = [
@@ -20,18 +22,53 @@ const splitName = (plantName: string) => {
   const bare = plantName.replace(/株$/, "");
   const species = SPECIES.find((s) => bare.endsWith(s));
   const color = species ? bare.slice(0, bare.length - species.length) : bare;
-  return { color: color || "紫", species: species ?? bare };
+  return { color: bare === "紫罗兰" ? "紫" : color, species: species ?? bare };
 };
 // 来源：按「；」拆成独立获取方式（铲子挖取获得；种植获得 → 两项）
 const sourceList = (source?: string) =>
   (source || "").split(/[；;]/).map((s) => s.trim()).filter(Boolean);
-const flowerRows = visibleFlowers.map((f) => {
-  const { color, species } = splitName(f.plantName);
-  return { flower: species, color, source: sourceList(f.source).join("、") };
-});
+// 来源精简文案：铲子挖取获得→挖取、种植获得→种植；其它项去掉结尾「获得」，未知项原样保留，并去重
+const SOURCE_SHORT: Record<string, string> = { 铲子挖取获得: "挖取", 种植获得: "种植" };
+const shortSourceList = (source?: string) =>
+  [...new Set(sourceList(source).map((s) => SOURCE_SHORT[s] ?? (s.replace(/获得$/, "") || s)))];
+const shortSource = (source?: string) => shortSourceList(source).join("；");
+const flowerCards = flowers.map((f) => ({
+  ...f,
+  ...splitName(f.plantName),
+  quality: flowerQuality(f.flowerQualityRank),
+}));
+const visibleFlowers = flowerCards.filter(flowerInHomepageCodex);
+const progressIds = new Set(visibleFlowers.map(({ plantId }) => plantId));
+const flowerRows = flowerCards.map((f) => ({
+  flower: f.species,
+  color: f.color,
+  quality: f.quality?.label,
+  source: shortSourceList(f.source).join("、"),
+}));
+const flowersById = new Map(visibleFlowers.map((f) => [f.plantId, f] as const));
+type FlowerCard = (typeof flowerCards)[number];
+type CardRecipe = { parentA: FlowerCard; parentB: FlowerCard; result: FlowerCard };
+const recipesByPlantId = new Map<number, CardRecipe[]>();
+for (const { species, recipes } of flowerRecipeGroups) {
+  for (const [a, b, out] of recipes) {
+    const parentA = flowersById.get(a);
+    const parentB = flowersById.get(b);
+    const result = flowersById.get(out);
+    if (parentA?.species !== species || parentB?.species !== species || result?.species !== species) continue;
+
+    const recipe = { parentA, parentB, result };
+    // 同一花株在同一配方中出现多次时，卡片只展示一条公式。
+    for (const plantId of new Set([a, b, out])) {
+      const cardRecipes = recipesByPlantId.get(plantId);
+      if (cardRecipes) cardRecipes.push(recipe);
+      else recipesByPlantId.set(plantId, [recipe]);
+    }
+  }
+}
+const colorHex = (color: string) => COLOR_HEX[color] ?? "var(--line-strong)";
 
 // 花卉培养排布演示：参考种田页「种植排布与培育技巧」田格卡片体系
-// 格子状态：a/b/c=同品种父本花色 o=子代出花位（空地） e=留空
+// 格子状态：a/b/c=同品种亲本花色 o=预留空地 e=留空
 type Cell = "a" | "b" | "c" | "o" | "e";
 const CELL_TEXT: Record<Cell, string> = { a: "A", b: "B", c: "C", o: "新", e: "" };
 type Grid = { cols: number; rows: number; cells: Cell[] };
@@ -61,7 +98,7 @@ const methods: Method[] = [
     name: "单对混种",
     category: "基本杂交",
     tone: "basic",
-    desc: "同品种两色相邻摆放，次日将在共同相邻的空位有概率长出新花株",
+    desc: "同品种相邻摆放并每天浇水，次日有机会在附近空地长出新花株",
     grid: make(4, 3, (x, y) => {
       if (y === 1 && x === 1) return "a";
       if (y === 1 && x === 2) return "b";
@@ -72,7 +109,7 @@ const methods: Method[] = [
     name: "同色自交",
     category: "同色繁育",
     tone: "basic",
-    desc: "部分稀有花色需两株同色相邻自交（如青+青→紫霞、紫霞+紫霞→黑绒）",
+    desc: "可按配方尝试同色组合，例如青百合搭配青百合",
     grid: make(4, 3, (x, y) => {
       if (y === 1 && (x === 1 || x === 2)) return "a";
       return x === 1 || x === 2 ? "o" : "e";
@@ -80,122 +117,48 @@ const methods: Method[] = [
   },
   {
     name: "条带杂交田",
-    category: "双色高效",
+    category: "双色混育",
     tone: "dual",
-    desc: "父本列内 A/B 交错，与空列交替排布，每个空位紧邻双色父本；横向放置即为行版，效果相同",
+    desc: "同品种两色交错排列，花列之间留出空地",
     grid: make(5, 5, stripe(["a", "b"], true)),
   },
   {
     name: "循环条带",
     category: "三色混育",
     tone: "triple",
-    desc: "三色父本循环交错配空列，一片花田同时兼顾多组花色配方；同样可转向为横条摆放",
+    desc: "同品种三色循环排列，花列之间留出空地",
     grid: make(5, 5, stripe(["a", "b", "c"], true)),
   },
 ];
 
 const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] = [
-  { tone: "basic", name: "杂交条件", key: "同种相邻 + 留空", hint: "八格内配对，空地出新株" },
-  { tone: "dual", name: "浇水增率", key: "自浇 + 友邻助浇", hint: "雨雪同算，最多 5 人帮忙" },
-  { tone: "triple", name: "防退化", key: "稀有花节制采摘", hint: "采约 7 次退化为基础色" },
+  { tone: "basic", name: "杂交条件", key: "同种相邻 + 留空", hint: "特定配色有机会长出新色" },
+  { tone: "dual", name: "浇水增率", key: "自浇 + 友邻助浇", hint: "访客或友邻浇水有助于培育新色" },
+  { tone: "triple", name: "防退化", key: "稀有花节制采摘", hint: "多次采摘后可能退化为普通色" },
 ];
 
-// 核心杂交配方速查（按品种汇总，标注成品品质）
+// 配方色点表示实际花色，标签底色由对应花株的品质决定。
 const COLOR_HEX: Record<string, string> = {
   白: "#f6f4ea", 黄: "#f2ce22", 红: "#e8564a", 青: "#4ec8b8", 橘: "#f59a2d",
   蓝: "#4a78d6", 粉: "#f49ab0", 紫: "#9b6bd6", 绿: "#5cb85c",
   灿黄: "#f29b38", 紫霞: "#a87fd9", 黑绒: "#5c2a45", 奶桃: "#f8c2a8", 雀黄: "#e5c543",
   青夏: "#66c5b4", 香槟: "#ebd9a3", 堇紫: "#8661c0", 奶黄: "#f7ce8e", 瑰茶: "#c77f6e",
   炽橙: "#ef7828", 淡粉: "#fab9c7", 浅粉: "#fcd6de", 嫣红: "#e5688c", 嫣夜: "#6e3b75", 蓝白: "#bcd3f2",
+  炽霞: "#ed725c", 寒霜: "#a4d9ed", 浅蓝: "#91c7ee", 淡蓝: "#a5bff2", 绯粉: "#e976ad",
+  星漫: "#7b70db", 嫣紫: "#a268d4", 鹅黄: "#f3ce5d", 雾绒: "#623fa1", 星什: "#3452aa",
+  炽金: "#f5a632", 玉金: "#f2c85d", 霞粉: "#ee93a1", 绮霞: "#ec9d63", 摇蓝: "#98d3df", 橙: "#f59a2d",
 };
-type RecipeItem = { a: string; b: string; out: string; tier: "blue" | "purple" };
-type RecipeGroup = { name: string; source: string; recipes: RecipeItem[] };
-const recipeGroups: RecipeGroup[] = [
-  { name: "百合", source: "初始花", recipes: [
-    { a: "黄", b: "白", out: "灿黄", tier: "blue" },
-    { a: "青", b: "青", out: "紫霞", tier: "blue" },
-    { a: "紫霞", b: "紫霞", out: "黑绒", tier: "purple" },
-  ] },
-  { name: "朱顶红", source: "初始花", recipes: [
-    { a: "白", b: "红", out: "奶桃", tier: "blue" },
-    { a: "橘", b: "橘", out: "雀黄", tier: "blue" },
-    { a: "雀黄", b: "雀黄", out: "青夏", tier: "purple" },
-  ] },
-  { name: "雏菊", source: "初始花", recipes: [
-    { a: "白", b: "黄", out: "香槟", tier: "blue" },
-    { a: "青", b: "青", out: "青夏", tier: "blue" },
-    { a: "香槟", b: "青夏", out: "堇紫", tier: "purple" },
-  ] },
-  { name: "月季", source: "初始花", recipes: [
-    { a: "蓝", b: "粉", out: "紫霞", tier: "blue" },
-    { a: "青", b: "青", out: "奶黄", tier: "blue" },
-    { a: "紫霞", b: "紫霞", out: "黑绒", tier: "purple" },
-  ] },
-  { name: "帝王花", source: "初始花", recipes: [
-    { a: "白", b: "紫", out: "奶桃", tier: "blue" },
-    { a: "红", b: "红", out: "瑰茶", tier: "blue" },
-  ] },
-  { name: "向日葵", source: "初始花", recipes: [
-    { a: "黄", b: "红", out: "炽橙", tier: "blue" },
-    { a: "绿", b: "绿", out: "奶黄", tier: "blue" },
-    { a: "炽橙", b: "奶黄", out: "淡粉", tier: "purple" },
-  ] },
-  { name: "冰凌花", source: "沐雪季限定", recipes: [
-    { a: "白", b: "红", out: "奶桃", tier: "blue" },
-  ] },
-  { name: "风铃草", source: "星海种", recipes: [
-    { a: "白", b: "白", out: "浅粉", tier: "blue" },
-  ] },
-  { name: "小丽花", source: "星海种", recipes: [
-    { a: "黄", b: "青", out: "奶黄", tier: "blue" },
-    { a: "黄", b: "橘", out: "淡粉", tier: "blue" },
-  ] },
-  { name: "紫罗兰", source: "星海种", recipes: [
-    { a: "紫", b: "粉", out: "嫣红", tier: "blue" },
-    { a: "紫", b: "嫣红", out: "嫣夜", tier: "purple" },
-    { a: "粉", b: "嫣红", out: "嫣夜", tier: "purple" },
-  ] },
-  { name: "美人蕉", source: "星海种", recipes: [
-    { a: "红", b: "橘", out: "奶桃", tier: "blue" },
-  ] },
-  { name: "大花马齿苋", source: "星海种", recipes: [
-    { a: "白", b: "紫", out: "嫣红", tier: "blue" },
-  ] },
-  { name: "百子莲", source: "星海种", recipes: [
-    { a: "白", b: "紫", out: "奶桃", tier: "blue" },
-    { a: "白", b: "蓝", out: "蓝白", tier: "blue" },
-  ] },
-];
-const multiRecipeGroups = [
-  ...recipeGroups.filter((g) => g.recipes.length >= 3),
-  ...recipeGroups.filter((g) => g.recipes.length === 2),
-];
-const singleRecipeGroups = recipeGroups.filter((g) => g.recipes.length === 1);
 ---
 
 <BaseLayout
-  title="养花"
-  heading="养花"
+  title="花卉图鉴"
+  heading="花卉图鉴"
   activeNav="/gardening/flowers/"
-  description="查询全部花株、花苞与花艺素材来源，附花卉杂交排布图示、培育技巧与全品种配方速查。"
+  description="查询图鉴花株的花色、品质、花苞、花材与来源，并查看花卉培育图示和杂交配方。"
 >
-  <div
-    class="progress-card"
-    data-page-progress="flowers"
-    data-total={visibleFlowers.length}
-    data-ids={visibleFlowerIds}
-    data-label="花株图鉴收集进度"
-  >
-    <div class="progress-card-info">
-      <strong data-progress-text>花株图鉴收集进度：0 / {visibleFlowers.length}</strong>
-      <span class="progress-card-pct" data-progress-pct>0%</span>
-    </div>
-    <div class="progress-bar">
-      <div class="progress-fill" data-progress-fill style="width:0%"></div>
-    </div>
-  </div>
+  <CodexHub active="flowers" />
 
-  <FilterBarSkeleton count={visibleFlowers.length} kind="flowers" rows={buildFilterRows("flowers", flowerRows)} />
+  <FilterBarSkeleton count={flowerCards.length} clientPager={flowerCards.length} kind="flowers" rows={buildFilterRows("flowers", flowerRows)} />
 
   <details class="staples-drawer seeds-drawer layouts-drawer" id="layouts" aria-label="花卉培育技巧">
     <summary class="staples-head">
@@ -217,12 +180,13 @@ const singleRecipeGroups = recipeGroups.filter((g) => g.recipes.length === 1);
           ))}
         </div>
 
+        <p class="recipe-note">图示展示摆放思路，具体邻接范围仍待核实。</p>
         <div class="demo-legend" aria-label="花田图例">
           <span class="demo-legend-label">图例</span>
-          <span class="demo-legend-item"><i class="demo-sw is-a">A</i>父本花色 A</span>
-          <span class="demo-legend-item"><i class="demo-sw is-b">B</i>父本花色 B</span>
-          <span class="demo-legend-item"><i class="demo-sw is-c">C</i>父本花色 C</span>
-          <span class="demo-legend-item"><i class="demo-sw is-o">新</i>子代出花位（空地）</span>
+          <span class="demo-legend-item"><i class="demo-sw is-a">A</i>亲本花色 A</span>
+          <span class="demo-legend-item"><i class="demo-sw is-b">B</i>亲本花色 B</span>
+          <span class="demo-legend-item"><i class="demo-sw is-c">C</i>亲本花色 C</span>
+          <span class="demo-legend-item"><i class="demo-sw is-o">新</i>预留空地</span>
           <span class="demo-legend-item"><i class="demo-sw is-e"></i>留空</span>
         </div>
       </div>
@@ -257,118 +221,50 @@ const singleRecipeGroups = recipeGroups.filter((g) => g.recipes.length === 1);
     </div>
   </details>
 
-  <details class="staples-drawer seeds-drawer recipes-drawer" id="recipes" aria-label="花卉杂交配方速查">
-    <summary class="staples-head">
-      <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-      <strong>花卉杂交配方速查</strong>
-      <span class="portal-count-pill">{recipeGroups.length} 个品种 · 内测数据</span>
-      <span class="staples-toggle-hint">展开/收起 ▾</span>
-    </summary>
+  <div class="grid compact-grid">
+    {/* 与客户端排序一致：图鉴内卡片在前、图鉴外（data-outside-codex）在后，各自保持原顺序，避免 JS 执行后跳变 */}
+    {[...visibleFlowers, ...flowerCards.filter((f) => !progressIds.has(f.plantId))].map((f) => {
+      const recipes = recipesByPlantId.get(f.plantId);
+      return (
+        <Card
+          id={"flower-" + f.plantId}
+          title={f.plantName.replace(/株$/, "")}
+          path={f.icon}
+          thumbSize="md"
+          tier={f.quality?.code}
+          data-id={f.plantId}
+          data-outside-codex={progressIds.has(f.plantId) ? undefined : ""}
+          data-name={f.plantName}
+          data-flower={f.species}
+          data-color={f.color || undefined}
+          data-quality={f.quality?.label}
+          data-source={shortSourceList(f.source).join("、")}
+        >
+          {/* 无来源时不带 slot="sub"，避免 Card 渲染空的 card-sub-tags */}
+          <span slot={f.source ? "sub" : undefined} class={f.source ? `tag tag-xs ${tagTone("source")}` : undefined}>{f.source && <>来源 {shortSource(f.source)}</>}</span>
+          <Actions slot="head-right" kind="flowers" id={f.plantId} inline showOnLoad />
 
-    <div class="recipes-body">
-      <div class="recipes-meta" role="note">
-        <span class="recipes-beta-badge">内测数据</span>
-        <span class="recipes-beta-note">以下杂交配方整理自内测实测数据，公测正式服如有调整请以游戏内为准。</span>
-        <span class="recipes-tier-legend" aria-label="成品品质图例">
-          <span class="recipe-out is-blue">蓝品</span>
-          <span class="recipe-out is-purple">紫品</span>
-        </span>
-      </div>
-
-      <div class="recipes-grid">
-        {multiRecipeGroups.map((g) => (
-          <article class="recipe-card">
-            <header class="recipe-card-head">
-              <strong class="recipe-species">{g.name}</strong>
-              <span class="recipe-source">{g.source}</span>
-            </header>
-            <ul class="recipe-list">
-              {g.recipes.map((r) => (
-                <li class="recipe-row">
-                  <span class="recipe-parents">
-                    <span class="color-chip"><i class="color-dot" style={`background:${COLOR_HEX[r.a]}`} />{r.a}</span>
-                    <span class="recipe-op">+</span>
-                    <span class="color-chip"><i class="color-dot" style={`background:${COLOR_HEX[r.b]}`} />{r.b}</span>
-                  </span>
-                  <span class="recipe-result">
-                    <span class="recipe-arrow" aria-hidden="true">→</span>
-                    <span class:list={["recipe-out", `is-${r.tier}`]}>
-                      <i class="color-dot" style={`background:${COLOR_HEX[r.out]}`} />{r.out}
-                    </span>
-                  </span>
+          {recipes && (
+            <ul class="card-recipe-list" aria-label="杂交配方" role="list">
+              {recipes.map(({ parentA, parentB, result }) => (
+                <li class="card-recipe-row">
+                  {[parentA, parentB, result].map((flower, position) => (
+                    <>
+                      {position === 1 && <span class="recipe-op">+</span>}
+                      {position === 2 && <span class="recipe-op">=</span>}
+                      <span class:list={["card-recipe-color", flower.quality && `is-${flower.quality.code}`, position === 2 && "is-result"]}>
+                        <i class="color-dot" style={`background:${colorHex(flower.color)}`} aria-hidden="true" />
+                        {flower.color}
+                      </span>
+                    </>
+                  ))}
                 </li>
               ))}
             </ul>
-          </article>
-        ))}
-      </div>
-
-      <div class="recipes-singles" aria-label="单配方品种速查">
-        {singleRecipeGroups.map((g) => {
-          const r = g.recipes[0];
-          return (
-            <article class="recipe-single">
-              <div class="recipe-single-head">
-                <strong class="recipe-species">{g.name}</strong>
-                <span class="recipe-source">{g.source}</span>
-              </div>
-              <div class="recipe-row">
-                <span class="recipe-parents">
-                  <span class="color-chip"><i class="color-dot" style={`background:${COLOR_HEX[r.a]}`} />{r.a}</span>
-                  <span class="recipe-op">+</span>
-                  <span class="color-chip"><i class="color-dot" style={`background:${COLOR_HEX[r.b]}`} />{r.b}</span>
-                </span>
-                <span class="recipe-result">
-                  <span class="recipe-arrow" aria-hidden="true">→</span>
-                  <span class:list={["recipe-out", `is-${r.tier}`]}>
-                    <i class="color-dot" style={`background:${COLOR_HEX[r.out]}`} />{r.out}
-                  </span>
-                </span>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </div>
-  </details>
-
-  <div class="grid compact-grid">
-    {visibleFlowers.map((f) => (
-      <Card
-        id={"flower-" + f.plantId}
-        title={f.plantName}
-        subtitle={f.materialName || undefined}
-        path={f.icon}
-        thumbSize="md"
-        data-id={f.plantId}
-        data-name={f.plantName}
-        data-flower={splitName(f.plantName).species}
-        data-color={splitName(f.plantName).color}
-        data-source={sourceList(f.source).join("、")}
-      >
-        <Actions slot="head-right" kind="flowers" id={f.plantId} inline />
-        <div class="card-meta">
-          <span class="tag tag-xs tag-green">来源：{f.source || "—"}</span>
-          {!f.icon && <span class="tag tag-xs">图标待补</span>}
-        </div>
-        {(f.harvestNote || f.taskNote) && (
-          <div class="flower-notes">
-            {f.harvestNote && (
-              <div class="flower-note-box">
-                <span class="flower-note-label">采收说明</span>
-                <p class="note">{noteText(f.harvestNote)}</p>
-              </div>
-            )}
-            {f.taskNote && (
-              <div class="flower-note-box is-task">
-                <span class="flower-note-label">任务原文</span>
-                <p class="note">{noteText(f.taskNote)}</p>
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
-    ))}
+          )}
+        </Card>
+      );
+    })}
   </div>
 </BaseLayout>
 
@@ -382,15 +278,13 @@ const singleRecipeGroups = recipeGroups.filter((g) => g.recipes.length === 1);
   }
 
   /* 花卉培育技巧：沿用绘本手账田格卡片体系 */
-  .layouts-body,
-  .recipes-body {
+  .layouts-body {
     padding: 10px 12px 12px;
     display: grid;
     gap: 10px;
     background: linear-gradient(180deg, rgba(250, 243, 223, 0.35) 0%, transparent 100%);
   }
-  [data-theme="night"] .layouts-body,
-  [data-theme="night"] .recipes-body {
+  [data-theme="night"] .layouts-body {
     background: linear-gradient(180deg, rgba(34, 49, 84, 0.35) 0%, transparent 100%);
   }
 
@@ -687,128 +581,57 @@ const singleRecipeGroups = recipeGroups.filter((g) => g.recipes.length === 1);
     color: var(--ink-2);
   }
 
-  /* 杂交配方速查：紧凑分组卡片 + 单配方双列条 */
-  .recipes-body {
-    padding: 12px 14px 14px;
-    gap: 10px;
-  }
-  .recipes-meta {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    padding: 7px 11px;
-    border-radius: 12px;
-    background: var(--yellow-soft);
-    border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--line-soft));
-  }
-  [data-theme="night"] .recipes-meta {
-    background: rgba(247, 211, 94, 0.12);
-    border-color: rgba(247, 211, 94, 0.28);
-  }
-  .recipes-beta-badge {
-    flex: none;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--yellow);
-    color: #5a3a05;
-    font-size: 11px;
-    font-weight: 900;
-    line-height: 1.4;
-  }
-  .recipes-beta-note {
+  .recipe-note {
+    margin: 0;
     font-size: 12px;
     line-height: 1.5;
     color: var(--ink-2);
   }
-  .recipes-tier-legend {
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .recipes-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .recipe-card {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 9px 10px;
-    border-radius: 12px;
-    background: var(--paper-card);
-    border: 1px solid var(--line-soft);
-    box-shadow: var(--shadow-card);
-  }
-  .recipe-card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding-bottom: 5px;
-    border-bottom: 1px dashed var(--line-soft);
-  }
-  .recipe-species {
-    font-size: 13px;
-    font-weight: 900;
-    color: var(--ink);
-  }
-  .recipe-source {
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--paper-soft);
-    border: 1px solid var(--line-soft);
-    font-size: 10.5px;
-    font-weight: 700;
-    color: var(--ink-muted);
-    flex: none;
-  }
-  .recipe-list {
-    margin: 0;
-    padding: 0;
+
+  .card-recipe-list {
+    margin: 4px 0 0;
+    padding: 6px 0 0 8px;
+    border-top: 1px dashed var(--line-soft);
     list-style: none;
     display: grid;
-    gap: 4px;
+    gap: 3px;
   }
-  .recipe-row {
+  .card-recipe-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 3px 6px;
-    border-radius: 8px;
-    background: var(--paper-soft);
+    flex-wrap: wrap;
+    gap: 3px;
     font-size: 11.5px;
   }
-  .recipe-parents {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    flex-wrap: wrap;
-  }
-  .recipe-result {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    flex: none;
-  }
-  .color-chip,
-  .recipe-out {
+  .card-recipe-color {
     display: inline-flex;
     align-items: center;
     gap: 4px;
     padding: 1px 7px;
+    border: 1px solid var(--line-soft);
     border-radius: 999px;
-    font-size: 11.5px;
+    background: var(--paper-card);
+    color: var(--ink);
     font-weight: 700;
     line-height: 1.45;
   }
-  .color-chip {
-    background: var(--paper-card);
-    border: 1px solid var(--line-soft);
-    color: var(--ink);
+  .card-recipe-color.is-white {
+    background: color-mix(in srgb, var(--tier-white) 16%, var(--paper-card));
+    border-color: var(--line-strong);
+  }
+  .card-recipe-color.is-blue {
+    background: var(--blue-soft);
+    color: var(--blue-ink);
+  }
+  .card-recipe-color.is-purple {
+    background: var(--purple-soft);
+    color: var(--purple-ink);
+  }
+  .card-recipe-color.is-gold {
+    background: var(--yellow-soft);
+  }
+  .card-recipe-color.is-result {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
   }
   .color-dot {
     width: 8px;
@@ -817,44 +640,10 @@ const singleRecipeGroups = recipeGroups.filter((g) => g.recipes.length === 1);
     flex: none;
     box-shadow: inset 0 0 0 1px rgba(73, 60, 46, 0.2);
   }
-  .recipe-op,
-  .recipe-arrow {
+  .recipe-op {
     font-size: 11px;
     font-weight: 800;
     color: var(--ink-muted);
-  }
-  .recipe-out.is-blue {
-    background: var(--blue-soft);
-    color: var(--blue-ink);
-  }
-  .recipe-out.is-purple {
-    background: var(--purple-soft);
-    color: var(--purple-ink);
-  }
-  .recipes-singles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .recipe-single {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    padding: 7px 10px;
-    border-radius: 12px;
-    background: var(--paper-card);
-    border: 1px solid var(--line-soft);
-    box-shadow: var(--shadow-card);
-  }
-  .recipe-single-head {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .recipe-single .recipe-row {
-    padding: 2px 6px;
   }
 
   @media (max-width: 1020px) {
@@ -863,55 +652,17 @@ const singleRecipeGroups = recipeGroups.filter((g) => g.recipes.length === 1);
     }
   }
   @media (max-width: 900px) {
-    .layouts-formulas,
-    .recipes-grid {
+    .layouts-formulas {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .recipes-singles {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
   @media (max-width: 640px) {
-    .layouts-body,
-    .recipes-body {
+    .layouts-body {
       padding: 10px;
     }
     .layouts-formulas,
-    .demo-methods,
-    .recipes-grid {
+    .demo-methods {
       grid-template-columns: minmax(0, 1fr);
     }
-    .recipes-tier-legend {
-      margin-left: 0;
-    }
-  }
-
-  .flower-notes {
-    display: grid;
-    gap: 6px;
-    margin-top: 2px;
-  }
-  .flower-note-box {
-    padding: 7px 10px;
-    border-radius: 10px;
-    background: var(--paper-soft);
-    border-left: 3px solid var(--green);
-    display: grid;
-    gap: 2px;
-  }
-  .flower-note-box.is-task {
-    border-left-color: var(--yellow-hover);
-  }
-  .flower-note-label {
-    font-size: 10.5px;
-    font-weight: 800;
-    color: var(--ink-muted);
-  }
-  .note {
-    margin: 0;
-    font-size: 11.5px;
-    line-height: 1.5;
-    color: var(--ink-2);
-    white-space: pre-line;
   }
 </style>

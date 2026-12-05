@@ -6,9 +6,9 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[1]
 BASE = PROJECT / '.ai/artifacts'
 sys.path.insert(0, str(BASE / 'catalog'))
-from obb_tables import ROOT, Tables
+from obb_tables import LAYOUT, Tables
 
-HABITATS = dict(InlandRiver='内陆河流', Sea='海域', IntertidalZone='潮间带', Air='空中', Trees='树木', Meadow='草地', Bushland='灌木丛', Lowlake='平原湖泊', Highlake='高山湖泊', Falldown='瀑布区域（按键名释义）', Cliff='崖壁', Ore='矿石附近', Crop='作物附近', Flowers='花丛')
+HABITATS = dict(InlandRiver='内陆河流', Sea='海域', IntertidalZone='潮间带', Air='空中', Trees='树木', Meadow='草地', Bushland='灌木丛', Lowlake='平原湖泊', Highlake='高山湖泊', Falldown='瀑布区域', Cliff='崖壁', Ore='矿石附近', Crop='作物附近', Flowers='花丛')
 REGIONS = dict(All='全星系', Hexia='禾夏', Tafa='塔法', Starsea_Tafa='星海·塔法', Starsea_Hexia='星海·禾夏', Starsea='星海', Starsea_S1='星海·S1')
 TIMES = dict(All='全天', Day='白天', Night='夜间')
 WEATHER = dict(All='任意天气', Rain='雨天', Snow='雪天')
@@ -16,7 +16,7 @@ SEASONS = dict(AllSeason='全年', Spring='春季', Summer='夏季', Autumn='秋
 
 
 def run():
-    t = Tables((ROOT / 'GenerateAssets/ed.obb').read_bytes())
+    t = Tables(LAYOUT.obb('ed.obb').read_bytes())
     with (BASE / 'content/item-index.csv').open(encoding='utf-8-sig') as handle:
         items = {int(r['配置编号']): r['简体中文名'] for r in csv.DictReader(handle)}
     loc, vector = t.localization()

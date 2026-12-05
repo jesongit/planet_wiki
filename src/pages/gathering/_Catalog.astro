@@ -1,0 +1,97 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+import CodexFacts from "@/components/CodexFacts.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
+import { itemQuality } from "@/lib/catalog-quality";
+import CodexHub from "@/components/CodexHub.astro";
+import { homepageOtherIds } from "@/lib/codex-homepage";
+
+/**
+ * /gathering/（「其他图鉴」）与 /gathering/all/（旧链接「野外采集大全」）共用同一份内容：
+ * garden.gathering 的全部采集卡片，带「大类」筛选；不带标记按钮与进度。
+ * 按钮区的「其他」计数是图鉴计数（40），与页面卡片数无关。
+ */
+interface Props {
+  /** 旧链接 /gathering/all/ 的标记；内容与 /gathering/ 完全相同，仅标题不同。 */
+  all?: boolean;
+}
+const { all = false } = Astro.props;
+const { gathering } = load("gardening");
+const codexIds = homepageOtherIds();
+const ranks = new Map(load("codex").filter((item) => item.category === "materials" && !item.homepageExclusion)
+  .map(({ id, materialQualityRank }) => [id, materialQualityRank]));
+const tierOf = (category: string) =>
+  category.includes("矿") || category.includes("宝石") ? "purple" : category.includes("果") || category.includes("海") ? "gold" : "green";
+
+/** 大类：环境植物（各类树、灌木等）→ 采摘材料（杂草、菇类、野果等）→ 杂物（其余，含未登记的分类）。 */
+const MAJOR_ORDER = ["环境植物", "采摘材料", "杂物"] as const;
+const CATEGORY_MAJOR: Record<string, string> = {
+  树木: "环境植物",
+  灌木: "环境植物",
+  野草: "采摘材料",
+  野果与蘑菇: "采摘材料",
+};
+/** 各大类内的分类顺序（未列出的分类排在该大类末尾，按名称）。 */
+const CATEGORY_ORDER = ["树木", "灌木", "野草", "野果与蘑菇", "木材", "矿产", "海滩材料", "其他采集材料"];
+const rankOf = (list: readonly string[], value: string) => {
+  const i = list.indexOf(value);
+  return i === -1 ? list.length : i;
+};
+
+const items = gathering
+  .map((item) => ({
+    ...item,
+    quality: itemQuality(ranks.get(item.id)),
+    major: CATEGORY_MAJOR[item.category] ?? "杂物",
+    inCodex: codexIds.has(item.id),
+  }))
+  .sort((a, b) =>
+    rankOf(MAJOR_ORDER, a.major) - rankOf(MAJOR_ORDER, b.major)
+    || rankOf(CATEGORY_ORDER, a.category) - rankOf(CATEGORY_ORDER, b.category)
+    || a.category.localeCompare(b.category, "zh-CN")
+    || a.id - b.id
+  );
+const title = all ? "野外采集大全" : "其他图鉴";
+const description = all
+  ? "查询木材、矿产、野草、野果、树木、灌木与海滩等野外采集素材来源。"
+  : "查阅树木、灌木、野草、菇类等植物，以及木材、矿石、海滩等野外采集物的分类、品质和来源。";
+// 传入 quality（无品质为空串）→ buildFilterRows 自动加入「品质」排序；pillDimensions.gathering 不含 quality，故不出现品质筛选行
+const filterCards = items.map((i) => ({ category: i.category, major: i.major, quality: i.quality?.label ?? "" }));
+---
+
+<BaseLayout title={title} description={description} canonicalPath={all ? "/gathering/" : undefined}>
+  <CodexHub active="materials" />
+  <FilterBarSkeleton count={items.length} clientPager={items.length} kind="gathering" rows={buildFilterRows("gathering", filterCards)} />
+
+  <div class="grid compact-grid">
+    {/* 与客户端排序一致：图鉴内在前、图鉴外在后，各自保持原顺序 */}
+    {[...items.filter((i) => i.inCodex), ...items.filter((i) => !i.inCodex)].map((i) => (
+      <Card
+        title={i.name}
+        path={i.icon}
+        thumbSize="md"
+        tier={i.quality?.tier ?? tierOf(i.category)}
+        tierLabel={i.major}
+        id={"gather-" + i.id}
+        data-quality={i.quality?.label}
+        data-major={i.major}
+        data-category={i.category}
+        data-tag={i.tag}
+        data-en={i.en}
+        data-name={i.name}
+        data-id={i.id}
+        data-outside-codex={i.inCodex ? undefined : ""}
+      >
+        {/* 「其他」无标记与进度：不渲染 Actions；主标签 major（tierLabel）、副标签只展示分类 category */}
+        <Fragment slot="sub">
+          <span class="tag tag-xs tag-green">{i.category}</span>
+        </Fragment>
+        {(i.source || i.desc) && <p class="card-source-line">{i.source || i.desc}</p>}
+        <CodexFacts id={i.id} compact showShop={false} />
+      </Card>
+    ))}
+  </div>
+</BaseLayout>

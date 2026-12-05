@@ -11,9 +11,9 @@ from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / '.ai/artifacts/catalog'))
-from obb_tables import ROOT, Tables
+from obb_tables import LAYOUT, Tables
 
-DIGEST = hashlib.sha256((ROOT / 'GenerateAssets/ed.obb').read_bytes()).hexdigest()
+DIGEST = hashlib.sha256(LAYOUT.obb('ed.obb').read_bytes()).hexdigest()
 THEMES = {
     '任务': r'任务|委托|备忘|quest|task', '友邻': r'居民|友邻|npc|neighbor',
     '经济': r'商店|商铺|商人|货币|售价|兑换|shop|store|market',
@@ -165,12 +165,12 @@ def export(source, folder):
     print(f'{len(rows)} tables, {sum(map(len,rows.values()))} rows screened; {len(TOPICS)} topics, {sum(row[1] for row in index[:-1])} topic rows')
 
 
-def export_story(source, folder):
+def export_story(source, folder, cs_source):
     """Join only typed references, explicit localization tokens and exact path IDs."""
     from collections import defaultdict
     db = Tables(source.read_bytes())
     catalog = PROJECT / '.ai/artifacts/catalog'
-    cs = Tables((source.parent / 'cs.obb').read_bytes())
+    cs = Tables(cs_source.read_bytes())
     cshash = hashlib.sha256(cs.data).hexdigest()
     coverage = json.loads((catalog/'obb_coverage.json').read_text(encoding='utf-8'))
     assert hashlib.sha256(db.data).hexdigest() == DIGEST and cshash == coverage['cs.obb']['sha256']
@@ -300,11 +300,12 @@ def export_story(source, folder):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=ROOT/'GenerateAssets/ed.obb')
+    parser.add_argument('--source', type=Path)
     parser.add_argument('--story', action='store_true', help='导出剧情与任务关联专题')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     if args.story:
-        export_story(args.source, args.output or PROJECT/'data/story')
+        export_story(args.source or LAYOUT.obb('ed.obb'), args.output or PROJECT/'data/story',
+                     args.source.with_name('cs.obb') if args.source else LAYOUT.obb('cs.obb'))
     else:
-        export(args.source, args.output or PROJECT/'data/topics')
+        export(args.source or LAYOUT.obb('ed.obb'), args.output or PROJECT/'data/topics')

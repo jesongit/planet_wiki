@@ -15,6 +15,7 @@ from PIL import Image
 import argparse
 import tempfile
 from rebuild_local import prepare, KIT
+from client_tools.source.tools.client_layout import ClientLayout
 
 PROJECT = Path(__file__).resolve().parents[1]
 OUTPUT = PROJECT / "expansion/media"
@@ -27,10 +28,10 @@ SCOPES = {
 }
 
 
-def config_entries(stream):
+def config_entries(layout):
     from obb_tables import Tables
 
-    table = Tables((stream / "GenerateAssets/ed.obb").read_bytes())
+    table = Tables(layout.obb('ed.obb').read_bytes())
     for slot, (category, id_field, columns) in SCOPES.items():
         for index, offset in enumerate(table.rows(slot)):
             fields = table.fields(offset)
@@ -159,11 +160,10 @@ def extract(install, library):
     from fast_reader import transform
 
     read_record.transform = transform
-    stream = install / "PetitPlanet_Data/StreamingAssets"
-    assets = stream / "AssetBundle"
+    assets = ClientLayout(install)
     lookup, ranges = locate(assets)
     digest = path_hasher(library)
-    entries = list(config_entries(stream))
+    entries = list(config_entries(assets))
     groups = defaultdict(set)
     for row in entries:
         if row["path"] is None:
@@ -186,7 +186,7 @@ def extract(install, library):
     print("records", len(groups), flush=True)
     for i, (record, paths) in enumerate(groups.items(), 1):
         block_file, offset, size = ranges[record]
-        block = block_file.relative_to(assets).as_posix()
+        block = assets.relative(block_file, 'AssetBundle')
         try:
             with block_file.open("rb") as stream:
                 stream.seek(offset)
@@ -236,7 +236,7 @@ def extract(install, library):
             ),
         )
     summary = dict(
-        revision=json.loads((install / 'PetitPlanet_Data/StreamingAssets/res_revision.json').read_text(encoding='utf-8-sig'))['revision'],
+        revision=assets.revision,
         reproduce="python -B tools/explore_media.py",
         categories=counts,
         png=len({r["file"] for r in entries if r["file"]}),

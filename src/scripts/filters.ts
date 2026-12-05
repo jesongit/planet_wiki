@@ -9,18 +9,19 @@ import {
   qualityOrder,
   qualityDotClass,
   formatOptionLabel,
+  noSortKinds,
 } from "../lib/filter-config";
 
-function qualityScore(node: HTMLElement): number {
-  const tier = node.dataset.tier || "";
+function qualityScore(tier: string | undefined, quality: string | undefined, unrankedScore: number): number {
+  if (tier === "prismatic") return 50;
   if (tier === "gold") return 40;
   if (tier === "purple") return 30;
   if (tier === "blue") return 20;
   if (tier === "green") return 15;
-  if (tier === "gray") return 5;
-  const q = node.dataset.quality || "";
-  if (q && qualityOrder[q]) return 50 - qualityOrder[q] * 10;
-  return 10;
+  if (tier === "white" || tier === "gray") return 5;
+  const q = quality || "";
+  if (q && qualityOrder[q] !== undefined) return 50 - qualityOrder[q] * 10;
+  return unrankedScore;
 }
 
 export function getLocalTimeContext() {
@@ -69,38 +70,62 @@ function isCropFull(node: HTMLElement): boolean {
 function isCardCollected(kind: string, node: HTMLElement): boolean {
   if (kind === "achievements") return isAchievementFull(node);
   if (kind === "crops") return isCropFull(node);
+  if (kind === "gathering" && !node.hasAttribute("data-outside-codex")) return collected("codex", node.dataset.id || "");
   return collected(kind, node.dataset.id || "");
 }
 
-function extractNumericId(node: HTMLElement, fallbackIndex: number): number {
-  const raw = node.dataset.id || node.id.match(/\d+/)?.[0] || "";
+function extractNumericId(node: HTMLElement, fallbackIndex: number, dataId: string | undefined): number {
+  const raw = dataId || node.id.match(/\d+/)?.[0] || "";
   return raw && /^\d+$/.test(raw) ? Number(raw) : fallbackIndex;
 }
 
-type SortField = "id" | "name" | "quality" | "missing";
+type SortField = "id" | "name" | "quality" | "missing" | "days" | "stamina";
+
+/** 解析卡片上的数值属性；缺失或非数值返回 NaN（排序时始终排在最后）。 */
+function numericAttr(value: string | undefined): number {
+  const raw = (value || "").trim();
+  if (!raw) return NaN;
+  // 兼容「3–5 天」「3~5」这类区间：取第一个数字。
+  const first = raw.match(/-?\d+(?:\.\d+)?/)?.[0];
+  return first === undefined ? NaN : Number(first);
+}
 
 export function filters(root: HTMLElement) {
   const kind = root.dataset.filters!;
+  const unrankedScore = kind === "furniture" || kind === "appearance" ? 0 : 10;
   root.classList.add("toolbar", "filter-panel");
 
-  const cards = all("[data-name]").map((node, index) => ({
-    node,
-    parent: node.parentElement,
-    section: node.closest("section"),
-    index,
-    numId: extractNumericId(node, index),
-    name: (node.dataset.name || "").trim(),
-    qualityRank: qualityScore(node),
-    text: undefined as string | undefined,
-  }));
+  // [data-crop-card]（crops 页「种子来源速查」小卡）也带 data-name，但不是图鉴卡片：排除，避免被分页/搜索隐藏。
+  // 建索引只读属性、不触发布局：每张卡取一次 dataset 后在内存里解析，单次遍历同时得出各维度是否存在。
+  const cards = all("[data-name]:not([data-crop-card])").map((node, index) => {
+    const ds = node.dataset;
+    const tier = ds.tier;
+    const quality = ds.quality;
+    return {
+      node,
+      parent: node.parentElement,
+      section: node.closest("section"),
+      index,
+      outside: node.hasAttribute("data-outside-codex") ? 1 : 0,
+      numId: extractNumericId(node, index, ds.id),
+      name: (ds.name || "").trim(),
+      qualityRank: qualityScore(tier, quality, unrankedScore),
+      days: numericAttr(ds.days),
+      stamina: numericAttr(ds.stamina),
+      hasQuality: Boolean(tier || quality),
+      text: undefined as string | undefined,
+    };
+  });
 
   const sections = new Set(cards.map((c) => c.section).filter((s): s is HTMLElement => s !== null));
   const sectionOrder = new Map<HTMLElement | null, number>();
   for (const card of cards) {
     if (!sectionOrder.has(card.parent)) sectionOrder.set(card.parent, sectionOrder.size);
   }
-  const hasQuality = cards.some((c) => Boolean(c.node.dataset.tier || c.node.dataset.quality));
+  const hasQuality = cards.some((c) => c.hasQuality);
   const hasCollectState = Boolean(collectLabels[kind]);
+  const hasDays = cards.some((c) => !Number.isNaN(c.days));
+  const hasStamina = cards.some((c) => !Number.isNaN(c.stamina));
 
   let collectMode: "all" | "missing" | "done" = "all";
   let nowOnly = kind === "creatures" && new URLSearchParams(location.search).get("now") === "1";
@@ -180,7 +205,7 @@ export function filters(root: HTMLElement) {
       nowBtn.className = "filter-now-btn";
       quickTools.prepend(nowBtn);
     }
-    nowBtn.title = `当前 ${ctx.hhmm}（${ctx.period} · ${ctx.season}）出没且未收录`;
+    nowBtn.title = `当前 ${ctx.hhmm}（${ctx.period} · ${ctx.season}）出没且未标记`;
     nowBtn.setAttribute("aria-pressed", String(nowOnly));
     nowBtn.classList.toggle("active", nowOnly);
   } else {
@@ -296,12 +321,8 @@ export function filters(root: HTMLElement) {
           btn.textContent = opt.label;
         } else {
           const arrow = sortDir === "asc" ? "↑" : "↓";
-          btn.textContent =
-            opt.field === "missing"
-              ? sortDir === "asc"
-                ? `${collectLabels[kind].missing}优先`
-                : `${collectLabels[kind].done}优先`
-              : `${opt.label} ${arrow}`;
+          // 「标记」排序：↑ 未标记优先，↓ 已标记优先（行为与其它可切换排序一致）
+          btn.textContent = `${opt.label} ${arrow}`;
         }
       }
     };
@@ -324,7 +345,7 @@ export function filters(root: HTMLElement) {
     const dim = row.dataset.dim!;
     if (dim === "season") wireSeasonRow(row);
     else if (dim === "collect") wireCollectRow(row);
-    else if (dim === "sort") wireSortRow(row);
+    else if (dim === "sort" && !noSortKinds.has(kind)) wireSortRow(row);
     else wirePillRow(row, dim);
   }
 
@@ -448,12 +469,10 @@ export function filters(root: HTMLElement) {
       }
     };
 
-    const showCounts = key === "dishTags" || key === "effects" || key === "clientTierCn";
-    fbody.append(makePill("", showCounts ? `全部（${cards.length}）` : "全部"));
+    fbody.append(makePill("", "全部"));
     for (const value of rawValues) {
       const label = formatOptionLabel(key, value);
-      const count = showCounts && cards.filter(({ node }) => node.dataset[key]?.split("、").includes(value)).length;
-      fbody.append(makePill(value, showCounts ? `${label}（${count}）` : label));
+      fbody.append(makePill(value, label));
     }
 
     pillGroupSyncers.push(syncGroup);
@@ -522,8 +541,9 @@ export function filters(root: HTMLElement) {
     };
   }
 
-  // 3. 排序行（单按钮点击切换升降序；未预渲染时才创建）
-  if (!adoptedDims.has("sort")) {
+  // 3. 排序行（单按钮点击切换升降序；未预渲染时才创建）。
+  // noSortKinds 的图鉴不提供排序：既不创建 UI，也不接管任何预渲染的排序行；sortField 恒为 "id"，保持默认顺序。
+  if (!noSortKinds.has(kind) && !adoptedDims.has("sort")) {
     const sortRow = el("div");
     sortRow.className = "filter-group-row filter-sort-row";
 
@@ -542,8 +562,14 @@ export function filters(root: HTMLElement) {
     if (hasQuality) {
       sortOptions.push({ field: "quality", label: "品质", defaultDir: "desc", toggleable: true });
     }
+    if (hasDays) {
+      sortOptions.push({ field: "days", label: "成熟天数", defaultDir: "asc", toggleable: true });
+    }
+    if (hasStamina) {
+      sortOptions.push({ field: "stamina", label: "力气", defaultDir: "desc", toggleable: true });
+    }
     if (hasCollectState) {
-      sortOptions.push({ field: "missing", label: `${collectLabels[kind].missing}优先`, defaultDir: "asc", toggleable: true });
+      sortOptions.push({ field: "missing", label: "标记", defaultDir: "asc", toggleable: true });
     }
 
     const sortBtns: Array<{ opt: (typeof sortOptions)[number]; btn: HTMLButtonElement }> = [];
@@ -558,12 +584,8 @@ export function filters(root: HTMLElement) {
           btn.textContent = opt.label;
         } else {
           const arrow = sortDir === "asc" ? "↑" : "↓";
-          btn.textContent =
-            opt.field === "missing"
-              ? sortDir === "asc"
-                ? `${collectLabels[kind].missing}优先`
-                : `${collectLabels[kind].done}优先`
-              : `${opt.label} ${arrow}`;
+          // 「标记」排序：↑ 未标记优先，↓ 已标记优先（行为与其它可切换排序一致）
+          btn.textContent = `${opt.label} ${arrow}`;
         }
       }
     };
@@ -697,6 +719,9 @@ export function filters(root: HTMLElement) {
       }
       pagers.push({ nav, prev, next, numbers, label, controls, keepSummary });
     }
+  } else {
+    // SSR 预渲染了客户端分页骨架，但实际卡片数不足一页：移除骨架，避免留下不可用的分页
+    all("[data-catalog-client-pager]").forEach((nav) => nav.remove());
   }
 
   function countActiveFilters(): number {
@@ -708,6 +733,8 @@ export function filters(root: HTMLElement) {
   }
 
   function compareCards(a: (typeof cards)[number], b: (typeof cards)[number]): number {
+    // 最高优先级：非图鉴卡片（data-outside-codex）永远排在图鉴卡片之后，对所有排序（含默认）生效。
+    if (a.outside !== b.outside) return a.outside - b.outside;
     const parentDiff = (sectionOrder.get(a.parent) ?? 0) - (sectionOrder.get(b.parent) ?? 0);
     if (parentDiff !== 0) return parentDiff;
 
@@ -721,8 +748,17 @@ export function filters(root: HTMLElement) {
       const aDone = isCardCollected(kind, a.node) ? 1 : 0;
       const bDone = isCardCollected(kind, b.node) ? 1 : 0;
       diff = sortDir === "asc" ? aDone - bDone : bDone - aDone;
+    } else if (sortField === "days" || sortField === "stamina") {
+      // 数值排序：没有该属性的卡片无论升降序都排在最后。
+      const aNum = sortField === "days" ? a.days : a.stamina;
+      const bNum = sortField === "days" ? b.days : b.stamina;
+      const aMissing = Number.isNaN(aNum);
+      const bMissing = Number.isNaN(bNum);
+      if (aMissing !== bMissing) diff = aMissing ? 1 : -1;
+      else if (!aMissing) diff = sortDir === "asc" ? aNum - bNum : bNum - aNum;
     }
     if (diff !== 0) return diff;
+    if (sortField === "id" && (kind === "furniture" || kind === "appearance")) return a.index - b.index;
     if (a.numId !== b.numId) return a.numId - b.numId;
     return a.index - b.index;
   }
@@ -739,6 +775,15 @@ export function filters(root: HTMLElement) {
       list.push(c.node);
     }
     for (const [parent, nodes] of byParent) {
+      // 仅当该容器的现有子顺序与目标顺序不同才移动 DOM（默认排序、SSR 顺序一致时零写入）。
+      const current = parent.children;
+      if (current.length === nodes.length) {
+        let same = true;
+        for (let i = 0; i < nodes.length; i++) {
+          if (current[i] !== nodes[i]) { same = false; break; }
+        }
+        if (same) continue;
+      }
       const frag = document.createDocumentFragment();
       for (const n of nodes) frag.append(n);
       parent.append(frag);
@@ -756,7 +801,8 @@ export function filters(root: HTMLElement) {
       if (!hidden) shown.add(card.section);
     }
     sections.forEach((s) => {
-      s.hidden = !shown.has(s);
+      const hide = !shown.has(s);
+      if (s.hidden !== hide) s.hidden = hide;
     });
     if (root.closest("main")?.querySelector("[data-catalog-cards]")) {
       document.dispatchEvent(new Event("catalogpagechange"));

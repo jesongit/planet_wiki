@@ -290,13 +290,39 @@
   height: 20px;
 }
 
+.home-code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.home-left-codes .home-code-share {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+
+.home-left-codes .home-code-share:hover {
+  background: var(--yellow-soft);
+  color: var(--ink);
+}
+
 .home-left-codes .home-cn-codes-scroll {
+  --code-row-gap: 6px;
+  position: relative;
   flex: 0 0 auto;
   min-height: 0;
-  max-height: none;
-  overflow-y: visible;
-  padding-right: 0;
-  gap: 6px;
+  grid-auto-rows: max-content;
+  gap: var(--code-row-gap);
+  max-height: var(--code-list-height, 15rem);
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.home-left-codes .home-cn-code-top .card-tier-pill {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .home-left-codes .home-cn-code-ticket {
@@ -313,6 +339,9 @@
 .home-left-codes .home-cn-code-reward {
   font-size: 11.5px;
   line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
 }
 
 .home-left-codes .home-cn-code-sub {
@@ -334,62 +363,6 @@
 .home-redeem-guide-line strong {
   color: var(--ink);
   font-weight: 800;
-}
-
-/* 左页底部：热门图鉴直达（填补留白并均衡双页高度） */
-.journal-quick-links {
-  margin-top: auto;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.journal-quick-chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: 12px;
-  background: var(--paper-soft);
-  border: 1px solid var(--line-soft);
-  color: var(--ink) !important;
-  min-width: 0;
-  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
-}
-
-.journal-quick-chip:hover {
-  background: var(--yellow-soft);
-  border-color: var(--yellow-hover);
-  transform: translateY(-1px);
-}
-
-.journal-quick-chip img {
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.journal-quick-chip span {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.2;
-}
-
-.journal-quick-chip b {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.journal-quick-chip small {
-  font-size: 10px;
-  color: var(--ink-muted);
-  font-weight: 700;
 }
 
 /* 右页：顶部此刻可抓胶囊 + 当季大图 + 紧凑章节条 */
@@ -596,6 +569,18 @@
 }
 
 /* ===== 响应式 ===== */
+@media (width > 1040px) {
+  /* 双页并排时让照片填充右页，图片比例不参与整本手账的高度计算。 */
+  .scrapbook-photo-card .scrapbook-photo-frame {
+    aspect-ratio: auto;
+  }
+
+  .scrapbook-photo-card .scrapbook-photo-frame > img {
+    position: absolute;
+    inset: 0;
+  }
+}
+
 @media (max-width: 1040px) {
   .home-journal .storybook-spread {
     grid-template-columns: minmax(0, 1fr);
@@ -619,9 +604,6 @@
   .spread-right-page.home-today-desk {
     padding: 13px 14px;
   }
-  .journal-quick-links {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .scrapbook-photo-card .home-season-arrow {
     width: 26px;
     height: 26px;
@@ -637,6 +619,12 @@
   }
   .home-catch-pill .home-catch-meta span {
     max-width: 165px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .spread-left-page.home-season-left {
+    padding-bottom: 8px;
   }
 }
 

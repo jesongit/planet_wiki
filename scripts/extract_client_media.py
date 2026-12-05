@@ -287,7 +287,8 @@ def extract(install, raw_dir, tools_dir, output, library=None, limit_records=Non
         read_record.transform = importlib.import_module("fast_reader").transform
         explore_media = importlib.import_module("explore_media")
         icons = importlib.import_module("icons")
-        assets = install / "PetitPlanet_Data/StreamingAssets/AssetBundle"
+        from client_tools.source.tools.client_layout import ClientLayout
+        assets = ClientLayout(install)
         lookup, ranges = icons.locate(assets)
         digest = icons.path_hasher(library)
         groups = defaultdict(set)
@@ -311,7 +312,7 @@ def extract(install, raw_dir, tools_dir, output, library=None, limit_records=Non
                     resolved[path] = dict(file=None, reason="not_extracted_sample_limit")
                 continue
             block, offset, size = ranges[record]
-            evidence = dict(record=record, block=block.relative_to(assets).as_posix(),
+            evidence = dict(record=record, block=assets.relative(block, 'AssetBundle'),
                             resource_offset=offset, resource_size=size)
             with block.open("rb") as source:
                 source.seek(offset)

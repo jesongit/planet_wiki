@@ -12,6 +12,10 @@ import subprocess
 import sys
 import tempfile
 
+SCRIPTS = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(SCRIPTS))
+from client_tools.source.tools.client_layout import ClientLayout, OBBS
+
 KIT = Path(__file__).resolve().parents[1] / 'rebuild'
 SOURCE = KIT.parent / 'source'
 OLD = r'D:\Program Files\miHoYo Launcher\games\PetitPlanet Game'
@@ -44,8 +48,7 @@ def prepare(install, work):
 
 def rebuild(args, work):
     install = args.install
-    stream = install / 'PetitPlanet_Data/StreamingAssets'
-    revision = json.loads((stream / 'res_revision.json').read_text(encoding='utf-8-sig'))
+    layout = ClientLayout(install)
     hashes = prepare(install, work)
     art = work / ART
     sys.path[:0] = [str(p) for p in (work / 'tools', art / 'catalog', art / 'icon-reader', art / 'icon-speed', art / 'icon-atlas', KIT)]
@@ -56,8 +59,8 @@ def rebuild(args, work):
     obb_inventory.export_cs(coverage)
     (art / 'catalog/obb_coverage.json').write_text(json.dumps(coverage, ensure_ascii=False), encoding='utf8')
     selected = set(args.stage or STAGES)
-    report = {'revision': revision['revision'], 'branch': revision.get('branch'), 'stages': sorted(selected),
-              'source_sha256': {name: sha(stream / 'GenerateAssets' / name) for name in ('ed.obb', 'ed_login.obb', 'cs.obb')},
+    report = {'revision': layout.revision, 'branch': layout.branch, 'client_source': layout.provenance(), 'stages': sorted(selected),
+              'source_sha256': {name: sha(layout.obb(name)) for name in OBBS},
               'parser_sha256': hashes}
 
     def run(script, *arguments):
@@ -92,7 +95,7 @@ def rebuild(args, work):
     if 'icons' in selected or 'video' in selected:
         run('media_paths.py')
     if 'video' in selected:
-        run('media_video.py', stream / 'GenerateAssets/VideoAssets', work / 'media/video')
+        run('media_video.py', install, work / 'media/video', '--client')
         with (work / 'media/video/coverage.csv').open(encoding='utf-8-sig', newline='') as handle:
             failed = [row for row in csv.DictReader(handle) if row['status'] not in {'decoded', 'black_only'}]
         if failed:
@@ -102,7 +105,7 @@ def rebuild(args, work):
     if 'icons' in selected:
         (work / 'item-icons').mkdir(exist_ok=True)
         import icons
-        report['icons'] = icons.render(stream / 'AssetBundle', work, set(), args.xxhash_library)
+        report['icons'] = icons.render(layout, work, set(), args.xxhash_library)
         if report['icons'].get('unresolved_object'):
             raise ValueError(f'物品图标解码失败：{report["icons"]["unresolved_object"]} 项')
     if 'topics' in selected:

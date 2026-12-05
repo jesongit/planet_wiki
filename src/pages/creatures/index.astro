@@ -1,120 +1,92 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { load, groups, shortRegion, shortWeather } from "@/lib/wiki";
+import { load, shortRegion, shortWeather, shortHabitat } from "@/lib/wiki";
+import { tagTone } from "@/lib/tag-tones";
 import Card from "@/components/Card.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
+import CodexHub from "@/components/CodexHub.astro";
+import { creatureQuality } from "@/lib/creature-quality";
+import { inHomepageCodex } from "@/lib/codex-homepage";
 
-const animals = load("creatures");
-type Creature = (typeof animals)[number];
-const sections = groups(animals, (a) => a.cat);
-
-const catTag = (cat: string) =>
-  cat === "河鱼"
-    ? "tag-blue"
-    : cat === "海鱼"
-      ? "tag-purple"
-      : cat === "昆虫"
-        ? "tag-green"
-        : "tag-gold";
-
-const creatureTier = (a: Creature, limited: boolean): { tier: "gold" | "purple" | "blue"; label: string; quality: string } => {
-  if (a.region?.includes("特产")) {
-    return { tier: "gold", label: "星屿特产", quality: "星屿特产" };
-  }
-  if (limited) {
-    return { tier: "purple", label: "限定出没", quality: "限定出没" };
-  }
-  return { tier: "blue", label: "常规生物", quality: "常规生物" };
-};
+const allAnimals = load("creatures");
+const animals = allAnimals.filter((item) => inHomepageCodex(item.id, "creatures"));
+const progressIds = new Set(animals.map(({ id }) => id));
 ---
 
 <BaseLayout
   title="动物图鉴"
   description="按地区、生境、时段、天气和季节查找动物与捕捉方式。"
 >
-  <div class="progress-card" data-page-progress="creatures" data-total={animals.length} data-label="动物图鉴收集进度">
-    <div class="progress-card-info">
-      <strong data-progress-text>动物图鉴收集进度：0 / {animals.length}</strong>
-      <span class="progress-card-pct" data-progress-pct>0%</span>
-    </div>
-    <div class="progress-bar">
-      <div class="progress-fill" data-progress-fill style="width:0%"></div>
-    </div>
+  <CodexHub active="creatures" />
+
+  {/* 大进度条已移除（与图鉴按钮区重复）；保留 sr-only 容器承载同样的 data-*，供全局进度统计 */}
+  <div class="sr-only" data-page-progress="creatures" data-total={animals.length}
+    data-ids={animals.map(({ id }) => id).join(",")} data-label="生物图鉴标记进度">
+    <span data-progress-text>生物图鉴标记进度：0 / {animals.length}</span>
+    <span data-progress-pct>0%</span>
   </div>
 
-  <FilterBarSkeleton count={animals.length}
+  <FilterBarSkeleton count={allAnimals.length}
+    clientPager={allAnimals.length}
     kind="creatures"
     now
     rows={buildFilterRows(
       "creatures",
-      animals.map((a) => {
-        const weatherLimited = Boolean(a.weather && a.weather !== "任意天气");
-        const seasonLimited = Boolean(a.season && !/全年|任意|未知/.test(a.season));
-        const t = creatureTier(a, weatherLimited || seasonLimited);
+      allAnimals.map((a) => {
+        const quality = creatureQuality(a.codexStarScores);
         return {
           category: a.cat,
-          quality: t.quality,
+          quality: quality?.label,
           region: a.region,
           time: a.time,
           weather: a.weather,
           season: a.season,
-          tier: t.tier,
+          tier: quality?.tier,
         };
       }),
     )}
   />
 
-  {sections.map(([name, rows]) => (
-    <section class="wiki-section">
-      <div class="section-head">
-        <div class="section-title-group">
-          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-          <h2 class="section-title">{name}</h2>
-          <span class="portal-count-pill">{rows.length} 种</span>
-        </div>
-      </div>
-      <div class="grid compact-grid">
-        {rows.map((a) => {
-          const weatherLimited = Boolean(a.weather && a.weather !== "任意天气");
-          const seasonLimited = Boolean(a.season && !/全年|任意|未知/.test(a.season));
-          const t = creatureTier(a, weatherLimited || seasonLimited);
-          return (
-            <Card
-              title={a.name}
-              subtitle={a.en}
-              href={"/creatures/" + a.id + "/"}
-              path={a.icon}
-              thumbSize="md"
-              tier={t.tier}
-              tierLabel={t.label}
-              data-id={a.id}
-              data-category={a.cat}
-              data-region={a.region}
-              data-time={a.time}
-              data-weather={a.weather}
-              data-season={a.season}
-              data-quality={t.quality}
-              data-en={a.en}
-              data-name={a.name}
-            >
-              <Actions slot="head-right" kind="creatures" id={a.id} inline />
+  <div class="grid compact-grid">
+    {/* 与客户端排序一致：图鉴内在前、图鉴外在后，各自保持原顺序 */}
+    {[...animals, ...allAnimals.filter((a) => !progressIds.has(a.id))].map((a) => {
+      const weatherLimited = Boolean(a.weather && a.weather !== "任意天气");
+      const seasonLimited = Boolean(a.season && !/全年|任意|未知/.test(a.season));
+      const quality = creatureQuality(a.codexStarScores);
+      return (
+        <Card
+          title={a.name}
+          href={"/creatures/" + a.id + "/"}
+          path={a.icon}
+          thumbSize="md"
+          tier={quality?.tier}
+          tierLabel={a.cat}
+          data-id={a.id}
+          data-outside-codex={progressIds.has(a.id) ? undefined : ""}
+          data-category={a.cat}
+          data-region={a.region}
+          data-time={a.time}
+          data-weather={a.weather}
+          data-season={a.season}
+          data-quality={quality?.label}
+          data-en={a.en}
+          data-name={a.name}
+        >
+          <Fragment slot="sub">
+            {a.region && a.region !== "全地区" && <span class:list={["tag", "tag-xs", tagTone("region")]}>{shortRegion(a.region)}</span>}
+            {a.habitat && <span class:list={["tag", "tag-xs", tagTone("habitat")]}>{shortHabitat(a.habitat)}</span>}
+            {a.time && a.time !== "全天" && <span class:list={["tag", "tag-xs", tagTone("time")]}>{a.time}</span>}
+            {a.weather && weatherLimited && <span class:list={["tag", "tag-xs", tagTone("weather")]}>{shortWeather(a.weather)}</span>}
+            {a.season && seasonLimited && <span class:list={["tag", "tag-xs", tagTone("season")]}>{a.season}</span>}
+          </Fragment>
 
-              <div class="card-meta">
-                <span class:list={["tag", "tag-xs", catTag(a.cat)]}>{a.cat}</span>
-                {a.region && <span class="tag tag-xs">{shortRegion(a.region)}</span>}
-                {a.habitat && <span class="tag tag-xs tag-green">{a.habitat}</span>}
-                {a.time && <span class="tag tag-xs tag-gold">{a.time}</span>}
-                {a.weather && <span class="tag tag-xs tag-blue">{weatherLimited && "天气限定 · "}{shortWeather(a.weather)}</span>}
-                {a.season && <span class="tag tag-xs tag-purple">{seasonLimited && "季节限定 · "}{a.season}</span>}
-              </div>
+          <Actions slot="head-right" kind="creatures" id={a.id} inline showOnLoad />
 
-              {a.desc && <p class="card-desc">{a.desc}</p>}
-            </Card>
-          );
-        })}
-      </div>
-    </section>
-  ))}
+          {a.desc && <p class="card-desc">{a.desc}</p>}
+        </Card>
+      );
+    })}
+  </div>
 </BaseLayout>

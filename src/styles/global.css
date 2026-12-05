@@ -1,5 +1,5 @@
 /* =========================================================
-   星布谷地 Wiki · v2「绘本手账 × 手绘剪纸」全局样式系统
+   星露谷手帐 · v2「绘本手账 × 手绘剪纸」全局样式系统
    依据 docs/v2-ui-design-spec.md & site/demo-home.css 构建
    - 暖羊皮纸奶油底 + 极淡手绘星斑点（零脏感）
    - 暖可可棕字色 (#493C2E) + 柔丹宁蓝 / 暖鹅黄手账拼接
@@ -248,6 +248,7 @@ textarea {
   flex-shrink: 0;
 }
 
+/* 品牌字标「星布谷手帐」：3:1 横向透明底 PNG，高度沿用旧 logo（36px，宽约 108px），不撑高页头 */
 .official-brand-logo {
   height: 36px;
   width: auto;
@@ -255,25 +256,9 @@ textarea {
   object-fit: contain;
 }
 
-.logo-night {
-  display: none;
-}
-[data-theme="night"] .logo-day {
-  display: none;
-}
-[data-theme="night"] .logo-night {
-  display: block;
-}
-
-.brand-wiki-tag {
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--yellow);
-  color: #493c2e;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  line-height: 1.4;
+/* 夜间主题：深棕字标在深蓝底上对比不足，反相后把色相转回暖色，得到浅米色字标（保留原有明暗层次，不改图片） */
+[data-theme="night"] .official-brand-logo {
+  filter: invert(1) hue-rotate(180deg);
 }
 
 .main-nav {
@@ -1888,6 +1873,15 @@ textarea {
   gap: 10px;
 }
 
+/* 纯客户端分页的长列表（带 data-catalog-client-pager 的页面）：首屏之外的卡片跳过布局/绘制。
+   SSR 无法预知页码，JS 执行前浏览器仍会排版全部卡片，这里是唯一能省掉这次全量布局的手段。
+   风险：占位高度是估算值（auto 记住首次渲染后的真实高度），滚动条长度在滚动前为估算；
+   scrollIntoView / 锚点定位到被跳过的卡片时浏览器会先渲染它再滚动（Chrome/Edge/Firefox 支持），已实测锚点可达。 */
+body:has([data-catalog-client-pager]) .compact-grid > .card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}
+
 #achGrid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -3441,11 +3435,32 @@ textarea {
   background: var(--paper-bg);
 }
 
+/* 头部：码 + 有效性标签（可换行）| 右上角图标按钮（独立一列，不遮挡码和标签） */
 .home-cn-code-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 5px;
+  gap: 6px;
+  min-width: 0;
+}
+
+.home-cn-code-title-line {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+  min-width: 0;
+}
+
+.home-cn-code-title-line code {
+  min-width: 0;
+}
+
+.home-cn-code-top .card-tier-pill {
+  flex: none;
+  margin-top: 0;
+  white-space: nowrap;
 }
 
 .home-cn-code-top code {
@@ -4032,8 +4047,6 @@ textarea {
 @media (max-width: 560px) {
   .header-inner { padding: 0 12px; gap: 8px; height: 60px; }
   .official-brand-logo { height: 28px; }
-  .brand { gap: 6px; }
-  .brand-wiki-tag { padding: 2px 7px; font-size: 10px; }
   .header-actions { gap: 6px; }
   .header-search-text { display: none; }
   .header-search-pill { width: 32px; height: 32px; padding: 0; justify-content: center; }
@@ -4073,9 +4086,6 @@ textarea {
   .event-poster-title { font-size: 19px; }
 }
 
-@media (max-width: 420px) {
-  .brand-wiki-tag { display: none; }
-}
 
 @media (max-width: 365px) {
   .header-inner { padding-inline: 8px; gap: 6px; }
@@ -4713,7 +4723,9 @@ a.card-title-row:hover .card-title {
 }
 
 .detail-action-bar {
-  padding-top: 4px;
+  margin-left: auto;
+  align-self: center;
+  padding-top: 0;
 }
 
 .storybook-quote {
@@ -5019,21 +5031,44 @@ a.card-title-row:hover .card-title {
   border-radius: 12px;
 }
 
-.set-hero-cover.is-suit img {
-  object-fit: contain;
-  max-height: 300px;
-}
-
 .set-hero-info {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+/* 套装按钮行：进度文字靠最左，「一键标记全部」靠最右（margin-left:auto 两端对齐，窄屏自动换行） */
+.set-collect {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.set-collect [data-set-progress] {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.set-collect .set-collect-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 .set-hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.set-hero-actions [data-set-progress] {
+  margin-bottom: 0;
+  align-self: center;
+  white-space: nowrap;
+}
+
+.set-hero-actions .set-collect-btn {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 /* 友邻列表 & 详情页 */
@@ -6529,6 +6564,11 @@ body {
   color: #fff;
 }
 
+[data-outside-codex] .entry-icon-btn.is-collect[aria-pressed="true"] {
+  background: #ecaa6d;
+  color: #4a2a12;
+}
+
 .entry-icon-btn.is-wish[aria-pressed="true"] {
   background: var(--yellow);
   color: #493c2e;
@@ -7093,7 +7133,19 @@ dialog.lightbox-dialog::backdrop {
   --tier-blue: #6aa9f8;
   --tier-purple: #c56cf0;
   --tier-gold: #f5b301;
+  --tier-prismatic: #aa91d9;
+  --tier-prismatic-band: linear-gradient(110deg, #ff8fb1, #ffd166, #7ee8a2, #6cc8ff, #b892ff, #ff8fb1);
+  --tier-prismatic-ring: conic-gradient(
+    from 200deg,
+    #ff8fb1,
+    #ffd166,
+    #7ee8a2,
+    #6cc8ff,
+    #b892ff,
+    #ff8fb1
+  );
   --tier-green: #58b874;
+  --tier-white: #fff;
   --tier-gray: #a99b88;
 }
 
@@ -7103,6 +7155,17 @@ dialog.lightbox-dialog::backdrop {
   --tier-gold: #ffc426;
   --tier-green: #69c987;
   --tier-gray: #8f9bb8;
+  --tier-prismatic: #c9b3ff;
+  --tier-prismatic-band: linear-gradient(110deg, #ff9dc0, #ffd97a, #8ff0b4, #8ad4ff, #cdb0ff, #ff9dc0);
+  --tier-prismatic-ring: conic-gradient(
+    from 200deg,
+    #ff9dc0,
+    #ffd97a,
+    #8ff0b4,
+    #8ad4ff,
+    #cdb0ff,
+    #ff9dc0
+  );
 }
 
 /* 1. 适配 Xiaolai SC 字体的紧凑全局间距 */
@@ -7514,6 +7577,16 @@ body {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--tier-green) 28%, transparent);
 }
 
+.tier-dot.is-prismatic {
+  background: var(--tier-prismatic-band);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--tier-prismatic) 55%, transparent);
+}
+
+.tier-dot.is-white {
+  background: var(--tier-white);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
 .tier-dot.is-gray {
   background: var(--tier-gray);
 }
@@ -7727,10 +7800,60 @@ body {
   background: linear-gradient(180deg, color-mix(in srgb, var(--tier-gold) 9%, var(--paper-card)) 0%, var(--paper-card) 46%);
 }
 
+.card[data-tier="prismatic"] {
+  --tier: var(--tier-prismatic);
+}
+
+/* 幻彩：边框使用彩虹渐变（渐变边框通过 padding-box 裁剪实现） */
+.card[data-tier="prismatic"] {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--paper-card), var(--paper-card)) padding-box,
+    var(--tier-prismatic-ring) border-box;
+}
+
+.card[data-tier="prismatic"]::before {
+  background: var(--tier-prismatic-band);
+}
+
+/* 图标圆环叠加彩虹描边 */
+.card-icon-core[data-tier="prismatic"] .card-tier-orb {
+  position: relative;
+  background: color-mix(in srgb, var(--tier-prismatic) 18%, var(--paper-card));
+  box-shadow:
+    0 0 0 2.5px transparent,
+    0 0 0 0 color-mix(in srgb, var(--tier-prismatic) 20%, transparent);
+}
+
+.card-icon-core[data-tier="prismatic"] .card-tier-orb::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: var(--tier-prismatic-ring);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.card[data-tier="prismatic"]:hover {
+  border-color: transparent;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--tier-prismatic) 30%, rgba(73, 60, 46, 0.08));
+}
+
 .card[data-tier="green"] {
   --tier: var(--tier-green);
 }
 
+/* 白色品质：展示上按灰色处理（与 tier="gray" 相同配色），data-tier 仍为 white */
+.card[data-tier="white"],
 .card[data-tier="gray"] {
   --tier: var(--tier-gray);
 }
@@ -7780,6 +7903,7 @@ body {
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16));
 }
 
+/* 主标签胶囊：固定中性样式，与物品名同色系、浅底、细边；不随 data-tier 变色（品质仅体现在卡片边框/光环） */
 .card-tier-pill {
   display: inline-flex;
   align-items: center;
@@ -7790,13 +7914,29 @@ body {
   font-size: 10.5px;
   font-weight: 800;
   line-height: 1.35;
-  background: color-mix(in srgb, var(--tier, var(--blue-book)) 22%, var(--paper-card));
-  color: color-mix(in srgb, var(--tier, var(--blue-book)) 58%, var(--ink));
+  background: var(--paper-warm);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
 [data-theme="night"] .card-tier-pill {
-  background: color-mix(in srgb, var(--tier, var(--blue-book)) 24%, transparent);
-  color: color-mix(in srgb, var(--tier, var(--blue-book)) 84%, #ffffff);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
+}
+
+.card[data-tier] .card-tier-pill,
+.card[data-tier="white"] .card-tier-pill {
+  background: var(--paper-warm);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line-soft);
+}
+
+[data-theme="night"] .card[data-tier] .card-tier-pill,
+[data-theme="night"] .card[data-tier="white"] .card-tier-pill {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .compact-grid .card-title {
@@ -7945,8 +8085,7 @@ body {
 .set-hero-cover.is-suit {
   width: 100%;
   max-width: 260px;
-  aspect-ratio: 3 / 4;
-  padding: 12px 10px 0;
+  padding: 0;
   margin-inline: auto;
   border-radius: 20px;
   background: linear-gradient(
@@ -7954,19 +8093,32 @@ body {
     var(--paper-soft) 0%,
     color-mix(in srgb, var(--yellow-soft) 55%, var(--paper-soft)) 100%
   );
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  display: block;
 }
 
 .set-hero-cover.is-suit img {
   width: 100%;
-  height: 100%;
-  max-width: none;
+  height: auto;
   max-height: none;
-  object-fit: cover;
-  object-position: center bottom;
-  border-radius: 12px 12px 0 0;
+  object-fit: contain;
+}
+
+/* 外观套组详情页：有展示帧时，封面和标题区顶对齐。 */
+.set-hero-grid.is-suit-hero:has(> .detail-section) {
+  align-items: start;
+  row-gap: 0;
+}
+
+.set-hero-grid.is-suit-hero .set-hero-frames {
+  margin-top: 14px;
+  padding-top: 14px;
+}
+
+/* 双列时展示帧固定在右列（标题区下方）；单列（≤860px，.set-hero-grid 已为 1 列）时自动堆叠 */
+@media (min-width: 861px) {
+  .set-hero-grid.is-suit-hero .set-hero-frames {
+    grid-column: 2;
+  }
 }
 
 @media (max-width: 720px) {
@@ -8131,8 +8283,8 @@ body {
 
   /* 兑换码：一行 2-3 个紧凑排布，压缩高度 */
   .home-left-codes .home-cn-codes-scroll {
-    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
-    gap: 7px;
+    grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr));
+    --code-row-gap: 7px;
   }
 
   .home-left-codes .today-desk-codes-block {
@@ -8164,5 +8316,217 @@ body {
   /* 兑换路径说明在手机端隐藏，进一步压缩首屏 */
   .home-left-codes .home-redeem-guide {
     display: none;
+  }
+}
+
+/* 其他食物恢复力气 */
+.other-food-drawer .staple-mini-card > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+/* ========== 格连商店 ========== */
+/* 商品卡片：搜索过滤隐藏、#rowId 锚点高亮 */
+.grid.compact-grid .card.shop-card[hidden] {
+  display: none;
+}
+.grid.compact-grid .card.shop-card.is-highlight {
+  background: var(--yellow-soft);
+  box-shadow: 0 0 0 2px var(--yellow-hover), var(--shadow-card);
+}
+.shop-card .card-meta {
+  margin-top: 0;
+}
+.shop-card.is-highlight {
+  scroll-margin-top: 90px;
+}
+
+/* ========== 图鉴入口（CodexHub 按钮区） ========== */
+.codex-hub {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+/* 布局：第一行 = 左侧图标 + 右侧「短标签 + 计数」（垂直居中、同一行），第二行（flex-basis:100%）= 进度条 */
+.codex-hub-btn {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 10px 8px;
+  border-radius: 14px;
+  background: var(--paper-card);
+  border: 1px solid var(--line-soft);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.codex-hub-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-hover);
+  border-color: var(--line-strong);
+}
+.codex-hub-btn.is-active {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 35%, transparent), var(--shadow-card);
+}
+.codex-hub-icon {
+  flex: none;
+  color: var(--ink-2);
+  line-height: 0;
+}
+.codex-hub-btn.is-active .codex-hub-icon {
+  color: var(--gold);
+}
+.codex-hub-text {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
+}
+.codex-hub-text strong {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.codex-hub-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.codex-hub-bar {
+  display: block;
+  flex: 0 0 100%;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line-soft) 70%, transparent);
+  overflow: hidden;
+}
+.codex-hub-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gold), #f0b94a);
+  transition: width 0.3s ease;
+}
+.codex-hub-btn.is-complete .codex-hub-fill {
+  background: linear-gradient(90deg, var(--green), #8fd39c);
+}
+/* 无进度模式（「其他」）：不渲染进度条，用下内边距补足高度，与其它按钮对齐 */
+.codex-hub-btn.no-progress {
+  padding-bottom: calc(8px + 6px + 4px);
+}
+@media (max-width: 1020px) {
+  .codex-hub {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .codex-hub {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .codex-hub-btn {
+    padding: 8px 9px 7px;
+  }
+}
+/* 手机端同样展示图鉴入口：图标 + 文字同行，紧凑布局，不溢出。 */
+@media (max-width: 760px) {
+  .codex-hub {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  /* 图标与文字同一行；极窄时只有计数换到标签下方，图标仍与文字块垂直居中，标签不截断、不溢出 */
+  .codex-hub-btn {
+    gap: 4px 5px;
+    padding: 7px 7px 6px;
+    border-radius: 11px;
+  }
+  svg.codex-hub-icon,
+  .codex-hub-icon svg,
+  .codex-hub-icon img {
+    width: 16px;
+    height: 16px;
+  }
+  .codex-hub-text {
+    gap: 0 4px;
+    flex-wrap: wrap;
+  }
+  .codex-hub-text strong {
+    font-size: 12px;
+  }
+  .codex-hub-count {
+    font-size: 10px;
+  }
+  .codex-hub-bar {
+    height: 3px;
+  }
+  .codex-hub-btn.no-progress {
+    padding-bottom: calc(6px + 4px + 3px);
+  }
+}
+@media (max-width: 380px) {
+  .codex-hub {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ========== 首页紧凑兑换码票：右上角「标记已兑换」图标按钮（复用 .entry-icon-btn is-collect） ========== */
+/* 紧凑票宽度最小约 148px：仅缩小按钮尺寸，颜色 / 按下态沿用 .entry-icon-btn 规则 */
+.home-cn-code-ticket .home-cn-code-redeem.entry-icon-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.home-cn-code-ticket.is-redeemed .home-cn-code-top code {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  color: var(--ink-muted);
+}
+.home-cn-code-ticket.is-redeemed .home-cn-code-reward {
+  color: var(--ink-2);
+}
+
+/* ===== 家具图鉴卡片宽度 ===== */
+/* 仅作用于家具图鉴网格（.furniture-grid），特异性 (0,2,0) 高于 .compact-grid 的响应式规则。
+   桌面 3 列、≤1140px 2 列、≤860px 2 列（每列不足 260px 时自动降为 1 列）、≤560px 1 列。 */
+.grid.furniture-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 1140px) {
+  .grid.furniture-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .grid.furniture-grid {
+    /* 列最小宽 = max(260px, 半宽)：半宽 ≥260px 时正好 2 列；否则每列 260px，放不下两列则降为 1 列，不溢出 */
+    grid-template-columns: repeat(auto-fit, minmax(min(max(260px, calc((100% - 9px) / 2)), 100%), 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .grid.furniture-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

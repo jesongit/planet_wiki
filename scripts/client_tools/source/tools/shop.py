@@ -8,7 +8,7 @@ from trackers import catalogue, resolve
 
 def parse(install, *, assets=None):
     assets = assets if assets is not None else catalogue(install)
-    store, store_ref = assets[1195]
+    store, store_ref = assets['store']
     ed = Ed(install)
     pages = defaultdict(list)
     for fields, ref in ed.rows(678):
@@ -54,7 +54,7 @@ def parse(install, *, assets=None):
                 continue
             match = re.fullmatch(r'(\d+),(\d+)', param or '')
             link = dict(ref, field=[field, field + 1])
-            tracker = (resolve(int(match[1]), assets[3459], link) if match else
+            tracker = (resolve(int(match[1]), assets['tracker'], link) if match else
                        dict(trackerId=None, status='未解', evidence=[dict(link, confidence='未解')]))
             conditions.append(dict(id=f'{row_id}/{field}', type=kind, rowId=row_id, field=field,
                                    parameterRaw=param, **tracker))

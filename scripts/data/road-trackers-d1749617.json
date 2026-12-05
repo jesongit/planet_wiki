@@ -1,0 +1,13 @@
+{
+  "3571,0": {
+    "taskId": 4350,
+    "requiredCompletions": 1,
+    "source": {
+      "path": "Persistent/AssetBundle/blocks/00/00000063.blk",
+      "sha256": "a5f5558edd4354b13d8b67d044f935e5fb793ae61f570bd35926dca935aca929",
+      "cab": "CAB-e535a5203c2eb696d3e049622c706521",
+      "pathId": 3183,
+      "offset": 36741884
+    }
+  }
+}

@@ -1,19 +1,23 @@
 // 筛选相关纯配置与标签逻辑（无 DOM 依赖，可同时在 Astro 服务端与客户端脚本中使用）
 export const pillDimensions: Record<string, string[]> = {
   creatures: ["category", "quality", "region", "time", "weather", "season"],
-  cooking: ["quality", "appliance", "typeCn", "dishTags", "effects", "clientTierCn"],
-  furniture: ["craftable", "quality", "group", "set"],
-  appearance: ["category", "quality", "set"],
-  gathering: ["category"],
+  cooking: ["quality", "appliance", "dishTags", "stamina", "effects", "clientTierCn"],
+  // 「来源」（craftable）不再是家具图鉴的筛选维度；卡片仍输出 data-craftable 供操作按钮使用
+  furniture: ["quality", "group"],
+  appearance: ["category", "quality"],
+  gathering: ["major", "category"],
   crops: ["quality", "crop", "mutation"],
-  flowers: ["flower", "color", "source"],
+  flowers: ["flower", "color", "quality", "source"],
   chains: [],
-  guides: ["category"],
   achievements: ["category"],
   neighbors: [],
 };
 
+/** 不提供排序的图鉴：筛选条不渲染「排序」行，客户端也不创建排序 UI，始终保持页面默认顺序。 */
+export const noSortKinds: ReadonlySet<string> = new Set(["neighbors", "achievements"]);
+
 export const names: Record<string, string> = {
+  major: "大类",
   category: "分类",
   quality: "品质",
   region: "地区",
@@ -23,13 +27,14 @@ export const names: Record<string, string> = {
   appliance: "厨具",
   typeCn: "类型",
   dishTags: "菜式",
+  stamina: "力气",
   effects: "效果",
   clientTierCn: "档位",
   craftable: "来源",
   days: "成熟周期",
   mutation: "变异色",
-  crop: "作物",
-  flower: "花名",
+  crop: "品种",
+  flower: "品种",
   color: "颜色",
   source: "来源",
   group: "大类",
@@ -41,54 +46,74 @@ export const placeholders: Record<string, string> = {
   cooking: "搜索菜谱名、英文名、厨具或食材...",
   furniture: "搜索家具名称、图纸名、材料或套组...",
   appearance: "搜索外观名称、标签、来源或套组...",
-  gathering: "搜索采集素材名称、标签或来源...",
+  gathering: "搜索采集物名称、分类或来源...",
   crops: "搜索作物、产物形态或幼苗...",
   flowers: "搜索花株、花苞、花艺素材或来源...",
   chains: "搜索种子、树苗或生长阶段...",
-  guides: "搜索生活问答关键词，如：浇水、联机...",
-  achievements: "搜索成就名称、大类或描述...",
+  achievements: "搜索名称、大类或描述...",
   neighbors: "搜索友邻名字、台词或偏爱礼物...",
 };
 
 export const collectLabels: Record<string, { label: string; missing: string; done: string }> = {
-  creatures: { label: "收录", missing: "未收录", done: "已收录" },
-  cooking: { label: "收集", missing: "未收集", done: "已收集" },
-  furniture: { label: "解锁", missing: "未解锁", done: "已解锁" },
-  appearance: { label: "收集", missing: "未收集", done: "已收集" },
-  crops: { label: "收集", missing: "未集齐", done: "已集齐" },
-  flowers: { label: "收集", missing: "未收集", done: "已收集" },
-  achievements: { label: "进度", missing: "未满档", done: "已满档" },
+  creatures: { label: "标记", missing: "未标记", done: "已标记" },
+  cooking: { label: "标记", missing: "未标记", done: "已标记" },
+  furniture: { label: "标记", missing: "未标记", done: "已标记" },
+  appearance: { label: "标记", missing: "未标记", done: "已标记" },
+  crops: { label: "标记", missing: "未标记", done: "已标记" },
+  flowers: { label: "标记", missing: "未标记", done: "已标记" },
+  achievements: { label: "标记", missing: "未标记", done: "已标记" },
 };
 
 export const SEASONS = ["春季", "夏季", "秋季", "冬季"] as const;
 
+// 数值越小越靠前（高品质在前）。同时保留带「品质」后缀的旧名，兼容尚未更新的调用方。
 export const qualityOrder: Record<string, number> = {
-  金色品质: 1,
+  幻彩: 0,
+  幻彩品质: 0,
   星屿特产: 1,
   "DIY 套组": 1,
   限定外观: 1,
   含金色果王: 1,
   金色果王: 1,
+  金色: 1,
+  金色品质: 1,
+  蓝色: 3,
+  蓝色品质: 3,
+  白色: 5,
+  白色品质: 5,
+  果王: 1,
+  丰硕: 3,
+  奇异: 2,
+  常规: 4,
+  // 菜谱档位（clientTier：简单 1 → 招牌 2 → 宴客 3 → 秘制 4）
+  秘制: 1,
+  紫色: 2,
   紫色品质: 2,
   限定出没: 2,
   "DIY 图纸": 2,
   主题套组: 3,
+  宴客: 2,
   套装单品: 2,
   含变异形态: 2,
-  普通品质: 4,
+  招牌: 3,
   普通: 4,
   次品: 5,
   常规生物: 4,
   常规家具: 4,
   常规外观: 4,
   常规作物: 4,
+  简单: 4,
 };
 
 export function qualityDotClass(value: string): string {
-  if (/金色|特产|DIY 套组|限定外观|果王/.test(value)) return "is-gold";
-  if (/紫色|限定出没|DIY 图纸|主题套组|套装单品|变异/.test(value)) return "is-purple";
-  if (/常规作物/.test(value)) return "is-green";
-  if (/普通/.test(value)) return "is-green";
+  // 与 qualityOrder 的键保持一致（新旧品质名都识别）。
+  if (value === "幻彩" || value === "幻彩品质") return "is-prismatic";
+  if (/金色|特产|DIY 套组|限定外观|果王|秘制/.test(value)) return "is-gold";
+  if (value === "白色" || value === "白色品质" || value === "次品") return "is-white";
+  if (value === "蓝色" || value === "蓝色品质") return "is-blue";
+  if (/紫色|限定出没|DIY 图纸|主题套组|套装单品|变异|宴客|奇异/.test(value)) return "is-purple";
+  if (/常规作物|^常规$/.test(value)) return "is-green";
+  if (/普通|简单/.test(value)) return "is-green";
   return "is-blue";
 }
 
@@ -97,10 +122,7 @@ export function formatOptionLabel(key: string, value: string): string {
   if (key === "region") return value.replace(/星屿特产$/, "") || value;
   if (key === "weather") return value === "任意天气" ? "任意" : value;
   if (key === "appliance") return value === "通用厨具" ? "通用" : value;
-  if (key === "typeCn") {
-    if (value === "常规菜谱") return "常规";
-    if (value === "初始自带") return "初始";
-    if (value === "隐藏/秘制") return "秘制";
-  }
+  // 兜底：品质值若仍带「品质」后缀（来自旧数据），展示时去掉。
+  if (key === "quality") return value.replace(/品质$/, "") || value;
   return value;
 }

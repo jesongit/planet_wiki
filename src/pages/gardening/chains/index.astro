@@ -91,6 +91,11 @@ const chainCounts = {
             <span slot="head-right" class:list={["tag", "tag-xs", meta.tagCls]}>
               {meta.label}
             </span>
+            {c.flower && (
+              <div class="card-meta chain-flower">
+                <span class="tag tag-xs tag-purple">🌸 开花产物：{c.flower}</span>
+              </div>
+            )}
             <ol class="chain-steps" aria-label={`${c.seedName} 生长阶段`}>
               {steps.map((step, idx) => (
                 <li class:list={["chain-step", { "is-final": idx === steps.length - 1 }]}>
@@ -101,11 +106,6 @@ const chainCounts = {
                 </li>
               ))}
             </ol>
-            {c.flower && (
-              <div class="card-meta">
-                <span class="tag tag-xs tag-purple">🌸 开花产物：{c.flower}</span>
-              </div>
-            )}
           </Card>
         );
       })}
@@ -208,6 +208,9 @@ const chainCounts = {
   }
   .chain-card.is-highlight {
     box-shadow: 0 0 0 2.5px var(--yellow-hover), var(--shadow-hover);
+  }
+  .chain-flower {
+    margin-top: 6px;
   }
   .chain-steps {
     list-style: none;

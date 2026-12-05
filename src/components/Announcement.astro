@@ -18,12 +18,16 @@ const { dataVersion } = load("meta");
     <div class="announce-body">
       <ul class="announce-list">
         <li>
-          <strong>🎮 版本内容持续更新</strong>
-          <span>图鉴数据已同步至最新版本，动物、菜谱、家具、外观等条目持续补全中，欢迎随时查阅。</span>
+          <strong>网站更名为星露谷手帐</strong>
+          <span>手机菜单可直接进入各图鉴。任务章节、生活指南、机制速查和拾光收藏已下线。</span>
         </li>
         <li>
-          <strong>⭐ 手账功能上新</strong>
-          <span>心愿单、制作材料清单与手账备份功能已上线，收集进度保存在本地，换设备可一键导入导出。</span>
+          <strong>图鉴和套装更新</strong>
+          <span>花卉可按颜色筛选，相关杂交配方直接显示在卡片上。图鉴内条目优先排列，套装成员卡片沿用图鉴样式。</span>
+        </li>
+        <li>
+          <strong>首页体验优化</strong>
+          <span>标记进度更快显示，修复了标记兑换码后列表显示行数变化的问题。</span>
         </li>
         <li>
           <strong>💬 加入玩家交流群</strong>
@@ -122,9 +126,24 @@ const { dataVersion } = load("meta");
   }
 
   if (dialog && !skipToday) {
-    try {
-      dialog.showModal();
-    } catch {}
+    // 首次弹出延后到首帧之后：showModal() 会让整页进入 modal 状态并强制全量布局，
+    // 若在此同步执行会抢在首屏渲染与筛选脚本之前。双 rAF 保证首帧已提交；
+    // rAF 在后台标签页不触发，另用定时器兜底，确保一定会弹出（只执行一次）。
+    const show = () => {
+      if (!dialog || dialog.open) return;
+      try {
+        dialog.showModal();
+      } catch {}
+    };
+    let shown = false;
+    const once = () => {
+      if (shown) return;
+      shown = true;
+      clearTimeout(fallback);
+      show();
+    };
+    const fallback = window.setTimeout(once, 1500);
+    requestAnimationFrame(() => requestAnimationFrame(once));
   }
 
   if (dialog) {

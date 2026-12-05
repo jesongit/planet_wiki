@@ -7,11 +7,11 @@ from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / '.ai/artifacts/catalog'))
-from obb_tables import ROOT, Tables
+from obb_tables import LAYOUT, Tables
 
 
 def run():
-    tables = Tables((ROOT / 'GenerateAssets/ed.obb').read_bytes())
+    tables = Tables(LAYOUT.obb('ed.obb').read_bytes())
     root = tables.fields(tables.u32(0))
     wrapper = tables.fields(tables.ptr(root[1]))
     local = tables.fields(tables.ptr(wrapper[0]))

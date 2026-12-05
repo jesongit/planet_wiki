@@ -8,7 +8,7 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[1]
 CAT = PROJECT / '.ai/artifacts/catalog'
 sys.path.insert(0, str(CAT))
-from obb_tables import ROOT, Tables
+from obb_tables import LAYOUT, Tables
 
 
 def save(path, header, rows):
@@ -23,7 +23,7 @@ def save(path, header, rows):
 def main():
     out = PROJECT / 'data/gardening'
     out.mkdir(exist_ok=True, parents=True)
-    p = Tables((ROOT/'GenerateAssets/ed.obb').read_bytes())
+    p = Tables(LAYOUT.obb('ed.obb').read_bytes())
     assert hashlib.sha256(p.data).hexdigest() == json.loads((CAT/'obb_coverage.json').read_bytes())['ed.obb']['sha256']
     with (PROJECT/'.ai/artifacts/content/item-index.csv').open(encoding='utf-8-sig') as h:
         names = {int(r['配置编号']): r['简体中文名'] for r in csv.DictReader(h)}

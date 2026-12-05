@@ -5,32 +5,23 @@ import Card from "@/components/Card.astro";
 import Actions from "@/components/Actions.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
+import CodexHub from "@/components/CodexHub.astro";
+import { cropQuality } from "@/lib/catalog-quality";
+import { inHomepageCodex } from "@/lib/codex-homepage";
+import { tagTone } from "@/lib/tag-tones";
 
 const { crops } = load("gardening");
-const products = crops.flatMap((c) =>
-  c.variants.map((v) => ({ crop: c, v })),
-);
+const variants = crops.flatMap((crop) => crop.variants.map((v) => ({ crop, v })));
+const products = variants.filter(({ v }) => inHomepageCodex(v.fruitId, "plants"));
+const progressIds = new Set(products.map(({ v }) => v.plantId));
 const totalVariants = products.length;
 
-// 产物品质：颜色回归产物本体，种子卡保持中性
-const tierOf = (rankCode?: string) =>
-  rankCode === "top" ? "gold" : rankCode === "rare" ? "purple" : rankCode === "inferior" ? "gray" : "green";
-
-// 从「变异绿,变异青」这类文案中提取颜色名，用于胶囊上的色点。
-const MUTATION_COLORS: Record<string, string> = {
-  红: "#d9564f",
-  黄: "#d99a1f",
-  绿: "#5cad5a",
-  青: "#2fa39a",
-  蓝: "#4a7fc9",
-  紫: "#8e5bd0",
-};
+// 从「变异绿,变异青」这类文案中提取颜色名，仍用于 data-mutation（卡片上的变异色胶囊已隐藏）。
 const mutationDots = (text?: string) =>
   [...(text ?? "").matchAll(/变异(绿|青|红|黄|蓝|紫)/g)]
     .map((m) => m[1])
     .filter((v, i, arr) => arr.indexOf(v) === i);
 
-const daysLabel = (days?: number | string) => (days ? `${days} 天成熟` : "周期未明文");
 const cropName = (seedName: string) => seedName.replace(/种子$/, "");
 
 // 种法演示：按培育目标分组呈现，配合田格图示与简明要点。
@@ -119,36 +110,38 @@ const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] 
 ---
 
 <BaseLayout
-  title="种田"
-  heading="种田"
+  title="作物图鉴"
+  heading="作物图鉴"
   activeNav="/gardening/crops/"
   description="农作物产物形态图鉴：每种果实的来源、品质与变异色打卡，附丰硕、奇异与梦幻果王的九宫格种植排布攻略与种子来源速查。"
 >
+  <CodexHub active="crop-variants" />
+
   <section class="wiki-section farming-section" id="crops">
+    {/* 大进度条已移除（与图鉴按钮区重复）；保留 sr-only 容器承载同样的 data-*，供全局进度统计 */}
     <div
-      class="progress-card"
+      class="sr-only"
       data-page-progress="crop-variants"
       data-total={totalVariants}
-      data-label="作物形态收集进度"
+      data-ids={products.map(({ v }) => v.plantId).join(",")}
+      data-progress-aliases={JSON.stringify(products.map(({ v }) => [v.plantId, "codex", v.fruitId]))}
+      data-label="作物形态标记进度"
     >
-      <div class="progress-card-info">
-        <strong data-progress-text>作物形态收集进度：0 / {totalVariants}</strong>
-        <span class="progress-card-pct" data-progress-pct>0%</span>
-      </div>
-      <div class="progress-bar">
-        <div class="progress-fill" data-progress-fill style="width:0%"></div>
-      </div>
+      <span data-progress-text>作物形态标记进度：0 / {totalVariants}</span>
+      <span data-progress-pct>0%</span>
     </div>
 
     <FilterBarSkeleton
-      count={totalVariants}
+      count={variants.length}
+      clientPager={variants.length}
       kind="crops"
       rows={buildFilterRows(
         "crops",
-        products.map(({ crop, v }) => ({
-          quality: v.rank || "普通",
+        variants.map(({ crop, v }) => ({
+          quality: cropQuality(v)?.label,
           crop: cropName(crop.seedName),
           mutation: mutationDots(v.mutation).join("、"),
+          days: String(crop.codexGrowth?.maturityDays ?? ""),
         })),
       )}
     />
@@ -178,7 +171,12 @@ const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] 
           )}
           <div>
             <strong>{c.seedName}</strong>
-            <span class:list={["tag", "tag-xs", c.days ? "tag-green" : ""]}>{daysLabel(c.days)}</span>
+            <div class="card-meta">
+              {c.codexGrowth && <>
+                <span class:list={["tag", "tag-xs", tagTone("maturity")]}>{c.codexGrowth.maturityDays}天成熟</span>
+                <span class:list={["tag", "tag-xs", tagTone("harvest")]}>收获 {c.codexGrowth.harvestRounds}茬</span>
+              </>}
+            </div>
             <p>{[c.sprout && `幼苗：${c.sprout}`, c.source || "来源未收录"].filter(Boolean).join(" · ")}</p>
           </div>
         </div>
@@ -257,38 +255,35 @@ const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] 
   </details>
 
     <div class="grid compact-grid">
-      {products.map(({ crop, v }) => {
+      {/* 与客户端排序一致：图鉴内在前、图鉴外在后，各自保持原顺序 */}
+    {[...variants.filter(({ v }) => progressIds.has(v.plantId)), ...variants.filter(({ v }) => !progressIds.has(v.plantId))].map(({ crop, v }) => {
         const label = v.fruitName || v.plantName;
         const dots = mutationDots(v.mutation);
+        const quality = cropQuality(v);
         return (
           <Card
+            id={"fruit-" + v.fruitId}
             title={label}
-            subtitle={`种植 ${crop.seedName}`}
             path={v.icon}
             thumbSize="md"
-            tier={tierOf(v.rankCode)}
-            tierLabel={v.rank || "普通"}
+            data-outside-codex={progressIds.has(v.plantId) ? undefined : ""}
+                        tier={quality?.tier}
+            tierLabel={quality?.label}
             data-name={[label, v.plantName, crop.seedName].filter(Boolean).join(" ")}
             data-en={crop.en}
-            data-quality={v.rank || "普通"}
+            data-quality={quality?.label}
             data-crop={cropName(crop.seedName)}
             data-mutation={dots.join("、")}
+            data-days={crop.codexGrowth?.maturityDays}
           >
-            <Actions slot="head-right" kind="crop-variants" id={v.plantId} inline collectOnly />
-            <div class="card-meta">
-              <span class="tag tag-xs">{v.form || "普通形态"}</span>
-              {crop.days && <span class="tag tag-xs tag-green">{daysLabel(crop.days)}</span>}
-              {dots.length > 0 && (
-                <span class="tag tag-xs" aria-label={`变异色：${dots.join("、")}`}>
-                  变异
-                  <span class="mutation-dots">
-                    {dots.map((color) => (
-                      <i class="mutation-dot" style={`background:${MUTATION_COLORS[color]}`} />
-                    ))}
-                  </span>
-                </span>
-              )}
-            </div>
+            {/* 副标签 = 成熟天数 / 收获茬数（原 subtitle「种植 xx」与下方 card-meta 已移除）。 */}
+            {crop.codexGrowth && (
+              <Fragment slot="sub">
+                <span class:list={["tag", "tag-xs", tagTone("maturity")]}>{crop.codexGrowth.maturityDays}天成熟</span>
+                <span class:list={["tag", "tag-xs", tagTone("harvest")]}><Fragment>收获 {crop.codexGrowth.harvestRounds}茬</Fragment></span>
+              </Fragment>
+            )}
+            <Actions slot="head-right" kind="crop-variants" id={v.plantId} inline collectOnly showOnLoad />
           </Card>
         );
       })}
@@ -301,8 +296,6 @@ const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] 
   const hash = location.hash.slice(1);
   if (hash.startsWith("chain-")) {
     location.replace("/gardening/chains/#" + hash);
-  } else if (hash.startsWith("fertilizer-")) {
-    location.replace("/guides/#" + hash);
   }
   // 深链到种子速查时自动展开折叠区
   const openSeedsIfNeeded = () => {
@@ -315,7 +308,7 @@ const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] 
 
 <style>
   .farming-section {
-    /* 本页无其他 section，去掉全局 wiki-section 的 20px 顶部间距，与其他页面进度卡位置对齐 */
+    /* 本页无其他 section，去掉全局 wiki-section 的 20px 顶部间距 */
     margin-top: 0;
     scroll-margin-top: 84px;
   }

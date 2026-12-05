@@ -1,13 +1,28 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { load, asset, shortAppliance, shortTypeCn } from "@/lib/wiki";
+import { load, asset } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
+import CodexHub from "@/components/CodexHub.astro";
+import { recipeQuality } from "@/lib/catalog-quality";
+import { inHomepageCodex } from "@/lib/codex-homepage";
+import { tagTone } from "@/lib/tag-tones";
 
-const recipes = load("cooking");
-const slotNames = new Set(recipes.flatMap(r => r.conds.map(c => c.itemName || c.label)));
+const allRecipes = load("cooking");
+const recipes = allRecipes.filter((recipe) => inHomepageCodex(recipe.productId, "cooking"));
+const progressIds = new Set(recipes.map(({ id }) => id));
+const materialsById = load("materials");
+const codexById = new Map(load("codex").map((c) => [c.id, c]));
+// other-food-stamina.json 只有 id/name/points，图标按 id 从材料表 / 图鉴数据补全，查不到则不渲染。
+const otherFoods = load("other-food-stamina")
+  .map((food) => ({
+    ...food,
+    icon: asset(materialsById[String(food.id)]?.icon || codexById.get(food.id)?.icon),
+  }))
+  .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, "zh-Hans-CN"));
+const slotNames = new Set(allRecipes.flatMap(r => r.conds.map(c => c.itemName || c.label)));
 const staples = Object.values(load("materials")).filter((m) =>
   slotNames.has(m.name) || m.status === "候选" || (!m.source && m.sourceDesc),
 );
@@ -17,52 +32,35 @@ type Recipe = (typeof recipes)[number];
 const effectKinds = (r: Recipe): string[] =>
   [...new Set(r.effects.map((e) => e.name.split(/\s+/)[0]).filter(Boolean))];
 
-const recipeTier = (r: Recipe): { tier: "gold" | "purple" | "blue" | "green"; label: string; quality: string } => {
-  const conds = r.conds || [];
-  const text = `${r.name}${r.summary || ""}`;
-  if (conds.some((c) => c.tier === "gold") || /金色|梦幻|奇迹/.test(text)) {
-    return { tier: "gold", label: "金色 · 稀有", quality: "金色品质" };
-  }
-  if (r.type === "SECRET" || conds.some((c) => c.tier === "purple") || /紫色/.test(r.summary || "")) {
-    return {
-      tier: "purple",
-      label: r.type === "SECRET" ? "秘制 · 紫色" : "紫色 · 进阶",
-      quality: "紫色品质",
-    };
-  }
-  if (r.type === "INNATE") {
-    return { tier: "green", label: "初始自带", quality: "普通品质" };
-  }
-  return { tier: "blue", label: "普通菜谱", quality: "普通品质" };
-};
+const dishQuality = (r: Recipe) => recipeQuality(r.productQualityRank);
+// 力气：无值返回空串（卡片不加 data-stamina，筛选行也不出现该取值）
+const staminaOf = (r: Recipe) => String(r.baseStamina?.points ?? "");
+// 筛选胶囊按力气数值升序出现：buildFilterRows 按首次出现顺序去重，故先按数值排好再传入
+const staminaSorted = [...allRecipes].sort(
+  (a, b) => (Number(staminaOf(a)) || Number.MAX_SAFE_INTEGER) - (Number(staminaOf(b)) || Number.MAX_SAFE_INTEGER),
+);
 ---
 
 <BaseLayout
   title="烹饪菜谱"
   description="查阅全部菜谱、厨具、食材槽位和具体搭配。"
 >
-  <div class="progress-card" data-page-progress="cooking" data-total={recipes.length} data-label="烹饪菜谱收集进度">
-    <div class="progress-card-info">
-      <strong data-progress-text>烹饪菜谱收集进度：0 / {recipes.length}</strong>
-      <span class="progress-card-pct" data-progress-pct>0%</span>
-    </div>
-    <div class="progress-bar">
-      <div class="progress-fill" data-progress-fill style="width:0%"></div>
-    </div>
-  </div>
+  <CodexHub active="cooking" />
 
-  <FilterBarSkeleton count={recipes.length}
+  <FilterBarSkeleton count={allRecipes.length}
+    clientPager={allRecipes.length}
     kind="cooking"
     rows={buildFilterRows(
       "cooking",
-      recipes.map((r) => ({
-        quality: recipeTier(r).quality,
+      staminaSorted.map((r) => ({
+        stamina: staminaOf(r),
+        quality: dishQuality(r)?.label,
         appliance: r.appliance,
         typeCn: r.typeCn,
         dishTags: r.dishTags.join("、"),
         effects: effectKinds(r).join("、") || "无效果",
         clientTierCn: r.clientTierCn,
-        tier: recipeTier(r).tier,
+        tier: dishQuality(r)?.tier,
       })),
     )}
   />
@@ -91,20 +89,47 @@ const recipeTier = (r: Recipe): { tier: "gold" | "purple" | "blue" | "green"; la
     </div>
   </details>
 
+  {otherFoods.length > 0 && (
+    <details class="staples-drawer other-food-drawer" id="other-food-stamina" aria-label="其他食物恢复力气">
+      <summary class="staples-head">
+        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+        <strong>其他食物恢复力气</strong>
+        <span class="staples-toggle-hint">展开/收起 ▾</span>
+      </summary>
+      <div class="staples-grid">
+        {otherFoods.map((food) => (
+          <div class="staple-mini-card" data-food-id={food.id}>
+            {food.icon && (
+              <span class="thumb-box thumb-sm">
+                <img loading="lazy" decoding="async" src={food.icon} alt={food.name} />
+              </span>
+            )}
+            <div>
+              <strong>{food.name}</strong>
+              <span class:list={["tag", "tag-xs", tagTone("stamina")]}>{food.points} 力气</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
+  )}
+
   <div class="grid compact-grid">
-    {recipes.map((r) => {
-      const t = recipeTier(r);
+    {/* 与客户端排序一致：图鉴内在前、图鉴外在后，各自保持原顺序 */}
+    {[...recipes, ...allRecipes.filter((r) => !progressIds.has(r.id))].map((r) => {
+      const quality = dishQuality(r);
       const effects = effectKinds(r);
+      const stamina = r.baseStamina?.points;
       return (
         <Card
           title={r.name}
-          subtitle={r.en}
           path={r.icon}
           thumbSize="md"
-          tier={t.tier}
-          tierLabel={t.label}
+          tier={quality?.tier}
+          tierLabel={r.dishTags[0]}
           href={"/cooking/" + r.id + "/"}
           data-id={r.id}
+          data-outside-codex={progressIds.has(r.id) ? undefined : ""}
           data-en={r.en}
           data-name={r.name}
           data-appliance={r.appliance}
@@ -113,17 +138,15 @@ const recipeTier = (r: Recipe): { tier: "gold" | "purple" | "blue" | "green"; la
           data-dish-tags={r.dishTags.join("、")}
           data-effects={effects.join("、") || "无效果"}
           data-client-tier-cn={r.clientTierCn}
-          data-quality={t.quality}
+          data-quality={quality?.label}
+          data-stamina={stamina && stamina > 0 ? stamina : undefined}
         >
-          <Actions slot="head-right" kind="cooking" id={r.id} inline />
-
-          <div class="card-meta">
-            <span class="tag tag-xs tag-blue">{shortAppliance(r.appliance)}</span>
-            <span class="tag tag-xs">{shortTypeCn(r.typeCn)}</span>
-            {r.dishTags.map((tag) => <span class="tag tag-xs">{tag}</span>)}
-            {effects.map((ef) => <span class="tag tag-xs tag-green">{ef}</span>)}
-            <span class="tag tag-xs">{r.clientTierCn}</span>
-          </div>
+          <Fragment slot="sub">
+            {stamina && stamina > 0 && <span class:list={["tag", "tag-xs", tagTone("stamina")]}>{stamina} 力气</span>}
+            {r.dishTags.slice(1).map((tag) => <span class:list={["tag", "tag-xs", tagTone("dish")]}>{tag}</span>)}
+            {r.clientTierCn && <span class:list={["tag", "tag-xs", tagTone("tier")]}>{r.clientTierCn}</span>}
+          </Fragment>
+          <Actions slot="head-right" kind="cooking" id={r.id} inline showOnLoad />
 
           <p class="compact-recipe-line">{r.summary || "自定义食材探索"}</p>
         </Card>

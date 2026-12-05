@@ -2,20 +2,18 @@
 import { existsSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import CodeTicket from "@/components/CodeTicket.astro";
+import { sortCodes } from "@/lib/redeem-codes";
 import EventPoster from "@/components/EventPoster.astro";
 import Timeline from "@/components/Timeline.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import "@/styles/home.css";
 import { load, asset } from "@/lib/wiki";
+import { homepageMetrics } from "@/lib/codex-homepage";
+import { SITE_NAME } from "@/lib/site";
 
 const { counts } = load("meta");
 const { season } = load("world");
 const { codes, activities, redeemGuide, updatedAt } = load("events");
-const creatures = load("creatures");
-const cooking = load("cooking");
-const furniture = load("furniture");
-const appearance = load("appearance");
-const gardening = load("gardening");
 const neighbors = load("neighbors");
 
 const chapters = season.chapters.map((ch) => {
@@ -37,48 +35,29 @@ const cover = chapters[0];
 
 const cnCodes = codes.filter((c) => c.region === "国服");
 const intlCodes = codes.filter((c) => c.region !== "国服");
+const codeShareText = [
+  "星布谷地 兑换码",
+  ...codes.map((c) => `${c.code}  ${c.reward || ""}`.trimEnd()),
+  `更多攻略、图鉴和活动，见${SITE_NAME} https://xbgd.pid.im`,
+].join("\n");
 
-const visibleFlowers = gardening.flowers.filter((f) => Boolean(f.source?.trim()));
-const visibleFlowerIds = visibleFlowers.map((f) => f.plantId).join(",");
-
-const craftableIds = furniture.items
-  .filter((i) => i.craftable)
-  .map((i) => i.id)
-  .join(",");
-const totalCropVariants = gardening.crops.reduce((sum, cr) => sum + cr.variants.length, 0);
 const totalAffinity = neighbors.reduce((sum, n) => sum + n.affinity.length, 0);
 
 const dashMetrics = [
-  { href: "/neighbors/", label: "亲密度任务", key: "affinity", total: totalAffinity },
-  { href: "/creatures/", label: "动物图鉴", key: "creatures", total: counts.creatures },
-  { href: "/cooking/", label: "烹饪菜谱", key: "cooking", total: counts.recipes },
-  {
-    href: "/furniture/",
-    label: "DIY 家具",
-    key: "furniture",
-    total: counts.craftableFurniture,
-    ids: craftableIds,
-  },
-  { href: "/appearance/", label: "外观图鉴", key: "appearance", total: counts.appearance },
-  { href: "/gardening/crops/", label: "作物形态", key: "crop-variants", total: totalCropVariants },
-  {
-    href: "/gardening/flowers/",
-    label: "花株收集",
-    key: "flowers",
-    total: visibleFlowers.length,
-    ids: visibleFlowerIds,
-  },
-  { href: "/achievements/", label: "成就档位", key: "achievement-tiers", total: counts.achievementTiers },
+  { href: "/neighbors/", label: "亲密度任务", key: "affinity", total: totalAffinity, ids: undefined, aliases: undefined },
+  // 「其他」(materials) 不支持标记、没有进度，不计入看板与总数
+  ...homepageMetrics().filter((m) => m.category !== "materials"),
+  { href: "/achievements/", label: "成就档位", key: "achievement-tiers", total: counts.achievementTiers, ids: undefined, aliases: undefined },
 ];
 
 const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
 ---
 
 <BaseLayout
-  title="星布谷地攻略百科 · Petit Planet"
-  description="查找动物捕捉条件、烹饪食谱、家具与服装套组，跟进公测活动和兑换码。"
+  title={SITE_NAME}
+  description="查找《星布谷地》的动物捕捉条件、烹饪食谱、家具与服装套组，跟进公测活动和兑换码。"
 >
-  <h1 class="sr-only">星布谷地攻略百科</h1>
+  <h1 class="sr-only">{SITE_NAME}</h1>
 
   <!-- 0. 双页绘本手账本（标题页 + 便签页，v2 手账风） -->
   <section
@@ -120,20 +99,34 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
               <span>福利兑换码</span>
               <span class="today-time-pill">核验 {updatedAt}</span>
             </span>
-            {intlCodes.length > 0 && (
-              <div class="home-code-region-tabs" data-code-region-tabs role="group" aria-label="切换区服兑换码">
-                <button class="home-code-region-tab is-active" type="button" data-region-tab="国服">
-                  国服 ({cnCodes.length})
-                </button>
-                <button class="home-code-region-tab" type="button" data-region-tab="国际服">
-                  国际服 ({intlCodes.length})
-                </button>
-              </div>
-            )}
+            <div class="home-code-actions">
+              {codes.length > 0 && (
+                <button class="home-code-region-tab home-code-share" type="button"                 data-action="copy-code"
+                data-code-share
+                data-code={codeShareText}
+                title="复制当前页签（国服）的全部兑换码"
+                aria-label="复制当前页签（国服）的全部兑换码"
+              >
+                分享所有兑换码
+                <span aria-hidden="true" data-code-share-region>（国服）</span>
+              </button>
+              )}
+              {intlCodes.length > 0 && (
+                <div class="home-code-region-tabs" data-code-region-tabs role="group" aria-label="切换区服兑换码">
+                  <button class="home-code-region-tab is-active" type="button" data-region-tab="国服" aria-pressed="true">
+                    国服 (<span data-region-redeem-count="国服">{cnCodes.length}</span>)
+                  </button>
+                  <button class="home-code-region-tab" type="button" data-region-tab="国际服" aria-pressed="false">
+                    国际服 (<span data-region-redeem-count="国际服">{intlCodes.length}</span>)
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-          <div class="home-cn-codes-scroll" data-home-codes-grid>
-            {codes.map((c) => (
-              <CodeTicket code={c} compact />
+          <div class="home-cn-codes-scroll" data-home-codes-grid role="region" aria-label="兑换码列表" tabindex="0">
+            {/* 区服内排序：未兑换有限时（近→远，过期在后）→ 长期 → 未标注 → 已兑换（见 src/lib/redeem-codes.ts sortCodes） */}
+            {sortCodes(codes).map((c) => (
+              <CodeTicket code={c} compact hidden={intlCodes.length > 0 && c.region !== "国服"} />
             ))}
           </div>
           {redeemGuide?.length > 0 && (
@@ -152,25 +145,6 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
               ))}
             </div>
           )}
-        </div>
-
-        <div class="journal-quick-links" aria-label="热门图鉴直达">
-          <a class="journal-quick-chip" href="/creatures/">
-            <img src={asset(creatures[0]?.icon)} alt="" />
-            <span><b>动物图鉴</b><small>{counts.creatures} 种</small></span>
-          </a>
-          <a class="journal-quick-chip" href="/cooking/">
-            <img src={asset(cooking[0]?.icon)} alt="" />
-            <span><b>烹饪菜谱</b><small>{counts.recipes} 道</small></span>
-          </a>
-          <a class="journal-quick-chip" href="/furniture/">
-            <img src={asset(furniture.items[0]?.icon)} alt="" />
-            <span><b>家具图鉴</b><small>{counts.furniture} 件</small></span>
-          </a>
-          <a class="journal-quick-chip" href="/appearance/">
-            <img src={asset(appearance.items[0]?.icon)} alt="" />
-            <span><b>外观图鉴</b><small>{counts.appearance} 件</small></span>
-          </a>
         </div>
       </div>
 
@@ -250,15 +224,15 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
   <!-- 1. 活动周期时间轴（置顶全宽展示） -->
   <Timeline />
 
-  <!-- 2. 我的小星球收集度 -->
+  <!-- 2. 我的小星球标记进度 -->
   <section class="wiki-section" id="wikiProgressSection">
     <div class="progress-storybook-board" data-collection-dashboard>
       <div class="section-head" style="margin:0;">
         <div class="section-title-group">
           <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-          <h2 class="section-title">我的小星球收集度</h2>
+          <h2 class="section-title">我的小星球标记进度</h2>
           <span class="progress-total-pill" data-grand-progress data-grand-total={grandTotal}>
-            共收录 {grandTotal} 项可追踪条目
+            共 {grandTotal} 项可追踪条目
           </span>
         </div>
         <button class="btn btn-secondary btn-sm" type="button" data-action="backup">
@@ -290,6 +264,7 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
             data-total={m.total}
             data-label={m.label}
             data-ids={m.ids}
+            data-progress-aliases={m.aliases}
           >
             <div class="progress-ring" data-progress-ring aria-hidden="true">
               <span data-progress-pct>0%</span>

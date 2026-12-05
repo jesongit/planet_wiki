@@ -51,7 +51,7 @@ def packets(data):
         pos = end
 
 
-def extract(path, root, out, tmp):
+def extract(path, relative, out, tmp):
     raw = path.read_bytes()
     parts = list(packets(raw))
     first = parts[0]
@@ -72,7 +72,7 @@ def extract(path, root, out, tmp):
     elif path.stem == 'test_enc':
         fractions = [0.77]
     indices = [int((len(parts) - 1) * pos) for pos in fractions]
-    row = dict(source=path.relative_to(root).as_posix(), md5=hashlib.md5(raw).hexdigest(), display_id=suit[1] if suit else '', format=fmt, signature=first[:12].hex(), video_packets=len(parts), frames='', presentation_frame_indices='', transform='', status='decode_failed', detail='')
+    row = dict(source=relative, md5=hashlib.md5(raw).hexdigest(), display_id=suit[1] if suit else '', format=fmt, signature=first[:12].hex(), video_packets=len(parts), frames='', presentation_frame_indices='', transform='', status='decode_failed', detail='')
     # Check all frames at native resolution when a source has only tiny video packets.
     if max(map(len, parts)) < 0x240:
         stream = tmp / 'tiny.es'
@@ -123,12 +123,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path, help='VideoAssets directory')
     parser.add_argument('out', type=Path)
+    parser.add_argument('--client', action='store_true', help='按客户端生效清单读取视频')
     args = parser.parse_args()
+    if args.client:
+        from client_layout import ClientLayout
+        layout = ClientLayout(args.root)
+        paths = layout.files('GenerateAssets/VideoAssets', '.usm')
+    else:
+        paths = args.root.rglob('*.usm')
     (args.out / 'frames').mkdir(parents=True, exist_ok=True)
     rows = []
     with tempfile.TemporaryDirectory(dir=args.out) as directory:
-        for path in sorted(args.root.rglob('*.usm'), key=lambda p: ('ClothingDisplay' not in p.parts, str(p))):
-            row = extract(path, args.root, args.out, Path(directory))
+        for path in sorted(paths, key=lambda p: ('ClothingDisplay' not in p.parts, str(p))):
+            relative = layout.relative(path, 'GenerateAssets/VideoAssets') if args.client else path.relative_to(args.root).as_posix()
+            row = extract(path, relative, args.out, Path(directory))
             rows.append(row)
             print(len(rows), row['status'], path.name, flush=True)
     with (args.out / 'coverage.csv').open('w', encoding='utf-8-sig', newline='') as stream:

@@ -1,9 +1,11 @@
 import "./images";
-import { all, collected, state, toast, copy, save, reload } from "./journal";
+import { all, collected, state, toast, copy, reload } from "./journal";
 import { getLocalTimeContext } from "./filters";
 import { wishlist, materials, backup } from "./panels";
 import { catalogCards, entryAction, pressed, refreshEntryActions, toggleCollection } from "./entry-actions";
 import { search } from "./search";
+import { sortCodes } from "../lib/redeem-codes";
+import { SITE_NAME } from "../lib/site";
 
 function showTheme() {
   const icon = document.documentElement.dataset.theme === "night" ? "☾" : "☀";
@@ -22,6 +24,10 @@ function formatDurationDiff(targetMs: number, nowMs: number) {
   return `${Math.max(1, mins)}分钟`;
 }
 
+type ProgressAlias = [id: number, sourceKind: string, sourceId: number];
+const progressAliases = (node: HTMLElement): ProgressAlias[] | undefined =>
+  node.dataset.progressAliases ? JSON.parse(node.dataset.progressAliases) : undefined;
+
 // Homepage collection dashboard meters
 const dashMeters = all("[data-collection-dashboard] [data-progress]").map((node) => ({
   node,
@@ -31,23 +37,41 @@ const dashMeters = all("[data-collection-dashboard] [data-progress]").map((node)
   pctEl: node.querySelector<HTMLElement>("[data-progress-pct]") || undefined,
   total: Number(node.dataset.total) || 1,
   valid: node.dataset.ids ? new Set(node.dataset.ids.split(",")) : undefined,
+  aliases: progressAliases(node),
 }));
 
 // Subpage progress cards
 const pageMeters = all("[data-page-progress]").map((node) => ({
   node,
   kind: node.dataset.pageProgress!,
-  label: node.dataset.label || "收集进度",
+  label: node.dataset.label || "标记进度",
   total: Number(node.dataset.total) || 1,
   valid: node.dataset.ids ? new Set(node.dataset.ids.split(",")) : undefined,
+  aliases: progressAliases(node),
   textEl: node.querySelector<HTMLElement>("[data-progress-text]"),
   pctEl: node.querySelector<HTMLElement>("[data-progress-pct]"),
   fillEl: node.querySelector<HTMLElement>("[data-progress-fill]"),
 }));
 
-function countFor(kind: string, valid?: Set<string>) {
+// 图鉴入口按钮区（CodexHub）
+const hubMeters = all("[data-hub-progress]").map((node) => ({
+  node,
+  kind: node.dataset.hubProgress!,
+  total: Number(node.dataset.total) || 0,
+  valid: node.dataset.ids ? new Set(node.dataset.ids.split(",")) : undefined,
+  aliases: progressAliases(node),
+  countEl: node.querySelector<HTMLElement>("[data-hub-count]"),
+  fillEl: node.querySelector<HTMLElement>("[data-hub-fill]"),
+}));
+
+function countFor(kind: string, valid?: Set<string>, aliases?: ProgressAlias[]) {
   const ids = state.collected[kind] || [];
-  return valid ? ids.filter((id) => valid.has(id)).length : ids.length;
+  if (!aliases) return valid ? ids.filter((id) => valid.has(id)).length : ids.length;
+  const done = new Set(ids.filter((id) => !valid || valid.has(id)));
+  for (const [id, sourceKind, sourceId] of aliases) {
+    if (collected(sourceKind, String(sourceId))) done.add(String(id));
+  }
+  return done.size;
 }
 
 function refresh() {
@@ -55,7 +79,21 @@ function refresh() {
 
   for (const btn of all<HTMLButtonElement>('[data-action="redeem"]')) {
     const has = collected("codes", btn.dataset.code!);
-    pressed(btn, has, has ? "已兑换" : "标记已兑换", has ? "✓ 已兑换" : "标记已兑换");
+    // 首页紧凑票的图标按钮不含文字：不传 text，避免覆盖对勾 svg（仅切 aria-pressed / title）
+    const ticket = btn.closest<HTMLElement>("[data-code-redeem-ticket]");
+    pressed(btn, has, has ? "已兑换（点击取消）" : "标记已兑换", ticket ? undefined : has ? "✓ 已兑换" : "标记已兑换");
+    // 首页紧凑票：整票呈现已兑换状态（变淡 + 删除线）
+    if (ticket) ticket.classList.toggle("is-redeemed", has);
+  }
+
+  // 区服页签「国服 (已兑换/总数)」：未兑换任何一张时只显示总数
+  for (const el of all<HTMLElement>("[data-region-redeem-count]")) {
+    const grid = el.closest<HTMLElement>("[data-home-codes-grid]");
+    const region = el.dataset.regionRedeemCount;
+    if (!grid || !region) continue;
+    const list = all<HTMLElement>("[data-code-region]", grid).filter((t) => t.dataset.codeRegion === region);
+    const done = list.filter((t) => collected("codes", t.dataset.code!)).length;
+    el.textContent = done ? `${done}/${list.length}` : String(list.length);
   }
 
   function badge(id: string, n: number) {
@@ -87,7 +125,7 @@ function refresh() {
     let grandDone = 0;
     let grandTotal = 0;
     for (const m of dashMeters) {
-      const n = Math.min(m.total, countFor(m.node.dataset.progress!, m.valid));
+      const n = Math.min(m.total, countFor(m.node.dataset.progress!, m.valid, m.aliases));
       const pct = m.total ? Math.round((n / m.total) * 100) : 0;
       grandDone += n;
       grandTotal += m.total;
@@ -105,11 +143,22 @@ function refresh() {
 
   // Update subpage progress bars
   for (const m of pageMeters) {
-    const n = Math.min(m.total, countFor(m.kind, m.valid));
+    const n = Math.min(m.total, countFor(m.kind, m.valid, m.aliases));
     const pct = m.total ? Math.round((n / m.total) * 100) : 0;
     if (m.textEl) m.textEl.textContent = `${m.label}：${n} / ${m.total}`;
     if (m.pctEl) m.pctEl.textContent = `${pct}%`;
     if (m.fillEl) m.fillEl.style.width = `${pct}%`;
+  }
+
+  // Update codex hub buttons
+  for (const m of hubMeters) {
+    const n = Math.min(m.total, countFor(m.kind, m.valid, m.aliases));
+    const pct = m.total ? Math.round((n / m.total) * 100) : 0;
+    if (m.countEl) m.countEl.textContent = `${n} / ${m.total}`;
+    if (m.fillEl) {
+      m.fillEl.style.width = `${pct}%`;
+      m.node.classList.toggle("is-complete", n >= m.total && m.total > 0);
+    }
   }
 
   // Update per-crop card progress
@@ -333,13 +382,87 @@ if (carousel && carousel.dataset.chapters) {
   }
 }
 
-// Homepage redeem code region tabs
-const codeRegionTabs = document.querySelector<HTMLElement>("[data-code-region-tabs]");
+// Homepage redeem codes
+/**
+ * 兑换码排序（复用 src/lib/redeem-codes.ts 的 sortCodes，作用于首页网格的直接子票）：
+ *  1) 未兑换且有截止：截止近→远，已过期的在组内最后；
+ *  2) 未兑换且截止未知：长期（permanent）在前，未标注在后；
+ *  3) 已兑换最后（组内截止近→远，未知在后）。
+ * 区服之间保持首次出现顺序；只在顺序确实变化时才移动 DOM。hidden 属性不受影响。
+ * 返回重排后的票列表。
+ */
+function sortCodeTickets(grid: HTMLElement) {
+  const tickets = all<HTMLElement>(":scope > [data-code-region]", grid);
+  const order = sortCodes(
+    tickets.map((t) => ({
+      t,
+      region: t.dataset.codeRegion || "",
+      endTime: t.querySelector<HTMLElement>("[data-code-status]")?.dataset.end,
+      validityType: t.querySelector<HTMLElement>("[data-code-status]")?.dataset.validity,
+      redeemed: collected("codes", t.dataset.code!),
+    })),
+  ).map((x) => x.t);
+  if (order.every((t, i) => t === tickets[i])) return tickets;
+  for (const t of order) grid.append(t);
+  return order;
+}
+
 const homeCodesGrid = document.querySelector<HTMLElement>("[data-home-codes-grid]");
-if (codeRegionTabs && homeCodesGrid) {
-  const tabs = all<HTMLButtonElement>("[data-region-tab]", codeRegionTabs);
-  const tickets = all<HTMLElement>("[data-code-region]", homeCodesGrid);
+if (homeCodesGrid) {
+  const tabs = all<HTMLButtonElement>("[data-code-region-tabs] [data-region-tab]");
+  let tickets = sortCodeTickets(homeCodesGrid);
   const guides = all<HTMLElement>("[data-redeem-guide-region]");
+  const shareBtn = document.querySelector<HTMLButtonElement>("button[data-code-share]");
+  const GAME_NAME = "星布谷地";
+
+  // 「所有」= 当前页签（区服）下的全部兑换码；分享文本按页签动态生成
+  const currentRegion = () =>
+    tabs.find((t) => t.classList.contains("is-active"))?.dataset.regionTab || "国服";
+  // 分享文本与票的显示顺序（排序后）保持一致
+  const syncShareBtn = () => {
+    if (!shareBtn) return;
+    const region = currentRegion();
+    const lines = tickets
+      .filter((el) => (tabs.length ? el.dataset.codeRegion === region : true))
+      .map((el) => {
+        const reward = el.querySelector(".home-cn-code-reward")?.textContent?.trim() || "";
+        return `${el.dataset.code || ""}  ${reward}`.trimEnd();
+      });
+    shareBtn.dataset.code = [
+      `${GAME_NAME} ${region} 兑换码`,
+      ...lines,
+      `更多攻略、图鉴和活动，见${SITE_NAME} https://xbgd.pid.im`,
+    ].join("\n");
+    const label = `复制当前页签（${region}）的全部兑换码`;
+    const suffix = shareBtn.querySelector("[data-code-share-region]");
+    if (suffix) suffix.textContent = `（${region}）`;
+    if (tabs.length) {
+      shareBtn.title = label;
+      shareBtn.setAttribute("aria-label", label);
+    }
+  };
+
+  const fitCodeRows = () => {
+    let rows = 0;
+    let lastTicket: HTMLElement | undefined;
+    for (const ticket of tickets) {
+      if (ticket.hidden) continue;
+      if (ticket.offsetTop !== lastTicket?.offsetTop && ++rows > 3) break;
+      lastTicket = ticket;
+    }
+    if (lastTicket) {
+      // Offset metrics ignore scrolling and hover transforms. Allow for their pixel rounding.
+      const height = `${lastTicket.offsetTop + lastTicket.offsetHeight + 1}px`;
+      if (homeCodesGrid.style.getPropertyValue("--code-list-height") !== height) {
+        homeCodesGrid.style.setProperty("--code-list-height", height);
+      }
+    }
+  };
+  const resizeCodes = new ResizeObserver(fitCodeRows);
+  resizeCodes.observe(homeCodesGrid);
+  tickets.forEach((ticket) => resizeCodes.observe(ticket));
+  fitCodeRows();
+
   const filterRegion = (reg: string) => {
     tabs.forEach((t) => {
       t.classList.toggle("is-active", t.dataset.regionTab === reg);
@@ -351,11 +474,30 @@ if (codeRegionTabs && homeCodesGrid) {
     guides.forEach((el) => {
       el.hidden = el.dataset.redeemGuideRegion !== reg;
     });
+    homeCodesGrid.scrollTop = 0;
+    fitCodeRows();
+    syncShareBtn();
   };
   tabs.forEach((t) =>
     t.addEventListener("click", () => filterRegion(t.dataset.regionTab || "国服")),
   );
-  filterRegion("国服");
+
+  const revealCodeFromHash = () => {
+    const ticket = tickets.find((el) => `#${el.id}` === location.hash);
+    const region = ticket?.dataset.codeRegion;
+    if (!region) return;
+    if (ticket.hidden) filterRegion(region);
+    ticket.scrollIntoView({ block: "nearest" });
+  };
+  window.addEventListener("hashchange", revealCodeFromHash);
+  document.addEventListener("journalchange", () => {
+    // 重新排序后，分享和前三行高度都使用新的卡片顺序。
+    tickets = sortCodeTickets(homeCodesGrid);
+    syncShareBtn();
+    fitCodeRows();
+  });
+  revealCodeFromHash();
+  syncShareBtn();
 }
 
 // Homepage portal category filter tabs

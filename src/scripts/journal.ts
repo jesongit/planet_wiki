@@ -3,7 +3,7 @@ import type { load } from "@/lib/wiki";
 export const labels: Record<string, string> = {
   creatures: "动物", cooking: "菜谱", furniture: "家具", appearance: "外观",
   "crop-variants": "作物变体", flowers: "花株", "achievement-tiers": "成就档位",
-  affinity: "亲密度任务", codes: "兑换码",
+  affinity: "亲密度任务", codes: "兑换码", codex: "拾光收藏", gathering: "野外采集",
 };
 export interface Wish { kind: string; id: string; name: string; sub: string; href: string; icon: string; tags?: string[]; tagColors?: string[] }
 type Journal = { collected: Record<string, string[]>; wishlist: Wish[]; craftBag: Record<string, number> };
@@ -40,7 +40,9 @@ export async function copy(text: string) {
   }
 }
 
-const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const record = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
 function valid(field: keyof Journal, value: unknown) {
   if (field === "wishlist") return Array.isArray(value) && value.every(w => record(w)
     && ["id", "kind", "name", "sub", "href", "icon"].every(k => typeof w[k] === "string")
@@ -78,29 +80,38 @@ export function quantity(id: string, qty: number) {
   return save("craftBag");
 }
 
-export function restore(raw: string) {
-  const data = JSON.parse(raw);
-  if (data?.version !== 3 || !fields.every(k => valid(k, data[k]))) throw Error("invalid backup");
-  const previous = fields.map(k => localStorage.getItem(keys[k]));
+function commitJournal(changes: Partial<Journal>) {
+  const changed = fields.filter((field) => Object.hasOwn(changes, field));
+  const values = changed.map((field) => JSON.stringify(changes[field]));
+  const previous = changed.map((field) => localStorage.getItem(keys[field]));
   let done = 0;
   try {
-    for (const k of fields) {
-      localStorage.setItem(keys[k], JSON.stringify(data[k]));
+    for (const [index, field] of changed.entries()) {
+      localStorage.setItem(keys[field], values[index]);
       done++;
     }
   } catch (error) {
-    fields.slice(0, done).forEach((k, i) => {
-      if (previous[i] === null) localStorage.removeItem(keys[k]);
-      else localStorage.setItem(keys[k], previous[i]!);
-    });
+    for (let index = done - 1; index >= 0; index--) {
+      const key = keys[changed[index]];
+      if (previous[index] === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, previous[index]!);
+    }
     throw error;
   }
-  reload();
+  Object.assign(state, changes);
   document.dispatchEvent(new Event("journalchange"));
+}
+
+export function restore(raw: string) {
+  const data = JSON.parse(raw);
+  if (data?.version !== 3) throw Error("invalid backup");
+  const backup: Journal = { collected: data.collected, wishlist: data.wishlist, craftBag: data.craftBag };
+  if (!fields.every((field) => valid(field, backup[field]))) throw Error("invalid backup");
+  commitJournal(backup);
 }
 export const collected = (kind: string, id: string) => state.collected[kind]?.includes(id) ?? false;
 
-type Dataset = "creatures" | "cooking" | "furniture" | "appearance" | "gardening" | "neighbors" | "guides" | "events" | "world" | "achievements";
+type Dataset = "creatures" | "cooking" | "furniture" | "appearance" | "gardening" | "neighbors" | "events" | "world" | "achievements";
 const cache = new Map<Dataset, Promise<unknown>>();
 export function dataset<K extends Dataset>(key: K): Promise<ReturnType<typeof load<K>>> {
   if (!cache.has(key)) cache.set(key, fetch("/data/" + key + ".json").then(r => {

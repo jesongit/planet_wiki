@@ -1,5 +1,6 @@
 """Project horticulture configuration and quoted client text with source pointers."""
 from collections import defaultdict
+import json
 from pathlib import Path
 
 from client_data import evidence, field, text
@@ -36,6 +37,35 @@ def _crop_rows(crops, src):
     # Neither source table contains a seed key. These rows have global scope.
     for crop in crops:
         crop.update(conditionRows=conditions, unnamedRows=unnamed)
+
+
+def _codex_growth(crops, src):
+    report_path = src.root / 'client-report.json'
+    if not crops or not report_path.is_file():
+        return
+    report = json.loads(report_path.read_bytes())
+    revision = report.get('client_source', {}).get('data_revision')
+    if str(revision) != '1749617':
+        return
+
+    raw_crops = src.by_id(147)
+    for crop in crops:
+        row = raw_crops.get(crop['seedId'])
+        rounds = field(row, 5)
+        if type(rounds) is not int or rounds <= 0:
+            continue
+        vectors = ((6, 'nonFirstRoundSeedlingIds'), (4, 'stageSeedlingIds'))
+        for number, key in vectors:
+            if field(row, number) is None:
+                continue
+            stages = row.get(key)
+            if not isinstance(stages, list):
+                # Older raw exports retain only the pointer word, not the vector.
+                break
+            if stages:
+                crop['codexGrowth'] = dict(maturityDays=len(stages), harvestRounds=rounds,
+                                           dataRevision=int(revision), evidence=evidence(147, row, (0, 5, number), '配置'))
+                break
 
 
 def _quote(language, key, confidence='原文'):
@@ -84,7 +114,9 @@ def apply(outputs, src, data_src_dir):
     language = src.load_language({3660953469, 1862918956, task_key, *harvest_keys.values(),
                                   *(field(r, 12) for r in guides.values())})
     garden['fertilizers'] = _fertilizers(src, language, guides)
-    _crop_rows(garden.get('crops', []), src)
+    crops = garden.get('crops', [])
+    _crop_rows(crops, src)
+    _codex_growth(crops, src)
 
     watering = dict(evidence=[], confidence='配置', note='非随机抽取分母')
     for slot, key in ((246, 'visitors'), (247, 'neighbors')):

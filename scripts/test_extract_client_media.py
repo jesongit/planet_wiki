@@ -187,6 +187,7 @@ class IconReuseTests(unittest.TestCase):
         assets = install / "PetitPlanet_Data/StreamingAssets/AssetBundle"
         block = assets / "blocks/1.blk"
         block.parent.mkdir(parents=True)
+        (assets.parent / "res_revision.json").write_text('{"revision":1}')
         raw = b"current source record"
         block.write_bytes(raw)
         self.row["record_sha256"] = media.hashlib.sha256(raw).hexdigest()

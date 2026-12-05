@@ -1,4 +1,5 @@
 import { state, labels, button, el, copy, dataset, collected, restore, save, toast, quantity } from "./journal";
+import { SITE_NAME } from "../lib/site";
 
 function controls(...buttons: HTMLButtonElement[]) {
   const bar = el("div");
@@ -65,11 +66,6 @@ async function resolveWish(wish: { kind: string; id: string }): Promise<WishInfo
       const item = (await dataset("furniture")).items.find((i) => i.id === id);
       if (!item) return null;
       const tags: TagPair[] = [];
-      const additions = await fetch("/data/search-additions.json").then((res) => res.json() as Promise<{ quests: { id: number; title: string }[] }>);
-      for (const q of item.questSources ?? []) {
-        const t = additions.quests.find((x) => x.id === q.taskId);
-        if (t) tags.push({ text: "任务 · " + t.title, color: "blue" });
-      }
       const neighbors = await dataset("neighbors");
       for (const entry of item.neighborSources ?? []) {
         const n = neighbors.find((x) => x.npcId === entry.npcId);
@@ -106,7 +102,7 @@ async function resolveWish(wish: { kind: string; id: string }): Promise<WishInfo
       const t = a.tiers.find((x) => String(x.tier) === tier);
       return {
         name: `${a.name} · 第 ${tier} 档`, icon: "", href: `/achievements/#achievement-${achId}`,
-        tags: [pair(a.minor, "gold"), pair(t ? `${t.tier}档 · ${t.target}` : "", "")].filter(Boolean) as TagPair[],
+        tags: [pair(a.minor, "gold"), pair(t ? `第 ${t.tier} 档：${t.target}` : "", "")].filter(Boolean) as TagPair[],
       };
     }
     case "affinity": {
@@ -221,7 +217,7 @@ export async function materials(root: HTMLElement) {
       ),
     );
     root.append(row);
-    item?.mats.forEach((m) => {
+    (item?.mats ?? []).forEach((m) => {
       const total = totals.get(m.id) || { name: m.name, qty: 0, icon: m.icon || "" };
       total.qty += qty * m.qty;
       totals.set(m.id, total);
@@ -264,23 +260,23 @@ async function missingReport() {
     dataset("appearance"),
     dataset("gardening"),
   ]);
-  const lines = ["星布谷地 · 我的缺漏清单"];
+  const lines = [`${SITE_NAME} · 我的缺漏清单`];
   function group(title: string, names: string[]) {
     lines.push("", "【" + title + " · " + names.length + "】", names.join("、") || "无");
   }
   function missing(kind: string, items: { id: number; name: string }[]) {
     return items.filter((i) => !collected(kind, String(i.id))).map((i) => i.name);
   }
-  group("未收录动物", missing("creatures", animals));
-  group("未解锁菜谱", missing("cooking", recipes));
+  group("未标记动物", missing("creatures", animals));
+  group("未标记菜谱", missing("cooking", recipes));
   group(
-    "未收集 DIY 家具",
+    "未标记 DIY 家具",
     missing(
       "furniture",
       furniture.items.filter((i) => i.craftable),
     ),
   );
-  group("未收集外观", missing("appearance", appearance.items));
+  group("未标记外观", missing("appearance", appearance.items));
   for (const [kind, title, sets] of [
     ["furniture", "家具套组缺件", furniture.sets],
     ["appearance", "服装套组缺件", appearance.sets],
@@ -293,7 +289,7 @@ async function missingReport() {
     lines.push(...(rows.length ? rows : ["无"]));
   }
   group(
-    "未收集花株",
+    "未标记花株",
     missing(
       "flowers",
       plants.flowers.map((f) => ({ id: f.plantId, name: f.plantName })),
@@ -307,7 +303,9 @@ async function missingReport() {
 }
 
 export function backup(root: HTMLElement) {
-  const json = () => JSON.stringify({ version: 3, ...state }, null, 2);
+  const json = () => {
+    return JSON.stringify({ version: 3, ...state }, null, 2);
+  };
   const area = el("textarea");
   area.className = "input-box";
   area.removeAttribute("placeholder");
@@ -402,7 +400,7 @@ export function backup(root: HTMLElement) {
   const h2 = el("h3", "恢复备份");
   h2.className = "search-group-title";
 
-  const tip = el("p", "支持选择本地备份文件（或拖拽 JSON 到上方区域），也可以在下方粘贴备份文本。导入后当前收集进度、心愿单和材料清单将被备份替换。");
+  const tip = el("p", "支持选择本地备份文件（或拖拽 JSON 到上方区域），也可以在下方粘贴备份文本。导入后，标记进度、心愿单和材料清单将被备份替换。");
   tip.className = "detail-text";
 
   root.replaceChildren(

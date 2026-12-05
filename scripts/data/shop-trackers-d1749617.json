@@ -1,0 +1,15 @@
+{
+  "source": { "path": "Persistent/AssetBundle/blocks/00/00000063.blk", "sha256": "a5f5558edd4354b13d8b67d044f935e5fb793ae61f570bd35926dca935aca929", "cab": "CAB-e535a5203c2eb696d3e049622c706521", "pathId": 3183, "offset": 36741884 },
+  "rules": {
+    "2003,0": { "trackerId": 2003, "countRule": { "itemId": 200002, "reason": 3, "goal": 8000, "threshold": 70000 } },
+    "3575,0": { "trackerId": 3575, "countRule": { "counter": "finishTutuCardCount", "goal": 3 } },
+    "3577,0": { "trackerId": 3577, "countRule": { "trackerIds": [3574, 3576], "goal": 1 } },
+    "3509,0": { "trackerId": 3509, "taskId": 4319 },
+    "3510,0": { "trackerId": 3510, "taskId": 4323 },
+    "3511,0": { "trackerId": 3511, "taskId": 2026008 },
+    "3517,0": { "trackerId": 3517, "taskId": 4244 },
+    "3611,0": { "trackerId": 3611, "activityId": 80020 },
+    "3622,0": { "trackerId": 3622, "activityId": 80030 },
+    "3624,0": { "trackerId": 3624, "activityId": 80036 }
+  }
+}

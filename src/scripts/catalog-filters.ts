@@ -3,15 +3,38 @@ import { catalogCards } from "./entry-actions";
 import { filters } from "./filters";
 
 export function initCatalogFilters(root: HTMLElement) {
+  if (!catalogCards) {
+    filters(root);
+    return;
+  }
+  const grid = catalogCards;
+  const kind = root.dataset.filters as CatalogKind;
+  const currentPage = Number(root.dataset.catalogPage);
+
+  function followHash() {
+    const match = location.hash.match(new RegExp(`^#(?:item-|entry-${kind}-)(\\d+)$`));
+    if (!match) return;
+    const id = match[1];
+    const anchor = `#item-${id}`;
+    if (document.getElementById(`item-${id}`)) {
+      if (location.hash !== anchor) location.replace(anchor);
+      return;
+    }
+    const index = root.dataset.catalogItemIds?.split(",").indexOf(id) ?? -1;
+    if (index >= 0) {
+      const page = Math.floor(index / catalogPageSize) + 1;
+      if (page !== currentPage) location.replace(catalogPageHref(kind, page) + anchor);
+    }
+  }
+
+  window.addEventListener("hashchange", followHash);
+  followHash();
   const href = root.dataset.catalogFullHref;
-  if (!href || !catalogCards) {
+  if (!href) {
     filters(root);
     return;
   }
   const fullHref = href;
-  const grid = catalogCards;
-  const kind = root.dataset.filters as CatalogKind;
-  const currentPage = Number(root.dataset.catalogPage);
   const input = root.querySelector<HTMLInputElement>('input[type="search"]')!;
   const clear = root.querySelector<HTMLButtonElement>(".filter-clear-btn")!;
   const collapse = root.querySelector<HTMLButtonElement>(".filter-collapse-btn")!;
@@ -24,16 +47,6 @@ export function initCatalogFilters(root: HTMLElement) {
 
   let loading = false;
   const pendingClicks: HTMLButtonElement[] = [];
-
-  function followHash() {
-    const hash = location.hash;
-    const match = hash.match(new RegExp(`^#(?:item-|entry-${kind}-)(\\d+)$`));
-    if (!match || document.getElementById(hash.slice(1))) return;
-    const index = root.dataset.catalogItemIds?.split(",").indexOf(match[1]) ?? -1;
-    if (index < 0) return;
-    const page = Math.floor(index / catalogPageSize) + 1;
-    if (page !== currentPage) location.replace(catalogPageHref(kind, page) + hash);
-  }
 
   function showCollapse(collapsed: boolean) {
     collapsible.hidden = collapsed;
@@ -57,7 +70,6 @@ export function initCatalogFilters(root: HTMLElement) {
       const wasCollapsed = collapsible.hidden;
       root.removeEventListener("click", onClick);
       input.removeEventListener("input", onInput);
-      window.removeEventListener("hashchange", followHash);
       grid.replaceChildren(...full.children);
       filters(root);
       if (wasCollapsed !== collapsible.hidden) collapse.click();
@@ -93,7 +105,5 @@ export function initCatalogFilters(root: HTMLElement) {
   showCollapse(matchMedia("(max-width: 760px)").matches);
   root.addEventListener("click", onClick);
   input.addEventListener("input", onInput);
-  window.addEventListener("hashchange", followHash);
-  followHash();
   if (input.value.trim()) onInput();
 }

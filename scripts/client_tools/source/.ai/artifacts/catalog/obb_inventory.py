@@ -1,6 +1,6 @@
 """Reproduce the revision-specific catalog extracts alongside this script."""
 from collections import Counter, defaultdict
-from obb_tables import Tables, ROOT, OUT
+from obb_tables import Tables, LAYOUT, OUT
 import hashlib
 import json
 import csv
@@ -16,7 +16,7 @@ def export_tables(summary):
     selected = {135: '动物', 153: '植物', 195: '家具', 329: '植物', 487: '服装', 515: '服装', 723: '植物'}
     text_slots = {135: {1}, 153: {1}, 195: {1, 3}, 329: {1, 2, 3}, 487: {3, 4, 5}, 515: {2, 4}, 723: {1}}
     for name in ['ed.obb', 'ed_login.obb']:
-        data = (ROOT/'GenerateAssets'/name).read_bytes()
+        data = LAYOUT.obb(name).read_bytes()
         p = Tables(data)
         root = p.fields(p.u32(0))
         tables = {}
@@ -45,7 +45,7 @@ def export_tables(summary):
 
 
 def export_cs(summary):
-    data=(ROOT/'GenerateAssets/cs.obb').read_bytes(); p=Tables(data)
+    data=LAYOUT.obb('cs.obb').read_bytes(); p=Tables(data)
     inner=p.fields(p.ptr(p.fields(p.u32(0))[0])); vec=[p.ptr(inner[i]) for i in range(7)]
     lengths=[p.u32(v) for v in vec]
     def word(slot,i): return p.u32(vec[slot]+4+i*4)
@@ -67,8 +67,8 @@ def export_cs(summary):
 
 
 def export_index(summary):
-    data=(ROOT/'AssetBundle/0.blk').read_bytes();p=Tables(data,True); root=p.fields(p.u32(0));v=p.ptr(root[2]);count=p.u32(v)
-    blocks={int(f.stem):f for f in (ROOT/'AssetBundle/blocks').rglob('*.blk')}; group=defaultdict(list);prev=-1; dependencies=0; outside=0
+    data=LAYOUT.resource('AssetBundle/0.blk').read_bytes();p=Tables(data,True); root=p.fields(p.u32(0));v=p.ptr(root[2]);count=p.u32(v)
+    blocks={int(f.stem):f for f in LAYOUT.files('AssetBundle/blocks', '.blk')}; group=defaultdict(list);prev=-1; dependencies=0; outside=0
     for i in range(count):
         r=p.ptr(v+4+i*4);fields=p.fields(r);at=fields[0];key=int.from_bytes(data[at:at+8],'big')^0x9e8516000016859e;assert key>prev;prev=key
         k=p.u32(fields[1]) if 1 in fields else 0;off=p.u32(fields[2]) if 2 in fields else 0

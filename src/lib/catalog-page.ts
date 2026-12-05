@@ -12,7 +12,7 @@ export function catalogPagePaths(total: number) {
     .map((page) => ({ params: { page }, props: { page: page === "all" ? page : Number(page) } }));
 }
 
-export function prepareCatalogSections<T extends { id: number }>(sections: Map<string, T[]>, page: CatalogPage) {
+export function prepareCatalogSections<T extends { id: number }>(sections: ReadonlyArray<readonly [string, T[]]>, page: CatalogPage) {
   const first = page === "all" ? 0 : (page - 1) * catalogPageSize;
   const end = page === "all" ? Infinity : first + catalogPageSize;
   let start = 0;

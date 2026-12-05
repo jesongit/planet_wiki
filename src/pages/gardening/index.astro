@@ -6,8 +6,8 @@ const g = load("gardening");
 const visibleFlowers = g.flowers.filter((f) => Boolean(f.source?.trim()));
 const hubs = [
   {
-    href: "/gathering/",
-    title: "野外采集",
+    href: "/gathering/all/",
+    title: "野外采集大全",
     count: `${g.gathering.length} 项`,
     thumb: "/assets/official/icon-tab-bag.png",
     desc: "木材、矿产、野草、野果、树木、灌木与海滩素材来源速查。",
@@ -31,14 +31,14 @@ const hubs = [
     title: "养花",
     count: `${visibleFlowers.length} 组`,
     thumb: "/assets/official/deco-flower.png",
-    desc: "花株、花苞与花艺素材图鉴，支持关键词检索与进度收集。",
+    desc: "花株、花苞与花艺素材图鉴，支持关键词检索与进度标记。",
   },
 ];
 ---
 
 <BaseLayout
   title="采集与种植"
-  description="前往野外采集、农作物、花艺花株与生长链图鉴，培育提示请查阅生活指南。"
+  description="前往野外采集、农作物、花艺花株与生长链图鉴。"
 >
   <div class="portal-grid portal-grid-compact">
     {hubs.map((p) => (
@@ -56,7 +56,4 @@ const hubs = [
       </a>
     ))}
   </div>
-  <p id="tips" class="seo-summary">
-    浇水、施肥与杂交技巧已归入生活指南：<a href="/guides/#tips">查看培育提示 →</a>
-  </p>
 </BaseLayout>

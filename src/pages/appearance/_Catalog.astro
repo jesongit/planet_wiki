@@ -5,22 +5,26 @@ import Card from "@/components/Card.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
-import { catalogPageHref, prepareCatalogSections, type CatalogPage } from "@/lib/catalog-page";
+import { catalogPageHref, catalogPageSize, prepareCatalogSections, type CatalogPage } from "@/lib/catalog-page";
 import CatalogPagination from "@/components/CatalogPagination.astro";
+import { appearancePropertyTags } from "@/lib/appearance-properties";
+import { codexHasDaily, codexShopTitle, loadCodexFacts } from "@/lib/codex";
+import ItemSources from "../furniture/_ItemSources.astro";
+import CodexHub from "@/components/CodexHub.astro";
+import { itemQuality } from "@/lib/catalog-quality";
+import { inHomepageCodex } from "@/lib/codex-homepage";
+import { tagTone } from "@/lib/tag-tones";
 
 const { page } = Astro.props as { page: CatalogPage };
-const { items } = load("appearance");
-type AppearanceItem = (typeof items)[number];
+const items = load("appearance").items;
 const grouped = groups(items, (i) => i.category);
+const baseItems = prepareCatalogSections(grouped, "all").flatMap(({ rows }) => rows);
+// 与客户端排序一致：图鉴内（计入进度）在前、图鉴外在后，各自保持原顺序；分页与锚点映射均基于此顺序
+const orderedItems = [...baseItems.filter((i) => inHomepageCodex(i.id, "appearance")), ...baseItems.filter((i) => !inHomepageCodex(i.id, "appearance"))];
+const offset = page === "all" ? 0 : (page - 1) * catalogPageSize;
+const visibleItems = page === "all" ? orderedItems : orderedItems.slice(offset, offset + catalogPageSize);
+const itemIds = page === "all" ? undefined : orderedItems.map(({ id }) => id).join(",");
 
-const sections = prepareCatalogSections(grouped, page);
-const itemIds = page === "all" ? undefined : prepareCatalogSections(grouped, "all").flatMap(({ rows }) => rows.map(({ id }) => id)).join(",");
-
-const appearanceTier = (i: AppearanceItem): { tier: "gold" | "purple" | "blue"; label: string; quality: string } => {
-  if (i.category === "工具皮肤") return { tier: "gold", label: "工具皮肤", quality: "限定外观" };
-  if (i.setId) return { tier: "purple", label: "套装单品", quality: "套装单品" };
-  return { tier: "blue", label: "常规外观", quality: "常规外观" };
-};
 ---
 
 <BaseLayout
@@ -29,15 +33,7 @@ const appearanceTier = (i: AppearanceItem): { tier: "gold" | "purple" | "blue"; 
   title="外观图鉴"
   description="查询外观分类、套组及获取来源。"
 >
-  <div class="progress-card" data-page-progress="appearance" data-total={items.length} data-label="外观图鉴收集进度">
-    <div class="progress-card-info">
-      <strong data-progress-text>外观图鉴收集进度：0 / {items.length}</strong>
-      <span class="progress-card-pct" data-progress-pct>0%</span>
-    </div>
-    <div class="progress-bar">
-      <div class="progress-fill" data-progress-fill style="width:0%"></div>
-    </div>
-  </div>
+  <CodexHub active="appearance" />
 
   <FilterBarSkeleton count={items.length}
     kind="appearance"
@@ -48,9 +44,7 @@ const appearanceTier = (i: AppearanceItem): { tier: "gold" | "purple" | "blue"; 
       "appearance",
       items.map((i) => ({
         category: i.category,
-        quality: appearanceTier(i).quality,
-        set: i.setName,
-        tier: appearanceTier(i).tier,
+        quality: itemQuality(i.decorQualityRank)?.label,
       })),
     )}
   >
@@ -59,54 +53,48 @@ const appearanceTier = (i: AppearanceItem): { tier: "gold" | "purple" | "blue"; 
     </Fragment>
   </FilterBarSkeleton>
 
-  <div data-catalog-cards>
-    {sections.map(({ name, rows, total }) => (
-      <section class="wiki-section">
-        <div class="section-head">
-          <div class="section-title-group">
-            <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-            <h2 class="section-title">{name}</h2>
-            <span class="portal-count-pill">{total} 件</span>
-          </div>
-        </div>
-        <div class="grid compact-grid">
-          {rows.map((i) => {
-            const t = appearanceTier(i);
-            return (
-              <Card
-                title={i.name}
-                subtitle={i.en}
-                path={i.icon}
-                thumbSize="md"
-                tier={t.tier}
-                tierLabel={t.label}
-                id={"item-" + i.id}
-                data-id={i.id}
-                data-en={i.en}
-                data-name={i.name}
-                data-tag={i.tag}
-                data-set={i.setName}
-                data-category={i.category}
-                data-quality={t.quality}
-              >
-                <Actions slot="head-right" kind="appearance" id={i.id} inline showOnLoad />
+  <div class="grid compact-grid" data-catalog-cards>
+    {visibleItems.map((i) => {
+      const quality = itemQuality(i.decorQualityRank);
+      return (
+        <Card
+          title={i.name}
+          path={i.icon}
+          thumbSize="md"
+          tier={quality?.tier}
+          tierLabel={i.category}
+          id={"item-" + i.id}
+          data-id={i.id}
+          data-en={i.en}
+          data-name={i.name}
+          data-tag={i.tag}
+          data-set={i.setName}
+          data-category={i.category}
+          data-quality={quality?.label}
+          data-outside-codex={inHomepageCodex(i.id, "appearance") ? undefined : ""}
+        >
+          <Fragment slot="sub">
+            {i.setId && i.setName && (
+              <a class:list={["tag", "tag-xs", "tag-link", tagTone("set")]} href={"/appearance/sets/" + i.setId + "/"}>
+                {i.setName}
+              </a>
+            )}
+            {appearancePropertyTags(i).map((p) => <span class:list={["tag", "tag-xs", p.tone]}>{p.text}</span>)}
+            {(() => {
+              const fact = loadCodexFacts().get(i.id);
+              return fact && codexHasDaily(fact) && (
+                <span class:list={["tag", "tag-xs", tagTone("daily")]} title={codexShopTitle(fact)} tabindex={0}>每日刷新</span>
+              );
+            })()}
+          </Fragment>
 
-                <div class="card-meta">
-                  <span class="tag tag-xs tag-blue">{i.category}</span>
-                  {i.setId && (
-                    <a class="tag tag-xs tag-purple tag-link" href={"/appearance/sets/" + i.setId + "/"}>
-                      {i.setName}
-                    </a>
-                  )}
-                </div>
+          <Actions slot="head-right" kind="appearance" id={i.id} inline showOnLoad />
 
-                <p class="card-source-line">{i.source || "待补录"}</p>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-    ))}
+          {/* 下方只保留「获取：…」。套装链接与属性标签已移到副标签行。 */}
+          <ItemSources item={i} acquireTag emptyLabel="待补录" />
+        </Card>
+      );
+    })}
   </div>
   {page !== "all" && <CatalogPagination kind="appearance" page={page} total={items.length} bottom />}
 </BaseLayout>

@@ -5,11 +5,11 @@ from pathlib import Path
 
 PROJECT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(PROJECT/'.ai/artifacts/catalog'))
-from obb_tables import ROOT, Tables
+from obb_tables import LAYOUT, Tables
 
 
 def run():
-    t=Tables((ROOT/'GenerateAssets/ed.obb').read_bytes());out=PROJECT/'media';out.mkdir(exist_ok=True)
+    t=Tables(LAYOUT.obb('ed.obb').read_bytes());out=PROJECT/'media';out.mkdir(exist_ok=True)
     with (PROJECT/'data/items/item-index.csv').open(encoding='utf-8-sig',newline='') as h:
         names={int(r['配置编号']):r['简体中文名'] for r in csv.DictReader(h)}
     fields={334:('物品',(4,5,6)),189:('生物图鉴',(11,)),681:('友邻故事',(5,)),700:('奇季章节',(6,7)),433:('友邻家装',(1,)),725:('生活指南',(13,))}

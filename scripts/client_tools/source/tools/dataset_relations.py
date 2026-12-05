@@ -8,7 +8,7 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[1]
 ART = PROJECT / '.ai/artifacts'
 sys.path.insert(0, str(ART / 'catalog'))
-from obb_tables import ROOT, Tables
+from obb_tables import LAYOUT, Tables
 
 
 def load(path):
@@ -17,7 +17,7 @@ def load(path):
 
 
 def run():
-    t = Tables((ROOT / 'GenerateAssets/ed.obb').read_bytes())
+    t = Tables(LAYOUT.obb('ed.obb').read_bytes())
     names = {int(row['配置编号']): row['简体中文名'] for row in load(ART/'content/item-index.csv')}
     out = PROJECT/'data/relations'
     out.mkdir(parents=True, exist_ok=True)

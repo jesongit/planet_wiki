@@ -25,6 +25,8 @@ import sys
 import tempfile
 from typing import Iterable
 
+from client_tools.source.tools.client_layout import ClientLayout
+
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_SRC_DIR = PROJECT_ROOT / 'data_src'
 SITE_DIR = PROJECT_ROOT / 'public'
@@ -77,11 +79,7 @@ def safe_relative_path(name):
 
 
 def detect_client_revision(client_dir):
-    path = Path(client_dir) / 'PetitPlanet_Data/StreamingAssets/res_revision.json'
-    value = json.loads(path.read_text(encoding='utf-8-sig'))
-    if not value.get('revision'):
-        raise ValueError(f'客户端版本缺少 revision：{path}')
-    return str(value['revision'])
+    return str(ClientLayout(client_dir).revision)
 
 
 def find_xxhash_library(requested=None):
@@ -100,10 +98,9 @@ def find_xxhash_library(requested=None):
 
 def preflight(client_dir, library):
     client_dir = Path(client_dir).resolve(strict=True)
-    stream = client_dir / 'PetitPlanet_Data/StreamingAssets'
-    for rel in ('GenerateAssets/ed.obb', 'GenerateAssets/ed_login.obb', 'GenerateAssets/cs.obb', 'AssetBundle/0.blk', 'res_revision.json'):
-        if not (stream / rel).is_file():
-            raise FileNotFoundError(f'客户端缺少 {rel}：{stream}')
+    layout = ClientLayout(client_dir)
+    layout.verify()
+    log(f'生效资源目录：{layout.version_dir or layout.base}')
     if not (client_dir / 'UnityPlayer.dll').is_file():
         raise FileNotFoundError('客户端缺少 UnityPlayer.dll，无法解码资源块')
     missing = [name for name in ('UnityPy', 'PIL', 'numpy', 'lz4', 'capstone', 'pefile') if not importlib.util.find_spec(name)]
@@ -112,10 +109,10 @@ def preflight(client_dir, library):
     for executable in ('gcc', 'ffmpeg'):
         if not shutil.which(executable):
             raise RuntimeError(f'PATH 中找不到 {executable}')
-    return client_dir, detect_client_revision(client_dir), find_xxhash_library(library)
+    return client_dir, str(layout.revision), find_xxhash_library(library)
 
 
-def build_wiki_sqlite_from_rebuild(output, revision):
+def build_wiki_sqlite_from_rebuild(output, revision, provenance=None):
     """Build gallery and preference indices from this run's client records only."""
     data = output / 'data'
     index = output / 'client-media/client-media.jsonl'
@@ -171,7 +168,7 @@ def build_wiki_sqlite_from_rebuild(output, revision):
             raise ValueError('客户端扩展数据库完整性检查失败')
         db.commit()
     counts = dict(gallery_images=len(set(gallery)), display_frames=len(frames), npc_item_preferences=len(prefs))
-    (data / 'catalog.json').write_text(json.dumps({'revision': revision, 'source': 'client', 'counts': counts}, ensure_ascii=False, indent=2), encoding='utf8')
+    (data / 'catalog.json').write_text(json.dumps({'revision': revision, 'source': 'client', 'counts': counts, **(provenance or {})}, ensure_ascii=False, indent=2), encoding='utf8')
     return counts
 
 
@@ -188,10 +185,12 @@ def extract_from_client(client_dir, output, library=None, dry_run=False):
         log(f'客户端提取 {number}/{len(commands)}')
         run_cmd(command, cwd=PROJECT_ROOT, dry_run=dry_run)
     if not dry_run:
-        build_wiki_sqlite_from_rebuild(output, detect_client_revision(client_dir))
+        report = json.loads((output / 'report.json').read_bytes())
+        build_wiki_sqlite_from_rebuild(output, str(report['revision']),
+                                      {key: report[key] for key in ('client_source', 'source_sha256')})
 
 
-def stage_client_outputs(output, stage):
+def stage_client_outputs(output, stage, client):
     """Construct a fresh site without consulting old imported data or image indices."""
     stage_data = stage / 'data_src'
     stage_public = stage / 'public'
@@ -202,6 +201,8 @@ def stage_client_outputs(output, stage):
             shutil.copyfile(path, stage_data / 'icons' / path.name)
     shutil.copyfile(output / 'client-media/client-media.jsonl', stage_data / 'client-media.jsonl')
     shutil.copyfile(output / 'report.json', stage_data / 'client-report.json')
+    run_cmd([sys.executable, '-B', '-X', 'utf8', PROJECT_ROOT / 'scripts/derive_island_creatures.py',
+             '--install', client, '--data-dir', stage_data], cwd=PROJECT_ROOT)
     # Only the icon index belongs under data_src; PNGs are public assets.
     for path in (output / 'icons').rglob('*.png'):
         copy_if_changed(path, stage_public / 'assets' / path.relative_to(output / 'icons'))
@@ -405,7 +406,7 @@ def main():
     try:
         output = root / 'client'
         extract_from_client(client, output, library)
-        stage_data, stage_public = stage_client_outputs(output, root / 'site')
+        stage_data, stage_public = stage_client_outputs(output, root / 'site', client)
         publish_client_outputs(stage_data, stage_public)
     except BaseException:
         log(f'失败现场与提取报告已保留：{root}；下次仍从客户端重新提取，不自动复用。')

@@ -1,11 +1,11 @@
 ---
 import { load } from "@/lib/wiki";
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import Pic from "@/components/Pic.astro";
+import Card from "@/components/Card.astro";
 import { lookupItem } from "./_items";
 
 const shop = load("shop");
-type Product = { rowId: number; name: string; icon?: string; conditions: string[] };
+type Product = { rowId: number; name: string; icon?: string; conditions: string[]; href?: string };
 const conditions = new Map<number, string[]>();
 for (const condition of shop.conditions as { rowId: number; text?: string }[]) {
   const text = condition.text?.trim();
@@ -13,18 +13,27 @@ for (const condition of shop.conditions as { rowId: number; text?: string }[]) {
   if (!conditions.has(condition.rowId)) conditions.set(condition.rowId, []);
   conditions.get(condition.rowId)!.push(text);
 }
+// 站内图鉴锚点：家具 / 外观物品 id（两套 id 不重叠）；其它类别（材料、作物、菜谱等）暂无对应条目
+const itemHrefs = new Map<number, string>();
+for (const item of load("furniture").items) itemHrefs.set(item.id, "/furniture/#item-" + item.id);
+for (const item of load("appearance").items) if (!itemHrefs.has(item.id)) itemHrefs.set(item.id, "/appearance/#item-" + item.id);
 const products = new Map<number, Product[]>();
 for (const { rowId, groupId, itemId } of shop.rows) {
   const item = lookupItem(itemId);
   if (!item?.name.trim()) continue;
   if (!products.has(groupId)) products.set(groupId, []);
-  products.get(groupId)!.push({ rowId, ...item, conditions: conditions.get(rowId) ?? [] });
+  products.get(groupId)!.push({
+    rowId,
+    ...item,
+    conditions: conditions.get(rowId) ?? [],
+    href: itemHrefs.get(itemId),
+  });
 }
 const shelves = shop.tabs
   .map((tab) => {
-    const groups = tab.groupIds.flatMap((id) => {
+    const groups = tab.groupIds.flatMap((id, index) => {
       const rows = products.get(id);
-      return rows ? [{ rows, hasConditions: rows.some((row) => row.conditions.length) }] : [];
+      return rows ? [{ index, rows, hasConditions: rows.some((row) => row.conditions.length) }] : [];
     });
     const itemCount = groups.reduce((sum, g) => sum + g.rows.length, 0);
     return { ...tab, groups, itemCount };
@@ -74,60 +83,44 @@ const totalProducts = shelves.reduce((sum, tab) => sum + tab.itemCount, 0);
         <div class="section-title-group">
           <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
           <h2 class="section-title">{tab.title}</h2>
-          <span class="portal-count-pill">{tab.groups.length} 组 · {tab.itemCount} 件</span>
+          <span class="portal-count-pill">{tab.itemCount} 件</span>
         </div>
       </div>
 
       <div class="shop-groups">
-        {tab.groups.map(({ rows, hasConditions }, index) => (
-          <section class="table-wrap shop-group-card" data-shelf-group>
-            <div class="shop-group-head">
-              <div class="shop-group-title">
+        {tab.groups.map(({ index, rows, hasConditions }) => (
+          <div class="shop-group" data-shelf-group>
+            {/* 组标题仅在该货架含解锁条件时提示，无条件分组不占空间 */}
+            {hasConditions && (
+              <div class="shop-group-head">
                 <span class="tag tag-xs tag-gold">货架 {index + 1}</span>
+                <span class="tag tag-xs tag-blue">含解锁条件</span>
                 <span class="kv-label" data-group-count>{rows.length} 件商品</span>
               </div>
-              {hasConditions && <span class="tag tag-xs tag-blue">含解锁条件</span>}
+            )}
+            <div class="grid compact-grid shop-grid">
+              {rows.map((row) => (
+                <Card
+                  id={String(row.rowId)}
+                  class="shop-card"
+                  href={row.href}
+                  title={row.name}
+                  path={row.icon}
+                  thumbSize="sm"
+                  data-shop-row
+                  data-search={[row.name, ...row.conditions].join(" ").toLowerCase()}
+                >
+                  {row.conditions.length > 0 && (
+                    <div class="card-meta">
+                      {row.conditions.map((text) => (
+                        <span class="tag tag-xs tag-blue">{text}</span>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              ))}
             </div>
-            <table class="wiki-table shop-table">
-              <thead>
-                <tr>
-                  <th scope="col">商品</th>
-                  {hasConditions && <th scope="col">解锁 / 购买条件</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr
-                    id={String(row.rowId)}
-                    data-shop-row
-                    data-search={[row.name, ...row.conditions].join(" ").toLowerCase()}
-                  >
-                    <td>
-                      <div class="item-cell shop-product">
-                        <span class="thumb-box thumb-sm shop-thumb">
-                          <Pic path={row.icon} alt="" class="pill-icon" />
-                        </span>
-                        <strong class="shop-product-name">{row.name}</strong>
-                      </div>
-                    </td>
-                    {hasConditions && (
-                      <td>
-                        {row.conditions.length > 0 ? (
-                          <div class="shop-cond-list">
-                            {row.conditions.map((text) => (
-                              <span class="shop-cond-pill">{text}</span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span class="kv-label">无特殊条件</span>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
+          </div>
         ))}
       </div>
     </section>
@@ -146,9 +139,9 @@ const totalProducts = shelves.reduce((sum, tab) => sum + tab.itemCount, 0);
     let totalVisible = 0;
     for (const group of activeShelf.querySelectorAll<HTMLElement>("[data-shelf-group]")) {
       let groupVisible = 0;
-      for (const row of group.querySelectorAll<HTMLTableRowElement>("[data-shop-row]")) {
-        const matched = !term || (row.dataset.search ?? "").includes(term);
-        row.hidden = !matched;
+      for (const card of group.querySelectorAll<HTMLElement>("[data-shop-row]")) {
+        const matched = !term || (card.dataset.search ?? "").includes(term);
+        card.hidden = !matched;
         if (matched) groupVisible += 1;
       }
       group.hidden = groupVisible === 0;
@@ -171,7 +164,8 @@ const totalProducts = shelves.reduce((sum, tab) => sum + tab.itemCount, 0);
       else link.removeAttribute("aria-current");
     }
     applyFilter();
-    if (target?.matches("tr")) {
+    // /shop/#rowId：定位并高亮对应商品卡片（即使被搜索过滤隐藏也强制显示）
+    if (target?.hasAttribute("data-shop-row")) {
       target.hidden = false;
       const group = target.closest<HTMLElement>("[data-shelf-group]");
       if (group) group.hidden = false;
@@ -236,63 +230,14 @@ const totalProducts = shelves.reduce((sum, tab) => sum + tab.itemCount, 0);
   }
   .shop-groups {
     display: grid;
-    gap: 16px;
-  }
-  .shop-group-card {
-    padding: 0;
+    gap: 12px;
   }
   .shop-group-head {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 16px;
-    border-bottom: 1.5px dashed var(--line-soft);
-    background: var(--paper-card);
-  }
-  .shop-group-title {
-    display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-  }
-  .shop-thumb {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    padding: 4px;
-    background: var(--paper-soft);
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-  }
-  .shop-thumb :global(img) {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-  .shop-product-name {
-    font-size: 14px;
-    font-weight: 800;
-    color: var(--ink);
-  }
-  .shop-cond-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .shop-cond-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 10px;
-    border-radius: var(--radius-pill);
-    background: var(--paper-soft);
-    color: var(--ink-2);
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.4;
-  }
-  .shop-table tbody tr.is-highlight {
-    background: var(--yellow-soft);
+    margin-bottom: 8px;
   }
   .shop-empty {
     text-align: center;

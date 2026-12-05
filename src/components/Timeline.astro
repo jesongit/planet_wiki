@@ -2,7 +2,7 @@
 import { load } from "@/lib/wiki";
 
 const { milestones, activities, codes } = load("events");
-const limitedCodes = codes.filter((c) => c.startTime && c.endTime);
+const limitedCodes = codes.flatMap((c) => (c.startTime && c.endTime ? [{ ...c, startTime: c.startTime, endTime: c.endTime }] : []));
 const shortDate = (iso: string) => iso.slice(5, 10).replace("-", ".");
 const tracks = activities.map((a) => ({
   id: a.id, title: a.title, category: a.category, color: a.color || "gold",

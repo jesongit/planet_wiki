@@ -5,7 +5,7 @@ from pathlib import Path
 
 P=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(P/'.ai/artifacts/catalog'))
-from obb_tables import ROOT, Tables
+from obb_tables import LAYOUT, Tables
 
 
 def key(text):
@@ -17,7 +17,7 @@ def main():
         videos={key(r['StreamingAssets相对路径'].split('VideoAssets/')[1]):r['StreamingAssets相对路径'] for r in csv.DictReader(h)}
     with (P/'data/items/item-index.csv').open(encoding='utf-8-sig',newline='') as h:
         items={int(r['配置编号']):r['简体中文名'] for r in csv.DictReader(h)}
-    t=Tables((ROOT/'GenerateAssets/ed.obb').read_bytes());loc,v=t.localization()
+    t=Tables(LAYOUT.obb('ed.obb').read_bytes());loc,v=t.localization()
     def zh(field):
         k=t.u32(field);return t.text(t.ptr(t.fields(t.ptr(v+4+4*loc[k]))[1])) if k in loc else ''
     with (P/'media/视频配置引用.csv').open('w',encoding='utf-8-sig',newline='') as h:

@@ -22,7 +22,6 @@ async function build() {
     appearance,
     plants,
     neighbors,
-    guides,
     events,
     world,
     achievements,
@@ -34,15 +33,12 @@ async function build() {
     dataset("appearance"),
     dataset("gardening"),
     dataset("neighbors"),
-    dataset("guides"),
     dataset("events"),
     dataset("world"),
     dataset("achievements"),
     fetch("/data/search-additions.json").then(response => {
       if (!response.ok) throw Error("search-additions");
       return response.json() as Promise<{
-        quests: { id: number; title: string }[];
-        notes: { id: string; topic: string; statement: string }[];
         shop: { rowId: number; itemId: number; name?: string }[];
       }>;
     }),
@@ -71,12 +67,7 @@ async function build() {
     .forEach((r) => add("养花", r.plantName, "/gardening/flowers/#flower-" + r.plantId, r));
   plants.gathering.forEach((r) => add("野外采集", r.name, "/gathering/#gather-" + r.id, r));
   plants.chains.forEach((r) => add("种田 · 生长链", r.seedName, "/gardening/chains/#chain-" + r.seedId, r));
-  plants.tips.forEach(t => {
-    if ("template" in t && t.template === true) return;
-    add("培育提示", t.text, "/guides/#tips-" + encodeURIComponent(t.topic), t.topic);
-  });
   neighbors.forEach((r) => add("友邻档案", r.name, "/neighbors/" + r.npcId + "/", r));
-  guides.forEach((r) => add("生活指南", r.question, "/guides/" + r.slug + "/", r));
   events.codes.forEach((r) => add("兑换码与活动", r.code, "/#home-code-" + r.id, r));
   events.activities.forEach((r) => add("兑换码与活动", r.title, "/#" + r.id, r));
   events.milestones.forEach((r) => add("兑换码与活动", r.title, "/#" + r.id, r));
@@ -90,8 +81,6 @@ async function build() {
   world.tvShopping.forEach(s => {
     s.items.forEach(item => season(item.name, "#" + item.anchor, [s.channel, item]));
   });
-  additions.quests.forEach(r => add("任务章节", r.title, "/quests/" + r.id + "/", String(r.id)));
-  additions.notes.forEach(r => add("机制速查", r.statement || r.topic, "/guides/notes/#" + r.id, r.topic));
   additions.shop.forEach(r => add("格连商店", r.name || "#" + r.itemId, "/shop/#" + r.rowId, String(r.itemId)));
   return rows;
 }
@@ -104,7 +93,7 @@ export function search(root: HTMLElement, initialQuery = "") {
   const input = el("input");
   input.type = "search";
   input.className = "input-box";
-  input.placeholder = "输入名称、材料、来源、兑换码或问答正文...";
+  input.placeholder = "输入名称、材料、来源或兑换码...";
   input.setAttribute("aria-label", "搜索关键词");
   input.value = initialQuery;
   inputWrap.append(input);

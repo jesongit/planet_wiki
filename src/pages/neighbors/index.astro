@@ -13,9 +13,9 @@ const totalAffinity = neighbors.reduce((s, n) => s + n.affinity.length, 0);
   subtitle="点击任意友邻查看送礼喜爱与反感清单、亲密度升级任务、家装委托实景与专属故事插画。"
   description="查看友邻的礼物偏好、家装委托和亲密度故事。"
 >
-  <div class="progress-card" data-page-progress="affinity" data-total={totalAffinity} data-label="友邻亲密度任务进度">
+  <div class="progress-card" data-page-progress="affinity" data-total={totalAffinity} data-label="友邻亲密度任务标记进度">
     <div class="progress-card-info">
-      <strong data-progress-text>友邻亲密度任务进度：0 / {totalAffinity}</strong>
+      <strong data-progress-text>友邻亲密度任务标记进度：0 / {totalAffinity}</strong>
       <span class="progress-card-pct" data-progress-pct>0%</span>
     </div>
     <div class="progress-bar">

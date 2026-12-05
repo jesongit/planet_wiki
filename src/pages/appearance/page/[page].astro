@@ -4,7 +4,10 @@ import { catalogPagePaths, type CatalogPage } from "@/lib/catalog-page";
 import { load } from "@/lib/wiki";
 
 export function getStaticPaths() {
-  return catalogPagePaths(load("appearance").items.length);
+  const total = load("appearance").items.length;
+  return [
+    ...catalogPagePaths(total),
+  ];
 }
 const { page } = Astro.props as { page: CatalogPage };
 ---

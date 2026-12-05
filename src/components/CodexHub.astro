@@ -1,0 +1,51 @@
+---
+import { homepageMetrics, type CatalogSection } from "@/lib/codex-homepage";
+import ProgressBoot from "@/components/ProgressBoot.astro";
+
+interface Props {
+  active?: CatalogSection;
+}
+const { active } = Astro.props;
+const entries = homepageMetrics();
+const iconSvg = { viewBox: "0 0 24 24", width: "22", height: "22", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" } as const;
+const icons = {
+  creatures: `<ellipse cx="12" cy="15.5" rx="4" ry="3.2"/><ellipse cx="6.2" cy="10.2" rx="1.6" ry="2.1"/><ellipse cx="10.2" cy="6.6" rx="1.6" ry="2.1"/><ellipse cx="13.8" cy="6.6" rx="1.6" ry="2.1"/><ellipse cx="17.8" cy="10.2" rx="1.6" ry="2.1"/>`,
+  flowers: `<circle cx="12" cy="9" r="2"/><path d="M10 7a3 3 0 1 1 4 0 3 3 0 1 1 1 4 3 3 0 1 1-6 0 3 3 0 1 1 1-4ZM12 14v8m0-4 4-2m-4 3-4-2"/>`,
+  "crop-variants": `<path d="M12 21V7"/><path d="M12 8c-3.2 0-5-1.8-5-5 3.2 0 5 1.8 5 5Zm0 0c3.2 0 5-1.8 5-5-3.2 0-5 1.8-5 5Z"/><path d="M12 13c-3.2 0-5-1.8-5-5 3.2 0 5 1.8 5 5Zm0 0c3.2 0 5-1.8 5-5-3.2 0-5 1.8-5 5Z"/>`,
+  cooking: `<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-3Z"/><path d="M2.5 11h19M8 8c0-1.5 2-1.5 2-3M12 8c0-1.5 2-1.5 2-3M16 8c0-1.5 2-1.5 2-3"/>`,
+  furniture: `<path d="M7 11V4h10v7"/><path d="M5 11h14v4H5z"/><path d="M6 15v6m12-6v6"/>`,
+  appearance: `<path d="M8.5 4 4 7l2 3.5 2.5-1.5V20h7V9l2.5 1.5L20 7l-4.5-3a3.5 3.5 0 0 1-7 0Z"/>`,
+  materials: `<path d="m3 9 4-5h10l4 5-9 11L3 9Zm0 0h18M7 4l5 16 5-16"/>`,
+} as const;
+---
+
+<nav class="codex-hub" aria-label="万象收藏入口">
+  {entries.map((entry) => (
+    <a
+      class:list={["codex-hub-btn", { "is-active": entry.category === active, "no-progress": entry.noProgress }]}
+      href={entry.href}
+      data-hub-category={entry.category}
+      data-hub-progress={entry.noProgress ? undefined : entry.key}
+      data-total={entry.total}
+      data-ids={entry.noProgress ? undefined : entry.ids}
+      data-progress-aliases={entry.aliases}
+      aria-current={entry.category === active ? "page" : undefined}
+      aria-label={entry.label}
+      title={entry.label}
+    >
+      <svg class="codex-hub-icon" {...iconSvg} set:html={icons[entry.category]} />
+      <span class="codex-hub-text">
+        <strong>{entry.shortLabel}</strong>
+        <span class="codex-hub-count" data-hub-count>{entry.noProgress ? entry.total : `0 / ${entry.total}`}</span>
+      </span>
+      {!entry.noProgress && (
+        <span class="codex-hub-bar" aria-hidden="true">
+          <span class="codex-hub-fill" data-hub-fill style="width:0%"></span>
+        </span>
+      )}
+    </a>
+  ))}
+</nav>
+
+{/* 紧跟按钮区输出内联进度预填脚本：HTML 流式到达时，按钮区一解析完就写入真实进度，首帧即正确（BaseLayout 不再重复输出） */}
+<ProgressBoot />

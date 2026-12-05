@@ -15,7 +15,7 @@ def parse(install):
 
     records = {'chapters': [], 'tasks': [], 'steps': []}
     seen = set()
-    for doc, ref in objects(install, range(52, 84), quest=True):
+    for doc, ref in objects(install, range(52, 84), keys=(b'"alltaskstepids"', b'"FinishConditionTree"', b'"chaptertype"', b'"chapterType"')):
         if 'alltaskstepids' in doc:
             kind = 'Task'
         elif 'FinishConditionTree' in doc:

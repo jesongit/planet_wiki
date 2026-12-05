@@ -6,11 +6,17 @@ from quest_assets import Ed, objects
 
 def catalogue(install):
     assets = {}
-    for doc, ref in objects(install, [63]):
-        ident = ref['pathID']
-        if ident in assets:
-            raise ValueError(f'Ambiguous tracker/store object {ident} at {ref}')
-        assets[ident] = doc, ref
+    for doc, ref in objects(install, [63], keys=(b'"packetTabInfos"', b'"goalprogresslist"')):
+        if isinstance(doc.get('1'), dict) and 'packetTabInfos' in doc['1']:
+            kind = 'store'
+        elif any(isinstance(row, dict) and 'goalprogresslist' in row and 'conditionjson' in row
+                 for row in doc.values()):
+            kind = 'tracker'
+        else:
+            continue
+        if kind in assets:
+            raise ValueError(f'发现多个 {kind} 配置：{ref}')
+        assets[kind] = doc, ref
     return assets
 
 
@@ -44,7 +50,7 @@ def resolve(tracker_id, asset, link):
 
 
 def parse(install, *, assets=None):
-    asset = (assets if assets is not None else catalogue(install))[3459]
+    asset = (assets if assets is not None else catalogue(install))['tracker']
     ed = Ed(install)
     records = []
     for fields, ref in ed.rows(355):

@@ -1,0 +1,1674 @@
+{
+  "resourceRevision": 1698995,
+  "dataRevision": 1749617,
+  "edSha256": "30e1d553c366d393af9179ec777cfe113132b54942ae81b15cf0aff25cf79f20",
+  "sources": {
+    "upstreamExportSha256": {
+      "furniture-ui-tags.csv": "17388499ee5b8fb7946955cb9a17303e02a41bf2cf15ecace269c644e61d8617",
+      "furniture-dye-defaults.csv": "48e198d002512250f07f8ec4514fcbbda950748a4292124aa464ffe727fee927",
+      "furniture-resource-evidence.json": "c564f1c2b59dc60bb970135341d34665d49dfac90179734e8d713aa48ee43e6f",
+      "appearance-ui-tags.csv": "c2bc4380e2424a0e367ccb46fd4804caa88a5919b1f557e4331275c4918d2d1e"
+    },
+    "assets": {
+      "tag_tree": {
+        "block": 57,
+        "pathId": 3643,
+        "sha256": "3eec11a2efbb564f9664630db748459ff45ff8a88b85d6d4d4701e07134d1d63"
+      },
+      "tag_ui": {
+        "block": 53,
+        "pathId": 3419,
+        "sha256": "4300a4b04b635b1a520041509c5b418bf7fda8a27cd444fc40bb0748cae7ec12"
+      },
+      "color_block_aggregate": {
+        "block": 58,
+        "pathId": 1739,
+        "sha256": "f121389a876cb92b0a10014969a3ef2f5a2fdb0c7a224c4efc9ff56a5e11f9f0"
+      }
+    }
+  },
+  "materialTagKeys": {
+    "藤草": {
+      "tagId": 20027,
+      "textKey": 546709672
+    },
+    "木制": {
+      "tagId": 20029,
+      "textKey": 3799609593
+    },
+    "陶瓷": {
+      "tagId": 20031,
+      "textKey": 3799010477
+    },
+    "塑料": {
+      "tagId": 20033,
+      "textKey": 2585452756
+    },
+    "玻璃": {
+      "tagId": 20034,
+      "textKey": 1808901808
+    },
+    "金属": {
+      "tagId": 20035,
+      "textKey": 1814252091
+    },
+    "橡胶": {
+      "tagId": 20036,
+      "textKey": 564626684
+    },
+    "纸制": {
+      "tagId": 85020996,
+      "textKey": 1816899776
+    },
+    "布艺": {
+      "tagId": 165917288,
+      "textKey": 202621937
+    },
+    "竹制": {
+      "tagId": 721186218,
+      "textKey": 88417856
+    },
+    "毛线": {
+      "tagId": 778805171,
+      "textKey": 3799250970
+    },
+    "冰雪": {
+      "tagId": 1085052301,
+      "textKey": null
+    },
+    "牛仔布": {
+      "tagId": 1271274552,
+      "textKey": 1805934885
+    },
+    "石制": {
+      "tagId": 1322850354,
+      "textKey": 1820235673
+    },
+    "毛绒": {
+      "tagId": 1896707410,
+      "textKey": 1808262718
+    },
+    "丝绸": {
+      "tagId": 2079897075,
+      "textKey": 3799484577
+    },
+    "皮革": {
+      "tagId": 2087760563,
+      "textKey": 3130019421
+    }
+  },
+  "colorTextKeys": {
+    "20014": 3799132844,
+    "20016": 3170604229,
+    "20017": 3799395266,
+    "20018": 750562240,
+    "20019": 1809083959,
+    "20020": 3798981286,
+    "20021": 507858696,
+    "20022": 1804283699,
+    "20024": 1823566685,
+    "20025": 336634758,
+    "20026": 132945284,
+    "20038": 1649632407,
+    "112960833": 2280308884,
+    "242481332": 750562240,
+    "422034300": 3799135531,
+    "583365340": 1809083959,
+    "1088018162": 475950458,
+    "1271351173": 135368037,
+    "1494237850": 3799022959,
+    "1571314128": 1804476522,
+    "2131241439": 877343040
+  },
+  "dyeDefaultColors": {
+    "1831": {
+      "rowOffset": 5485624,
+      "assetBlock": 59,
+      "assetPathId": 2662,
+      "assetSha256": "21591060666f50cb2000ca7e01117b738ea1015404d865123a4778eb003a8068",
+      "colorBlockIds": [
+        10034,
+        10003
+      ],
+      "colorTagIds": [
+        583365340,
+        1571314128
+      ]
+    },
+    "1944": {
+      "rowOffset": 5485540,
+      "assetBlock": 60,
+      "assetPathId": 2276,
+      "assetSha256": "c616dcff55b9685b5e845fb31680fae95962490a2d801e77ccf3f344b5691840",
+      "colorBlockIds": [
+        10034,
+        10003
+      ],
+      "colorTagIds": [
+        583365340,
+        1571314128
+      ]
+    },
+    "1945": {
+      "rowOffset": 5485456,
+      "assetBlock": 65,
+      "assetPathId": 333,
+      "assetSha256": "5825917b009a1c9bfaf0e955a97756b1a9916aeadbe5baf4580e5bc163c2b7fb",
+      "colorBlockIds": [
+        10034,
+        10034
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "1946": {
+      "rowOffset": 5485372,
+      "assetBlock": 64,
+      "assetPathId": 663,
+      "assetSha256": "adbef525902892bda108bc5fc5f8300f12c9f90379d0cb770165cce5790cb022",
+      "colorBlockIds": [
+        10034
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "1947": {
+      "rowOffset": 5485288,
+      "assetBlock": 64,
+      "assetPathId": 1183,
+      "assetSha256": "9b2cc365df9553d927900fd412ebc33210d28c365eb241646e293279404c03ad",
+      "colorBlockIds": [
+        10034,
+        10003
+      ],
+      "colorTagIds": [
+        583365340,
+        1571314128
+      ]
+    },
+    "1949": {
+      "rowOffset": 5485212,
+      "assetBlock": 62,
+      "assetPathId": 3777,
+      "assetSha256": "5ca36cc6aa3f1f93e6a9a567f0ec6293cf3fa0e0401e1814b1206604447d7201",
+      "colorBlockIds": [
+        10034
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "1950": {
+      "rowOffset": 5485132,
+      "assetBlock": 59,
+      "assetPathId": 608,
+      "assetSha256": "7a527fed75f148fe911660d606717157ada63b388ef3cc060fe98198adcb77db",
+      "colorBlockIds": [
+        10034,
+        10003,
+        10004
+      ],
+      "colorTagIds": [
+        583365340,
+        1571314128
+      ]
+    },
+    "1951": {
+      "rowOffset": 5485048,
+      "assetBlock": 61,
+      "assetPathId": 2557,
+      "assetSha256": "6c88ed9c381a2322a425a157ff4a545e5f57fef2e559ff8628f82cedf290d680",
+      "colorBlockIds": [
+        10034
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "1952": {
+      "rowOffset": 5484964,
+      "assetBlock": 61,
+      "assetPathId": 650,
+      "assetSha256": "5787bb29bab61d25e013bf006797c0bc22e8d35dbe0a093e164813a902544f74",
+      "colorBlockIds": [
+        10034
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "2292": {
+      "rowOffset": 5484884,
+      "assetBlock": 64,
+      "assetPathId": 2965,
+      "assetSha256": "649bdb71532ca0e6c5a026cb44b7a46abb0be2c725363c16b29cf5f191f18249",
+      "colorBlockIds": [
+        10043
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "2293": {
+      "rowOffset": 5484804,
+      "assetBlock": 59,
+      "assetPathId": 2868,
+      "assetSha256": "3cabe556c49bd8070de48c85881549728c8fbe0668a18058e47a43f27e95aeab",
+      "colorBlockIds": [
+        10009
+      ],
+      "colorTagIds": [
+        20016
+      ]
+    },
+    "2294": {
+      "rowOffset": 5484724,
+      "assetBlock": 64,
+      "assetPathId": 854,
+      "assetSha256": "111fdfd3800200249a6aa252af725b6feb8be28faaded9f00ca2b10683f1b6f9",
+      "colorBlockIds": [
+        10004
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2295": {
+      "rowOffset": 5484636,
+      "assetBlock": 53,
+      "assetPathId": 3724,
+      "assetSha256": "97731bb374cd98a59ff3e1afe95219bcb30ee8adf79dd7c7b47f5993df07a8bf",
+      "colorBlockIds": [
+        10004
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2296": {
+      "rowOffset": 5484552,
+      "assetBlock": 65,
+      "assetPathId": 134,
+      "assetSha256": "9c6f4b466a17ff52b13a56b7892e2769d7b7c10f0df6ba004ba936460ffdd3ea",
+      "colorBlockIds": [
+        10002
+      ],
+      "colorTagIds": [
+        20024
+      ]
+    },
+    "2297": {
+      "rowOffset": 5484472,
+      "assetBlock": 63,
+      "assetPathId": 1023,
+      "assetSha256": "d6b50d5422c82746e68bdd16e1f9d34a0ee58619f590840480dada0336a04f7a",
+      "colorBlockIds": [
+        10009
+      ],
+      "colorTagIds": [
+        20016
+      ]
+    },
+    "2298": {
+      "rowOffset": 5484388,
+      "assetBlock": 52,
+      "assetPathId": 2465,
+      "assetSha256": "4b7a604d356b295781d31018d65882a919683ffa8840bbf56ca7fd301f8395cf",
+      "colorBlockIds": [
+        10043
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "2299": {
+      "rowOffset": 5484304,
+      "assetBlock": 59,
+      "assetPathId": 59,
+      "assetSha256": "0e87a63feecbcf6164d4e3dfb7052ed395c995bbcc265e261cf9777cd064d29b",
+      "colorBlockIds": [
+        10004
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2300": {
+      "rowOffset": 5484224,
+      "assetBlock": 54,
+      "assetPathId": 1971,
+      "assetSha256": "33c06a3a7307a16f1dcdbdf5bcd6ee3ec40092b94af56f61555174922ed320ad",
+      "colorBlockIds": [
+        10002
+      ],
+      "colorTagIds": [
+        20024
+      ]
+    },
+    "2301": {
+      "rowOffset": 5484140,
+      "assetBlock": 57,
+      "assetPathId": 2956,
+      "assetSha256": "ffecd727f703ef6d22d91d96ed0e2203d9ac952ed427404b17b59c251dd26d3d",
+      "colorBlockIds": [
+        10043
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "2302": {
+      "rowOffset": 5484060,
+      "assetBlock": 64,
+      "assetPathId": 924,
+      "assetSha256": "5a343140e7f7544ab00277d2add90b98b2279203a95189e67c99617bfabb3795",
+      "colorBlockIds": [
+        10043
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "2303": {
+      "rowOffset": 5483980,
+      "assetBlock": 52,
+      "assetPathId": 173,
+      "assetSha256": "9abb9117168a3896aeb0bffb486d94f59610d37cb82138b09375846062eb704b",
+      "colorBlockIds": [
+        10043,
+        10004
+      ],
+      "colorTagIds": [
+        583365340,
+        1571314128
+      ]
+    },
+    "2315": {
+      "rowOffset": 5483900,
+      "assetBlock": 52,
+      "assetPathId": 3713,
+      "assetSha256": "83a310d56564c6294da17ceda5e3879ab4652ec7b933ac8351254c1b9f4f818c",
+      "colorBlockIds": [
+        10002,
+        10003,
+        10007
+      ],
+      "colorTagIds": [
+        20024,
+        1571314128,
+        422034300
+      ]
+    },
+    "2316": {
+      "rowOffset": 5483816,
+      "assetBlock": 58,
+      "assetPathId": 3443,
+      "assetSha256": "d9493f7efcbff2016f04e2d7679ff121079ce94fac9bb32988b37a0b9bf20e6f",
+      "colorBlockIds": [
+        10002,
+        10003
+      ],
+      "colorTagIds": [
+        20024,
+        1571314128
+      ]
+    },
+    "2317": {
+      "rowOffset": 5483732,
+      "assetBlock": 64,
+      "assetPathId": 3544,
+      "assetSha256": "02b24f0117a7b8a630378a573d794345360adee0f66063d4e67c397f618612d3",
+      "colorBlockIds": [
+        10003,
+        10002
+      ],
+      "colorTagIds": [
+        1571314128,
+        20024
+      ]
+    },
+    "2320": {
+      "rowOffset": 5483644,
+      "assetBlock": 67,
+      "assetPathId": 1580,
+      "assetSha256": "cfccb10d6d543ead29717b02c587f27698b00c62c487b0af2adc72da8394f275",
+      "colorBlockIds": [
+        10002,
+        10003
+      ],
+      "colorTagIds": [
+        20024,
+        1571314128
+      ]
+    },
+    "2321": {
+      "rowOffset": 5483556,
+      "assetBlock": 52,
+      "assetPathId": 2532,
+      "assetSha256": "07d3014b4252ac8ad2940ac8e102de389c2e30c7acac83a8b6b4a48414314ac6",
+      "colorBlockIds": [
+        10002
+      ],
+      "colorTagIds": [
+        20024
+      ]
+    },
+    "2322": {
+      "rowOffset": 5483472,
+      "assetBlock": 58,
+      "assetPathId": 306,
+      "assetSha256": "e933b3e08f46ca427160188445b87c49d9581000b57a1c96a15a123233a46651",
+      "colorBlockIds": [
+        10003,
+        10002
+      ],
+      "colorTagIds": [
+        1571314128,
+        20024
+      ]
+    },
+    "2323": {
+      "rowOffset": 5483388,
+      "assetBlock": 57,
+      "assetPathId": 3631,
+      "assetSha256": "b4688839bb1bcb31ec43cd172359a71ae834e01567107ee1c7580431b96fbbf1",
+      "colorBlockIds": [
+        10007,
+        10002,
+        10003
+      ],
+      "colorTagIds": [
+        422034300,
+        20024,
+        1571314128
+      ]
+    },
+    "2324": {
+      "rowOffset": 5483304,
+      "assetBlock": 55,
+      "assetPathId": 1626,
+      "assetSha256": "3a58f162dea33f71423f0b536bbe645d52a559c87abec9c1b9df3edb1dd9b23a",
+      "colorBlockIds": [
+        10003,
+        10002
+      ],
+      "colorTagIds": [
+        1571314128,
+        20024
+      ]
+    },
+    "2327": {
+      "rowOffset": 5483228,
+      "assetBlock": 59,
+      "assetPathId": 3659,
+      "assetSha256": "97e0327a1da01ac3def652b0eb5dfc0ad2690761cb61a03028e0facce3d58e83",
+      "colorBlockIds": [
+        10008,
+        10003
+      ],
+      "colorTagIds": [
+        422034300,
+        1571314128
+      ]
+    },
+    "2328": {
+      "rowOffset": 5483152,
+      "assetBlock": 55,
+      "assetPathId": 660,
+      "assetSha256": "16f0d6002b67efd96bee45b7b49709d2614fc59476548dbf7078b7405a472f1d",
+      "colorBlockIds": [
+        10008
+      ],
+      "colorTagIds": [
+        422034300
+      ]
+    },
+    "2329": {
+      "rowOffset": 5483068,
+      "assetBlock": 59,
+      "assetPathId": 943,
+      "assetSha256": "ed709c8473f568b51623226c8e2f83c92e149b233b8f7e8bdf64ed587a853b00",
+      "colorBlockIds": [
+        10003,
+        10005,
+        10004
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2330": {
+      "rowOffset": 5482984,
+      "assetBlock": 64,
+      "assetPathId": 2979,
+      "assetSha256": "f68b67b91a4dec59dae8dc3e6696a6887fd9887f16a7ba22064671c024dcbeef",
+      "colorBlockIds": [
+        10003,
+        10009,
+        10035
+      ],
+      "colorTagIds": [
+        1571314128,
+        20016,
+        20020
+      ]
+    },
+    "2331": {
+      "rowOffset": 5482900,
+      "assetBlock": 58,
+      "assetPathId": 2894,
+      "assetSha256": "c1b107fc9d3263293937688eb31fd5ee6c3da7abe08edcca500595db868cb389",
+      "colorBlockIds": [
+        10003,
+        10003
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2332": {
+      "rowOffset": 5482820,
+      "assetBlock": 63,
+      "assetPathId": 2531,
+      "assetSha256": "cca41174b556c5099556f58479d351a07e149b01a5bd3700521758bcc64d382a",
+      "colorBlockIds": [
+        10002
+      ],
+      "colorTagIds": [
+        20024
+      ]
+    },
+    "2333": {
+      "rowOffset": 5482736,
+      "assetBlock": 54,
+      "assetPathId": 450,
+      "assetSha256": "14671b5f44efed95be7eedd68a06eec97e85c67b30e9472eff5aa0ea41bfd849",
+      "colorBlockIds": [
+        10003,
+        10002
+      ],
+      "colorTagIds": [
+        1571314128,
+        20024
+      ]
+    },
+    "2334": {
+      "rowOffset": 5482652,
+      "assetBlock": 66,
+      "assetPathId": 3310,
+      "assetSha256": "4504ce9cb355940f8b8f07c0f317e577feee6a9cf72a793759a071cf03657e08",
+      "colorBlockIds": [
+        10033,
+        10009,
+        10035
+      ],
+      "colorTagIds": [
+        242481332,
+        20016,
+        20020
+      ]
+    },
+    "2335": {
+      "rowOffset": 5482564,
+      "assetBlock": 67,
+      "assetPathId": 747,
+      "assetSha256": "095ae68aa55dfe7f085ee2d66a48064372539390f0def78453a0063390a8d5b6",
+      "colorBlockIds": [
+        10008,
+        10003,
+        10002
+      ],
+      "colorTagIds": [
+        422034300,
+        1571314128,
+        20024
+      ]
+    },
+    "2336": {
+      "rowOffset": 5482488,
+      "assetBlock": 57,
+      "assetPathId": 2007,
+      "assetSha256": "6d1ba91c8e4a275891989d83f46e3a5c6a978ce52f3cafdd0c714f00195a1aa2",
+      "colorBlockIds": [
+        10002,
+        10003
+      ],
+      "colorTagIds": [
+        20024,
+        1571314128
+      ]
+    },
+    "2339": {
+      "rowOffset": 5482408,
+      "assetBlock": 57,
+      "assetPathId": 1179,
+      "assetSha256": "0c7f8c60d63ba0c32e9273e1aea0ba9515838fae8499673ba97a2b51662d59ee",
+      "colorBlockIds": [
+        10002
+      ],
+      "colorTagIds": [
+        20024
+      ]
+    },
+    "2340": {
+      "rowOffset": 5482328,
+      "assetBlock": 58,
+      "assetPathId": 1524,
+      "assetSha256": "9a26917b0718613fb9c73bf2ea24c22661c46627bfa86ca9c75315407c0f999d",
+      "colorBlockIds": [
+        10002
+      ],
+      "colorTagIds": [
+        20024
+      ]
+    },
+    "2341": {
+      "rowOffset": 5482248,
+      "assetBlock": 55,
+      "assetPathId": 1514,
+      "assetSha256": "87a18835a73c704f98a254c3772a4b71c3237808915282c71a8c7bbcf8dc1fde",
+      "colorBlockIds": [
+        10035,
+        10002
+      ],
+      "colorTagIds": [
+        20020,
+        20024
+      ]
+    },
+    "2342": {
+      "rowOffset": 5482172,
+      "assetBlock": 54,
+      "assetPathId": 1081,
+      "assetSha256": "576b8b383c512460b6e401b64618069760c6e85e3ada3f9104e4c5caf1b59426",
+      "colorBlockIds": [
+        10034,
+        10034
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "2343": {
+      "rowOffset": 5482088,
+      "assetBlock": 65,
+      "assetPathId": 428,
+      "assetSha256": "7fba2dcf92b40def296e312ad1ba3612506b6e257c579b51dddb1fe2c37256e6",
+      "colorBlockIds": [
+        10002
+      ],
+      "colorTagIds": [
+        20024
+      ]
+    },
+    "2344": {
+      "rowOffset": 5482008,
+      "assetBlock": 59,
+      "assetPathId": 3295,
+      "assetSha256": "4aafd875e474b341509a7ec95dc3ae3a1f8dca53b9f29926f452f8fbe9b1f50a",
+      "colorBlockIds": [
+        10004
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2345": {
+      "rowOffset": 5481932,
+      "assetBlock": 65,
+      "assetPathId": 13,
+      "assetSha256": "6da8827ae47819b625444d5f57bd118ed96334312862838cb0f9f9ae17143617",
+      "colorBlockIds": [
+        10003,
+        10002,
+        10003
+      ],
+      "colorTagIds": [
+        1571314128,
+        20024
+      ]
+    },
+    "2346": {
+      "rowOffset": 5481856,
+      "assetBlock": 57,
+      "assetPathId": 197,
+      "assetSha256": "74e2ac4071e7ad2853bb86436b7a112a588ebb345d84529928598e09549e325e",
+      "colorBlockIds": [
+        10035,
+        10002
+      ],
+      "colorTagIds": [
+        20020,
+        20024
+      ]
+    },
+    "2347": {
+      "rowOffset": 5481776,
+      "assetBlock": 66,
+      "assetPathId": 1371,
+      "assetSha256": "b19195cd144d3ecbb35cc3edb1d549b6b88fc741e2909f62af3072d32cd72f9d",
+      "colorBlockIds": [
+        10034,
+        10008
+      ],
+      "colorTagIds": [
+        583365340,
+        422034300
+      ]
+    },
+    "2348": {
+      "rowOffset": 5481692,
+      "assetBlock": 62,
+      "assetPathId": 1657,
+      "assetSha256": "de2b02440920ff8020656c830d0fd0efe3d7c1ff23e5a80b74a5eb31d667a090",
+      "colorBlockIds": [
+        10002,
+        10003
+      ],
+      "colorTagIds": [
+        20024,
+        1571314128
+      ]
+    },
+    "2349": {
+      "rowOffset": 5481612,
+      "assetBlock": 56,
+      "assetPathId": 3477,
+      "assetSha256": "025819826ae8dc1ffb0694a5122483bd1c63fb5072fb7ee6aa57d1bc008c9eaf",
+      "colorBlockIds": [
+        10003
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2350": {
+      "rowOffset": 5481536,
+      "assetBlock": 55,
+      "assetPathId": 637,
+      "assetSha256": "e17b2a03ee9a90b290f8d03fcd813ce56b79621b6455705b6a34a3fd53978306",
+      "colorBlockIds": [
+        10041
+      ],
+      "colorTagIds": [
+        20016
+      ]
+    },
+    "2351": {
+      "rowOffset": 5481448,
+      "assetBlock": 58,
+      "assetPathId": 2211,
+      "assetSha256": "25cc3055d62d147ffb7a7c1ac67d5a4a8cc79f78c6fc00feba20d33abd856486",
+      "colorBlockIds": [
+        10033
+      ],
+      "colorTagIds": [
+        242481332
+      ]
+    },
+    "2352": {
+      "rowOffset": 5481368,
+      "assetBlock": 58,
+      "assetPathId": 898,
+      "assetSha256": "cbecf408fb1c49280c0fc6986b37295a37831545944e0c50a353765336b58891",
+      "colorBlockIds": [
+        10041,
+        10032
+      ],
+      "colorTagIds": [
+        20016,
+        1088018162
+      ]
+    },
+    "2353": {
+      "rowOffset": 5481292,
+      "assetBlock": 62,
+      "assetPathId": 3498,
+      "assetSha256": "dbb48fd12a08d279ce9dc1b532c205cbdc3eb858aaefd4c775a01fafb15215d1",
+      "colorBlockIds": [
+        10032
+      ],
+      "colorTagIds": [
+        1088018162
+      ]
+    },
+    "2354": {
+      "rowOffset": 5481216,
+      "assetBlock": 53,
+      "assetPathId": 2469,
+      "assetSha256": "08101485b90c3e45aee13728331589bbd9f8b8d1b684518d5ff5d6410863a970",
+      "colorBlockIds": [
+        10003
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2355": {
+      "rowOffset": 5481140,
+      "assetBlock": 63,
+      "assetPathId": 1715,
+      "assetSha256": "7cf3ad14d10f21275195834079d68b1c12c4baca5f6b311db5e804c236094163",
+      "colorBlockIds": [
+        10003
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2356": {
+      "rowOffset": 5481064,
+      "assetBlock": 58,
+      "assetPathId": 1648,
+      "assetSha256": "e03af4cbdd07915f79a0a7326931ab06fc2c6927a54c4ab8d8a4e649be581307",
+      "colorBlockIds": [
+        10034,
+        10032
+      ],
+      "colorTagIds": [
+        583365340,
+        1088018162
+      ]
+    },
+    "2357": {
+      "rowOffset": 5480984,
+      "assetBlock": 56,
+      "assetPathId": 714,
+      "assetSha256": "a456dfe8a04df4c4725457eadbe490b9cc993ff654631f13a086fc0cfc2d2f04",
+      "colorBlockIds": [
+        10034,
+        10032
+      ],
+      "colorTagIds": [
+        583365340,
+        1088018162
+      ]
+    },
+    "2358": {
+      "rowOffset": 5480900,
+      "assetBlock": 65,
+      "assetPathId": 1329,
+      "assetSha256": "90e8c857bdfd03c272bd4047d4db7d33307bfeea0bb1539d3419bdb6ebbde437",
+      "colorBlockIds": [
+        10003,
+        10004
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2359": {
+      "rowOffset": 5480820,
+      "assetBlock": 64,
+      "assetPathId": 1462,
+      "assetSha256": "6ffffcf15577ce4aa6ea1c05563592c5d07a5465833075d5a007e031a5a4dc71",
+      "colorBlockIds": [
+        10032
+      ],
+      "colorTagIds": [
+        1088018162
+      ]
+    },
+    "2360": {
+      "rowOffset": 5480740,
+      "assetBlock": 65,
+      "assetPathId": 3776,
+      "assetSha256": "8ab25e2e80628a8fd3a03c789a6e66c4fc4f256c41be80f0a32e6c1997fb5479",
+      "colorBlockIds": [
+        10041
+      ],
+      "colorTagIds": [
+        20016
+      ]
+    },
+    "2361": {
+      "rowOffset": 5480660,
+      "assetBlock": 66,
+      "assetPathId": 602,
+      "assetSha256": "a68d2dbc18dd86e7d87a1c51df4b3b4aac0330afbcfed62d622915b4f381a834",
+      "colorBlockIds": [
+        10003,
+        10006,
+        10002
+      ],
+      "colorTagIds": [
+        1571314128,
+        422034300,
+        20024
+      ]
+    },
+    "2362": {
+      "rowOffset": 5480580,
+      "assetBlock": 53,
+      "assetPathId": 952,
+      "assetSha256": "3b7da71232fe81d8c410e470ca0bc3a958c8ceeea3075016769169ac0c8068a3",
+      "colorBlockIds": [
+        10006,
+        10003
+      ],
+      "colorTagIds": [
+        422034300,
+        1571314128
+      ]
+    },
+    "2364": {
+      "rowOffset": 5480504,
+      "assetBlock": 62,
+      "assetPathId": 3566,
+      "assetSha256": "289d91f814fbdd2658c17b4a03d6b48013c75b4ca7acf07f2b0368decb15726a",
+      "colorBlockIds": [
+        10009,
+        10002
+      ],
+      "colorTagIds": [
+        20016,
+        20024
+      ]
+    },
+    "2366": {
+      "rowOffset": 5480424,
+      "assetBlock": 52,
+      "assetPathId": 3314,
+      "assetSha256": "a9bda6b95882d1ea79a19b2c24af4471f6c78bd8661d9721871cd146dfd848d3",
+      "colorBlockIds": [
+        10034,
+        10032,
+        10033
+      ],
+      "colorTagIds": [
+        583365340,
+        1088018162,
+        242481332
+      ]
+    },
+    "2368": {
+      "rowOffset": 5480344,
+      "assetBlock": 54,
+      "assetPathId": 1255,
+      "assetSha256": "1128d104ddab81144d9f4eedc4608494c303684b433bbd1adf204f6a874ffc3d",
+      "colorBlockIds": [
+        10035,
+        10002
+      ],
+      "colorTagIds": [
+        20020,
+        20024
+      ]
+    },
+    "2369": {
+      "rowOffset": 5480268,
+      "assetBlock": 59,
+      "assetPathId": 528,
+      "assetSha256": "c15d941b4549f0edd373091e78d9176d82b70ed7f87443a5e16687234b9d130d",
+      "colorBlockIds": [
+        10002,
+        10003
+      ],
+      "colorTagIds": [
+        20024,
+        1571314128
+      ]
+    },
+    "2370": {
+      "rowOffset": 5480188,
+      "assetBlock": 59,
+      "assetPathId": 2375,
+      "assetSha256": "b4a238e25e31e54c5c445b714006d4c88c03f18aa381a829dd673796d53554dd",
+      "colorBlockIds": [
+        10003,
+        10033,
+        10035
+      ],
+      "colorTagIds": [
+        1571314128,
+        242481332,
+        20020
+      ]
+    },
+    "2372": {
+      "rowOffset": 5480108,
+      "assetBlock": 60,
+      "assetPathId": 1133,
+      "assetSha256": "06ad99db1a1319edbe127b426da76021ce74a200f20f57c9cd246dc71ac8de80",
+      "colorBlockIds": [
+        10033,
+        10035
+      ],
+      "colorTagIds": [
+        242481332,
+        20020
+      ]
+    },
+    "2373": {
+      "rowOffset": 5480024,
+      "assetBlock": 52,
+      "assetPathId": 1185,
+      "assetSha256": "90d7ad85a0130c4385828f93aa6d4ad3f7661988087563131b279f153fef051c",
+      "colorBlockIds": [
+        10035,
+        10002
+      ],
+      "colorTagIds": [
+        20020,
+        20024
+      ]
+    },
+    "2374": {
+      "rowOffset": 5479940,
+      "assetBlock": 53,
+      "assetPathId": 527,
+      "assetSha256": "ce5af6c5ddbd6e6672279601b5d799eae1fce2b1f4099d1426fecc751c16aec3",
+      "colorBlockIds": [
+        10002,
+        10034,
+        10003
+      ],
+      "colorTagIds": [
+        20024,
+        583365340,
+        1571314128
+      ]
+    },
+    "2375": {
+      "rowOffset": 5479864,
+      "assetBlock": 52,
+      "assetPathId": 682,
+      "assetSha256": "0d040dac3d7eb6f52d784b9263c562ac2f825fdc6669194c9b44b740f23f493c",
+      "colorBlockIds": [
+        10035,
+        10007,
+        10002
+      ],
+      "colorTagIds": [
+        20020,
+        422034300,
+        20024
+      ]
+    },
+    "2376": {
+      "rowOffset": 5479784,
+      "assetBlock": 61,
+      "assetPathId": 3251,
+      "assetSha256": "4d6d6b1f2c4acc63b9cb020370036a9c69c3adb64dd9a225348ddef01e9205aa",
+      "colorBlockIds": [
+        10002,
+        10007,
+        10035
+      ],
+      "colorTagIds": [
+        20024,
+        422034300,
+        20020
+      ]
+    },
+    "2377": {
+      "rowOffset": 5479708,
+      "assetBlock": 65,
+      "assetPathId": 1947,
+      "assetSha256": "85fd0b8d1f7388d384de18787fc5197da64c67492da63095b769d73769762569",
+      "colorBlockIds": [
+        10002,
+        10003,
+        10035
+      ],
+      "colorTagIds": [
+        20024,
+        1571314128,
+        20020
+      ]
+    },
+    "2378": {
+      "rowOffset": 5479624,
+      "assetBlock": 67,
+      "assetPathId": 2820,
+      "assetSha256": "d0ac25967ddede671448296cf2329dbef1877292e89c5d9bc1e21fde7eb22f83",
+      "colorBlockIds": [
+        10007
+      ],
+      "colorTagIds": [
+        422034300
+      ]
+    },
+    "2379": {
+      "rowOffset": 5479548,
+      "assetBlock": 60,
+      "assetPathId": 2993,
+      "assetSha256": "42c14d90541313c7339fb1a25f722cb1d38f5554af5a460a0c4bd29ba21b307e",
+      "colorBlockIds": [
+        10002,
+        10003,
+        10035
+      ],
+      "colorTagIds": [
+        20024,
+        1571314128,
+        20020
+      ]
+    },
+    "2380": {
+      "rowOffset": 5479468,
+      "assetBlock": 61,
+      "assetPathId": 122,
+      "assetSha256": "6fa57a6529f0deaa5399e4de646b43e885d3eba28a92ca4040a43a33d6dc807a",
+      "colorBlockIds": [
+        10008,
+        10002
+      ],
+      "colorTagIds": [
+        422034300,
+        20024
+      ]
+    },
+    "2381": {
+      "rowOffset": 5479384,
+      "assetBlock": 66,
+      "assetPathId": 3215,
+      "assetSha256": "32034e63259a1cef3f13b8df47c122ba5181d31c496f100d81c9bc45d96adbb8",
+      "colorBlockIds": [
+        10035,
+        10007
+      ],
+      "colorTagIds": [
+        20020,
+        422034300
+      ]
+    },
+    "2382": {
+      "rowOffset": 5479296,
+      "assetBlock": 64,
+      "assetPathId": 3285,
+      "assetSha256": "c9c5cf03b3bc22c9c8f9ef7a1eb62b2d1c0fc87051e23a19b32ea09dbfb5bc17",
+      "colorBlockIds": [
+        10002,
+        10007,
+        10035
+      ],
+      "colorTagIds": [
+        20024,
+        422034300,
+        20020
+      ]
+    },
+    "2383": {
+      "rowOffset": 5479208,
+      "assetBlock": 61,
+      "assetPathId": 3539,
+      "assetSha256": "8d73741d857035d78d316244b9905edb0c9b0ce8081606868cfc8d6229661798",
+      "colorBlockIds": [
+        10035
+      ],
+      "colorTagIds": [
+        20020
+      ]
+    },
+    "2384": {
+      "rowOffset": 5479124,
+      "assetBlock": 58,
+      "assetPathId": 3317,
+      "assetSha256": "697b49280d816a064f0a562a17b8e52dd76b533430dff12d1212669e27ebee9f",
+      "colorBlockIds": [
+        10002,
+        10009
+      ],
+      "colorTagIds": [
+        20024,
+        20016
+      ]
+    },
+    "2387": {
+      "rowOffset": 5479044,
+      "assetBlock": 54,
+      "assetPathId": 3662,
+      "assetSha256": "4b9537fae989c0ddb100907cfa6e6e11644ed48a4c3f294dfde7c1c92cde5367",
+      "colorBlockIds": [
+        10002
+      ],
+      "colorTagIds": [
+        20024
+      ]
+    },
+    "2388": {
+      "rowOffset": 5478968,
+      "assetBlock": 62,
+      "assetPathId": 3075,
+      "assetSha256": "09e3c9d9b4b170272ac13bd71bbe9f9cd594bbb6fcd5e6fad71cbc6241da6612",
+      "colorBlockIds": [
+        10006,
+        10007
+      ],
+      "colorTagIds": [
+        422034300
+      ]
+    },
+    "2389": {
+      "rowOffset": 5478888,
+      "assetBlock": 65,
+      "assetPathId": 2678,
+      "assetSha256": "87e204dc1445089dff16bc32aeae5f40ba6ac81fd1001166e528400fcb477e5e",
+      "colorBlockIds": [
+        10034
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "2390": {
+      "rowOffset": 5478808,
+      "assetBlock": 57,
+      "assetPathId": 1650,
+      "assetSha256": "850d0f361e422a51540641c3fd31ae0d0a5100f9cb0ddaf8780dd2bab54527bf",
+      "colorBlockIds": [
+        10003,
+        10034,
+        10002
+      ],
+      "colorTagIds": [
+        1571314128,
+        583365340,
+        20024
+      ]
+    },
+    "2391": {
+      "rowOffset": 5478728,
+      "assetBlock": 65,
+      "assetPathId": 10,
+      "assetSha256": "fe5423fcbf04870e04c5d0688e7520f4a4fa0a967463c52e8b0e0705d65805e5",
+      "colorBlockIds": [
+        10034,
+        10003
+      ],
+      "colorTagIds": [
+        583365340,
+        1571314128
+      ]
+    },
+    "2392": {
+      "rowOffset": 5478648,
+      "assetBlock": 52,
+      "assetPathId": 2910,
+      "assetSha256": "1e2d2db05a126a31dda806b056fbe973162ee1209aa8205d73ed4ad1d32cce1b",
+      "colorBlockIds": [
+        10003,
+        10034
+      ],
+      "colorTagIds": [
+        1571314128,
+        583365340
+      ]
+    },
+    "2393": {
+      "rowOffset": 5478568,
+      "assetBlock": 62,
+      "assetPathId": 2567,
+      "assetSha256": "ab21b1af82c24d83137d86ef509ee358f00846e154c0ba22768c8bad06a8c5e9",
+      "colorBlockIds": [
+        10006
+      ],
+      "colorTagIds": [
+        422034300
+      ]
+    },
+    "2394": {
+      "rowOffset": 5478488,
+      "assetBlock": 61,
+      "assetPathId": 421,
+      "assetSha256": "f4489b1df6bf4e655053b7222e47306926a17eaca21a968b3013da39263d285d",
+      "colorBlockIds": [
+        10034
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "2395": {
+      "rowOffset": 5478404,
+      "assetBlock": 59,
+      "assetPathId": 3551,
+      "assetSha256": "ccb2f203039273f67993ef2d7e3c1a61a2eab9e7a4a913d610b361070a37ca75",
+      "colorBlockIds": [
+        10003
+      ],
+      "colorTagIds": [
+        1571314128
+      ]
+    },
+    "2396": {
+      "rowOffset": 5478324,
+      "assetBlock": 59,
+      "assetPathId": 2739,
+      "assetSha256": "94e6cb4b86115b1bb7e1f237b9f89a61f52159aa7e38fb64657da2fd1ed4ed1b",
+      "colorBlockIds": [
+        10034
+      ],
+      "colorTagIds": [
+        583365340
+      ]
+    },
+    "2397": {
+      "rowOffset": 5478244,
+      "assetBlock": 53,
+      "assetPathId": 1583,
+      "assetSha256": "047694e6d00e83a8d2e2729a1f297c28ac51e05f714f805360649cddcf4ecca2",
+      "colorBlockIds": [
+        10003,
+        10034,
+        10004
+      ],
+      "colorTagIds": [
+        1571314128,
+        583365340
+      ]
+    },
+    "2398": {
+      "rowOffset": 5478164,
+      "assetBlock": 61,
+      "assetPathId": 2827,
+      "assetSha256": "3a668c8e9ab340ce570b446daa5f7d9b491e99556e29a24704c5220fb07d45c9",
+      "colorBlockIds": [
+        10034,
+        10003,
+        10002
+      ],
+      "colorTagIds": [
+        583365340,
+        1571314128,
+        20024
+      ]
+    },
+    "2399": {
+      "rowOffset": 5478080,
+      "assetBlock": 58,
+      "assetPathId": 88,
+      "assetSha256": "3b5cdd124023dc2999fbeafc055746f5803e0debf9554887d2f2d06f17e3cccf",
+      "colorBlockIds": [
+        10006,
+        10043,
+        10008
+      ],
+      "colorTagIds": [
+        422034300,
+        583365340
+      ]
+    },
+    "2400": {
+      "rowOffset": 5478000,
+      "assetBlock": 67,
+      "assetPathId": 2648,
+      "assetSha256": "68beeba2f815f0159c9b24b1d71728168dbb99fb96d21de2963f077d7820c2e4",
+      "colorBlockIds": [
+        10006,
+        10008
+      ],
+      "colorTagIds": [
+        422034300
+      ]
+    },
+    "2401": {
+      "rowOffset": 5477920,
+      "assetBlock": 66,
+      "assetPathId": 3395,
+      "assetSha256": "8dc2485114233e998d39f30dcdcc31e23625dca0cdd35645c47c3a0b5750bbb3",
+      "colorBlockIds": [
+        10006,
+        10009
+      ],
+      "colorTagIds": [
+        422034300,
+        20016
+      ]
+    },
+    "2402": {
+      "rowOffset": 5477844,
+      "assetBlock": 59,
+      "assetPathId": 2387,
+      "assetSha256": "0d707c57ff1a07588db306370ff22e8dcd50ff3aac0872dbddf8cb2c4938d398",
+      "colorBlockIds": [
+        10002
+      ],
+      "colorTagIds": [
+        20024
+      ]
+    },
+    "2403": {
+      "rowOffset": 5477760,
+      "assetBlock": 61,
+      "assetPathId": 2988,
+      "assetSha256": "3e1168a940b73c9270b90c414e9e4b207fd598581df2750cc0b57e417ac2bc86",
+      "colorBlockIds": [
+        10006,
+        10003
+      ],
+      "colorTagIds": [
+        422034300,
+        1571314128
+      ]
+    },
+    "2406": {
+      "rowOffset": 5477680,
+      "assetBlock": 59,
+      "assetPathId": 1154,
+      "assetSha256": "0789aa307e284ee559f70406b06f9cc524a8f2f1a2d2429c3fe7b1fd8cad4574",
+      "colorBlockIds": [
+        10006
+      ],
+      "colorTagIds": [
+        422034300
+      ]
+    },
+    "2408": {
+      "rowOffset": 5477600,
+      "assetBlock": 59,
+      "assetPathId": 1546,
+      "assetSha256": "56949b3ce4b387aac361a41b44f7861c5642d97f0ef71e17e13ede4e0193ec68",
+      "colorBlockIds": [
+        10006,
+        10009,
+        10033
+      ],
+      "colorTagIds": [
+        422034300,
+        20016,
+        242481332
+      ]
+    },
+    "2409": {
+      "rowOffset": 5477516,
+      "assetBlock": 60,
+      "assetPathId": 2545,
+      "assetSha256": "26714ca36751bbe3aa0eee1a239444278462577c9e9ae085be17b89ec38483f0",
+      "colorBlockIds": [
+        10008,
+        10006
+      ],
+      "colorTagIds": [
+        422034300
+      ]
+    },
+    "2713": {
+      "rowOffset": 5477436,
+      "assetBlock": 63,
+      "assetPathId": 3772,
+      "assetSha256": "cb46f1aa985ceb73b403486e693e876876b20acddef19b22bc8c1bee19fda855",
+      "colorBlockIds": [
+        10047
+      ],
+      "colorTagIds": [
+        1494237850
+      ]
+    }
+  },
+  "colorTagKeys": {
+    "彩色": {
+      "tagId": 20025,
+      "textKey": 336634758
+    },
+    "无色": {
+      "tagId": 20026,
+      "textKey": 132945284
+    },
+    "棕色": {
+      "tagId": 1571314128,
+      "textKey": 1804476522
+    },
+    "棕褐色": {
+      "tagId": 112960833,
+      "textKey": 2280308884
+    },
+    "橙色": {
+      "tagId": 1088018162,
+      "textKey": 475950458
+    },
+    "橙黄色": {
+      "tagId": 20018,
+      "textKey": 750562240
+    },
+    "灰色": {
+      "tagId": 422034300,
+      "textKey": 3799135531
+    },
+    "璀璨": {
+      "tagId": 1271351173,
+      "textKey": 135368037
+    },
+    "白色": {
+      "tagId": 20024,
+      "textKey": 1823566685
+    },
+    "粉色": {
+      "tagId": 20017,
+      "textKey": 3799395266
+    },
+    "紫色": {
+      "tagId": 20021,
+      "textKey": 507858696
+    },
+    "红色": {
+      "tagId": 20016,
+      "textKey": 3170604229
+    },
+    "绿色": {
+      "tagId": 583365340,
+      "textKey": 1809083959
+    },
+    "蓝色": {
+      "tagId": 20020,
+      "textKey": 3798981286
+    },
+    "金色": {
+      "tagId": 20014,
+      "textKey": 3799132844
+    },
+    "银灰色": {
+      "tagId": 20038,
+      "textKey": 1649632407
+    },
+    "银色": {
+      "tagId": 2131241439,
+      "textKey": 877343040
+    },
+    "青绿色": {
+      "tagId": 20019,
+      "textKey": 1809083959
+    },
+    "青色": {
+      "tagId": 1494237850,
+      "textKey": 3799022959
+    },
+    "黄色": {
+      "tagId": 242481332,
+      "textKey": 750562240
+    },
+    "黑色": {
+      "tagId": 20022,
+      "textKey": 1804283699
+    }
+  },
+  "styleTagKeys": {
+    "个性定制": {
+      "tagId": 60006,
+      "textKey": 1753407406
+    },
+    "优雅复古": {
+      "tagId": 60005,
+      "textKey": 1818870226
+    },
+    "古典": {
+      "tagId": 1547059850,
+      "textKey": 4150152561
+    },
+    "塔法风": {
+      "tagId": 60001,
+      "textKey": 603537564
+    },
+    "帅气": {
+      "tagId": 1295908814,
+      "textKey": 967739951
+    },
+    "帕沙风": {
+      "tagId": 60003,
+      "textKey": 1816902735
+    },
+    "浪漫": {
+      "tagId": 958023880,
+      "textKey": 724579773
+    },
+    "浪漫幻想": {
+      "tagId": 1392243052,
+      "textKey": 2815129324
+    },
+    "潮酷先锋": {
+      "tagId": 1960374544,
+      "textKey": 2512331118
+    },
+    "现代简约": {
+      "tagId": 60004,
+      "textKey": 416002667
+    },
+    "田园幻想": {
+      "tagId": 60008,
+      "textKey": 1997447514
+    },
+    "禾夏风": {
+      "tagId": 60000,
+      "textKey": 1809638567
+    },
+    "职业": {
+      "tagId": 1314768355,
+      "textKey": 3114730679
+    },
+    "艺术": {
+      "tagId": 388816729,
+      "textKey": 3170588311
+    },
+    "艺术庆典": {
+      "tagId": 60007,
+      "textKey": 124585281
+    },
+    "诺森风": {
+      "tagId": 60002,
+      "textKey": 2505420166
+    },
+    "趣味": {
+      "tagId": 1160875259,
+      "textKey": 1807662589
+    },
+    "运动": {
+      "tagId": 27321528,
+      "textKey": 1820116648
+    },
+    "运动冒险": {
+      "tagId": 986845032,
+      "textKey": 413343169
+    },
+    "青春": {
+      "tagId": 718223756,
+      "textKey": 1825633799
+    },
+    "青春自然": {
+      "tagId": 719075594,
+      "textKey": 3130910487
+    }
+  }
+}

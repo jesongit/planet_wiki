@@ -12,7 +12,7 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[1]
 CATALOG = PROJECT / '.ai/artifacts/catalog'
 sys.path.insert(0, str(CATALOG))
-from obb_tables import ROOT, Tables
+from obb_tables import LAYOUT, Tables
 
 OUT = PROJECT / 'data/library'
 LANG = 'en zh-Hans zh-Hant fr de es pt ru ja ko th vi id tr it'.split()
@@ -47,7 +47,7 @@ def sha(path):
 
 
 def export_text(name, coverage):
-    src = ROOT / f'GenerateAssets/{name}.obb'
+    src = LAYOUT.obb(f'{name}.obb')
     t = Tables(src.read_bytes())
     digest = hashlib.sha256(t.data).hexdigest()
     if digest != coverage['sha256']:
@@ -108,7 +108,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     files = [export_text(name, coverage[name + '.obb']) for name in ('ed', 'ed_login')]
     files.append(export_paths(coverage['cs.obb']))
-    meta = dict(revision=json.loads((ROOT / 'res_revision.json').read_text(encoding='utf-8-sig'))['revision'], encoding='UTF-8', files=files, language_slots=LANG,
+    meta = dict(revision=json.loads((LAYOUT.revision_path).read_text(encoding='utf-8-sig'))['revision'], encoding='UTF-8', files=files, language_slots=LANG,
                 localization_fields={'key': '无符号十进制本地化键；跨容器时连同源文件名使用',
                                      'index': '容器内从零开始的本地化值向量序号', 'row_offset': '源容器内行偏移（字节）',
                                      'language_slots': '每种语言对应一个同名字段，保留换行、标记和原文空格。null 表示源字段缺席或读取失败，空字符串为已读空值。',

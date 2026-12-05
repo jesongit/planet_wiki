@@ -2,7 +2,17 @@
 import type { load } from "@/lib/wiki";
 
 type Code = ReturnType<typeof load<"events">>["codes"][number];
-const { code: c, compact = false } = Astro.props as { code: Code; compact?: boolean };
+const { code: c, compact = false, hidden = false } = Astro.props as {
+  code: Code;
+  compact?: boolean;
+  hidden?: boolean;
+};
+
+// 首页兑换码排序规则见 src/lib/redeem-codes.ts（sortCodes），首页在 index.astro 中调用。
+
+const compactValidityLabel = c.validityType === "limited" ? "限时" : c.validityType === "permanent" ? "长期" : "";
+// 「未标注截止」偏内部术语，紧凑票改为更直白的中性文案
+const compactHint = c.validityType === "unmarked" && c.endLabel === "未标注截止" ? "截止时间未知" : c.endLabel;
 
 const validityLabel =
   c.validityType === "limited" ? "限时" : c.validityType === "permanent" ? "长期" : "未标注";
@@ -21,13 +31,33 @@ const validityTag =
     data-code={c.code}
     data-code-region={c.region}
     data-copy-code={c.code}
+    data-code-redeem-ticket
+    hidden={hidden}
     role="button"
     tabindex="0"
     title={`点击复制兑换码 ${c.code}`}
   >
     <div class="home-cn-code-top">
-      <code>{c.code}</code>
-      <span class:list={["tag", validityTag, "tag-xs"]}>{validityLabel}</span>
+      {/* 码 + 有效性标签：与 Card.astro 的 .card-title-line 同做法（flex-wrap、间距 7px、胶囊不被压缩）；「未标注」不显示标签 */}
+      <span class="home-cn-code-title-line">
+        <code>{c.code}</code>
+        {compactValidityLabel && <span class="card-tier-pill home-cn-code-validity">{compactValidityLabel}</span>}
+      </span>
+      {/* 标记已兑换：与卡片收集按钮同款（Actions.astro 的 .entry-icon-btn is-collect + 对勾 svg）。
+          是独立 button：document 点击监听先命中 button → data-action="redeem"，不会触发整票复制 */}
+      <button
+        class="entry-icon-btn is-collect home-cn-code-redeem"
+        type="button"
+        data-action="redeem"
+        data-code={c.code}
+        aria-pressed="false"
+        title="标记已兑换"
+        aria-label="标记已兑换"
+      >
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      </button>
     </div>
     <div class="home-cn-code-reward">{c.reward}</div>
     <div class="home-cn-code-sub">
@@ -38,7 +68,7 @@ const validityTag =
         data-end={c.endTime || ""}
         data-validity={c.validityType}
       >
-        {c.endLabel}
+        {compactHint}
       </span>
       <span class="home-cn-code-copy-hint" aria-hidden="true">点击复制</span>
     </div>

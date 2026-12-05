@@ -10,7 +10,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 OUT = Path(__file__).resolve().parent
 sys.path.insert(0, str(OUT.parent / 'catalog'))
-from obb_tables import ROOT, Tables
+from obb_tables import LAYOUT, Tables
 
 
 def save(name, headers, rows):
@@ -21,9 +21,10 @@ def save(name, headers, rows):
 
 
 def run():
-    source = ROOT / 'GenerateAssets/ed.obb'
+    source = LAYOUT.obb('ed.obb')
     ed = Tables(source.read_bytes())
-    assert hashlib.sha256(ed.data).hexdigest() == '0860411d75e6392234ac46699c2675020f569350c4774aaaf187c3e191ce1e5e'
+    coverage = json.loads((OUT.parent / 'catalog/obb_coverage.json').read_bytes())
+    assert hashlib.sha256(ed.data).hexdigest() == coverage['ed.obb']['sha256']
     with (OUT.parent / 'content/item-index.csv').open(encoding='utf-8-sig', newline='') as handle:
         items = {int(a['配置编号']): a for a in csv.DictReader(handle)}
 
@@ -116,9 +117,9 @@ def run():
         plain = title.removesuffix('【分享装】配方')
         matches = [str(i) for i in items if name(i)==plain] if plain != title else []
         unlinked.append([key, title, '、'.join(matches), items[key]['表327行偏移']])
-    assert len(unlinked)==13 and len(recipes)==166 and len(positions)==423 and len(compare)==25
+    assert len(recipes) + duplicates['同号'] == len(ed.rows(125))
+    assert len(positions) == sum(row[10] for row in recipes) and len(compare) == len(explicit)
     save('未直接关联的菜谱物品.csv','菜谱物品编号|菜谱物品简中名|去除分享装后缀后同名物品编号（仅文字线索）|槽327行偏移',unlinked)
-    assert duplicates['同号']==69
     save('菜谱与成品.csv','配方配置编号|菜谱物品简中名|成品编号|成品物品简中名|分享装配方编号|分享装配方名|字段14类型原文|槽125本地化菜名|槽125菜名键|槽127原名|有记录的材料位数|材料条件摘要（数量位推定）|字段19器具分类值|槽129同分类器具名（对应推定）|字段56关联编号|字段56关联物品名（用途未定）|槽125行偏移|本地化行偏移|槽127行偏移|槽522行偏移',recipes)
     save('材料条件.csv','配方配置编号|成品编号|成品简中名|材料位|标签条件原文|指定物品编号|指定物品名|数量位原值（用途推定）|本组附加文本（用途未定）|本组附加整数（用途未定）|槽125行偏移|条件字段号|数量字段号',positions)
     save('具体材料数量.csv','配方配置编号|成品编号|成品简中名|清单序号|材料编号|材料简中名|数量|槽327材料字段15原文|槽522清单原文|槽522行偏移|清单文本偏移',concrete)

@@ -20,7 +20,7 @@ def path_hasher(library):
 
 def locate(assets):
     from obb_tables import Tables
-    raw = (assets / '0.blk').read_bytes()
+    raw = assets.block('0.blk').read_bytes()
     table = Tables(raw, True)
     def key(addr):
         return int.from_bytes(raw[addr:addr+8], 'big') ^ 0x9e8516000016859e
@@ -40,7 +40,7 @@ def locate(assets):
         word = key(addr)
         if word & 0xffffffff != 0xffffffff:
             by_key[key(addr+8)] = word >> 32
-    for path in (assets/'blocks').rglob('*.blk'):
+    for path in assets.files('AssetBundle/blocks', '.blk'):
         entries = sorted(grouped[int(path.stem)])
         stop = path.stat().st_size
         for offset, index in reversed(entries):
@@ -90,7 +90,7 @@ def render(assets, work, ids, library):
                 with file.open('rb') as handle:
                     handle.seek(offset)
                     raw = handle.read(length)
-                base.update(block=file.relative_to(assets).as_posix(),offset=offset,length=length,record_sha256=hashlib.sha256(raw).hexdigest())
+                base.update(block=assets.relative(file, 'AssetBundle'),offset=offset,length=length,record_sha256=hashlib.sha256(raw).hexdigest())
                 nodes = read_record.decode_nodes(raw)
                 if len(paths) > 1:
                     env = UnityPy.Environment()

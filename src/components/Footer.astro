@@ -1,14 +1,15 @@
 ---
 import { load } from "@/lib/wiki";
+import { SITE_NAME } from "@/lib/site";
 const { dataVersion } = load("meta");
 const { id } = dataVersion;
 ---
 <footer class="official-bottom-bar">
   <div class="official-bottom-inner">
     <div class="bottom-mascot-brand">
-      <img src="/assets/official/mascot-smile.png" alt="星布谷地" />
+      <img src="/assets/official/mascot-smile.png" alt="" />
       <span class="bottom-mascot-brand-text">
-        <strong>星布谷地 Wiki · Petit Planet</strong>
+        <strong>{SITE_NAME}</strong>
         <small class="bottom-brand-sub">数据版本 {id}</small>
       </span>
     </div>

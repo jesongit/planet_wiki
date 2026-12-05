@@ -9,9 +9,9 @@ from pathlib import Path
 out = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(out.parent / 'catalog'))
-from obb_tables import Tables, ROOT
+from obb_tables import Tables, LAYOUT
 
-obb = ROOT / 'GenerateAssets/ed.obb'
+obb = LAYOUT.obb('ed.obb')
 p = Tables(obb.read_bytes())
 keys, values = p.localization()
 index_file = out.parent / 'content/item-index.csv'

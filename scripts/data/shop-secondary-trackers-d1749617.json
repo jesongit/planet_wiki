@@ -1,0 +1,243 @@
+{
+  "source": {
+    "path": "Persistent/AssetBundle/blocks/00/00000063.blk",
+    "sha256": "a5f5558edd4354b13d8b67d044f935e5fb793ae61f570bd35926dca935aca929",
+    "cab": "CAB-e535a5203c2eb696d3e049622c706521",
+    "pathId": 3183,
+    "offset": 36741884
+  },
+  "rules": {
+    "3502,0": {
+      "trackerId": 3502,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        2001019
+      ]
+    },
+    "3503,0": {
+      "trackerId": 3503,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        2002018
+      ]
+    },
+    "3504,0": {
+      "trackerId": 3504,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        12001004
+      ]
+    },
+    "3507,0": {
+      "trackerId": 3507,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        12002018
+      ]
+    },
+    "3510,0": {
+      "trackerId": 3510,
+      "goal": 1,
+      "kind": "taskStage",
+      "taskId": 4323
+    },
+    "3518,0": {
+      "trackerId": 3518,
+      "goal": 1,
+      "kind": "taskStage",
+      "taskId": 4294
+    },
+    "3519,0": {
+      "trackerId": 3519,
+      "goal": 1,
+      "kind": "taskStage",
+      "taskId": 2026003
+    },
+    "3540,0": {
+      "trackerId": 3540,
+      "goal": 1,
+      "kind": "taskStage",
+      "taskId": 7070
+    },
+    "3542,0": {
+      "trackerId": 3542,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 1008
+    },
+    "3543,0": {
+      "trackerId": 3543,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 1006
+    },
+    "3553,0": {
+      "trackerId": 3553,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        2019009
+      ]
+    },
+    "3554,0": {
+      "trackerId": 3554,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        2038009
+      ]
+    },
+    "3559,0": {
+      "trackerId": 3559,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        2034008
+      ]
+    },
+    "3560,0": {
+      "trackerId": 3560,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        2039008
+      ]
+    },
+    "3579,0": {
+      "trackerId": 3579,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        4386
+      ]
+    },
+    "3583,0": {
+      "trackerId": 3583,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        2051014
+      ]
+    },
+    "3585,0": {
+      "trackerId": 3585,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        2052005
+      ]
+    },
+    "3591,0": {
+      "trackerId": 3591,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        2050014
+      ]
+    },
+    "3593,0": {
+      "trackerId": 3593,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 3001
+    },
+    "3595,0": {
+      "trackerId": 3595,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 3002
+    },
+    "3597,0": {
+      "trackerId": 3597,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 3003
+    },
+    "3599,0": {
+      "trackerId": 3599,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 3004
+    },
+    "3601,0": {
+      "trackerId": 3601,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 3005
+    },
+    "3603,0": {
+      "trackerId": 3603,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 3009
+    },
+    "3605,0": {
+      "trackerId": 3605,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 3010
+    },
+    "3606,0": {
+      "trackerId": 3606,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 1005
+    },
+    "3608,0": {
+      "trackerId": 3608,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        4318
+      ]
+    },
+    "3610,0": {
+      "trackerId": 3610,
+      "goal": 1,
+      "kind": "finishTaskCount",
+      "taskIds": [
+        2048008
+      ]
+    },
+    "3613,0": {
+      "trackerId": 3613,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 3006
+    },
+    "3615,0": {
+      "trackerId": 3615,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 3007
+    },
+    "3617,0": {
+      "trackerId": 3617,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 3008
+    },
+    "3620,0": {
+      "trackerId": 3620,
+      "goal": 1,
+      "kind": "habitatRestored",
+      "habitatId": 1009
+    },
+    "3621,0": {
+      "trackerId": 3621,
+      "goal": 1,
+      "kind": "activityClosed",
+      "activityId": 80020
+    },
+    "3623,0": {
+      "trackerId": 3623,
+      "goal": 1,
+      "kind": "activityClosed",
+      "activityId": 80030
+    }
+  }
+}

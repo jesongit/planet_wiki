@@ -1,18 +1,14 @@
 """Typed reads of the task catalogue, localized strings and class 1208 objects."""
 import json
 import re
-from pathlib import Path
+from client_layout import ClientLayout
 
 from obb_tables import Tables
 from wiki_library import decode
 
 
-def stream_dir(install):
-    return Path(install) / 'PetitPlanet_Data/StreamingAssets'
-
-
 def cs_tasks(install):
-    table = Tables((stream_dir(install) / 'GenerateAssets/cs.obb').read_bytes())
+    table = Tables(ClientLayout(install).obb('cs.obb').read_bytes())
     fields = table.fields(table.ptr(table.fields(table.u32(0))[0]))
     files, names, ends, starts = (table.ptr(fields[i]) for i in range(4))
     stack = []
@@ -37,48 +33,47 @@ def cs_tasks(install):
     return paths
 
 
-def objects(install, blocks, *, quest=False, path_ids=(3459, 1195)):
+def objects(install, blocks, *, keys):
     import UnityPy
     import fast_reader
     import read_record
 
+    layout = ClientLayout(install)
     for block in blocks:
         package = f'AssetBundle/blocks/00/{block:08}.blk'
         original = read_record.transform
         try:
             read_record.transform = fast_reader.transform
-            nodes = read_record.decode_nodes((stream_dir(install) / package).read_bytes())
+            nodes = read_record.decode_nodes(layout.resource(package).read_bytes())
         finally:
             read_record.transform = original
         for cab, buf in nodes.items():
             for obj in UnityPy.load(buf).objects:
                 if obj.class_id != 1208:
                     continue
-                if not quest and obj.path_id not in path_ids:
-                    continue
                 raw = obj.get_raw_data()
                 size = int.from_bytes(raw[:4], 'little')
+                payload = raw[4:4 + size]
+                if not payload.startswith(b'{') or not any(key in payload for key in keys):
+                    continue
                 if not size + 4 <= len(raw) <= size + 7:
                     raise ValueError(f'{package}/{cab}/{obj.path_id}: invalid JSON extent')
-                payload = raw[4:4 + size]
-                if quest and not (payload.startswith(b'{') and any(k in payload for k in
-                        (b'"alltaskstepids"', b'"FinishConditionTree"', b'"chaptertype"', b'"chapterType"'))):
-                    continue
                 ref = dict(package=package, block=block, cab=cab, pathID=obj.path_id,
                            offset=obj.byte_start + 4)
                 yield json.loads(payload), ref
 
 
 def hybrid_flower_tag(install):
-    (doc, ref), = objects(install, [54], path_ids=(2184,))
     tag = 1728257200
+    (doc, ref), = ((doc, ref) for doc, ref in objects(install, [54], keys=[f'"{tag}"'.encode()])
+                   if isinstance(doc.get(str(tag)), dict) and 'idList' in doc[str(tag)])
     return dict(tag=tag, members=doc[str(tag)]['idList'],
                 evidence=dict(ref, row=tag, field='idList', confidence='配置'))
 
 
 class Ed:
     def __init__(self, install):
-        self.table = Tables((stream_dir(install) / 'GenerateAssets/ed.obb').read_bytes())
+        self.table = Tables(ClientLayout(install).obb('ed.obb').read_bytes())
         self.keys, self.values = self.table.localization()
 
     def rows(self, slot):

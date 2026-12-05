@@ -5,7 +5,11 @@ import json
 import struct
 from pathlib import Path
 
-ROOT = Path(r'D:\Program Files\miHoYo Launcher\games\PetitPlanet Game\PetitPlanet_Data\StreamingAssets')
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'tools'))
+from client_layout import ClientLayout
+
+LAYOUT = ClientLayout(r'D:\Program Files\miHoYo Launcher\games\PetitPlanet Game')
 OUT = Path(__file__).resolve().parent
 
 class Tables:
@@ -88,7 +92,7 @@ class Tables:
                 yield slot, header+4, value
 
 if __name__ == '__main__':
-    ed = Tables((ROOT/'GenerateAssets/ed.obb').read_bytes())
+    ed = Tables(LAYOUT.obb('ed.obb').read_bytes())
     for slot in (135,153,195,209,211,327,329,334,487,515,723):
         rows = ed.rows(slot)
         row = rows[0]

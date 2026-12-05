@@ -9,13 +9,24 @@ from __future__ import annotations
 import csv
 import gzip
 import json
+import math
 import re
+import struct
 from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 
 COOKING_TEMPLATE_KEYS = (1883173133, 4151459076, 3620450886)
+FURNITURE_UI_LOOKUP = Path(__file__).resolve().with_name('data') / 'furniture-ui-d1749617.json'
+CODEX_HOMEPAGE_PROFILE = Path(__file__).resolve().with_name('data') / 'codex-homepage-d1749617.json'
+# D1749617 habitat keys with matching text independently observed in the Codex UI.
+CODEX_HABITAT_TEXT_KEYS = {
+    f'CHabitat_Habitat_{suffix}': f'TagDisplayName_Habitat_{suffix}'
+    for suffix in ('InlandRiver', 'Lowlake', 'Falldown', 'Sea', 'IntertidalZone', 'Trees',
+                   'Meadow', 'Air', 'Bushland', 'Crop', 'Flowers', 'Ore')
+}
+CODEX_HABITAT_TEXT_KEYS['CHabitat_Habitat_Highlake'] = 'TagDisplayName_MountainLake'
 
 
 def field(row, number, default=None):
@@ -176,6 +187,23 @@ class ClientSources:
         return (self.translation(row, number) or {}).get(lang) or ''
 
 
+def _codex_category(item, *, creature, furniture, recipe, crop):
+    tags = set(text(item, 6).split(','))
+    if creature or tags & {'鱼套组', '昆虫套组', '赶海生物套组'}:
+        return 'creatures'
+    if recipe or '烹饪套组' in tags:
+        return 'cooking'
+    if furniture or tags & {'家具套组', '道路解锁'} or '硬装' in text(item, 7).split(','):
+        return 'furniture'
+    if field(item, 2) == 20 or tags & {'服装套组', '工具皮肤图鉴'}:
+        return 'appearance'
+    if crop or tags & {'作物套组', '花套组', '花', '树', '灌木', '草', '蘑菇'}:
+        return 'plants'
+    if '材料' in tags:
+        return 'materials'
+    return None
+
+
 def apply_client_data(outputs, source_dir=Path('data_src'),
                       asset_dir=Path('public/assets/wiki/client'), clean_text=None):
     """Mutate build_data outputs using only freshly rebuilt client sources.
@@ -184,6 +212,10 @@ def apply_client_data(outputs, source_dir=Path('data_src'),
     raw directory is supplied, malformed JSON/CSV/media paths fail visibly.
     """
     src = ClientSources(source_dir, asset_dir)
+    outputs['other-food-stamina.json'] = []
+    outputs['codex-score-rewards.json'] = []
+    outputs['codex-season-rewards.json'] = []
+    outputs['codex-count-rewards.json'] = []
     if not (src.root / 'raw').is_dir():
         return outputs
     clean = clean_text or (lambda value, mode='both': str(value or '').strip())
@@ -225,21 +257,245 @@ def apply_client_data(outputs, source_dir=Path('data_src'),
         return dict(item=evidence(327, items.get(iid)), metadata=[evidence(334, r) for r in metadata[iid]])
 
     codex = []
+    report_path = src.root / 'client-report.json'
+    report = json.loads(report_path.read_bytes()) if report_path.is_file() else {}
+    source_version = report.get('client_source', {})
+    verified_codex_layout = str(source_version.get('data_revision')) == '1749617'
+    codex_reward_pools = defaultdict(list)
+    rewards_by_item = defaultdict(list)
+    if verified_codex_layout:
+        for row in src.rows(575):
+            codex_reward_pools[field(row, 0)].append(row)
+            rewards_by_item[field(row, 2)].append(row)
+        def reward_entries(pool_id):
+            return [dict(itemId=field(member, 2), name=src.loc(items.get(field(member, 2)), 1),
+                         quantity=field(member, 4), evidence=evidence(575, member, (0, 2, 4), '配置'))
+                    for member in codex_reward_pools[pool_id]]
+
+        for row in sorted(src.rows(105), key=lambda row: field(row, 0)):
+            pool_id = field(row, 3)
+            outputs['codex-score-rewards.json'].append(dict(
+                tier=field(row, 0), threshold=field(row, 1),
+                title=src.loc(row, 2), poolId=pool_id, items=reward_entries(pool_id), dataRevision=1749617,
+                evidence=evidence(105, row, (0, 1, 2, 3), '配置')))
+        seasons = src.by_id(102)
+        for row in sorted(src.rows(101), key=lambda row: (field(row, 1), field(row, 2))):
+            season_id, pool_id = field(row, 1), field(row, 3)
+            season = seasons[season_id]
+            outputs['codex-season-rewards.json'].append(dict(
+                id=field(row, 0), seasonId=season_id, seasonName=src.loc(season, 3),
+                threshold=field(row, 2), poolId=pool_id, showType=field(row, 4),
+                items=reward_entries(pool_id), dataRevision=1749617,
+                evidence=evidence(101, row, (0, 1, 2, 3, 4), '配置'),
+                seasonEvidence=evidence(102, season, (0, 3), '配置')))
+        for slot in (103, 98):
+            for row in sorted(src.rows(slot), key=lambda row: field(row, 0)):
+                pool_id = field(row, 3)
+                outputs['codex-count-rewards.json'].append(dict(
+                    id=field(row, 0), sourceSlot=slot, tag=text(row, 1), threshold=field(row, 2),
+                    poolId=pool_id, items=reward_entries(pool_id), dataRevision=1749617,
+                    evidence=evidence(slot, row, (0, 1, 2, 3), '配置')))
+    activity_tables = {24: (6, 2, src.by_id(6)), 25: (271, 3, src.by_id(271))} if verified_codex_layout else {}
+    shop_rows_by_item = defaultdict(list)
+    road_sources = ((600, 5, defaultdict(list)), (672, 2, shop_rows_by_item))
+    road_trackers = {}
+    shop_trackers = {}
+    secondary_trackers = {}
+    habitats = {}
+    daily_shop_pages = defaultdict(list)
+    shop_pages = defaultdict(list)
+    if verified_codex_layout:
+        tracker_file = Path(__file__).with_name('data') / 'road-trackers-d1749617.json'
+        road_trackers = json.loads(tracker_file.read_bytes())
+        shop_trackers = json.loads(tracker_file.with_name('shop-trackers-d1749617.json').read_bytes())
+        secondary_trackers = json.loads(tracker_file.with_name('shop-secondary-trackers-d1749617.json').read_bytes())
+        habitat_designs = src.by_id(298)
+        for row in src.rows(295):
+            habitat_id = field(row, 0)
+            design = habitat_designs.get(habitat_id)
+            name = src.loc(row, 1)
+            if design and name and src.loc(design, 1) == name:
+                habitats[habitat_id] = dict(name=name, evidence=[evidence(295, row, (0, 1), '原文'),
+                                                               evidence(298, design, (0, 1), '原文')])
+        for row in src.rows(678):
+            if field(row, 6) is not None:
+                shop_pages[field(row, 6)].append(dict(id=field(row, 0), refresh=text(row, 4),
+                                                      evidence=evidence(678, row, (0, 4, 6), '关联')))
+            if text(row, 4) == 'STORE_PAGE_DAILY_REFRESH':
+                daily_shop_pages[field(row, 6)].append(dict(id=field(row, 0), evidence=evidence(678, row, (0, 4, 6), '关联')))
+        for slot, number, by_item in road_sources:
+            for row in src.rows(slot):
+                by_item[field(row, number)].append(row)
+    codex_sources = src.grouped_csv('sources/物品来源.csv', '物品ID') if verified_codex_layout else {}
+    appearance_cards = defaultdict(dict)
+    if verified_codex_layout:
+        for slot, icon_field in ((116, 5), (221, 6)):
+            for row in src.rows(slot):
+                if text(row, icon_field) == 'Icon_Appearance_Unlock_Card':
+                    appearance_cards[field(row, 3)].setdefault(field(row, 0), []).append(
+                        evidence(slot, row, (0, 3, icon_field), '关联'))
+    furniture_ids = src.by_id(266)
+    creature_ids = src.by_id(189)
+    recipe_products = {field(row, 4) for row in src.rows(125) if field(row, 4) != field(row, 0)}
+    def acquisition_sources(item_id):
+        return [dict(id=int(row['来源编号']), text=row['来源原文'],
+                     itemOffset=int(row['槽334行偏移']), sourceOffset=int(row['槽631行偏移']),
+                     index=int(row['来源向量序号']))
+                for row in codex_sources.get(str(item_id), []) if row['来源原文'] and row['槽631行偏移']]
+
     for raw in src.rows(96):
-        translations = {str(n): src.translation(raw, n) for n in (4, 7, 8, 13, 14, 15, 16)}
+        iid = field(raw, 0)
+        item = items.get(iid)
+        category = _codex_category(item, creature=iid in creature_ids, furniture=iid in furniture_ids,
+                                   recipe=iid in recipe_products, crop=field(item, 3) == 75)
+        translations = {str(n): src.translation(raw, n) for n in (4, 7, 8, 9, 13, 14, 15, 16)}
         art = []
-        for n in (17, 18, 22, 23):
-            path = text(raw, n)
-            if path.startswith('UISprite/'):
-                matches = src.media(path)
-                art.extend([dict(m, field=n, logical_path=path) for m in matches] or
-                           [dict(field=n, logical_path=path, file=None, url='')])
-        data = item_data(field(raw, 0))
-        codex.append(dict(id=field(raw, 0), name=data['name'], en=data['en'], icon=data['icon'],
+        path = text(raw, 22)
+        if path.startswith('UISprite/'):
+            matches = src.media(path)
+            art = [dict(m, field=22, logical_path=path) for m in matches] or [dict(field=22, logical_path=path, file=None, url='')]
+        data = item_data(iid)
+        description_sources = [row for row in metadata[iid] if src.loc(row, 27)] if (
+            verified_codex_layout and iid in creature_ids and not src.loc(raw, 4)) else []
+        codex.append(dict(id=iid, name=data['name'], en=data['en'], icon=data['icon'], category=category,
+                          itemDescription=data['desc'] if category != 'creatures' or description_sources else '',
                           slot=96, row=raw.get('i'), source_offset=raw.get('offset'),
                           description=translations['4'], scientific_name_text=translations['16'],
-                          research_objectives={k: translations[k] for k in ('7', '8', '13', '14', '15') if translations[k]},
+                          research_objectives={k: translations[k] for k in ('7', '8', '9', '13', '14', '15') if translations[k]},
                           season_images=art, evidence=evidence(96, raw, confidence='原文' if any(translations.values()) else '配置')))
+        if verified_codex_layout and category in ('furniture', 'appearance'):
+            _display_rank(codex[-1], 'decorQualityRank', metadata[iid], max_rank=4)
+        if verified_codex_layout and category == 'materials':
+            _display_rank(codex[-1], 'materialQualityRank', metadata[iid], max_rank=4)
+        research_refs = text(raw, 10)
+        if verified_codex_layout and translations['7'] and re.fullmatch(r'\d+:\d+(?:,\d+:\d+)*', research_refs):
+            pools = []
+            for pair in research_refs.split(','):
+                pool_index, pool_id = map(int, pair.split(':'))
+                pools.append(dict(index=pool_index, id=pool_id, items=reward_entries(pool_id)))
+            codex[-1]['researchPoolReferences'] = dict(pools=pools, evidence=evidence(96, raw, (0, 10), '关联'))
+        sources = acquisition_sources(iid)
+        if sources:
+            codex[-1]['acquisitionSources'] = sources
+        elif item_pool_rows := rewards_by_item.get(iid):
+            codex[-1]['itemRewardPools'] = [dict(id=field(row, 0), evidence=evidence(575, row, (0, 2), '关联'))
+                                             for row in item_pool_rows]
+        if cards := appearance_cards.get(iid):
+            codex[-1]['appearanceUnlockCards'] = [
+                dict(id=card, name=src.loc(items.get(card), 1), sources=acquisition_sources(card),
+                     rewardPools=[dict(id=field(row, 0), evidence=evidence(575, row, (0, 2), '关联'))
+                                  for row in rewards_by_item.get(card, [])],
+                     shopProducts=[dict(id=field(row, 0), groupId=field(row, 1),
+                                        evidence=evidence(672, row, (0, 1, 2), '关联'))
+                                   for row in shop_rows_by_item.get(card, [])], evidence=records)
+                for card, records in sorted(cards.items())]
+        if description_sources:
+            codex[-1]['itemDescriptionEvidence'] = [evidence(334, row, (0, 27), '原文') for row in description_sources]
+        if verified_codex_layout and text(item, 6) == '道路解锁':
+            codex[-1]['roadReferences'] = dict(dataRevision=1749617, **{
+                label: [dict(id=field(row, 0), evidence=evidence(slot, row, (0, number), '关联'), **(
+                    dict(trackerCondition=text(row, 18), trackerTask=road_trackers.get(text(row, 18)),
+                         conditionEvidence=evidence(672, row, (17, 18), '配置'))
+                    if slot == 672 and text(row, 17) == 'SHOP_SALE_CONDITION_TRACKER_GOAL_DONE' else {}))
+                        for row in by_item.get(iid, [])]
+                for label, (slot, number, by_item) in zip(('placement', 'shop'), road_sources)
+            })
+            for link, row in zip(codex[-1]['roadReferences']['shop'], road_sources[1][2].get(iid, []), strict=True):
+                group_id = field(row, 1)
+                if pages := daily_shop_pages.get(group_id):
+                    link['dailyShop'] = dict(groupId=group_id, pages=pages,
+                                             evidence=evidence(672, row, (0, 1, 2), '关联'))
+        elif item_shop_rows := shop_rows_by_item.get(iid):
+            codex[-1]['shopProducts'] = [dict(id=field(row, 0), groupId=field(row, 1),
+                                               pages=shop_pages.get(field(row, 1), []),
+                                               evidence=evidence(672, row, (0, 1, 2), '关联'))
+                                         for row in item_shop_rows]
+            for product, row in zip(codex[-1]['shopProducts'], item_shop_rows, strict=True):
+                if text(row, 17) == 'SHOP_SALE_CONDITION_TRACKER_GOAL_DONE':
+                    parameter = text(row, 18)
+                    if rule := shop_trackers['rules'].get(parameter):
+                        product['trackerRule'] = dict(rule, parameter=parameter, source=shop_trackers['source'],
+                                                      evidence=evidence(672, row, (17, 18), '配置'))
+                        count_rule = rule.get('countRule', {})
+                        if counter_item := count_rule.get('itemId'):
+                            product['trackerRule']['itemName'] = src.loc(items.get(counter_item), 1)
+                if text(row, 23) == 'SHOP_SALE_CONDITION_TRACKER_GOAL_DONE':
+                    parameter = text(row, 24)
+                    if rule := secondary_trackers['rules'].get(parameter):
+                        product['secondaryTrackerRule'] = dict(rule, parameter=parameter, source=secondary_trackers['source'],
+                                                               evidence=evidence(672, row, (23, 24), '配置'))
+                        if habitat := habitats.get(rule.get('habitatId')):
+                            product['secondaryTrackerRule']['habitat'] = habitat
+        for number, (slot, type_field, targets) in activity_tables.items():
+            target_id = field(raw, number)
+            if isinstance(target_id, str) and re.fullmatch(r'[0-9a-f]{8}5555', target_id):
+                target_id = int(target_id[:8], 16) ^ 0x53020253
+            if target_id is None:
+                continue
+            target = targets[target_id]
+            codex[-1]['activityReference'] = dict(
+                id=target_id, type=text(target, type_field), dataRevision=1749617,
+                names=[src.loc(target, i) for i in (1, 2)] if slot == 271 else [],
+                evidence=evidence(96, raw, (0, number), '关联'),
+                targetEvidence=evidence(slot, target, (0, 1, 2, 3) if slot == 271 else (0, 2), '配置'))
+            if number == 24 and target_id == 40001:
+                codex[-1]['snowfallMembership'] = dict(kind='suite' if field(raw, 19) == 1 else 'creature',
+                                                       index=field(raw, 23))
+        if verified_codex_layout and category == 'creatures':
+            display_number = field(raw, 18)
+            # The raw table exporter preserves padded F18 spans as hex strings.
+            if isinstance(display_number, str) and re.fullmatch(r'[0-9a-f]{8}5555', display_number):
+                display_number = int(display_number[:8], 16) ^ 0x53020253
+            if type(display_number) is int and display_number > 0:
+                codex[-1]['creatureDisplayNumber'] = dict(number=display_number, dataRevision=1749617,
+                                                           evidence=evidence(96, raw, (0, 18), '配置'))
+        if verified_codex_layout and field(item, 2) == 204 and iid not in recipe_products:
+            recovery = [row for row in metadata[iid] if type(field(row, 8)) is int and field(row, 8) > 0]
+            if len(recovery) == 1:
+                (row,) = recovery
+                codex[-1]['fruitBaseStamina'] = dict(points=field(row, 8), dataRevision=1749617,
+                                                     evidence=evidence(334, row, (0, 8), '配置'))
+        points = field(raw, 11)
+        if verified_codex_layout and iid not in creature_ids and type(points) is int and points > 0:
+            codex[-1]['fixedCollectionPoints'] = dict(points=points, dataRevision=1749617,
+                                                       evidence=evidence(96, raw, (0, 11), '配置'))
+        pool_id = field(raw, 12)
+        if verified_codex_layout and field(item, 2) in (500, 501) and type(pool_id) is int:
+            reward_items = []
+            for pool_row in codex_reward_pools[pool_id]:
+                reward_id, quantity = field(pool_row, 2), field(pool_row, 4)
+                reward_name = src.loc(items.get(reward_id), 1)
+                if reward_name and type(quantity) is int and quantity > 0:
+                    reward_items.append(dict(itemId=reward_id, name=reward_name, quantity=quantity,
+                                             evidence=evidence(575, pool_row, (0, 2, 4), '配置')))
+            if reward_items:
+                codex[-1]['suiteReward'] = dict(poolId=pool_id, dataRevision=1749617, items=reward_items,
+                                                evidence=evidence(96, raw, (0, 12), '配置'))
+    if verified_codex_layout:
+        suites = {row['id']: row for row in codex if 'suiteReward' in row}
+        equipment_suites = {kind: src.by_id(slot) for kind, slot in (('furniture', 266), ('appearance', 531))}
+        for entry in codex:
+            sources = [(334, 35, row) for row in metadata[entry['id']]]
+            kind = entry['category']
+            if kind in equipment_suites and (row := equipment_suites[kind].get(entry['id'])):
+                sources.append((266 if kind == 'furniture' else 531, 9, row))
+            for slot, number, source in sources:
+                suite_id = field(source, number)
+                if isinstance(suite_id, str) and re.fullmatch(r'[0-9a-f]{8}5555', suite_id):
+                    suite_id = int(suite_id[:8], 16) ^ 0x53020253
+                suite = suites.get(suite_id)
+                if slot != 334 and suite and suite['category'] != kind:
+                    continue
+                if suite is None:
+                    continue
+                assert 'configuredSuite' not in entry, entry['id']
+                entry['configuredSuite'] = dict(id=suite['id'], name=suite['name'],
+                                                evidence=evidence(slot, source, (0, number), '关联'))
+                suite.setdefault('configuredMembers', []).append(dict(
+                    id=entry['id'], name=entry['name'], index=entry.get('snowfallMembership', {}).get('index')))
+        for suite in suites.values():
+            if 'configuredMembers' in suite:
+                suite['configuredMembers'].sort(key=lambda member: (member['index'] or 0, member['id']))
     codex_by_id = index(codex)
     furniture, appearance = outputs.get('furniture.json', {}), outputs.get('appearance.json', {})
     if furniture:
@@ -307,6 +563,10 @@ def apply_client_data(outputs, source_dir=Path('data_src'),
                                                      evidence=item_evidence(iid))
                                              for iid in items if iid != entry['id'] and title in item_data(iid)['desc']]
 
+    ui_lookup = _furniture_ui_lookup(src) if furniture.get('items') or appearance.get('items') else {}
+    _furniture_properties(furniture.get('items', []), src, items, furniture_ids, ui_lookup)
+    _appearance_properties(appearance.get('items', []), src, items, ui_lookup)
+
     # A frame previews the entire outfit, rather than an individual member.
     # load_wiki_extras obtains these from the current client's base display export.
     outfit_configs = src.by_id(531)
@@ -318,9 +578,23 @@ def apply_client_data(outputs, source_dir=Path('data_src'),
                     source='outfit.frames', scope='shared_outfit_preview', outfitId=outfit['id'],
                     membership=evidence(531, outfit_configs.get(member['id'])))
     _nature(outputs, src, items, metadata, item_data, direct, clean)
+    _creature_size_ranges(outputs.get('creatures.json', []), src, creature_ids, codex_by_id)
+    _creature_codex_habitats(outputs.get('creatures.json', []), src, metadata, creature_ids, codex_by_id)
+    _creature_codex_scores(outputs.get('creatures.json', []), src, items, metadata, creature_ids, codex_by_id)
     _characters(outputs, src, item_data, clean)
     _world(outputs, src, item_data, clean)
     _recipes(outputs, src, rewards)
+    _recipe_base_stamina(outputs.get('cooking.json', []), src, metadata)
+    if verified_codex_layout:
+        for catalog in (furniture, appearance):
+            for entry in catalog.get('items', []) + catalog.get('sets', []):
+                _display_rank(entry, 'decorQualityRank', metadata[entry['id']], max_rank=4)
+        recipe_rows = src.by_id(125)
+        for recipe in outputs.get('cooking.json', []):
+            if field(recipe_rows.get(recipe['id']), 4) == recipe['productId']:
+                _display_rank(recipe, 'productQualityRank', metadata.get(recipe['productId'], []))
+        for flower in outputs.get('gardening.json', {}).get('flowers', []):
+            _display_rank(flower, 'flowerQualityRank', metadata.get(flower['plantId'], []))
     __import__('gardening_details').apply(outputs, src, source_dir)
     _material_details(outputs, src, items, metadata)
     for rows in (outputs.get('creatures.json', []), furniture.get('items', []), appearance.get('items', []),
@@ -329,7 +603,19 @@ def apply_client_data(outputs, source_dir=Path('data_src'),
             row = codex_by_id.get(str(obj['id']))
             if row and any(row.get(k) for k in ('description', 'scientific_name_text', 'research_objectives', 'season_images')):
                 obj['codex'] = row
+    _codex_homepage(codex, report)
     outputs['codex.json'] = codex
+    if verified_codex_layout:
+        codex_ids = {row['id'] for row in codex}
+        for iid, item in sorted(items.items()):
+            if field(item, 2) != 204 or iid in codex_ids or iid in recipe_products:
+                continue
+            recovery = [row for row in metadata[iid] if type(field(row, 8)) is int and field(row, 8) > 0]
+            if len(recovery) == 1:
+                (row,) = recovery
+                outputs['other-food-stamina.json'].append(dict(
+                    id=iid, name=item_data(iid)['name'], points=field(row, 8), dataRevision=1749617,
+                    evidence=evidence(334, row, (0, 8), '配置')))
     meta = outputs.get('meta.json')
     if meta is not None:
         meta.pop('auditSupplement', None)
@@ -373,6 +659,194 @@ def apply_client_data(outputs, source_dir=Path('data_src'),
     return outputs
 
 
+def _furniture_ui_lookup(src):
+    report_path = src.root / 'client-report.json'
+    if not report_path.is_file():
+        return {}
+    report = json.loads(report_path.read_bytes())
+    lookup = json.loads(FURNITURE_UI_LOOKUP.read_bytes())
+    if (str(report.get('revision')) == str(lookup['resourceRevision'])
+            and str(report.get('client_source', {}).get('data_revision')) == str(lookup['dataRevision'])
+            and report.get('source_sha256', {}).get('ed.obb') == lookup['edSha256']):
+        return lookup
+    return {}
+
+
+def _appearance_properties(entries, src, items, lookup):
+    if not entries or not lookup:
+        return
+    tags = (('defaultColorTags', 9, 'colorTagKeys'), ('materialTags', 11, 'materialTagKeys'),
+            ('styleTags', 12, 'styleTagKeys'))
+    language = src.load_language({entry['textKey'] for _, _, source in tags
+                                  for entry in lookup[source].values() if entry['textKey']})
+    for item in entries:
+        raw = items.get(item['id'])
+        details, fields, text_keys = {}, [0], {}
+        for key, number, source in tags:
+            original = [tag.strip() for tag in text(raw, number).split(',') if tag.strip()]
+            keys = [lookup[source].get(tag, {}).get('textKey') for tag in original]
+            translated = [language.get(key, {}).get('zh-Hans') for key in keys]
+            if translated and all(translated):
+                details[key] = list(dict.fromkeys(translated))
+                text_keys[key] = keys
+                fields.append(number)
+        if details:
+            item['appearanceDetails'] = dict(details, evidence=evidence(327, raw, fields, '原文'),
+                                             textKeys=text_keys)
+
+
+def _furniture_properties(entries, src, items, furniture_ids, lookup):
+    if not entries:
+        return
+    material_keys = lookup.get('materialTagKeys', {})
+    color_keys = lookup.get('colorTextKeys', {})
+    dye_defaults = lookup.get('dyeDefaultColors', {})
+    dye_rows = src.by_id(195) if dye_defaults else {}
+    localization_keys = {tag['textKey'] for tag in material_keys.values() if tag['textKey']} | set(color_keys.values())
+    language = src.load_language(localization_keys) if localization_keys else {}
+    verify_sizes = set(src.by_id(265)) & furniture_ids.keys()
+    codex_ids = src.by_id(96)
+    entities = defaultdict(list)
+    for row in src.rows(209):
+        entities[field(row, 0), field(row, 1)].append(row)
+    for entry in entries:
+        iid = entry['id']
+        raw = items.get(iid)
+        details = {}
+        tag_fields = [0]
+        for key, number in (('defaultColorTags', 9), ('materialTags', 11)):
+            tags = list(dict.fromkeys(tag.strip() for tag in text(raw, number).split(',') if tag.strip()))
+            if tags:
+                details[key] = tags
+                tag_fields.append(number)
+        if len(tag_fields) > 1:
+            details['tagEvidence'] = evidence(327, raw, tag_fields, '原文')
+
+        if materials := details.get('materialTags'):
+            keys = [material_keys.get(tag, {}).get('textKey') for tag in materials]
+            translated = [language.get(key, {}).get('zh-Hans') for key in keys]
+            if all(translated):
+                details['materialDisplayTags'] = list(dict.fromkeys(translated))
+                details['materialDisplayTextKeys'] = keys
+
+        if color := dye_defaults.get(str(iid)):
+            dye_row = dye_rows.get(iid)
+            if dye_row and dye_row.get('offset') == color['rowOffset']:
+                tags = [language.get(color_keys.get(str(tag)), {}).get('zh-Hans') for tag in color['colorTagIds']]
+                if tags and all(tags):
+                    details['defaultColorTags'] = list(dict.fromkeys(tags))
+                    details['defaultColorEvidence'] = dict(config=evidence(195, dye_row, (0,), '配置'), **color)
+
+        item_type = field(raw, 2)
+        matches = entities.get((iid, item_type), [])
+        # Same-type hard-finish rows were verified in the D1749617 Codex scope.
+        hard_finish_verified = item_type != 800 or (lookup and iid in codex_ids)
+        if iid in verify_sizes and item_type not in (None, 6, 101) and hard_finish_verified and len(matches) == 1:
+            entity = matches[0]
+            width, depth = field(entity, 7), field(entity, 8)
+            if all(type(axis) is int and axis > 0 for axis in (width, depth)):
+                details['size'] = dict(width=width / 2, depth=depth / 2,
+                                       evidence=evidence(209, entity, (0, 1, 7, 8), '配置'))
+        if details:
+            entry['furnitureDetails'] = details
+
+
+def _creature_size_ranges(creatures, src, exhibition_ids, codex_ids):
+    report_path = src.root / 'client-report.json'
+    if not creatures or not report_path.is_file():
+        return
+    report = json.loads(report_path.read_bytes())
+    revision = report.get('client_source', {}).get('data_revision')
+    if str(revision) != '1749617':
+        return
+
+    rows = src.by_id(135)
+    for creature in creatures:
+        iid = creature['id']
+        if iid not in exhibition_ids or str(iid) not in codex_ids:
+            continue
+        row = rows.get(iid)
+        low, high, bits = (field(row, number) for number in (4, 5, 6))
+        if not all(type(value) is int for value in (low, high, bits)):
+            continue
+        if not (0 < low <= high and 0 <= bits < 2**32):
+            continue
+        scale = struct.unpack('>f', bits.to_bytes(4, 'big'))[0]
+        if not (math.isfinite(scale) and 0 < scale <= 100):
+            continue
+        # Match the client float32 multiplication before displaying two decimals.
+        creature['codexSizeRange'] = dict(
+            minCm=struct.unpack('>f', struct.pack('>f', low * scale))[0],
+            maxCm=struct.unpack('>f', struct.pack('>f', high * scale))[0],
+            dataRevision=int(revision), evidence=evidence(135, row, (0, 4, 5, 6), '配置'))
+
+
+def _creature_codex_habitats(creatures, src, metadata, exhibition_ids, codex_ids):
+    report_path = src.root / 'client-report.json'
+    if not creatures or not report_path.is_file():
+        return
+    report = json.loads(report_path.read_bytes())
+    revision = report.get('client_source', {}).get('data_revision')
+    if str(revision) != '1749617':
+        return
+
+    text_keys = {key: symbolic_key(token) for key, token in CODEX_HABITAT_TEXT_KEYS.items()}
+    cliff_key = symbolic_key('TagDisplayName_Habitat_Cliff')
+    language = src.load_language([*text_keys.values(), cliff_key])
+    for creature in creatures:
+        iid = creature['id']
+        if iid not in exhibition_ids or str(iid) not in codex_ids:
+            continue
+        rows = [row for row in metadata[iid] if text(row, 30)]
+        if len(rows) != 1:
+            continue
+        row = rows[0]
+        key = text(row, 30)
+        cliff_candidate = key == 'CHabitat_Habitat_Cliff'
+        loc_key = cliff_key if cliff_candidate else text_keys.get(key)
+        loc = language.get(loc_key, {})
+        if loc.get('zh-Hans'):
+            creature['codexHabitat'] = dict(zh=loc['zh-Hans'], dataRevision=int(revision), configKey=key,
+                                            textKey=loc_key, configCandidate=cliff_candidate,
+                                            evidence=evidence(334, row, (0, 30), '关联' if cliff_candidate else '原文'))
+
+
+def _creature_codex_scores(creatures, src, items, metadata, exhibition_ids, codex_ids):
+    report_path = src.root / 'client-report.json'
+    if not creatures or not report_path.is_file():
+        return
+    report = json.loads(report_path.read_bytes())
+    revision = report.get('client_source', {}).get('data_revision')
+    if str(revision) != '1749617':
+        return
+
+    scores = {}
+    for row in src.rows(97):
+        key = (text(row, 1), field(row, 2, 0), field(row, 3))
+        if key in scores:
+            raise ValueError(f'Duplicate Codex score rule: {key}')
+        scores[key] = row
+    tags = {7: '鱼', 50: '鱼', 63: '昆虫', 66: '昆虫', 26: '赶海生物'}
+    for creature in creatures:
+        iid = creature['id']
+        if iid not in exhibition_ids or str(iid) not in codex_ids:
+            continue
+        rows = [row for row in metadata[iid] if text(row, 30)]
+        if len(rows) != 1:
+            continue
+        row = rows[0]
+        rank = field(row, 15, 0)
+        tag = tags.get(field(items.get(iid), 2))
+        rules = [scores.get((tag, rank, star)) for star in (1, 2, 3)]
+        increments = [field(rule, 4) for rule in rules]
+        if any(type(points) is not int or points <= 0 for points in increments):
+            continue
+        creature['codexStarScores'] = dict(
+            totals=[sum(increments[:star]) for star in (1, 2, 3)], dataRevision=int(revision), rank=rank,
+            rankEvidence=evidence(334, row, (0, 15), '配置'),
+            ruleEvidence=[evidence(97, rule, (0, 1, 2, 3, 4), '配置') for rule in rules])
+
+
 def _nature(outputs, src, items, metadata, item_data, direct, clean):
     creatures = index(outputs.get('creatures.json', []))
     gallery = src.by_id(189)
@@ -413,6 +887,11 @@ def _nature(outputs, src, items, metadata, item_data, direct, clean):
             if images:
                 fill(obj, 'gallery', images[0]['url'])
         path = text(raw, 11)
+        gallery_subject = re.match(r'UISprite/Load/GalleryHandbook/ItemGalleryHandBook/(\d+)_', path)
+        if gallery_subject and (subject_id := int(gallery_subject[1])) != iid:
+            obj['galleryRef'] = path
+            obj['galleryReferencedItemId'] = subject_id
+            refs['galleryRef'] = evidence(189, raw, (0, 11), '关联')
         if not raw:
             obj['galleryStatus'] = '无同号展陈'
         elif obj.get('gallery'):
@@ -808,6 +1287,60 @@ def _cooking_notes(src, buffs, components):
                           componentRefRaw=field(buff, 16), components=_buff_components(buff, components),
                           templates=templates, note=src.loc(buff, 20), confidence='配置', evidence=refs))
     return notes
+
+
+def _codex_homepage(entries, report):
+    profile = json.loads(CODEX_HOMEPAGE_PROFILE.read_bytes())
+    if (str(report.get('client_source', {}).get('data_revision')) != str(profile['dataRevision'])
+            or report.get('source_sha256', {}).get('ed.obb') != profile['edSha256']):
+        return
+    exclusions = {}
+    for reason, ids in profile['exclusions'].items():
+        for iid in ids:
+            if iid in exclusions:
+                raise ValueError(f'拾光首页模型重复排除 {iid}')
+            exclusions[iid] = reason
+    entry_ids = {item['id'] for item in entries}
+    kept = Counter(item['category'] for item in entries if item['id'] not in exclusions)
+    if (len(entry_ids) != len(entries) or len(entries) != profile['staticCount']
+            or exclusions.keys() - entry_ids or kept != profile['homepageCounts']):
+        raise ValueError('拾光首页模型与该版图鉴条目不符')
+    for item in entries:
+        if reason := exclusions.get(item['id']):
+            item['homepageExclusion'] = reason
+
+
+def _display_rank(item, key, rows, *, max_rank=3):
+    if len(rows) != 1:
+        return
+    row = rows[0]
+    rank = field(row, 15, 0)
+    if type(rank) is int and 0 <= rank <= max_rank:
+        item[key] = rank
+        item[f'{key}Evidence'] = evidence(334, row, (0, 15), '配置')
+
+
+def _recipe_base_stamina(recipes, src, metadata):
+    report_path = src.root / 'client-report.json'
+    if not recipes or not report_path.is_file():
+        return
+    report = json.loads(report_path.read_bytes())
+    data_revision = report.get('client_source', {}).get('data_revision')
+    # D1749617 is the revision whose UI and configuration field were cross-checked.
+    if str(data_revision) != '1749617':
+        return
+
+    raw_recipes = src.by_id(125)
+    for recipe in recipes:
+        rid, product_id = recipe['id'], recipe['productId']
+        if field(raw_recipes.get(rid), 4) != product_id:
+            raise ValueError(f'菜谱 {rid} 与成品 {product_id} 的配置关联不符')
+        rows = [row for row in metadata.get(product_id, []) if field(row, 8) is not None]
+        if len(rows) != 1 or type(field(rows[0], 8)) is not int or field(rows[0], 8) <= 0:
+            raise ValueError(f'成品 {product_id} 缺少唯一的正数基础力气配置')
+        row = rows[0]
+        recipe['baseStamina'] = dict(points=field(row, 8), dataRevision=int(data_revision),
+                                     evidence=evidence(334, row, (0, 8), '配置'))
 
 
 def _recipes(outputs, src, rewards):

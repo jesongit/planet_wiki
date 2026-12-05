@@ -17,7 +17,9 @@ export function refreshEntryActions(root: ParentNode = document, skipHidden = fa
     if (entry.hasAttribute("data-tier-mode")) {
       const btn = entry.querySelector<HTMLButtonElement>("button");
       const label = entry.dataset.tierLabel || "";
-      pressed(btn || undefined, has, label, has ? `✓ ${label}` : label);
+      // data-tier-label 现在只是目标值（如「10」），无障碍名称改用「成就名 · 第 n 档：目标 10」
+      const name = entry.dataset.entryName;
+      pressed(btn || undefined, has, name ? `${name}：目标 ${label}` : label, has ? `✓ ${label}` : label);
       btn?.classList.toggle("done", has);
       entry.hidden = false;
       continue;
@@ -26,7 +28,7 @@ export function refreshEntryActions(root: ParentNode = document, skipHidden = fa
     if (entry.hasAttribute("data-variant-mode")) {
       const btn = entry.querySelector<HTMLButtonElement>("button");
       const name = entry.dataset.entryName || "";
-      pressed(btn || undefined, has, has ? `${name} · 已收集（点击取消）` : `${name}（点击标记已收集）`);
+      pressed(btn || undefined, has, has ? `${name} · 已标记（点击取消）` : `${name}（点击标记）`);
       btn?.classList.toggle("is-collected", has);
       entry.hidden = false;
       continue;
@@ -37,7 +39,7 @@ export function refreshEntryActions(root: ParentNode = document, skipHidden = fa
     const wish = entry.querySelector<HTMLButtonElement>('[data-action="wishlist"]') || undefined;
     const craft = entry.querySelector<HTMLButtonElement>('[data-action="materials"]') || undefined;
 
-    pressed(collect, has, has ? "已收集（点击取消）" : "标记已收集");
+    pressed(collect, has, has ? "已标记（点击取消）" : "标记");
     pressed(wish, wished, wished ? "已在心愿单（点击移出）" : "加入心愿单");
     if (craft) {
       const qty = state.craftBag[id!] || 0;
@@ -50,21 +52,77 @@ export function refreshEntryActions(root: ParentNode = document, skipHidden = fa
     }
     entry.hidden = false;
   }
+  refreshSetActions(root);
 }
 
-export function toggleCollection(kind: string, id: string) {
+/* 套装「一键标记全部」：复用 state.collected / save，不另建存储。 */
+function setIds(button: HTMLElement) {
+  return (button.dataset.setIds ?? "").split(",").filter(Boolean);
+}
+
+export function refreshSetActions(root: ParentNode = document) {
+  for (const button of all<HTMLButtonElement>('[data-action="collect-set"]', root)) {
+    const { setKind, setName = "" } = button.dataset;
+    const ids = setIds(button);
+    const done = ids.filter((id) => collected(setKind!, id)).length;
+    const all = ids.length > 0 && done === ids.length;
+    const prefix = setName ? setName + "：" : "";
+    pressed(button, all, prefix + (all ? "已全部标记（点击取消）" : "一键标记全部"), all ? "✓ 已全部标记" : "一键标记全部");
+    button.classList.toggle("btn-primary", all);
+    button.classList.toggle("btn-secondary", !all);
+    const progress = button.parentElement?.querySelector<HTMLElement>("[data-set-progress]");
+    if (progress) progress.textContent = `已标记 ${done} / ${ids.length}`;
+  }
+}
+
+export function toggleSetCollection(button: HTMLElement) {
+  const kind = button.dataset.setKind!;
+  const ids = setIds(button);
+  const current = new Set(state.collected[kind] || []);
+  const clear = ids.every((id) => current.has(id));
+  const changed = ids.filter((id) => !current.has(id)).length;
+  for (const id of ids) (clear ? current.delete(id) : current.add(id));
+  state.collected[kind] = [...current];
+  const saved = save("collected");
+  // data-set-outside：套组成员中不计进度（不在图鉴范围）的件数，由服务端输出
+  const outside = Number(button.dataset.setOutside || 0);
+  const outsideNote = outside > 0 ? `（其中 ${Math.min(outside, clear ? ids.length : changed)} 件不计进度）` : "";
+  toast(
+    saved
+      ? clear
+        ? "已取消该套装的全部标记" + outsideNote
+        : changed
+          ? `已标记 ${changed} 件` + outsideNote
+          : "已标记"
+      : "本次已标记，浏览器无法保存",
+  );
+}
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest<HTMLButtonElement>('button[data-action="collect-set"]');
+  if (button) toggleSetCollection(button);
+});
+
+/** 不计进度提示：卡片带 data-outside-codex（不在图鉴范围）时追加在 toast 文案末尾。 */
+function progressNote(countsTowardProgress: boolean) {
+  return countsTowardProgress ? "" : "（不计进度）";
+}
+
+export function toggleCollection(kind: string, id: string, countsTowardProgress = true) {
   const ids = state.collected[kind] || [];
   const had = ids.includes(id);
   state.collected[kind] = had ? ids.filter((i) => i !== id) : [...ids, id];
   const saved = save("collected");
+  const note = progressNote(countsTowardProgress);
   toast(
     saved
       ? had
-        ? "已取消标记"
+        ? "已取消标记" + note
         : kind === "codes"
           ? "已标记兑换"
-          : "已记录收集进度"
-      : "本次已记录，浏览器无法保存进度",
+          : "已标记" + note
+      : "本次已标记，浏览器无法保存",
   );
 }
 
@@ -98,16 +156,17 @@ function toggleAchievementTier(entry: HTMLElement, id: string) {
   state.collected["achievement-tiers"] = [...current];
   const saved = save("collected");
   const multi = siblingIds.length > 1;
+  const note = progressNote(!entry.closest("[data-outside-codex]"));
   toast(
     saved
       ? had
-        ? multi && siblingIds.some((sid) => parseTierNum(sid) > clickedTier)
+        ? (multi && siblingIds.some((sid) => parseTierNum(sid) > clickedTier)
           ? "已取消该档及更高档位"
-          : "已取消标记"
-        : multi && siblingIds.some((sid) => parseTierNum(sid) < clickedTier)
-          ? "已记录该档及前置档位"
-          : "已记录收集进度"
-      : "本次已记录，浏览器无法保存进度",
+          : "已取消标记") + note
+        : (multi && siblingIds.some((sid) => parseTierNum(sid) < clickedTier)
+          ? "已标记该档及前置档位"
+          : "已标记") + note
+      : "本次已标记，浏览器无法保存",
   );
 }
 
@@ -115,7 +174,7 @@ export function entryAction(entry: HTMLElement, action: string) {
   const { kind, id } = entry.dataset as { kind: string; id: string };
   if (action === "collect") {
     if (kind === "achievement-tiers") return toggleAchievementTier(entry, id);
-    return toggleCollection(kind, id);
+    return toggleCollection(kind, id, !entry.closest("[data-outside-codex]"));
   }
   if (action === "materials") {
     toast(

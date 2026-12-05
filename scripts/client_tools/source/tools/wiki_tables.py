@@ -12,7 +12,7 @@ from pathlib import Path
 PROJECT = Path(__file__).resolve().parents[1]
 CATALOG = PROJECT / '.ai/artifacts/catalog'
 sys.path.insert(0, str(CATALOG))
-from obb_tables import ROOT, Tables
+from obb_tables import LAYOUT, Tables
 
 # 已有专题导出核实的直接文本字段；仅适用于已核验版本 ed.obb。
 TEXT = {127: {1}, 135: {1}, 153: {1}, 195: {1, 3}, 329: {1, 2, 3},
@@ -21,6 +21,8 @@ TEXT = {127: {1}, 135: {1}, 153: {1}, 195: {1, 3}, 329: {1, 2, 3},
 TITLES = {127: '菜品与饮品', 135: '生物', 153: '作物', 195: '家具染色配置',
           327: '物品名称与标签', 329: '食材分类', 334: '物品图标与描述',
           477: 'NPC服装及通用部位', 487: '服装资源配置', 515: '服装版型及部位', 723: '植物阶段'}
+VECTORS = {73: ((16, 'componentIds'),), 141: ((3, 'yieldVector'),),
+           147: ((4, 'stageSeedlingIds'), (6, 'nonFirstRoundSeedlingIds'))}
 
 
 def vtable(p, row):
@@ -76,14 +78,17 @@ def make_reader(p, mapping, values, known):
                 confirmed = known and (slot, k) in ((327, 1), (334, 27))
                 loc[k] = dict(**translation(word), confidence='已核对字段' if confirmed else '仅同包键值相等，候选')
         record = dict(i=i, offset=row, fields=fields, raw=raw)
-        vector = {73: (16, 'componentIds'), 141: (3, 'yieldVector')}.get(slot)
-        if known and vector and vector[0] in fields:
-            address = p.fields(row)[vector[0]]
-            head = p.ptr(address)
-            count = p.u32(head)
-            if head + 4 + 4 * count > len(p.data):
-                raise ValueError(f'槽 {slot} 向量越界 {row}')
-            record[vector[1]] = [p.u32(head + 4 + 4 * j) for j in range(count)]
+        if known:
+            for number, name in VECTORS.get(slot, ()):
+                if number not in fields:
+                    continue
+                head = p.ptr(p.fields(row)[number])
+                if head < 0 or head > len(p.data) - 4:
+                    raise ValueError(f'槽 {slot} 向量头越界 {row}/{number}')
+                count = p.u32(head)
+                if head + 4 + 4 * count > len(p.data):
+                    raise ValueError(f'槽 {slot} 向量越界 {row}/{number}')
+                record[name] = [p.u32(head + 4 + 4 * j) for j in range(count)]
         for name, content in [('text', text), ('textCandidates', candidates), ('textOffsets', positions), ('localization', loc)]:
             if content:
                 record[name] = content
@@ -128,7 +133,7 @@ def run(source, output):
     output.mkdir(parents=True, exist_ok=True)
     reference = json.loads((CATALOG / 'obb_coverage.json').read_bytes())
     catalog = []
-    report = {'版本': str(json.loads((source.parent / 'res_revision.json').read_text(encoding='utf-8-sig'))['revision']), '格式': {
+    report = {'版本': str(json.loads((source.parent / 'res_revision.json' if source else LAYOUT.revision_path).read_text(encoding='utf-8-sig'))['revision']), '格式': {
         '文件': '每普通表一个 UTF-8 JSONL gzip，每行一个向量元素，i 和所有文件偏移从 0 起。',
         'fields': '键是虚表字段号。字段区间恰为4字节时给出大端异或32位无符号读数，仅作读数；其余区间给出原始十六进制。字段宽度、类型、枚举、单位未经普遍确认。缺席字段不补默认值。',
         'raw': '包内原字节，从该字段起点到下一字段或对象末尾，可能含对齐填充。偏移型字段保留相对偏移原读数。',
@@ -140,7 +145,7 @@ def run(source, output):
     for stem in ('ed', 'ed_login'):
         name = stem + '.obb'
         ref = reference[name]
-        p = Tables((source / name).read_bytes())
+        p = Tables((source / name if source else LAYOUT.obb(name)).read_bytes())
         sha = hashlib.sha256(p.data).hexdigest()
         if sha != ref['sha256']:
             raise ValueError(f'版本哈希与证据不符 {name}: {sha}')
@@ -179,7 +184,7 @@ def run(source, output):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=ROOT / 'GenerateAssets')
+    parser.add_argument('--source', type=Path, default=None)
     parser.add_argument('--output', type=Path, default=PROJECT / 'data/raw')
     args = parser.parse_args()
     run(args.source, args.output)

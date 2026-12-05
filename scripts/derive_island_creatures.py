@@ -6,6 +6,8 @@ from pathlib import Path
 import sys
 import tempfile
 
+from client_tools.source.tools.client_layout import ClientLayout
+
 
 def attach_creatures(islands, habitats):
     path = 'data_src/ecology/habitats.csv'
@@ -23,9 +25,9 @@ def export_scene_names(install, data):
     from client_tools.tools import rebuild_local
     import UnityPy
 
-    stream = install / 'PetitPlanet_Data/StreamingAssets'
+    layout = ClientLayout(install)
     report = json.loads((data / 'client-report.json').read_bytes())
-    if rebuild_local.sha(stream / 'GenerateAssets/ed.obb') != report['source_sha256']['ed.obb']:
+    if rebuild_local.sha(layout.obb('ed.obb')) != report['source_sha256']['ed.obb']:
         raise ValueError('安装包与 data_src 的 ed.obb 不匹配')
     with gzip.open(data / 'raw/ed-667.jsonl.gz', 'rt', encoding='utf8') as rows:
         targets = {json.loads(line)['fields']['16'] for line in rows}
@@ -40,7 +42,7 @@ def export_scene_names(install, data):
         read_record.transform = fast_reader.transform
         for block in range(52, 84):
             package = f'AssetBundle/blocks/00/{block:08}.blk'
-            for cab, buf in read_record.decode_nodes((stream / package).read_bytes()).items():
+            for cab, buf in read_record.decode_nodes(layout.resource(package).read_bytes()).items():
                 for obj in UnityPy.load(buf).objects:
                     if obj.class_id != 1208:
                         continue
