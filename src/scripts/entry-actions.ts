@@ -109,11 +109,15 @@ function progressNote(countsTowardProgress: boolean) {
   return countsTowardProgress ? "" : "（不计进度）";
 }
 
-export function toggleCollection(kind: string, id: string, countsTowardProgress = true) {
+export function toggleCollection(kind: string, id: string, countsTowardProgress = true, trackCreatureStars = false) {
   const ids = state.collected[kind] || [];
   const had = ids.includes(id);
   state.collected[kind] = had ? ids.filter((i) => i !== id) : [...ids, id];
-  const saved = save("collected");
+  if (trackCreatureStars) {
+    if (had) delete state.creatureStars[id];
+    else state.creatureStars[id] = 1;
+  }
+  const saved = trackCreatureStars ? save("collected", "creatureStars") : save("collected");
   const note = progressNote(countsTowardProgress);
   toast(
     saved
@@ -174,7 +178,7 @@ export function entryAction(entry: HTMLElement, action: string) {
   const { kind, id } = entry.dataset as { kind: string; id: string };
   if (action === "collect") {
     if (kind === "achievement-tiers") return toggleAchievementTier(entry, id);
-    return toggleCollection(kind, id, !entry.closest("[data-outside-codex]"));
+    return toggleCollection(kind, id, !entry.closest("[data-outside-codex]"), entry.hasAttribute("data-track-creature-stars"));
   }
   if (action === "materials") {
     toast(

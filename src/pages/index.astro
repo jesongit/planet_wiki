@@ -1,6 +1,7 @@
 ---
 import { seasonCover } from "@/lib/asset-url";
 import CodeTicket from "@/components/CodeTicket.astro";
+import CreatureCollectionScore from "@/components/CreatureCollectionScore.astro";
 import { sortCodes } from "@/lib/redeem-codes";
 import EventPoster from "@/components/EventPoster.astro";
 import Timeline from "@/components/Timeline.astro";
@@ -225,6 +226,7 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
           <span class="progress-total-pill" data-grand-progress data-grand-total={grandTotal}>
             共 {grandTotal} 项可追踪条目
           </span>
+          <CreatureCollectionScore />
         </div>
         <button class="btn btn-secondary btn-sm" type="button" data-action="backup">
           <span class="progress-export-icon" aria-hidden="true">

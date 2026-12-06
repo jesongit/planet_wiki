@@ -66,7 +66,7 @@ const specs = [
           <h2 class="detail-entry-title">{a.name}</h2>
           {a.en && <span class="detail-entry-en">{a.en}</span>}
           <div class="detail-action-bar">
-            <Actions kind="creatures" id={a.id} />
+            <Actions kind="creatures" id={a.id} trackCreatureStars={Boolean(a.codexStarScores)} />
           </div>
         </div>
 

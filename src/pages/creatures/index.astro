@@ -7,6 +7,8 @@ import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
 import CodexHub from "@/components/CodexHub.astro";
+import CreatureCollectionScore from "@/components/CreatureCollectionScore.astro";
+import { CREATURE_STAR_LEVELS } from "@/lib/journal-backup";
 import { creatureQuality } from "@/lib/creature-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
 import { compareCodexMembers } from "@/lib/codex-order";
@@ -56,13 +58,16 @@ const displayNumbers = new Map(load("codex").map(({ id, creatureDisplayNumber })
     )}
   />
 
-  <div class="grid compact-grid">
+  <p class="creature-score"><CreatureCollectionScore /></p>
+
+  <div class="grid compact-grid" data-creature-cards>
     {[...animals, ...allAnimals.filter((a) => !progressIds.has(a.id))].map((a) => {
       const weatherLimited = Boolean(a.weather && a.weather !== "任意天气");
       const seasonLimited = Boolean(a.season && !/全年|任意|未知/.test(a.season));
       const quality = creatureQuality(a.codexStarScores);
       return (
         <Card
+          class={a.codexStarScores ? "creature-card-with-stars" : undefined}
           title={a.name}
           href={"/creatures/" + a.id + "/"}
           path={a.icon}
@@ -89,7 +94,22 @@ const displayNumbers = new Map(load("codex").map(({ id, creatureDisplayNumber })
             {a.season && seasonLimited && <span class:list={["tag", "tag-xs", tagTone("season")]}>{a.season}</span>}
           </Fragment>
 
-          <Actions slot="head-right" kind="creatures" id={a.id} inline showOnLoad />
+          <Actions slot="head-right" kind="creatures" id={a.id} trackCreatureStars={Boolean(a.codexStarScores)} inline showOnLoad />
+
+          <Fragment slot="thumb-bottom">
+            {a.codexStarScores && (
+              <div class="creature-stars" role="group" data-creature-stars={a.id} data-creature-name={a.name} hidden>
+                {CREATURE_STAR_LEVELS.map((level) => {
+                  const points = a.codexStarScores?.totals[level - 1];
+                  const label = `${level} 星${points === undefined ? "" : ` · 累计 ${points} 分`}${progressIds.has(a.id) ? "" : " · 不计入图鉴收藏值"}`;
+                  return (
+                    <button type="button" data-creature-star={level} data-star-label={label}
+                      title={label} aria-label={label} aria-pressed="false"></button>
+                  );
+                })}
+              </div>
+            )}
+          </Fragment>
 
           {a.desc && <p class="card-desc">{a.desc}</p>}
         </Card>
@@ -97,3 +117,96 @@ const displayNumbers = new Map(load("codex").map(({ id, creatureDisplayNumber })
     })}
   </div>
 </BaseLayout>
+
+<script>
+  import { CREATURE_STAR_LEVELS } from "@/lib/journal-backup";
+  import { pressed } from "@/scripts/entry-actions";
+  import { all, collected, save, state, toast } from "@/scripts/journal";
+
+  const grid = document.querySelector<HTMLElement>("[data-creature-cards]")!;
+  const groups = all("[data-creature-stars]", grid).map((group) => ({
+    group,
+    id: group.dataset.creatureStars!,
+    stars: all<HTMLButtonElement>("[data-creature-star]", group),
+  }));
+  function refreshStars() {
+    const marked = new Set(state.collected.creatures);
+    for (const { group, id, stars } of groups) {
+      group.hidden = !marked.has(id);
+      if (group.hidden) continue;
+      const level = state.creatureStars[id] ?? 0;
+      group.setAttribute("aria-label", `${group.dataset.creatureName} · 当前 ${level} 星`);
+      for (const star of stars) {
+        pressed(star, level >= Number(star.dataset.creatureStar), star.dataset.starLabel!);
+      }
+    }
+  }
+  grid.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const star = event.target.closest<HTMLButtonElement>("[data-creature-star]");
+    const id = star?.closest<HTMLElement>("[data-creature-stars]")?.dataset.creatureStars;
+    const clicked = CREATURE_STAR_LEVELS.find((level) => level === Number(star?.dataset.creatureStar));
+    if (!id || !clicked || !collected("creatures", id)) return;
+    const current = state.creatureStars[id] ?? 0;
+    const level = current >= clicked ? (CREATURE_STAR_LEVELS[clicked - 2] ?? 1) : clicked;
+    if (level === current) return;
+    state.creatureStars[id] = level;
+    if (!save("creatureStars")) toast("本次星级已更新，浏览器无法保存");
+  });
+  document.addEventListener("journalchange", refreshStars);
+  refreshStars();
+</script>
+
+<style>
+  .creature-score {
+    margin: 0 0 8px;
+  }
+  [data-creature-cards] :global(.creature-card-with-stars .card-head) {
+    --creature-thumb-size: 56px;
+    position: relative;
+  }
+  @media (max-width: 760px) {
+    [data-creature-cards] :global(.creature-card-with-stars .card-head) {
+      --creature-thumb-size: 48px;
+    }
+  }
+  .creature-stars {
+    --star-shape: url('/assets/official/star-brown.png');
+    position: absolute;
+    z-index: 1;
+    inset-block-start: calc(50% + var(--creature-thumb-size) / 2 - 15px);
+    inset-inline-start: calc(var(--creature-thumb-size) / 2);
+    transform: translateX(-50%);
+  }
+  .creature-stars:not([hidden]) {
+    display: flex;
+  }
+  .creature-stars button {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .creature-stars button::before {
+    content: "";
+    width: 13px;
+    height: 13px;
+    background: currentColor;
+    mask: var(--star-shape) center / contain no-repeat, var(--star-shape) center / 10px no-repeat;
+    mask-composite: exclude;
+  }
+  .creature-stars button[aria-pressed="true"]::before {
+    background: var(--yellow);
+    mask: var(--star-shape) center / contain no-repeat;
+  }
+  .creature-stars button:hover,
+  .creature-stars button:focus-visible {
+    background: var(--paper-soft);
+  }
+</style>

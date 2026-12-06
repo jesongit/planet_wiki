@@ -1,4 +1,7 @@
-export const JOURNAL_VERSION = 3;
+export const JOURNAL_VERSION = 4;
+const LEGACY_JOURNAL_VERSION = 3;
+export const CREATURE_STAR_LEVELS = [1, 2, 3] as const;
+export type CreatureStar = (typeof CREATURE_STAR_LEVELS)[number];
 export const IMPORT_ORIGIN = "https://xbgd.pid.im";
 export const SHORT_ORIGIN = "https://s.pid.im";
 export const SHARE_ENDPOINT = "/api/journal-share";
@@ -18,7 +21,12 @@ export const labels: Record<string, string> = {
 };
 
 export interface Wish { kind: string; id: string; name: string; sub: string; href: string; icon: string; tags?: string[]; tagColors?: string[] }
-export type Journal = { collected: Record<string, string[]>; wishlist: Wish[]; craftBag: Record<string, number> };
+export type Journal = {
+  collected: Record<string, string[]>;
+  wishlist: Wish[];
+  craftBag: Record<string, number>;
+  creatureStars: Record<string, CreatureStar | 0>;
+};
 export type JournalBackup = Journal & { version: number; dataVersion?: string };
 
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -34,6 +42,8 @@ export function validJournalField(field: keyof Journal, value: unknown) {
   if (!record(value)) return false;
   if (field === "craftBag") return Object.entries(value).every(([id, qty]) =>
     /^\d+$/.test(id) && typeof qty === "number" && Number.isSafeInteger(qty) && qty > 0);
+  if (field === "creatureStars") return Object.entries(value).every(([id, level]) =>
+    /^[1-9]\d*$/.test(id) && (level === 0 || CREATURE_STAR_LEVELS.some(star => star === level)));
   return Object.entries(value).every(([k, ids]) => Object.hasOwn(labels, k) && Array.isArray(ids)
     && ids.every(id => typeof id === "string") && new Set(ids).size === ids.length);
 }
@@ -50,13 +60,16 @@ export function parseBackup(raw: string): JournalBackup {
 function validateBackup(data: unknown): JournalBackup {
   if (!record(data) || typeof data.version !== "number") throw new BackupError("备份缺少格式版本");
   // 在这里统一迁移旧备份。图鉴数据版本仅标记来源，条目始终按原始 ID 恢复。
-  if (data.version !== JOURNAL_VERSION) throw new BackupError(`当前站点暂不支持 v${data.version} 手账备份`);
+  if (data.version !== JOURNAL_VERSION && data.version !== LEGACY_JOURNAL_VERSION) {
+    throw new BackupError(`当前站点暂不支持 v${data.version} 手账备份`);
+  }
+  const creatureStars = data.version === LEGACY_JOURNAL_VERSION ? {} : data.creatureStars;
   if (!validJournalField("collected", data.collected) || !validJournalField("wishlist", data.wishlist)
-    || !validJournalField("craftBag", data.craftBag)
+    || !validJournalField("craftBag", data.craftBag) || !validJournalField("creatureStars", creatureStars)
     || (data.dataVersion !== undefined && typeof data.dataVersion !== "string")) {
     throw new BackupError("备份格式有误或内容不完整");
   }
-  return data as JournalBackup;
+  return { ...data, version: JOURNAL_VERSION, creatureStars } as JournalBackup;
 }
 
 const IMPORT_PREFIX = `${IMPORT_ORIGIN}?import=`;
@@ -130,13 +143,13 @@ function compactBackup(backup: JournalBackup) {
     const fields = [kind, id, name, sub, href, icon];
     return tagColors !== undefined ? [...fields, tags ?? null, tagColors] : tags !== undefined ? [...fields, tags] : fields;
   });
-  return [backup.version, backup.dataVersion ?? null, groups, wishes, backup.craftBag];
+  return [backup.version, backup.dataVersion ?? null, groups, wishes, backup.craftBag, backup.creatureStars];
 }
 
 function expandBackup(data: unknown): JournalBackup {
   const invalid = () => new BackupError("压缩备份格式有误或内容不完整");
-  if (!Array.isArray(data) || data.length !== 5) throw invalid();
-  const [version, dataVersion, groups, wishes, craftBag] = data;
+  if (!Array.isArray(data) || data.length !== (data[0] === LEGACY_JOURNAL_VERSION ? 5 : 6)) throw invalid();
+  const [version, dataVersion, groups, wishes, craftBag, creatureStars] = data;
   if (!Array.isArray(groups) || !Array.isArray(wishes)) throw invalid();
   const collected = Object.fromEntries(groups.map(group => {
     if (!Array.isArray(group) || group.length !== 2 || typeof group[0] !== "string") throw invalid();
@@ -150,7 +163,7 @@ function expandBackup(data: unknown): JournalBackup {
     const [kind, id, name, sub, href, icon, tags, tagColors] = wish;
     return { kind, id, name, sub, href, icon, tags: tags === null ? undefined : tags, tagColors };
   });
-  return validateBackup({ version, dataVersion: dataVersion === null ? undefined : dataVersion, collected, wishlist, craftBag });
+  return validateBackup({ version, dataVersion: dataVersion === null ? undefined : dataVersion, collected, wishlist, craftBag, creatureStars });
 }
 
 export async function readBackupBytes(stream: ReadableStream<Uint8Array>, limit: number) {

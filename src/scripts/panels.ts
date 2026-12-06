@@ -1,6 +1,7 @@
 import { state, labels, button, el, copy, dataset, save, toast, quantity } from "./journal";
-import { CODE_PATTERN, JOURNAL_VERSION, SHARE_CODE_LENGTH } from "../lib/journal-backup";
+import { BackupError, CODE_PATTERN, JOURNAL_VERSION, MAX_BACKUP_BYTES, SHARE_CODE_LENGTH, parseBackup } from "../lib/journal-backup";
 import { createShareCode, importShareCode, makeImportLink, showImportError, snapshot } from "./journal-import";
+import { restoreWithPreview } from "./journal-import-preview";
 import { asset } from "../lib/asset-url";
 
 function controls(...buttons: HTMLButtonElement[]) {
@@ -351,5 +352,24 @@ export function backup(root: HTMLElement) {
   }
   const exportButtons = controls(download, generateLink, generateCode);
   exportButtons.classList.add("backup-export-controls");
-  root.replaceChildren(exportButtons, shareCodeForm());
+  const fileInput = el("input");
+  fileInput.type = "file";
+  fileInput.accept = ".json,application/json";
+  fileInput.hidden = true;
+  const importFile = styledBtn("导入备份文件", "secondary", () => fileInput.click());
+  fileInput.onchange = async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = "";
+    if (!file) return;
+    importFile.disabled = true;
+    try {
+      if (file.size > MAX_BACKUP_BYTES) throw new BackupError("备份文件太大，无法导入");
+      if (await restoreWithPreview(parseBackup(await file.text()))) toast("已恢复手账备份");
+    } catch (error) {
+      showImportError(error);
+    } finally {
+      importFile.disabled = false;
+    }
+  };
+  root.replaceChildren(exportButtons, shareCodeForm(), controls(importFile), fileInput);
 }

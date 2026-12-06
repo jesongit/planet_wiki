@@ -7,8 +7,9 @@ interface Props {
   inline?: boolean;
   collectOnly?: boolean;
   showOnLoad?: boolean;
+  trackCreatureStars?: boolean;
 }
-const { kind, id, craft, compact = false, inline = false, collectOnly = false, showOnLoad = false } = Astro.props;
+const { kind, id, craft, compact = false, inline = false, collectOnly = false, showOnLoad = false, trackCreatureStars = false } = Astro.props;
 ---
 
 <div
@@ -17,6 +18,7 @@ const { kind, id, craft, compact = false, inline = false, collectOnly = false, s
   data-entry-actions
   data-kind={kind}
   data-id={id}
+  data-track-creature-stars={trackCreatureStars ? "" : undefined}
   hidden={!showOnLoad}
 >
   {craft && (

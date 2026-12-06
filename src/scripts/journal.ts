@@ -2,8 +2,11 @@ import type { load } from "@/lib/wiki";
 import { BackupError, validJournalField, type Journal, type JournalBackup } from "../lib/journal-backup";
 
 export { labels, type Wish } from "../lib/journal-backup";
-const keys = { collected: "pp_wiki_collected", wishlist: "pp_wiki_wishlist", craftBag: "pp_wiki_craft_bag" };
-export const state: Journal = { collected: {}, wishlist: [], craftBag: {} };
+const keys = {
+  collected: "pp_wiki_collected", wishlist: "pp_wiki_wishlist", craftBag: "pp_wiki_craft_bag",
+  creatureStars: "pp_wiki_creature_stars",
+};
+export const state: Journal = { collected: {}, wishlist: [], craftBag: {}, creatureStars: {} };
 export const all = <T extends HTMLElement = HTMLElement>(selector: string, root: ParentNode = document) =>
   Array.from(root.querySelectorAll<T>(selector));
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
@@ -51,12 +54,14 @@ export function reload() {
   }
 }
 reload();
-export function save(field: keyof Journal) {
-  let persisted = true;
-  try { localStorage.setItem(keys[field], JSON.stringify(state[field])); }
-  catch { persisted = false; }
-  document.dispatchEvent(new Event("journalchange"));
-  return persisted;
+export function save(...changed: (keyof Journal)[]) {
+  try {
+    commitJournal(Object.fromEntries(changed.map(field => [field, state[field]])));
+    return true;
+  } catch {
+    document.dispatchEvent(new Event("journalchange"));
+    return false;
+  }
 }
 export function quantity(id: string, qty: number) {
   if (qty > 0) state.craftBag[id] = qty;
@@ -86,9 +91,9 @@ function commitJournal(changes: Partial<Journal>) {
   document.dispatchEvent(new Event("journalchange"));
 }
 
-export function restore({ collected, wishlist, craftBag }: JournalBackup) {
+export function restore({ collected, wishlist, craftBag, creatureStars }: JournalBackup) {
   try {
-    commitJournal({ collected, wishlist, craftBag });
+    commitJournal({ collected, wishlist, craftBag, creatureStars });
   } catch {
     throw new BackupError("无法写入手账，请检查浏览器存储权限和剩余空间");
   }

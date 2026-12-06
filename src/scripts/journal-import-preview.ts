@@ -79,8 +79,20 @@ function comparison(backup: JournalBackup) {
   });
   const adjusted = craftChanges.filter(({ before, after }) => before && after).length;
   const wishDiff = membership(currentWishes, incomingWishes);
+  const stars: Comparison = { label: "生物星级（星）", current: 0, incoming: 0, added: 0, removed: 0 };
+  const currentCreatures = new Set(state.collected.creatures);
+  const incomingCreatures = new Set(backup.collected.creatures);
+  for (const id of new Set([...currentCreatures, ...incomingCreatures])) {
+    const before = currentCreatures.has(id) ? state.creatureStars[id] ?? 0 : 0;
+    const after = incomingCreatures.has(id) ? backup.creatureStars[id] ?? 0 : 0;
+    stars.current += before;
+    stars.incoming += after;
+    stars.added += Math.max(0, after - before);
+    stars.removed += Math.max(0, before - after);
+  }
   const results: Comparison[] = [
     progress,
+    stars,
     { label: "心愿单", current: currentWishes.size, incoming: incomingWishes.size, ...wishDiff,
       detail: updatedWishes.length ? `${updatedWishes.length} 项资料更新` : undefined },
     { label: "材料清单", current: currentBag.size, incoming: incomingBag.size, ...membership(currentBag, incomingBag),
@@ -137,7 +149,7 @@ function comparison(backup: JournalBackup) {
 export async function restoreWithPreview(backup: JournalBackup, autoWhenEmpty = false) {
   reload();
   const hasData = state.wishlist.length || Object.keys(state.craftBag).length
-    || Object.values(state.collected).some(ids => ids.length > 0);
+    || Object.keys(state.creatureStars).length || Object.values(state.collected).some(ids => ids.length > 0);
   const dialog = document.querySelector<HTMLDialogElement>('dialog[data-panel="backup-confirm"]')!;
   if (dialog.open) throw new BackupError("请先完成当前的导入确认");
   if (autoWhenEmpty && !hasData) {
