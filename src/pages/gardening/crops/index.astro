@@ -1,4 +1,5 @@
 ---
+import "@/styles/planting-layouts.css";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, asset } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
@@ -103,6 +104,17 @@ const methods: Method[] = [
   },
 ];
 
+const mixedCrops = {
+  rice: { name: "水稻", label: "稻" },
+  wheat: { name: "小麦", label: "麦" },
+  pepper: { name: "辣椒", label: "椒" },
+};
+const allExoticRows = [
+  ["rice", "wheat", "pepper"],
+  ["pepper", "rice", "wheat"],
+  ["wheat", "pepper", "rice"],
+] as const;
+
 const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] = [
   { tone: "bountiful", name: "丰硕", key: "同种连片", hint: "同类相邻培育" },
   { tone: "exotic", name: "奇异", key: "异种混种", hint: "不同作物相邻" },
@@ -189,7 +201,7 @@ const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] 
     <summary class="staples-head">
       <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
       <strong>种植排布攻略</strong>
-      <span class="portal-count-pill">{methods.length} 种排布</span>
+      <span class="portal-count-pill">{methods.length + 1} 种排布</span>
       <span class="staples-toggle-hint">展开/收起 ▾</span>
     </summary>
 
@@ -205,7 +217,35 @@ const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] 
           ))}
         </div>
 
-        <div class="demo-legend" aria-label="田格图例">
+        <article class="demo-method is-exotic" id="all-exotic">
+          <div class="demo-plot-stage">
+            <div
+              class="demo-grid"
+              style="--cols:3"
+              role="img"
+              aria-label={allExoticRows.map((row, index) => `第${index + 1}行 ${row.map((crop) => mixedCrops[crop].name).join("、")}`).join("。")}
+            >
+              {allExoticRows.flatMap((row) => row.map((crop) => (
+                <span class:list={["demo-cell", `is-${crop}`]} aria-hidden="true">{mixedCrops[crop].label}</span>
+              )))}
+            </div>
+          </div>
+          <div class="demo-method-info">
+            <header class="demo-method-head">
+              <h3 class="demo-method-name">全奇异种植布局</h3>
+              <span class="demo-method-size">3×3</span>
+            </header>
+            <div class="mixed-crop-legend" aria-label="作物图例">
+              {Object.entries(mixedCrops).map(([crop, { name, label }]) => (
+                <span class="demo-legend-item"><i class:list={["demo-sw", `is-${crop}`]} aria-hidden="true">{label}</i>{name}</span>
+              ))}
+            </div>
+            <p class="demo-method-desc">三种作物各种植 3 株，每行每列各有一株。把斜角也算作相邻，九格中的每一株周围都能找到另外两种作物。</p>
+            <p class="demo-method-desc">例如，中心水稻周围有 3 株小麦、3 株辣椒和 2 株水稻。</p>
+          </div>
+        </article>
+
+        <div class="demo-legend" aria-label="其他田格图例">
           <span class="demo-legend-label">图例</span>
           <span class="demo-legend-item"><i class="demo-sw is-n">普</i>同类普通</span>
           <span class="demo-legend-item"><i class="demo-sw is-f">丰</i>同类丰硕</span>
@@ -299,13 +339,21 @@ const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] 
   if (hash.startsWith("chain-")) {
     location.replace("/gardening/chains/#" + hash);
   }
-  // 深链到种子速查时自动展开折叠区
-  const openSeedsIfNeeded = () => {
-    if (!location.hash.slice(1).startsWith("crop-")) return;
-    document.getElementById("seeds")?.setAttribute("open", "");
+  // 深链到种子或排布时自动展开对应的折叠区。
+  const openDrawerFromHash = () => {
+    const target = location.hash.slice(1);
+    if (target.startsWith("crop-")) {
+      document.getElementById("seeds")?.setAttribute("open", "");
+    } else if (target === "layouts" || target === "all-exotic") {
+      const layouts = document.querySelector<HTMLDetailsElement>("#layouts");
+      if (layouts && !layouts.open) {
+        layouts.open = true;
+        document.getElementById(target)?.scrollIntoView({ block: "start" });
+      }
+    }
   };
-  window.addEventListener("hashchange", openSeedsIfNeeded);
-  openSeedsIfNeeded();
+  window.addEventListener("hashchange", openDrawerFromHash);
+  openDrawerFromHash();
 </script>
 
 <style>
@@ -321,357 +369,19 @@ const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] 
   .seeds-drawer[open] {
     margin-bottom: 26px;
   }
-  /* 种植排布攻略：紧凑绘本手账横向田格卡片体系 */
-  .layouts-body {
-    padding: 10px 12px 12px;
-    display: grid;
-    gap: 10px;
-    background: linear-gradient(180deg, rgba(250, 243, 223, 0.35) 0%, transparent 100%);
-  }
-  [data-theme="night"] .layouts-body {
-    background: linear-gradient(180deg, rgba(34, 49, 84, 0.35) 0%, transparent 100%);
-  }
-
-  .layouts-overview {
-    display: grid;
-    gap: 8px;
-  }
-  .layouts-formulas {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .formula-chip {
+  #all-exotic { scroll-margin-top: 84px; }
+  #all-exotic h3 { margin: 0; }
+  .mixed-crop-legend {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 4px 7px;
-    padding: 7px 10px;
-    border-radius: 12px;
-    background: var(--paper-soft);
-    border: 1px solid var(--line-soft);
-  }
-  .formula-chip.is-bountiful {
-    background: color-mix(in srgb, var(--purple-soft) 68%, var(--paper-card));
-    border-color: color-mix(in srgb, var(--purple-ink) 18%, var(--line-soft));
-  }
-  .formula-chip.is-exotic {
-    background: color-mix(in srgb, var(--blue-soft) 72%, var(--paper-card));
-    border-color: color-mix(in srgb, var(--blue-ink) 18%, var(--line-soft));
-  }
-  .formula-chip.is-king {
-    background: color-mix(in srgb, var(--yellow-soft) 78%, var(--paper-card));
-    border-color: color-mix(in srgb, var(--gold) 28%, var(--line-soft));
-  }
-  .formula-badge {
-    padding: 1px 7px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 800;
-    line-height: 1.4;
-    flex: none;
-  }
-  .formula-chip.is-bountiful .formula-badge {
-    background: #e3c8f8;
-    color: #5b1f8a;
-  }
-  .formula-chip.is-exotic .formula-badge {
-    background: #cfe2fb;
-    color: #24508f;
-  }
-  .formula-chip.is-king .formula-badge {
-    background: var(--note-yellow);
-    color: #7c5106;
-  }
-  [data-theme="night"] .formula-chip.is-king .formula-badge {
-    background: rgba(247, 211, 94, 0.24);
-    color: var(--yellow);
-  }
-  .formula-key {
-    font-size: 12.5px;
-    font-weight: 900;
-    color: var(--ink);
-  }
-  .formula-hint {
-    margin-left: auto;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--ink-muted);
-  }
-
-  .demo-legend {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 12px;
-    padding: 6px 10px;
-    border-radius: 10px;
-    background: var(--paper-soft);
-    border: 1px dashed var(--line-strong);
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--ink-2);
-  }
-  .demo-legend-label {
-    font-size: 11px;
-    font-weight: 800;
-    color: var(--ink-muted);
-    padding-right: 6px;
-    border-right: 1px solid var(--line-strong);
-  }
-  .demo-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .demo-sw {
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
-    flex: none;
-    display: inline-grid;
-    place-items: center;
-    font-size: 10px;
-    font-weight: 900;
-    font-style: normal;
-    line-height: 1;
-  }
-
-  .demo-methods {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 9px;
-  }
-  .demo-method {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    padding: 9px 11px 9px 10px;
-    border-radius: 14px;
-    background: var(--paper-card);
-    border: 1px solid var(--line-soft);
-    box-shadow: var(--shadow-card);
-    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-  }
-  .demo-method:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-hover);
-    border-color: var(--line-strong);
-  }
-  .demo-method.is-bountiful {
-    border-left: 3.5px solid #c595ec;
-  }
-  .demo-method.is-exotic {
-    border-left: 3.5px solid #8eb8f0;
-  }
-  .demo-method.is-king {
-    border-left: 3.5px solid var(--yellow-hover);
-  }
-
-  .demo-method-info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .demo-method-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .demo-method-cat {
-    display: inline-flex;
-    align-self: flex-start;
-    padding: 1px 7px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 800;
-    line-height: 1.4;
-  }
-  .demo-method.is-bountiful .demo-method-cat {
-    background: var(--purple-soft);
-    color: var(--purple-ink);
-  }
-  .demo-method.is-exotic .demo-method-cat {
-    background: var(--blue-soft);
-    color: var(--blue-ink);
-  }
-  .demo-method.is-king .demo-method-cat {
-    background: var(--yellow-soft);
-    color: #8a5c07;
-  }
-  [data-theme="night"] .demo-method.is-king .demo-method-cat {
-    color: var(--yellow);
-  }
-  .demo-method-name {
-    font-size: 13.5px;
-    font-weight: 900;
-    color: var(--ink);
-    line-height: 1.25;
-  }
-  .demo-method-size {
-    flex: none;
-    padding: 1px 6px;
-    border-radius: 7px;
-    background: var(--paper-soft);
-    border: 1px solid var(--line-soft);
-    font-size: 10.5px;
-    font-weight: 800;
-    color: var(--ink-muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .demo-plot-stage {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 112px;
-    height: 112px;
-    padding: 5px;
-    border-radius: 11px;
-    background: var(--paper-soft);
-    border: 1px dashed var(--line-strong);
-  }
-  .demo-grid {
-    --cell: 26px;
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(var(--cols), var(--cell));
-    grid-auto-rows: var(--cell);
-    gap: 3px;
-    padding: 5px;
-    border-radius: 9px;
-    background: var(--paper-card);
-    box-shadow: inset 0 0 0 1px var(--line-soft), 0 2px 6px rgba(73, 60, 46, 0.05);
-  }
-  .demo-grid.is-mid {
-    --cell: 20px;
-    gap: 2.5px;
-    padding: 4.5px;
-  }
-  .demo-grid.is-compact {
-    --cell: 16px;
-    gap: 2px;
-    padding: 4px;
-  }
-  .demo-cell {
-    display: grid;
-    place-items: center;
-    border-radius: 5.5px;
-    font-size: 11px;
-    font-weight: 900;
-    line-height: 1;
-    color: var(--ink);
-    user-select: none;
-  }
-  .demo-grid.is-mid .demo-cell {
-    border-radius: 4.5px;
-    font-size: 10px;
-  }
-  .demo-grid.is-compact .demo-cell {
-    border-radius: 3.5px;
-    font-size: 9px;
-  }
-
-  /* 株态配色：同类=普绿/丰紫/奇蓝；异类株统一底色，格内填编号 */
-  .demo-cell.is-n, .demo-sw.is-n {
-    background: #dff3e3;
-    color: #216139;
-    box-shadow: inset 0 -1.5px 0 rgba(33, 97, 57, 0.14);
-  }
-  .demo-cell.is-f, .demo-sw.is-f {
-    background: #e5ccfa;
-    color: #5a1f88;
-    box-shadow: inset 0 -1.5px 0 rgba(90, 31, 136, 0.16);
-  }
-  .demo-cell.is-s, .demo-sw.is-s {
-    background: #cfe3fc;
-    color: #204d8c;
-    box-shadow: inset 0 -1.5px 0 rgba(32, 77, 140, 0.16);
-  }
-  .demo-cell.is-num, .demo-sw.is-num {
-    background: #ece3d2;
-    color: #675741;
-    box-shadow: inset 0 -1.5px 0 rgba(103, 87, 65, 0.14);
-  }
-  .demo-cell.is-e, .demo-sw.is-e {
-    background: rgba(243, 234, 211, 0.35);
-    border: 1px dashed var(--line-strong);
-  }
-  [data-theme="night"] .demo-cell.is-n, [data-theme="night"] .demo-sw.is-n { background: #2c5b43; color: #d9f7e3; }
-  [data-theme="night"] .demo-cell.is-f, [data-theme="night"] .demo-sw.is-f { background: #56377a; color: #f0dcff; }
-  [data-theme="night"] .demo-cell.is-s, [data-theme="night"] .demo-sw.is-s { background: #2a4c7d; color: #dcebff; }
-  [data-theme="night"] .demo-cell.is-num, [data-theme="night"] .demo-sw.is-num { background: #474139; color: #f0e4cf; }
-  [data-theme="night"] .demo-cell.is-e, [data-theme="night"] .demo-sw.is-e {
-    background: rgba(255, 255, 255, 0.03);
-    border-color: var(--line-strong);
-  }
-
-  .demo-method-desc {
-    margin: 0;
-    font-size: 11.5px;
-    line-height: 1.5;
-    color: var(--ink-2);
-  }
-
-  .demo-tips {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 8px;
-    padding: 8px 11px;
-    border-radius: 12px;
-    background: var(--yellow-soft);
-    border: 1px solid color-mix(in srgb, var(--gold) 28%, var(--line-soft));
-  }
-  .demo-tips-badge {
-    flex: none;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--yellow);
-    color: #5a3a05;
-    font-size: 11px;
-    font-weight: 900;
-    line-height: 1.4;
-  }
-  .demo-tips-text {
-    margin: 0;
+    gap: 5px 10px;
     font-size: 12px;
-    line-height: 1.5;
     color: var(--ink-2);
   }
-  .demo-tips-text strong {
-    color: #8a5605;
-  }
-  [data-theme="night"] .demo-tips {
-    background: rgba(247, 211, 94, 0.12);
-    border-color: rgba(247, 211, 94, 0.28);
-  }
-  [data-theme="night"] .demo-tips-text strong {
-    color: var(--yellow);
-  }
+  #all-exotic .is-rice { background: var(--green-soft); color: var(--green-dark); }
+  #all-exotic .is-wheat { background: var(--yellow-soft); color: var(--ink); }
+  #all-exotic .is-pepper { background: var(--coral-soft); color: var(--coral-ink); }
 
-  @media (max-width: 1020px) {
-    .demo-methods {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (max-width: 900px) {
-    .layouts-formulas {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (max-width: 640px) {
-    .layouts-body {
-      padding: 10px;
-    }
-    .layouts-formulas,
-    .demo-methods {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
   /* 变异色点 */
   .mutation-dots {
     display: inline-flex;

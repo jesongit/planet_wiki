@@ -1,4 +1,5 @@
 import { catalogPageHref, catalogPageSize, type CatalogKind } from "../lib/catalog-page";
+import { catalogSearchQuery } from "../lib/catalog-search";
 import { catalogCards } from "./entry-actions";
 import { filters } from "./filters";
 import { collected } from "./journal";
@@ -25,7 +26,7 @@ export function initCatalogFilters(root: HTMLElement) {
     const index = itemIds?.indexOf(id) ?? -1;
     if (index >= 0) {
       const page = Math.floor(index / catalogPageSize) + 1;
-      if (page !== currentPage) location.replace(catalogPageHref(kind, page) + anchor);
+      if (page !== currentPage) location.replace(catalogPageHref(kind, page) + location.search + anchor);
     }
   }
 
@@ -38,6 +39,7 @@ export function initCatalogFilters(root: HTMLElement) {
   }
   const fullHref = href;
   const input = root.querySelector<HTMLInputElement>('input[type="search"]')!;
+  input.value = catalogSearchQuery(location.search) || input.value;
   const clear = root.querySelector<HTMLButtonElement>(".filter-clear-btn")!;
   const collapse = root.querySelector<HTMLButtonElement>(".filter-collapse-btn")!;
   const collapsible = root.querySelector<HTMLElement>(".filter-collapsible")!;
@@ -74,7 +76,7 @@ export function initCatalogFilters(root: HTMLElement) {
       input.removeEventListener("input", onInput);
       document.removeEventListener("journalchange", loadForMarks);
       grid.replaceChildren(...full.children);
-      filters(root);
+      filters(root, input.value);
       if (wasCollapsed !== collapsible.hidden) collapse.click();
       pendingClicks.splice(0).forEach((button) => button.click());
       status.hidden = true;

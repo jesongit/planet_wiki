@@ -15,6 +15,7 @@ export const sections = [
   ["野外采集大全", "/gathering/all/"],
   ["生长链", "/gardening/chains/"],
   ["星海奇季", "/world/"],
+  ["花卉杂交路线", "/gardening/flowers/crossbreeding/"],
   ["格连商店", "/shop/"],
   ["互助", "/mutual/"],
   ["今日菜价", "/mutual/crops/"],
@@ -44,12 +45,12 @@ export const navigation = [
   { label: "首页", links: linksFor("/") },
   { label: "今日菜价", links: linksFor("/mutual/crops/") },
   { label: "格连商店", links: linksFor("/mutual/shop/") },
-  { label: CODEX_NAV_LABEL, links: codexLinks },
   { label: "络米足迹", links: linksFor("/achievements/") },
   { label: "友邻", links: linksFor("/neighbors/") },
+  { label: CODEX_NAV_LABEL, links: codexLinks },
   {
     label: "更多",
-    links: linksFor("/gardening/chains/", "/world/", "/furniture/sets/", "/appearance/sets/"),
+    links: linksFor("/gardening/chains/", "/world/", "/furniture/sets/", "/appearance/sets/", "/gardening/flowers/crossbreeding/"),
   },
 ];
 

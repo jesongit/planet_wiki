@@ -1,0 +1,112 @@
+---
+import "@/styles/planting-layouts.css";
+
+const tips = [
+  { tone: "bountiful", label: "亲本", title: "按配方选花", text: "用同品种花株，同色配方也要两株" },
+  { tone: "exotic", label: "浇水", title: "次日查看空位", text: "每天给亲本浇水，也可请友邻助浇" },
+  { tone: "king", label: "留种", title: "保留新花色", text: "留几株作下一轮亲本，稀有花可少采摘" },
+];
+const plots = [
+  {
+    title: "同色杂交",
+    description: "同色亲本按棋盘格错开，余下的格子留给可能长出的新株。",
+    label: "五行五列，左上角起隔一格种一株红花，下一行错开一格。共十三株亲本、十二格空位。",
+    rows: ["红空红空红", "空红空红空", "红空红空红", "空红空红空", "红空红空红"],
+  },
+  {
+    title: "异色杂交",
+    description: "按配方选两种花色。图中白花定点摆放，紫花穿插，留出四个空位。",
+    label: "五行五列，第一、三、五行是白紫白紫白，第二、四行是紫空紫空紫。共九株白花、十二株紫花、四格空位。",
+    rows: ["白紫白紫白", "紫空紫空紫", "白紫白紫白", "紫空紫空紫", "白紫白紫白"],
+  },
+];
+const cellClasses: Record<string, string> = { 红: "red", 白: "white", 紫: "purple", 空: "empty" };
+---
+
+<details class="staples-drawer layouts-drawer flower-guide" id="layouts" aria-label="花卉种植技巧">
+  <summary class="staples-head">
+    <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+    <strong>花卉种植技巧</strong>
+    <span class="portal-count-pill">{plots.length} 种排布</span>
+    <span class="staples-toggle-hint">展开/收起 ▾</span>
+  </summary>
+
+  <div class="layouts-body">
+    <div class="layouts-overview">
+      <div class="layouts-formulas" aria-label="种植要点">
+        {tips.map(({ tone, label, title, text }) => (
+          <div class:list={["formula-chip", `is-${tone}`]}>
+            <span class="formula-badge">{label}</span>
+            <strong class="formula-key">{title}</strong>
+            <span class="formula-hint">{text}</span>
+          </div>
+        ))}
+      </div>
+      <div class="demo-legend" aria-label="花田图例">
+        <span class="demo-legend-label">图例</span>
+        <span class="demo-legend-item">
+          {(["红", "白", "紫"]).map((color) => <i class:list={["demo-sw", `is-${cellClasses[color]}`]} aria-hidden="true">{color}</i>)}现有亲本
+        </span>
+        <span class="demo-legend-item"><i class="demo-sw is-empty" aria-hidden="true">·</i>预留空地</span>
+      </div>
+    </div>
+
+    <div class="demo-methods flower-methods">
+      {plots.map((plot) => (
+        <article class="demo-method is-exotic">
+          <div class="demo-plot-stage">
+            <div class="demo-grid is-compact" style="--cols:5" role="img" aria-label={plot.label}>
+              {plot.rows.flatMap((row) => Array.from(row, (cell) => (
+                <span class:list={["demo-cell", `is-${cellClasses[cell]}`]} aria-hidden="true">{cell === "空" ? "·" : cell}</span>
+              )))}
+            </div>
+          </div>
+          <div class="demo-method-info">
+            <header class="demo-method-head">
+              <h3 class="demo-method-name">{plot.title}</h3>
+              <span class="demo-method-size">5×5</span>
+            </header>
+            <p class="demo-method-desc">{plot.description}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="demo-tips">
+      <span class="demo-tips-badge">培育提示</span>
+      <p class="demo-tips-text">摆位为示意，实际有效邻接范围待实测。可先用一对指定亲本试种，再扩大花田。</p>
+      <a class="btn btn-secondary btn-sm route-link" href="/gardening/flowers/crossbreeding/">查看花卉杂交路线 →</a>
+    </div>
+  </div>
+</details>
+
+<script>
+  function revealGuide() {
+    if (location.hash === "#crossbreeding") {
+      location.replace("/gardening/flowers/crossbreeding/");
+    } else if (location.hash === "#layouts") {
+      const guide = document.querySelector<HTMLDetailsElement>("#layouts");
+      if (guide && !guide.open) {
+        guide.open = true;
+        guide.scrollIntoView({ block: "start" });
+      }
+    }
+  }
+  window.addEventListener("hashchange", revealGuide);
+  revealGuide();
+</script>
+
+<style>
+  .flower-guide { scroll-margin-top: 84px; }
+  .flower-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demo-method-name { margin: 0; }
+  .is-red { background: var(--coral-soft); color: var(--coral-ink); }
+  .is-white { background: var(--paper-card); border: 1px solid var(--line-strong); }
+  .is-purple { background: var(--purple-soft); color: var(--purple-ink); }
+  .is-empty { background: var(--green-soft); color: var(--green-dark); border: 1px dashed var(--line-strong); }
+  .route-link { margin-inline-start: auto; }
+
+  @media (max-width: 640px) {
+    .flower-methods { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

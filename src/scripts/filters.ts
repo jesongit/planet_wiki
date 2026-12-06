@@ -1,6 +1,7 @@
 import { all, collected, el } from "./journal";
 import { searchQuery } from "./search-query";
 import { catalogPageSize, compareCatalogNames } from "../lib/catalog-page";
+import { catalogSearchQuery } from "../lib/catalog-search";
 import {
   pillDimensions,
   names,
@@ -95,8 +96,9 @@ function numericAttr(value: string | undefined): number {
   return first === undefined ? NaN : Number(first);
 }
 
-export function filters(root: HTMLElement) {
+export function filters(root: HTMLElement, inputValue?: string) {
   const kind = root.dataset.filters!;
+  const linkedQuery = catalogSearchQuery(location.search);
   const shop = kind === "shop";
   const defaultSort = shop ? shopSortOptions[0].field : "id";
   const shelfTabs: Record<string, string> = JSON.parse(root.dataset.catalogShelfTabs ?? "{}");
@@ -138,7 +140,7 @@ export function filters(root: HTMLElement) {
   const hasStamina = cards.some((c) => !Number.isNaN(c.stamina));
 
   const selectedPills = new Map<string, Set<string>>();
-  if (hasCollectState) selectedPills.set("collect", new Set([defaultCollectMode]));
+  if (hasCollectState && !linkedQuery) selectedPills.set("collect", new Set([defaultCollectMode]));
   let nowOnly = kind === "creatures" && new URLSearchParams(location.search).get("now") === "1";
   let sortField: SortField = defaultSort;
   let sortDir: "asc" | "desc" = "asc";
@@ -195,6 +197,7 @@ export function filters(root: HTMLElement) {
     root.append(searchRow);
   }
 
+  input.value = inputValue ?? (linkedQuery || input.value);
   clearBtn.onclick = () => {
     input.value = "";
     clearBtn.hidden = true;

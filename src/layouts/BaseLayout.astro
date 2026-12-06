@@ -54,6 +54,14 @@ if (parents.length && canonicalPath !== "/")
     })),
   });
 
+const mobileNavigation = [
+  {
+    label: "",
+    links: navigation.flatMap(({ label, links }) => links.length === 1 ? [[label, links[0][1]] as const] : []),
+  },
+  ...navigation.filter(({ links }) => links.length > 1),
+];
+
 const panels = [
   { id: "search", name: "全站极速搜索", hint: "动物、菜谱、家具、外观、友邻、兑换码与攻略问答" },
   { id: "wishlist", name: "我的心愿单", hint: "在图鉴条目中点亮星标，集中追踪想要收集的目标" },
@@ -72,7 +80,7 @@ const panels = [
     <meta name="description" content={description} />
     {Astro.props.noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/assets/official/hyg-favicon.ico" />
+    <link rel="icon" href="/assets/official/hyg-favicon.ico?v=547a2319" />
     <link rel="preconnect" href="https://cn.windfonts.com" crossorigin />
     <link
       rel="stylesheet"
@@ -86,7 +94,7 @@ const panels = [
     <meta property="og:locale" content="zh_CN" />
     <meta
       property="og:image"
-      content={new URL(asset(ogImage || "assets/official/brand-wordmark-v2.png")!, Astro.site)}
+      content={new URL(asset(ogImage || "assets/official/brand-wordmark-v3.png.webp")!, Astro.site)}
     />
     {structured.length > 0 && (
       <script
@@ -106,14 +114,13 @@ const panels = [
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="/" aria-label={`${SITE_NAME}首页`}>
-          {/* 品牌字标：日间/夜间共用一张透明底 PNG；夜间主题下深棕字标对比不足，由 global.css 的夜间规则用 CSS filter 提亮（不改图片内容）。 */}
           <img
             class="official-brand-logo"
-            src="/assets/official/brand-wordmark-v2-280.png"
-            srcset="/assets/official/brand-wordmark-v2-280.png 280w, /assets/official/brand-wordmark-v2-560.png 560w"
-            sizes="108px"
+            src="/assets/official/brand-wordmark-v3-280.png"
+            srcset="/assets/official/brand-wordmark-v3-280.png 280w, /assets/official/brand-wordmark-v3-560.png 560w"
+            sizes="(max-width: 560px) 84px, 108px"
             width="280"
-            height="94"
+            height="93"
             alt={SITE_NAME}
           />
         </a>
@@ -214,9 +221,9 @@ const panels = [
                 </button>
               </div>
               <div class="drawer-nav">
-                {navigation.map(({ label, links }) => (
+                {mobileNavigation.map(({ label, links }) => (
                   <div class="drawer-nav-group">
-                    {links.length > 1 && <p class="drawer-nav-title">{label}</p>}
+                    {label && <p class="drawer-nav-title">{label}</p>}
                     <div class="drawer-nav-grid">
                       {links.map(([name, href]) => {
                         const isCurrent = isNavLinkCurrent(href, activeNav);
@@ -226,7 +233,7 @@ const panels = [
                             href={href}
                             aria-current={isCurrent ? "page" : undefined}
                           >
-                            {links.length === 1 ? label : name}
+                            {name}
                           </a>
                         );
                       })}

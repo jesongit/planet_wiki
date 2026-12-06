@@ -1,1 +1,1 @@
-export const SITE_NAME = "星布谷手账";
+export const SITE_NAME = "星布谷星笺";

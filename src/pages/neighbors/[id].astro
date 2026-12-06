@@ -3,6 +3,8 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, asset, avatar, groups } from "@/lib/wiki";
 import Pic from "@/components/Pic.astro";
 import Actions from "@/components/Actions.astro";
+import NeighborGift from "@/components/NeighborGift.astro";
+import { giftPreferences } from "@/lib/neighbor-gifts";
 
 export function getStaticPaths() {
   return load("neighbors").map((neighbor) => ({
@@ -78,43 +80,21 @@ const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
     <section class="detail-section">
       <h3>送礼偏好速查</h3>
       <div class="grid grid-2">
-        <div class="pref-panel is-like">
-          <div class="pref-panel-head">
-            <span class="tag tag-green">喜爱礼物</span>
-            <span>{n.prefs.like.length} 项</span>
-          </div>
-          {n.prefs.like.length ? (
-            <div class="mat-list">
-              {n.prefs.like.map((i) => (
-                <span class="gift-pill is-like">
-                  {i.icon && <img loading="lazy" decoding="async" src={asset(i.icon)} alt="" />}
-                  <span>{i.name}</span>
-                </span>
-              ))}
+        {giftPreferences.map(({ key, label, tone }) => (
+          <div class:list={["pref-panel", `is-${key}`]}>
+            <div class="pref-panel-head">
+              <span class:list={["tag", tone]}>{label}</span>
+              <span>{n.prefs[key].length} 项</span>
             </div>
-          ) : (
-            <p class="detail-text">暂无喜爱礼物记录</p>
-          )}
-        </div>
-
-        <div class="pref-panel is-dislike">
-          <div class="pref-panel-head">
-            <span class="tag tag-pink">反感礼物</span>
-            <span>{n.prefs.dislike.length} 项</span>
+            {n.prefs[key].length ? (
+              <div class="mat-list">
+                {n.prefs[key].map((item) => <NeighborGift item={item} preference={key} />)}
+              </div>
+            ) : (
+              <p class="detail-text">暂无{label}记录</p>
+            )}
           </div>
-          {n.prefs.dislike.length ? (
-            <div class="mat-list">
-              {n.prefs.dislike.map((i) => (
-                <span class="gift-pill is-dislike">
-                  {i.icon && <img loading="lazy" decoding="async" src={asset(i.icon)} alt="" />}
-                  <span>{i.name}</span>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p class="detail-text">暂无反感礼物记录</p>
-          )}
-        </div>
+        ))}
       </div>
       {n.prefs.neutralNote && (
         <p class="detail-text">“好感”档暂无推荐物品。</p>

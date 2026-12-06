@@ -1,13 +1,11 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import NeighborGift from "@/components/NeighborGift.astro";
+import { giftPreferences } from "@/lib/neighbor-gifts";
 import { load, asset, avatar } from "@/lib/wiki";
 
 const neighbors = load("neighbors");
-const preferences = [
-  { key: "like", label: "偏爱礼物", tone: "tag-green" },
-  { key: "dislike", label: "反感礼物", tone: "tag-red" },
-] as const;
 ---
 
 <BaseLayout
@@ -21,13 +19,8 @@ const preferences = [
     {neighbors.map((n) => {
       const av = asset(n.avatar || avatar(n.npcId));
       return (
-        <a
-          class="card card-hover neighbor-card"
-          href={"/neighbors/" + n.npcId + "/"}
-          data-name={n.name}
-          data-id={n.npcId}
-        >
-          <div class="neighbor-card-head">
+        <article class="card card-hover neighbor-card" data-name={n.name} data-id={n.npcId}>
+          <a class="neighbor-card-head" href={"/neighbors/" + n.npcId + "/"}>
             <span class="neighbor-avatar-frame">
               {av ? (
                 <img loading="lazy" decoding="async" src={av} alt="" />
@@ -36,22 +29,19 @@ const preferences = [
               )}
             </span>
             <strong class="card-title">{n.name}</strong>
-          </div>
+          </a>
 
-          {preferences.map(({ key, label, tone }) => (
+          {giftPreferences.map(({ key, label, tone }) => (
             <div class="neighbor-pref-preview">
               <span class:list={["tag", "tag-xs", "neighbor-pref-label", tone]}>{label}</span>
               <div class="mat-list">
                 {n.prefs[key].length ? n.prefs[key].map((item) => (
-                  <span class="mat-pill mat-pill-sm">
-                    {item.icon && <img class="pill-icon" loading="lazy" decoding="async" src={asset(item.icon)} alt="" />}
-                    {item.name}
-                  </span>
+                  <NeighborGift item={item} preference={key} compact />
                 )) : <span class="neighbor-pref-empty">暂无记录</span>}
               </div>
             </div>
           ))}
-        </a>
+        </article>
       );
     })}
   </div>

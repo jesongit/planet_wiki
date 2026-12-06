@@ -1,5 +1,6 @@
 import { all, dataset, el, button } from "./journal";
 import { searchQuery } from "./search-query";
+import { catalogSearchHref } from "../lib/catalog-search";
 
 interface Result {
   group: string;
@@ -58,18 +59,19 @@ async function build() {
     [furniture, "家具与套组", "/furniture/"],
     [appearance, "外观与套组", "/appearance/"],
   ] as const) {
-    catalog.items.forEach((r) => add(group, r.name, path + "#item-" + r.id, r, r.id));
+    catalog.items.forEach((r) => add(group, r.name, catalogSearchHref(path, r.name), r, r.id));
     catalog.sets.forEach((r) => add(group, r.name, path + "sets/" + r.id + "/", r, r.id));
   }
   plants.crops.forEach((r) => {
     add("种田 · 农作物", r.seedName, "/gardening/crops/#crop-" + r.seedId, r, r.seedId, ...r.stageIds);
-    r.variants.forEach((v) =>
-      add("种田 · 农作物", v.fruitName || v.plantName, "/gardening/crops/#entry-crop-variants-" + v.plantId, v, v.plantId, v.fruitId),
-    );
+    r.variants.forEach((v) => {
+      const name = v.fruitName || v.plantName;
+      add("种田 · 农作物", name, catalogSearchHref("/gardening/crops/", name), v, v.plantId, v.fruitId);
+    });
   });
-  plants.flowers.forEach((r) => add("养花", r.plantName, "/gardening/flowers/#flower-" + r.plantId, r, r.plantId, r.budId, r.materialId));
-  plants.gathering.forEach((r) => add("野外采集", r.name, "/gathering/#gather-" + r.id, r, r.id));
-  plants.chains.forEach((r) => add("种田 · 生长链", r.seedName, "/gardening/chains/#chain-" + r.seedId, r, ...r.stages.map(({ id }) => id), r.flowerMaterialId));
+  plants.flowers.forEach((r) => add("养花", r.plantName, catalogSearchHref("/gardening/flowers/", r.plantName), r, r.plantId, r.budId, r.materialId));
+  plants.gathering.forEach((r) => add("野外采集", r.name, catalogSearchHref("/gathering/", r.name), r, r.id));
+  plants.chains.forEach((r) => add("种田 · 生长链", r.seedName, catalogSearchHref("/gardening/chains/", r.seedName), r, ...r.stages.map(({ id }) => id), r.flowerMaterialId));
   neighbors.forEach((r) => add("友邻档案", r.name, "/neighbors/" + r.npcId + "/", r, r.npcId));
   events.codes.forEach((r) => add("兑换码与活动", r.code, "/#home-code-" + r.id, r, r.id));
   events.activities.forEach((r) => add("兑换码与活动", r.title, "/#" + r.id, r, r.id));
@@ -84,7 +86,7 @@ async function build() {
   world.tvShopping.forEach(s => {
     s.items.forEach(item => season(item.name, "#" + item.anchor, [s.channel, item], item.id));
   });
-  additions.shop.forEach(r => add("格连商店", r.name || "#" + r.itemId, "/shop/#" + r.rowId, r, r.itemId, r.rowId));
+  additions.shop.forEach(r => add("格连商店", r.name || "#" + r.itemId, r.name ? catalogSearchHref("/shop/", r.name) : "/shop/#" + r.rowId, r, r.itemId, r.rowId));
   return rows;
 }
 

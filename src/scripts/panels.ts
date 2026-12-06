@@ -3,6 +3,7 @@ import { BackupError, CODE_PATTERN, JOURNAL_VERSION, MAX_BACKUP_BYTES, SHARE_COD
 import { createShareCode, importShareCode, makeImportLink, showImportError, snapshot } from "./journal-import";
 import { restoreWithPreview } from "./journal-import-preview";
 import { asset } from "../lib/asset-url";
+import { catalogSearchHref } from "../lib/catalog-search";
 
 function controls(...buttons: HTMLButtonElement[]) {
   const bar = el("div");
@@ -74,13 +75,13 @@ async function resolveWish(wish: { kind: string; id: string }): Promise<WishInfo
         if (n) tags.push({ text: entry.kind === "其他" ? entry.sourceText : n.name + entry.kind, color: "green" });
       }
       if (!tags.length && item.source) tags.push(pair(item.source, "gray")!);
-      return { name: item.name, icon: item.icon, href: `/furniture/#item-${item.id}`, tags };
+      return { name: item.name, icon: item.icon, href: catalogSearchHref("/furniture/", item.name), tags };
     }
     case "appearance": {
       const item = (await dataset("appearance")).items.find((i) => i.id === id);
       if (!item) return null;
       return {
-        name: item.name, icon: item.icon, href: `/appearance/#item-${item.id}`,
+        name: item.name, icon: item.icon, href: catalogSearchHref("/appearance/", item.name),
         tags: [item.setName ? { text: item.setName, color: "purple" } : null, pair(item.source, "gray")].filter(Boolean) as TagPair[],
       };
     }
@@ -88,14 +89,14 @@ async function resolveWish(wish: { kind: string; id: string }): Promise<WishInfo
       const v = (await dataset("gardening")).crops.flatMap((c) => c.variants).find((x) => x.plantId === id);
       if (!v) return null;
       return {
-        name: v.fruitName || v.plantName, icon: v.icon, href: `/gardening/crops/#entry-crop-variants-${v.plantId}`,
+        name: v.fruitName || v.plantName, icon: v.icon, href: catalogSearchHref("/gardening/crops/", v.fruitName || v.plantName),
         tags: [pair(v.form && v.form !== "普通形态" ? v.form : "", ""), pair(v.mutation, "gold")].filter(Boolean) as TagPair[],
       };
     }
     case "flowers": {
       const f = (await dataset("gardening")).flowers.find((x) => x.plantId === id);
       if (!f) return null;
-      return { name: f.plantName, icon: f.icon, href: `/gardening/flowers/#flower-${f.plantId}`, tags: [pair(f.source, "gray")].filter(Boolean) as TagPair[] };
+      return { name: f.plantName, icon: f.icon, href: catalogSearchHref("/gardening/flowers/", f.plantName), tags: [pair(f.source, "gray")].filter(Boolean) as TagPair[] };
     }
     case "achievement-tiers": {
       const [achId, tier] = wish.id.split("-");
@@ -209,7 +210,7 @@ export async function materials(root: HTMLElement) {
     title.className = "journal-row-link";
     const icon = iconImg(item?.icon || "", "journal-icon");
     if (icon) title.prepend(icon);
-    title.href = "/furniture/#item-" + id;
+    title.href = catalogSearchHref("/furniture/", item?.name || id);
     row.append(
       title,
       controls(

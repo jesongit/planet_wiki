@@ -4,4 +4,7 @@ import { initCatalogFilters } from "./catalog-filters";
 import { filters } from "./filters";
 
 initCatalogActions();
-all("[data-filters]").forEach(catalogCards ? initCatalogFilters : filters);
+all("[data-filters]").forEach((root) => {
+  if (catalogCards) initCatalogFilters(root);
+  else filters(root);
+});

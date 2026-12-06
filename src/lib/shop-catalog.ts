@@ -1,5 +1,6 @@
 import { lookupItem } from "../pages/shop/_items";
 import { itemQuality } from "./catalog-quality";
+import { catalogSearchHref } from "./catalog-search";
 import { load } from "./wiki";
 
 interface ShopProduct {
@@ -52,7 +53,7 @@ for (const { rowId, groupId, itemId, rawField10: price } of rows) {
     itemId,
     shelfId,
     shelf,
-    href: catalog ? `/${catalog}/#item-${itemId}` : undefined,
+    href: catalog ? catalogSearchHref(`/${catalog}/`, item.name.trim()) : undefined,
     quality: itemQuality((furnishing ?? outfit)?.decorQualityRank),
     price,
     rowIds: [rowId],
