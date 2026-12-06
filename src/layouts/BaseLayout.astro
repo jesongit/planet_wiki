@@ -85,7 +85,7 @@ const panels = [
     <meta property="og:locale" content="zh_CN" />
     <meta
       property="og:image"
-      content={new URL(asset(ogImage || "assets/official/brand-wordmark.png")!, Astro.site)}
+      content={new URL(asset(ogImage || "assets/official/brand-wordmark-v2.png")!, Astro.site)}
     />
     {structured.length > 0 && (
       <script
@@ -108,8 +108,8 @@ const panels = [
           {/* 品牌字标：日间/夜间共用一张透明底 PNG；夜间主题下深棕字标对比不足，由 global.css 的夜间规则用 CSS filter 提亮（不改图片内容）。 */}
           <img
             class="official-brand-logo"
-            src="/assets/official/brand-wordmark-280.png"
-            srcset="/assets/official/brand-wordmark-280.png 280w, /assets/official/brand-wordmark-560.png 560w"
+            src="/assets/official/brand-wordmark-v2-280.png"
+            srcset="/assets/official/brand-wordmark-v2-280.png 280w, /assets/official/brand-wordmark-v2-560.png 560w"
             sizes="108px"
             width="280"
             height="94"
