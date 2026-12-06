@@ -1,7 +1,7 @@
 ---
 import { seasonCover } from "@/lib/asset-url";
 import CodeTicket from "@/components/CodeTicket.astro";
-import CreatureCollectionScore from "@/components/CreatureCollectionScore.astro";
+import CollectionScore from "@/components/CollectionScore.astro";
 import { sortCodes } from "@/lib/redeem-codes";
 import EventPoster from "@/components/EventPoster.astro";
 import Timeline from "@/components/Timeline.astro";
@@ -37,9 +37,8 @@ const codeShareText = [
 ].join("\n");
 
 const dashMetrics = [
-  // 「其他」(materials) 不支持标记、没有进度，不计入看板与总数
-  ...homepageMetrics().filter((m) => m.category !== "materials"),
-  { href: "/achievements/", label: "成就档位", key: "achievement-tiers", total: counts.achievementTiers, ids: undefined, aliases: undefined },
+  ...homepageMetrics(),
+  { href: "/achievements/", label: "成就档位", shortLabel: "成就档位", key: "achievement-tiers", total: counts.achievementTiers, ids: undefined, aliases: undefined, scores: undefined },
 ];
 
 const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
@@ -226,7 +225,6 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
           <span class="progress-total-pill" data-grand-progress data-grand-total={grandTotal}>
             共 {grandTotal} 项可追踪条目
           </span>
-          <CreatureCollectionScore />
         </div>
         <button class="btn btn-secondary btn-sm" type="button" data-action="backup">
           <span class="progress-export-icon" aria-hidden="true">
@@ -265,10 +263,11 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
             <div class="progress-card-top">
               <span class="progress-card-label">
                 <img src="/assets/official/star-brown.png" alt="" />
-                <span>{m.label}</span>
+                <span>{m.shortLabel}</span>
               </span>
-              <span class="progress-card-val" data-progress-val>
-                0/{m.total} (0%)
+              <span class="progress-card-val">
+                <span data-progress-val>0/{m.total}{!m.scores && " (0%)"}</span>
+                {m.scores && <>{" "}<CollectionScore scores={m.scores} /></>}
               </span>
             </div>
             <div class="flat-bar">

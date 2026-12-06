@@ -13,6 +13,11 @@
 <script is:inline>
 (() => { try {
   const c = {};
+  let stars = {};
+  try {
+    const v = JSON.parse(localStorage.getItem("pp_wiki_creature_stars"));
+    if (v && typeof v === "object" && !Array.isArray(v) && Object.entries(v).every(([id, level]) => /^[1-9]\d*$/.test(id) && [0, 1, 2, 3].includes(level))) stars = v;
+  } catch {}
   try {
     const v = JSON.parse(localStorage.getItem("pp_wiki_collected")), kinds = "creatures cooking furniture appearance crop-variants flowers achievement-tiers affinity codes codex gathering".split(" ");
     let ok = v && typeof v == "object" && !Array.isArray(v);
@@ -23,21 +28,27 @@
   const find = (n, s) => n.querySelector(s);
   const set = (n, s, t) => { const e = find(n, s); e && (e.textContent = t); };
   const bar = (n, s, p) => { const e = find(n, s); e && (e.style.width = p + "%"); };
-  // 返回 { t 总数, k 已标记, p 百分比 }；口径同 countFor()：有别名按「有效 id ∪ 别名命中」去重，无别名按有效 id 过滤
+  // 已标记 ID 同时用于进度与积分，旧图鉴别名按条目去重。
   const meter = (n, kind, zero) => {
-    const t = Number(n.dataset.total) || zero, v = n.dataset.ids ? new Set(n.dataset.ids.split(",")) : 0, a = JSON.parse(n.dataset.progressAliases || "null"), ids = c[kind] || [];
-    let k;
-    if (!a) k = v ? ids.filter((i) => v.has(i)).length : ids.length;
-    else {
-      const done = new Set(ids.filter((i) => !v || v.has(i)));
-      for (const [id, sk, si] of a) has(sk, String(si)) && done.add(String(id));
-      k = done.size;
+    const t = Number(n.dataset.total) || zero, v = n.dataset.ids ? new Set(n.dataset.ids.split(",")) : 0, a = JSON.parse(n.dataset.progressAliases || "null");
+    const marked = new Set((c[kind] || []).filter((id) => !v || v.has(id)));
+    if (a) for (const [id, sk, si] of a) has(sk, String(si)) && marked.add(String(id));
+    const score = find(n, "[data-collection-scores]");
+    if (score) {
+      const points = JSON.parse(score.dataset.collectionScores);
+      let sum = 0;
+      for (const id of marked) {
+        const configured = points[id];
+        sum += Array.isArray(configured) ? configured[(stars[id] || 0) - 1] ?? 0 : configured ?? 0;
+      }
+      set(score, "[data-collection-score]", sum.toLocaleString("zh-CN"));
     }
-    return { t, k: Math.min(t, k), p: t ? Math.round((Math.min(t, k) / t) * 100) : 0 };
+    const k = Math.min(t, marked.size);
+    return { t, k, p: t ? Math.round((k / t) * 100) : 0, score };
   };
   for (const n of document.querySelectorAll("[data-hub-progress]")) {
     const { t, k, p } = meter(n, n.dataset.hubProgress, 0);
-    set(n, "[data-hub-count]", k + " / " + t); bar(n, "[data-hub-fill]", p); n.classList.toggle("is-complete", k >= t && t > 0);
+    set(n, "[data-hub-count]", k + "/" + t); bar(n, "[data-hub-fill]", p); n.classList.toggle("is-complete", k >= t && t > 0);
   }
   for (const n of document.querySelectorAll("[data-page-progress]")) {
     const { t, k, p } = meter(n, n.dataset.pageProgress, 1);
@@ -45,9 +56,9 @@
   }
   let done = 0, total = 0;
   for (const n of document.querySelectorAll("[data-collection-dashboard] [data-progress]")) {
-    const { t, k, p } = meter(n, n.dataset.progress, 1);
+    const { t, k, p, score } = meter(n, n.dataset.progress, 1);
     done += k; total += t;
-    set(n, "[data-progress-val]", k + "/" + t + " (" + p + "%)"); set(n, "[data-progress-pct]", p + "%"); bar(n, "[data-progress-fill]", p);
+    set(n, "[data-progress-val]", k + "/" + t + (score ? "" : " (" + p + "%)")); set(n, "[data-progress-pct]", p + "%"); bar(n, "[data-progress-fill]", p);
     find(n, "[data-progress-ring]")?.style.setProperty("--p", p + "%");
   }
   const grand = document.querySelector("[data-grand-progress]");

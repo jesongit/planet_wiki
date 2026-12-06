@@ -9,7 +9,6 @@ import CodexHub from "@/components/CodexHub.astro";
 import { flowerQuality } from "@/lib/flower-quality";
 import { flowerRecipeGroups } from "@/lib/flower-recipes";
 import { flowerInHomepageCodex } from "@/lib/codex-homepage";
-import { compareCodexMembers } from "@/lib/codex-order";
 import { tagTone } from "@/lib/tag-tones";
 
 const { flowers } = load("gardening");
@@ -37,9 +36,8 @@ const flowerCards = flowers.map((f) => ({
   ...f,
   ...splitName(f.plantName),
   quality: flowerQuality(f.flowerQualityRank),
-}));
-const visibleFlowers = flowerCards.filter(flowerInHomepageCodex)
-  .sort((a, b) => compareCodexMembers(a.materialId, b.materialId));
+})).sort((a, b) => a.plantId - b.plantId);
+const visibleFlowers = flowerCards.filter(flowerInHomepageCodex);
 const progressIds = new Set(visibleFlowers.map(({ plantId }) => plantId));
 const flowerRows = flowerCards.map((f) => ({
   flower: f.species,
@@ -224,7 +222,7 @@ const COLOR_HEX: Record<string, string> = {
   </details>
 
   <div class="grid compact-grid">
-    {/* 与客户端排序一致：图鉴内卡片在前、图鉴外（data-outside-codex）在后，各自保持原顺序，避免 JS 执行后跳变 */}
+    {/* 图鉴内在前、图鉴外在后，各自按 ID 升序排列。 */}
     {[...visibleFlowers, ...flowerCards.filter((f) => !progressIds.has(f.plantId))].map((f) => {
       const recipes = recipesByPlantId.get(f.plantId);
       return (

@@ -17,8 +17,6 @@ import {
   compareFilterOptions,
 } from "../lib/filter-config";
 
-const domOrderDefaults = new Set(["creatures", "crops", "flowers", "gathering", "furniture", "appearance", "cooking"]);
-
 function qualityScore(tier: string | undefined, quality: string | undefined, unrankedScore: number): number {
   if (tier === "prismatic") return 50;
   if (tier === "gold") return 40;
@@ -594,7 +592,6 @@ export function filters(root: HTMLElement) {
   function compareCards(a: (typeof cards)[number], b: (typeof cards)[number]): number {
     // 最高优先级：非图鉴卡片（data-outside-codex）永远排在图鉴卡片之后，对所有排序（含默认）生效。
     if (a.outside !== b.outside) return a.outside - b.outside;
-    if (sortField === "id" && domOrderDefaults.has(kind)) return a.index - b.index;
     const parentDiff = (sectionOrder.get(a.parent) ?? 0) - (sectionOrder.get(b.parent) ?? 0);
     if (parentDiff !== 0) return parentDiff;
 

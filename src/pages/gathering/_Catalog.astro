@@ -7,13 +7,10 @@ import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import { itemQuality } from "@/lib/catalog-quality";
 import CodexHub from "@/components/CodexHub.astro";
+import Actions from "@/components/Actions.astro";
 import { homepageOtherIds } from "@/lib/codex-homepage";
 
-/**
- * /gathering/（「其他图鉴」）与 /gathering/all/（旧链接「野外采集大全」）共用同一份内容：
- * garden.gathering 的全部采集卡片，带「大类」筛选；不带标记按钮与进度。
- * 按钮区的「其他」计数是图鉴计数（40），与页面卡片数无关。
- */
+// 两个采集页面共用卡片与标记。只有正式收录的条目计入「其他图鉴」进度。
 interface Props {
   /** 旧链接 /gathering/all/ 的标记；内容与 /gathering/ 完全相同，仅标题不同。 */
   all?: boolean;
@@ -26,19 +23,11 @@ const ranks = new Map(load("codex").filter((item) => item.category === "material
 const tierOf = (category: string) =>
   category.includes("矿") || category.includes("宝石") ? "purple" : category.includes("果") || category.includes("海") ? "gold" : "green";
 
-/** 大类：环境植物（各类树、灌木等）→ 采摘材料（杂草、菇类、野果等）→ 杂物（其余，含未登记的分类）。 */
-const MAJOR_ORDER = ["环境植物", "采摘材料", "杂物"] as const;
 const CATEGORY_MAJOR: Record<string, string> = {
   树木: "环境植物",
   灌木: "环境植物",
   野草: "采摘材料",
   野果与蘑菇: "采摘材料",
-};
-// 补充采集物在各大类内保留原先的小类排列。图鉴本身按配置物品 ID 排列。
-const CATEGORY_ORDER = ["树木", "灌木", "野草", "野果与蘑菇", "木材", "矿产", "海滩材料", "其他采集材料"];
-const rankOf = (list: readonly string[], value: string) => {
-  const i = list.indexOf(value);
-  return i === -1 ? list.length : i;
 };
 
 const items = gathering
@@ -48,13 +37,7 @@ const items = gathering
     major: CATEGORY_MAJOR[item.category] ?? "杂物",
     inCodex: codexIds.has(item.id),
   }))
-  .sort((a, b) =>
-    Number(b.inCodex) - Number(a.inCodex)
-    || rankOf(MAJOR_ORDER, a.major) - rankOf(MAJOR_ORDER, b.major)
-    || (a.inCodex ? 0 : rankOf(CATEGORY_ORDER, a.category) - rankOf(CATEGORY_ORDER, b.category)
-      || a.category.localeCompare(b.category, "zh-CN"))
-    || a.id - b.id
-  );
+  .sort((a, b) => Number(b.inCodex) - Number(a.inCodex) || a.id - b.id);
 const title = all ? "野外采集大全" : "其他图鉴";
 const description = all
   ? "查询木材、矿产、野草、野果、树木、灌木与海滩等野外采集素材来源。"
@@ -85,7 +68,7 @@ const filterCards = items.map((i) => ({ category: i.category, major: i.major, qu
         data-id={i.id}
         data-outside-codex={i.inCodex ? undefined : ""}
       >
-        {/* 「其他」无标记与进度：不渲染 Actions；主标签 major（tierLabel）、副标签只展示分类 category */}
+        <Actions slot="head-right" kind={i.inCodex ? "codex" : "gathering"} id={i.id} inline collectOnly showOnLoad />
         <Fragment slot="sub">
           <span class="tag tag-xs tag-green">{i.category}</span>
         </Fragment>

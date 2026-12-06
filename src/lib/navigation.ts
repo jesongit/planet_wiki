@@ -33,8 +33,8 @@ export const codexSections = [
   ["cooking", "菜肴图鉴", "/cooking/", "菜肴"],
   ["furniture", "家具图鉴", "/furniture/", "家具"],
   ["appearance", "服饰图鉴", "/appearance/", "服饰"],
-  ["shop", "格连商店图鉴", "/shop/", "商店"],
   ["materials", "其他图鉴", "/gathering/", "其他"],
+  ["shop", "格连商店图鉴", "/shop/", "商店"],
 ] as const;
 // 导航菜单用第 4 项（菜单显示名）；完整名称仍保留在 codexSections 第 2 项
 export const codexLinks = codexSections.map(([, , href, menuLabel]) => [menuLabel, href] as const);

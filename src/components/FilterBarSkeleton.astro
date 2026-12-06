@@ -27,6 +27,7 @@ const insideRows = rows.filter((r) => !r.outside);
 const outsideRows = rows.filter((r) => r.outside);
 const clientPagerPages = clientPager && clientPager > catalogPageSize ? Math.ceil(clientPager / catalogPageSize) : 0;
 const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerPages) : [];
+const showCodexOrderNote = kind !== "achievements" && (clientPager !== undefined || Astro.slots.has("pagination"));
 ---
 
 <div
@@ -125,3 +126,23 @@ const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerP
     <slot name="pagination" />
   )}
 </div>
+
+{showCodexOrderNote && (
+  <p class="codex-order-note" role="note">
+    发现与游戏内图鉴顺序不一致时，先过滤分类，然后关闭游戏图鉴的分组功能即可
+  </p>
+)}
+
+<style>
+  .codex-order-note {
+    margin: 0 0 14px;
+    padding: 9px 12px;
+    border-inline-start: 4px solid var(--gold);
+    border-radius: 8px;
+    background: var(--gold-soft);
+    color: var(--ink);
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.5;
+  }
+</style>

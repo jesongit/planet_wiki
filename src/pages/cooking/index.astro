@@ -4,24 +4,22 @@ import { load, asset } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
-import { compareFilterOptions, cookingCategoryOrder, formatOptionLabel } from "@/lib/filter-config";
-import { codexSuiteId, compareCodexMembers } from "@/lib/codex-order";
+import { cookingCategoryOrder, formatOptionLabel } from "@/lib/filter-config";
+import { codexSuiteId } from "@/lib/codex-order";
 import Actions from "@/components/Actions.astro";
 import CodexHub from "@/components/CodexHub.astro";
 import { itemQuality } from "@/lib/catalog-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
 import { tagTone } from "@/lib/tag-tones";
 
-const allRecipes = load("cooking");
+const allRecipes = load("cooking").toSorted((a, b) => a.id - b.id);
 type Recipe = (typeof allRecipes)[number];
 
 // 95200–95209 是菜肴图鉴的十个套组，最后两个用已确认的成员数量标识。
 const categoryBySuite = new Map(cookingCategoryOrder.map((category, index) => [95200 + index, category]));
 const recipeCategory = (r: Recipe) => categoryBySuite.get(codexSuiteId(r.productId) ?? 0)
   ?? cookingCategoryOrder.find((category) => r.dishTags.includes(category));
-const recipes = allRecipes.filter((recipe) => inHomepageCodex(recipe.productId, "cooking"))
-  .sort((a, b) => compareFilterOptions("cooking", "dishTags", recipeCategory(a) ?? "", recipeCategory(b) ?? "")
-    || compareCodexMembers(a.productId, b.productId));
+const recipes = allRecipes.filter((recipe) => inHomepageCodex(recipe.productId, "cooking"));
 const progressIds = new Set(recipes.map(({ id }) => id));
 const recipeCards = [...recipes, ...allRecipes.filter((recipe) => !progressIds.has(recipe.id))];
 const materialsById = load("materials");

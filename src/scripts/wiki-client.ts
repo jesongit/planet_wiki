@@ -29,10 +29,31 @@ type ProgressAlias = [id: number, sourceKind: string, sourceId: number];
 const progressAliases = (node: HTMLElement): ProgressAlias[] | undefined =>
   node.dataset.progressAliases ? JSON.parse(node.dataset.progressAliases) : undefined;
 
+function collectionScore(node: HTMLElement) {
+  const meter = node.querySelector<HTMLElement>("[data-collection-scores]");
+  if (!meter) return;
+  return {
+    points: JSON.parse(meter.dataset.collectionScores!) as Record<string, number | number[]>,
+    value: meter.querySelector<HTMLElement>("[data-collection-score]")!,
+  };
+}
+
+function refreshScore(score: ReturnType<typeof collectionScore>, marked: string[]) {
+  if (!score) return;
+  const points = marked.reduce((sum, id) => {
+    const configured = score.points[id];
+    const level = state.creatureStars[id] ?? 0;
+    return sum + (Array.isArray(configured) ? configured[level - 1] ?? 0 : configured ?? 0);
+  }, 0);
+  const text = points.toLocaleString("zh-CN");
+  if (score.value.textContent !== text) score.value.textContent = text;
+}
+
 // Homepage collection dashboard meters
 const dashMeters = all("[data-collection-dashboard] [data-progress]").map((node) => ({
   node,
   valEl: node.querySelector<HTMLElement>("[data-progress-val]"),
+  score: collectionScore(node),
   fillEl: node.querySelector<HTMLElement>("[data-progress-fill]"),
   ringEl: node.querySelector<HTMLElement>("[data-progress-ring]") || undefined,
   pctEl: node.querySelector<HTMLElement>("[data-progress-pct]") || undefined,
@@ -62,17 +83,19 @@ const hubMeters = all("[data-hub-progress]").map((node) => ({
   valid: node.dataset.ids ? new Set(node.dataset.ids.split(",")) : undefined,
   aliases: progressAliases(node),
   countEl: node.querySelector<HTMLElement>("[data-hub-count]"),
+  score: collectionScore(node),
   fillEl: node.querySelector<HTMLElement>("[data-hub-fill]"),
 }));
 
-function countFor(kind: string, valid?: Set<string>, aliases?: ProgressAlias[]) {
+function markedIds(kind: string, valid?: Set<string>, aliases?: ProgressAlias[]) {
   const ids = state.collected[kind] || [];
-  if (!aliases) return valid ? ids.filter((id) => valid.has(id)).length : ids.length;
-  const done = new Set(ids.filter((id) => !valid || valid.has(id)));
+  const marked = valid ? ids.filter((id) => valid.has(id)) : ids;
+  if (!aliases) return marked;
+  const done = new Set(marked);
   for (const [id, sourceKind, sourceId] of aliases) {
     if (collected(sourceKind, String(sourceId))) done.add(String(id));
   }
-  return done.size;
+  return [...done];
 }
 
 function refresh() {
@@ -126,11 +149,13 @@ function refresh() {
     let grandDone = 0;
     let grandTotal = 0;
     for (const m of dashMeters) {
-      const n = Math.min(m.total, countFor(m.node.dataset.progress!, m.valid, m.aliases));
+      const marked = markedIds(m.node.dataset.progress!, m.valid, m.aliases);
+      const n = Math.min(m.total, marked.length);
       const pct = m.total ? Math.round((n / m.total) * 100) : 0;
       grandDone += n;
       grandTotal += m.total;
-      if (m.valEl) m.valEl.textContent = `${n}/${m.total} (${pct}%)`;
+      if (m.valEl) m.valEl.textContent = m.score ? `${n}/${m.total}` : `${n}/${m.total} (${pct}%)`;
+      refreshScore(m.score, marked);
       if (m.fillEl) m.fillEl.style.width = `${pct}%`;
       m.ringEl?.style.setProperty("--p", `${pct}%`);
       if (m.pctEl) m.pctEl.textContent = `${pct}%`;
@@ -144,7 +169,7 @@ function refresh() {
 
   // Update subpage progress bars
   for (const m of pageMeters) {
-    const n = Math.min(m.total, countFor(m.kind, m.valid, m.aliases));
+    const n = Math.min(m.total, markedIds(m.kind, m.valid, m.aliases).length);
     const pct = m.total ? Math.round((n / m.total) * 100) : 0;
     if (m.textEl) m.textEl.textContent = `${m.label}：${n} / ${m.total}`;
     if (m.pctEl) m.pctEl.textContent = `${pct}%`;
@@ -153,9 +178,11 @@ function refresh() {
 
   // Update codex hub buttons
   for (const m of hubMeters) {
-    const n = Math.min(m.total, countFor(m.kind, m.valid, m.aliases));
+    const marked = markedIds(m.kind, m.valid, m.aliases);
+    const n = Math.min(m.total, marked.length);
     const pct = m.total ? Math.round((n / m.total) * 100) : 0;
-    if (m.countEl) m.countEl.textContent = `${n} / ${m.total}`;
+    if (m.countEl) m.countEl.textContent = `${n}/${m.total}`;
+    refreshScore(m.score, marked);
     if (m.fillEl) {
       m.fillEl.style.width = `${pct}%`;
       m.node.classList.toggle("is-complete", n >= m.total && m.total > 0);

@@ -1,0 +1,18 @@
+---
+interface Props {
+  scores: string;
+}
+const { scores } = Astro.props;
+---
+
+<span class="collection-score" data-collection-scores={scores} title="万象收藏值" aria-live="polite">
+  <span class="sr-only">万象收藏值 </span>(<span data-collection-score>0</span>)
+</span>
+
+<style>
+  .collection-score {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+</style>

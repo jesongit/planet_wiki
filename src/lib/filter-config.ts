@@ -95,6 +95,7 @@ export const collectLabels: Record<string, { label: string; missing: string; don
   appearance: { label: "标记", missing: "未标记", done: "已标记" },
   crops: { label: "标记", missing: "未标记", done: "已标记" },
   flowers: { label: "标记", missing: "未标记", done: "已标记" },
+  gathering: { label: "标记", missing: "未标记", done: "已标记" },
   achievements: { label: "标记", missing: "未标记", done: "已标记" },
 };
 

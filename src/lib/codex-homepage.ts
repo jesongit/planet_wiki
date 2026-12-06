@@ -42,42 +42,49 @@ const HUB_SHORT_LABELS: Partial<Record<CatalogSection, string>> = {
   materials: "其他",
 };
 
+const fixedScores = new Map(homepageRows.flatMap(({ id, fixedCollectionPoints }) =>
+  fixedCollectionPoints ? [[id, fixedCollectionPoints.points] as const] : []));
+
 export function homepageMetrics() {
   const garden = load("gardening");
-  const crops = garden.crops.flatMap(({ variants }) => variants.filter(({ fruitId }) => inHomepageCodex(fruitId, "plants")));
-  const flowers = garden.flowers.filter(flowerInHomepageCodex);
-  const aliases = {
-    "crop-variants": JSON.stringify(crops.map(({ plantId, fruitId }) => [plantId, "codex", fruitId])),
-    flowers: JSON.stringify(flowers.map(({ plantId, materialId }) => [plantId, "codex", materialId])),
+  const creatures = load("creatures").filter(({ id }) => inHomepageCodex(id, "creatures"));
+  const sameIds = (ids: Iterable<number>) => Array.from(ids, (id) => [id, id] as const);
+  const members = {
+    creatures: sameIds(creatures.map(({ id }) => id)),
+    "crop-variants": garden.crops.flatMap(({ variants }) => variants
+      .filter(({ fruitId }) => inHomepageCodex(fruitId, "plants"))
+      .map(({ plantId, fruitId }) => [plantId, fruitId] as const)),
+    flowers: garden.flowers.filter(flowerInHomepageCodex).map(({ plantId, materialId }) => [plantId, materialId] as const),
+    cooking: load("cooking").filter(({ productId }) => inHomepageCodex(productId, "cooking"))
+      .map(({ id, productId }) => [id, productId] as const),
+    furniture: sameIds(load("furniture").items.filter(({ id }) => inHomepageCodex(id, "furniture")).map(({ id }) => id)),
+    appearance: sameIds(load("appearance").items.filter(({ id }) => inHomepageCodex(id, "appearance")).map(({ id }) => id)),
+    materials: sameIds(homepageOtherIds()),
   };
-  const ids = {
-    creatures: load("creatures").filter((item) => inHomepageCodex(item.id, "creatures")).map((item) => item.id),
-    "crop-variants": crops.map(({ plantId }) => plantId),
-    flowers: flowers.map(({ plantId }) => plantId),
-    furniture: load("furniture").items.filter((item) => inHomepageCodex(item.id, "furniture")).map((item) => item.id),
-    cooking: load("cooking").filter((item) => inHomepageCodex(item.productId, "cooking")).map((item) => item.id),
-    appearance: load("appearance").items.filter((item) => inHomepageCodex(item.id, "appearance")).map((item) => item.id),
-    // 「其他」是图鉴计数（植物剩余项 + materials），与 /gathering/ 的卡片数无关
-    materials: [...homepageOtherIds()],
-  };
-  return codexSections
-    .filter((section) => section[0] !== "shop")
-    .map(([category, label, href]) => ({
-    category, label, href,
-    // 图鉴按钮区（CodexHub）用的短标签；导航菜单用 codexSections 第 4 项（菜单显示名），完整名称为 label
-    shortLabel: HUB_SHORT_LABELS[category] ?? label.replace(/图鉴$/, ""),
-    key: category === "materials" ? "codex" : category,
-    // 「其他」：按钮区只显示 /gathering/ 列表总数，不带收集进度/标记（不输出 data-ids）
-    noProgress: category === "materials",
-    total: ids[category].length,
-    ids: ids[category].join(","),
-    aliases: category === "crop-variants" || category === "flowers" ? aliases[category] : undefined,
-  }));
+  const starScores = new Map(creatures.map(({ id, codexStarScores }) => [id, codexStarScores?.totals]));
+
+  return codexSections.filter((section) => section[0] !== "shop").map(([category, label, href]) => {
+    const rows = members[category];
+    const scores = Object.fromEntries(rows.flatMap(([id, codexId]) => {
+      const points = category === "creatures" ? starScores.get(id) : fixedScores.get(codexId);
+      return points === undefined ? [] : [[id, points] as const];
+    }));
+    return {
+      category, label, href,
+      shortLabel: HUB_SHORT_LABELS[category] ?? label.replace(/图鉴$/, ""),
+      key: category === "materials" ? "codex" : category,
+      total: rows.length,
+      ids: rows.map(([id]) => id).join(","),
+      aliases: category === "crop-variants" || category === "flowers"
+        ? JSON.stringify(rows.map(([id, codexId]) => [id, "codex", codexId])) : undefined,
+      scores: JSON.stringify(scores),
+    };
+  });
 }
 
 export function codexHubEntries() {
   const metrics = new Map(homepageMetrics().map((entry) => [entry.category, entry]));
   return codexSections.map(([category, label, href, shortLabel]) => category === "shop"
-    ? { category, label, href, shortLabel, key: category, noProgress: true, total: shopProducts.length, ids: undefined, aliases: undefined }
+    ? { category, label, href, shortLabel, key: category, total: shopProducts.length, ids: undefined, aliases: undefined, scores: undefined }
     : metrics.get(category)!);
 }

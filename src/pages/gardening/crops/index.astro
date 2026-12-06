@@ -8,13 +8,12 @@ import { buildFilterRows } from "@/lib/filter-options";
 import CodexHub from "@/components/CodexHub.astro";
 import { cropQuality } from "@/lib/catalog-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
-import { compareCodexMembers } from "@/lib/codex-order";
 import { tagTone } from "@/lib/tag-tones";
 
 const { crops } = load("gardening");
-const variants = crops.flatMap((crop) => crop.variants.map((v) => ({ crop, v })));
-const products = variants.filter(({ v }) => inHomepageCodex(v.fruitId, "plants"))
-  .sort((a, b) => compareCodexMembers(a.v.fruitId, b.v.fruitId));
+const variants = crops.flatMap((crop) => crop.variants.map((v) => ({ crop, v })))
+  .sort((a, b) => a.v.fruitId - b.v.fruitId);
+const products = variants.filter(({ v }) => inHomepageCodex(v.fruitId, "plants"));
 const progressIds = new Set(products.map(({ v }) => v.plantId));
 const totalVariants = products.length;
 
@@ -257,7 +256,7 @@ const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] 
   </details>
 
     <div class="grid compact-grid">
-      {/* 与客户端排序一致：图鉴内在前、图鉴外在后，各自保持原顺序 */}
+      {/* 图鉴内在前、图鉴外在后，各自按 ID 升序排列。 */}
     {[...products, ...variants.filter(({ v }) => !progressIds.has(v.plantId))].map(({ crop, v }) => {
         const label = v.fruitName || v.plantName;
         const dots = mutationDots(v.mutation);
