@@ -1,20 +1,33 @@
 {
-  // Cloudflare Pages 配置。
-  // - 项目通过 Git 连接部署（Pages 项目名 planet-wiki，域名 xbgd.pid.im），此时下面的 D1 绑定**不会**被 Dashboard 构建读取，
-  //   需在 Dashboard：Settings → Functions → D1 database bindings 手动绑定变量名 `DB`（Production 与 Preview 都要绑）。
-  // - 只有 `wrangler pages deploy` 上传的部署会使用这里的绑定。
-  // - 详见 docs/mutual-market-deploy.md
+  // 榜单缓存按环境隔离，D1 延用 Pages 现有绑定。
+  // 本地 Pages 预览默认模拟 KV 和 D1，不访问线上数据。
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "petit-planet-wiki",
+  "name": "planet-wiki",
   "pages_build_output_dir": "./dist",
-  "compatibility_date": "2026-11-01",
+  "compatibility_date": "2026-12-02",
+  "kv_namespaces": [
+    { "binding": "KV", "id": "685ee832f2544442a843b6cb392cb159" }
+  ],
   "d1_databases": [
     {
-      // Functions 里通过 env.DB 访问；变量名固定，不要改
       "binding": "DB",
-      // 已创建的数据库：xbgsz（如需换库，改成 Dashboard → Workers & Pages → D1 里对应数据库的 Database ID）
       "database_name": "xbgsz",
       "database_id": "e148479e-0b74-45e6-a607-d005a9b40626"
     }
-  ]
+  ],
+  "env": {
+    "production": {
+      "compatibility_date": "2026-11-01",
+      "kv_namespaces": [
+        { "binding": "KV", "id": "a7e9592c2a6a4425b67aac878be4343f" }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "xbgsz",
+          "database_id": "e148479e-0b74-45e6-a607-d005a9b40626"
+        }
+      ]
+    }
+  }
 }

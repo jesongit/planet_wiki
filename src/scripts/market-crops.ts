@@ -19,7 +19,6 @@ import {
   initProfile,
   loadCatalog,
   publish,
-  publisherText,
   priceFragment,
   readProfile,
   toast,
@@ -264,11 +263,11 @@ async function boot() {
     const total = rankedCrops.length;
     for (const { crop, ranked } of rankedCrops) {
       if (term && !matches(crop.name, "", crop.cropId)
-        && !ranked.some(({ post }) => matches(post.profile.nick, publisherText(post.profile).toLowerCase(), post.id))) continue;
+        && !ranked.some(({ post }) => matches(post.profile.nick, "", [post.id, post.profile.uid, post.profile.starCode].join(" ")))) continue;
 
       const { card, list } = createMarketCard(cardTemplate, crop, ranked);
       for (const { post, entry } of ranked) {
-        list.append(createMarketRow({ post, entry, catalogId: crop.cropId, isMine: mine(post), onChanged: refresh, price: entry.price }));
+        list.append(createMarketRow({ post, entry, catalogId: crop.cropId, isMine: mine(post), onChanged: () => refresh(fetchCrops(true)), price: entry.price }));
       }
       cards.append(card);
     }
@@ -287,6 +286,7 @@ async function boot() {
       const data = await request;
       if (id !== refreshId) return;
       countdown.sync(data.now, data.resetAt);
+      if (id !== refreshId) return;
       posts = data.posts;
       totals = data.totals;
       rankedCrops = rankCrops(posts);
@@ -354,7 +354,7 @@ async function boot() {
       const data = await publish<{ post: CropPost }>("/api/market/crops", { profile: who, entries });
       if (!data) return; // 玩家取消了覆盖确认，不做任何修改
       writeProfile(who);
-      await refresh();
+      await refresh(fetchCrops(true));
       // 已发布：直接关闭，close 事件里会清空编辑器
       busy = false;
       marketDialog.close();
@@ -377,6 +377,13 @@ async function boot() {
     }
   }
 
-  countdown.onReset = () => void refresh();
+  countdown.onReset = () => {
+    posts = [];
+    totals = undefined;
+    rankedCrops = [];
+    syncPublishState();
+    render();
+    void refresh();
+  };
   await refresh(initialPosts);
 }

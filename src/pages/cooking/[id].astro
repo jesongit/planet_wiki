@@ -4,7 +4,8 @@ import { load, asset, shortAppliance, shortTypeCn } from "@/lib/wiki";
 import Pic from "@/components/Pic.astro";
 import Actions from "@/components/Actions.astro";
 import CodexFacts from "@/components/CodexFacts.astro";
-import { recipeQuality } from "@/lib/catalog-quality";
+import { itemQuality } from "@/lib/catalog-quality";
+import { tagTone } from "@/lib/tag-tones";
 
 export function getStaticPaths() {
   return load("cooking").map((recipe) => ({
@@ -14,7 +15,7 @@ export function getStaticPaths() {
 }
 
 const { recipe: r } = Astro.props;
-const quality = recipeQuality(r.productQualityRank);
+const quality = itemQuality(r.productQualityRank);
 const aliases = [...new Set(r.nameVariants.map((variant) => variant.name.trim()))]
   .filter((name) => name && name !== r.name.trim());
 const rewardNames = [...new Set(r.rewardGroups.map((group) =>
@@ -73,7 +74,7 @@ const slots = r.conds.map((c) => {
         </div>
 
         <div class="card-meta">
-          <span class="tag tag-blue">{shortAppliance(r.appliance)}</span>
+          <span class:list={["tag", tagTone("appliance")]}>{shortAppliance(r.appliance)}</span>
           <span class="tag tag-gold">{shortTypeCn(r.typeCn)}</span>
           {r.dishTags.map((tag) => <span class="tag">菜式：{tag}</span>)}
           {r.dishTagsMeatVeg.map((tag) => <span class="tag">荤素：{tag}</span>)}

@@ -18,6 +18,7 @@ const toneByKey: Record<string, TagToneKey> = {
   season: "tag-purple",
   // 料理
   stamina: "tag-gold",
+  appliance: "tag-purple",
   // dish 菜式
   dish: "tag-green",
   dishTags: "tag-green",

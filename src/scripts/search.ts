@@ -12,7 +12,7 @@ interface Result {
 function words(value: unknown): string {
   if (typeof value === "string") return /^(assets\/|https?:\/\/)/.test(value) ? "" : value;
   return value && typeof value === "object"
-    ? Object.values(value).map(words).filter(Boolean).join(" ")
+    ? Object.entries(value).filter(([key]) => !/^(?:id|.*Id|.*Ids)$/.test(key)).map(([, child]) => words(child)).filter(Boolean).join(" ")
     : "";
 }
 

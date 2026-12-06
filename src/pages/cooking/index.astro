@@ -7,7 +7,7 @@ import { buildFilterRows } from "@/lib/filter-options";
 import { formatOptionLabel } from "@/lib/filter-config";
 import Actions from "@/components/Actions.astro";
 import CodexHub from "@/components/CodexHub.astro";
-import { recipeQuality } from "@/lib/catalog-quality";
+import { itemQuality } from "@/lib/catalog-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
 import { tagTone } from "@/lib/tag-tones";
 
@@ -33,7 +33,7 @@ type Recipe = (typeof recipes)[number];
 const effectKinds = (r: Recipe): string[] =>
   [...new Set(r.effects.map((e) => e.name.split(/\s+/)[0]).filter(Boolean))];
 
-const dishQuality = (r: Recipe) => recipeQuality(r.productQualityRank);
+const dishQuality = (r: Recipe) => itemQuality(r.productQualityRank);
 // 力气：无值返回空串（卡片不加 data-stamina，筛选行也不出现该取值）
 const staminaOf = (r: Recipe) => String(r.baseStamina?.points ?? "");
 // 筛选胶囊按力气数值升序出现：buildFilterRows 按首次出现顺序去重，故先按数值排好再传入

@@ -2,16 +2,12 @@ import type { MarketContext } from "../../../_lib/types.ts";
 import { badRequest, handle, json, readJsonBody } from "../../../_lib/http.ts";
 import { shopPeriod } from "../../../_lib/period.ts";
 import { normalizeProfile, validateShopItems } from "../../../_lib/validate.ts";
-import { listRankedPosts, writeSubmissions } from "../../../_lib/db.ts";
-import { prepareRead, prepareWrite } from "../../../_lib/pipeline.ts";
+import { writeSubmissions } from "../../../_lib/db.ts";
+import { prepareWrite } from "../../../_lib/pipeline.ts";
+import { clearRankedCache, readRankedMarket } from "../../../_lib/list-cache.ts";
 
-export const onRequestGet = (ctx: MarketContext): Promise<Response> => handle(async () => {
-  const db = await prepareRead(ctx);
-  const now = Date.now();
-  const { period, resetAt } = shopPeriod(now);
-  const { posts, totals } = await listRankedPosts(db, "shop", period);
-  return json({ now: new Date(now).toISOString(), period, resetAt, posts, totals });
-});
+export const onRequestGet = (ctx: MarketContext): Promise<Response> =>
+  handle(async () => json(await readRankedMarket(ctx, "shop")));
 
 export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(async () => {
   const at = Date.now();
@@ -25,7 +21,7 @@ export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(a
   const { period } = shopPeriod(at);
   const result = await writeSubmissions(db, "shop", period, [{
     profile: profile.value, at, items: items.value.map(({ itemId }) => ({ catalogId: itemId })),
-  }], "confirmed");
+  }], "confirmed").finally(() => clearRankedCache(ctx, "shop", period));
   if ("conflicts" in result) throw new Error("商店合并出现非预期价格冲突");
   return json({ post: result.post }, 201);
 });

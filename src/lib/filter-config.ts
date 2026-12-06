@@ -62,8 +62,10 @@ export const placeholders: Record<string, string> = {
   flowers: "搜索花株、花苞、花艺素材或来源...",
   chains: "搜索种子、树苗或生长阶段...",
   achievements: "搜索名称、大类或描述...",
-  neighbors: "搜索友邻名字、台词或偏爱礼物...",
+  neighbors: "搜索友邻名字、偏爱或反感礼物...",
 };
+
+export const defaultCollectMode = "missing";
 
 export const collectLabels: Record<string, { label: string; missing: string; done: string }> = {
   creatures: { label: "标记", missing: "未标记", done: "已标记" },

@@ -1,6 +1,7 @@
 import { catalogPageHref, catalogPageSize, type CatalogKind } from "../lib/catalog-page";
 import { catalogCards } from "./entry-actions";
 import { filters } from "./filters";
+import { collected } from "./journal";
 
 export function initCatalogFilters(root: HTMLElement) {
   if (!catalogCards) {
@@ -71,6 +72,7 @@ export function initCatalogFilters(root: HTMLElement) {
       const wasCollapsed = collapsible.hidden;
       root.removeEventListener("click", onClick);
       input.removeEventListener("input", onInput);
+      document.removeEventListener("journalchange", loadForMarks);
       grid.replaceChildren(...full.children);
       filters(root);
       if (wasCollapsed !== collapsible.hidden) collapse.click();
@@ -103,8 +105,15 @@ export function initCatalogFilters(root: HTMLElement) {
     if (!clear.hidden) loadAll();
   }
 
+  const itemIds = root.dataset.catalogItemIds!.split(",");
+  function loadForMarks() {
+    if (itemIds.some((id) => collected(kind, id))) loadAll();
+  }
+
   showCollapse(matchMedia("(max-width: 760px)").matches);
   root.addEventListener("click", onClick);
   input.addEventListener("input", onInput);
+  document.addEventListener("journalchange", loadForMarks);
   if (input.value.trim()) onInput();
+  else loadForMarks();
 }

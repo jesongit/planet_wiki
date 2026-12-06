@@ -8,7 +8,7 @@
  * - 不引用 `cloudflare:workers`，避免 Node 单测环境缺少该模块。
  * - MarketCatalog 的字段以 docs/mutual-market-plan.md §2 为准，不要单方面改动。
  */
-import type { D1Database, Fetcher } from "@cloudflare/workers-types";
+import type { D1Database, Fetcher, KVNamespace } from "@cloudflare/workers-types";
 
 /** 构建期生成的物品/作物词表：public/data/market/catalog.json */
 export interface MarketCatalog {
@@ -111,6 +111,7 @@ export interface ValidationError {
 export interface MarketEnv {
   DB: D1Database;
   ASSETS: Fetcher;
+  KV?: KVNamespace;
   /** 互助同步接口（/api/market/import）的密钥：64 位小写十六进制；未配置时该接口返回 503 IMPORT_DISABLED */
   MARKET_SYNC_API_TOKEN?: string;
   /** 仅在本地显式设为 1 时免除写接口的 IP 限流。 */

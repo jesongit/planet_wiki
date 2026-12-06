@@ -5114,45 +5114,22 @@ a.card-title-row:hover .card-title {
   color: var(--ink);
 }
 
-.neighbor-card-title {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.neighbor-quote-bubble {
-  margin: 0;
-  padding: 9px 13px;
-  border-radius: 14px;
-  background: var(--paper-soft);
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ink-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 .neighbor-pref-preview {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
   gap: 8px;
-  margin-top: auto;
   padding-top: 8px;
   border-top: 1px dashed var(--line-soft);
 }
 
 .neighbor-pref-label {
-  font-size: 11.5px;
-  font-weight: 900;
-  color: var(--green-dark);
-  background: var(--green-soft);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  flex-shrink: 0;
+  font-weight: 800;
+}
+
+.neighbor-pref-empty {
+  color: var(--ink-muted);
+  font-size: 12px;
 }
 
 .neighbor-profile-hero {
@@ -6740,11 +6717,7 @@ dialog.lightbox-dialog::backdrop {
   text-align: center;
 }
 
-/* 5. 友邻偏爱完整换行展示 + 常备食材常驻展开 */
-.neighbor-pref-preview {
-  align-items: flex-start;
-}
-
+/* 5. 紧凑操作与常备食材 */
 .affinity-row .entry-actions.is-compact,
 .variant-check-row .entry-actions.is-compact {
   width: auto;

@@ -9,7 +9,7 @@ export const sections = [
   ["家具", "/furniture/"],
   ["家具套装", "/furniture/sets/"],
   ["外观", "/appearance/"],
-  ["外观套装", "/appearance/sets/"],
+  ["服饰套装", "/appearance/sets/"],
   ["友邻", "/neighbors/"],
   ["成就", "/achievements/"],
   ["野外采集大全", "/gathering/all/"],
@@ -38,32 +38,18 @@ export const codexSections = [
 ] as const;
 // 导航菜单用第 4 项（菜单显示名）；完整名称仍保留在 codexSections 第 2 项
 export const codexLinks = codexSections.map(([, , href, menuLabel]) => [menuLabel, href] as const);
-export const CODEX_NAV_LABEL = "图鉴";
+export const CODEX_NAV_LABEL = "万象收藏";
 
 export const navigation = [
   { label: "首页", links: linksFor("/") },
+  { label: "今日菜价", links: linksFor("/mutual/crops/") },
+  { label: "格连商店", links: linksFor("/mutual/shop/") },
   { label: CODEX_NAV_LABEL, links: codexLinks },
+  { label: "络米足迹", links: linksFor("/achievements/") },
   { label: "友邻", links: linksFor("/neighbors/") },
-  { label: "成就", links: linksFor("/achievements/") },
-  {
-    // 互助频道：玩家自报的实时数据（今日菜价 / 格连商店上架），不参与构建
-    label: "互助",
-    links: [
-      ["今日菜价", "/mutual/crops/"],
-      ["格连商店", "/mutual/shop/"],
-    ] as const,
-  },
-  {
-    label: "套装",
-    // 仅菜单显示名（桌面下拉 + 手机抽屉共用 navigation）；页面标题 / 面包屑用上方 sections 的「家具套装」「外观套装」
-    links: [
-      ["家具", "/furniture/sets/"],
-      ["服饰", "/appearance/sets/"],
-    ] as const,
-  },
   {
     label: "更多",
-    links: linksFor("/gardening/chains/", "/world/"),
+    links: linksFor("/gardening/chains/", "/world/", "/furniture/sets/", "/appearance/sets/"),
   },
 ];
 

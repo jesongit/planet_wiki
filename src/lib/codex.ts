@@ -1,7 +1,7 @@
 import { catalogPageHref, catalogPageSize, prepareCatalogSections, type CatalogKind } from "./catalog-page";
 import { appearanceProperties } from "./appearance-properties";
 import { furnitureProperties } from "./furniture-properties";
-import { cropQuality, itemQuality, recipeQuality } from "./catalog-quality";
+import { cropQuality, itemQuality } from "./catalog-quality";
 import { creatureQuality } from "./creature-quality";
 import { flowerQuality } from "./flower-quality";
 import { asset, creatureScoreLabel, creatureSizeLabel, groups, load } from "./wiki";
@@ -343,7 +343,7 @@ export function loadCodexEntries(): CodexEntry[] {
       ["菜谱固定食材槽（配置）", recipe.conds.flatMap(({ slot, itemId, itemName, qty }) => itemId
         ? [`槽 ${slot} · ${itemName || `物品 ${itemId}`}（${itemId}）×${qty}`] : []).join("；")],
       ["菜谱指定食材（配置清单）", recipeIngredients?.map(({ name }) => name).join("、")],
-      ["图鉴品质", recipeQuality(recipe.productQualityRank)?.label],
+      ["图鉴品质", itemQuality(recipe.productQualityRank)?.label],
       ["厨具", recipe.appliance], ["基础恢复力气", recipe.baseStamina?.points],
       ["菜谱效果（配置）", recipe.effects.map(({ name, buffId }) => `${name}（${buffId}）`).join("、")],
       ["菜谱奖励池（配置）", pools.join("、")],

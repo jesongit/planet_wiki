@@ -6,6 +6,7 @@ import {
   names,
   placeholders,
   collectLabels,
+  defaultCollectMode,
   SEASONS,
   qualityOrder,
   qualityDotClass,
@@ -135,7 +136,8 @@ export function filters(root: HTMLElement) {
   const hasDays = cards.some((c) => !Number.isNaN(c.days));
   const hasStamina = cards.some((c) => !Number.isNaN(c.stamina));
 
-  let collectMode: "all" | "missing" | "done" = "all";
+  const initialCollectMode = hasCollectState ? defaultCollectMode : "all";
+  let collectMode: "all" | "missing" | "done" = initialCollectMode;
   let nowOnly = kind === "creatures" && new URLSearchParams(location.search).get("now") === "1";
   let sortField: SortField = defaultSort;
   let sortDir: "asc" | "desc" = "asc";
@@ -522,9 +524,9 @@ export function filters(root: HTMLElement) {
     for (const opt of stateOptions) {
       const btn = el("button", opt.text);
       btn.type = "button";
-      btn.className = opt.val === "all" ? "filter-pill active" : "filter-pill";
+      btn.className = opt.val === collectMode ? "filter-pill active" : "filter-pill";
       btn.dataset.val = opt.val;
-      btn.setAttribute("aria-pressed", String(opt.val === "all"));
+      btn.setAttribute("aria-pressed", String(opt.val === collectMode));
       btn.onclick = () => {
         collectMode = collectMode === opt.val ? "all" : opt.val;
         if (collectMode === "done") nowOnly = false;
@@ -543,7 +545,7 @@ export function filters(root: HTMLElement) {
   if (hasCollectState && nowBtn) {
     nowBtn.onclick = () => {
       nowOnly = !nowOnly;
-      if (nowOnly && collectMode === "done") collectMode = "all";
+      if (nowOnly && collectMode === "done") collectMode = initialCollectMode;
       syncCollectState?.();
       update();
     };
@@ -654,7 +656,7 @@ export function filters(root: HTMLElement) {
   resetBtn.onclick = () => {
     input.value = "";
     clearBtn.hidden = true;
-    collectMode = "all";
+    collectMode = initialCollectMode;
     nowOnly = false;
     sortField = defaultSort;
     sortDir = "asc";
@@ -735,7 +737,7 @@ export function filters(root: HTMLElement) {
   function countActiveFilters(): number {
     let count = selectedPills.size;
     if (selectedSeasons.size > 0 && selectedSeasons.size < SEASONS.length) count++;
-    if (collectMode !== "all") count++;
+    if (collectMode !== initialCollectMode) count++;
     if (sortField !== defaultSort || sortDir !== "asc") count++;
     return count;
   }
@@ -894,6 +896,12 @@ export function filters(root: HTMLElement) {
         target.classList.add("is-highlight");
       }
     }
+    const targetCard = target && target.closest<HTMLElement>("[data-name]");
+    if (hasCollectState && collectMode === "missing" && targetCard && isCardCollected(kind, targetCard)) {
+      collectMode = "all";
+      syncCollectState?.();
+      update();
+    }
     const index = matched.findIndex(({ node }) => node === target || (target !== null && node.contains(target)));
     if (index < 0) return;
     page = Math.floor(index / pageSize);
@@ -968,7 +976,7 @@ export function filters(root: HTMLElement) {
   });
   if (shop) syncSortPills();
   update();
-  if (paginated || shop) {
+  if (paginated || shop || hasCollectState) {
     revealHash();
     window.addEventListener("hashchange", revealHash);
   }

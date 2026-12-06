@@ -2,17 +2,13 @@ import type { MarketContext } from "../../../_lib/types.ts";
 import { badRequest, handle, HttpError, json, readJsonBody } from "../../../_lib/http.ts";
 import { cropPeriod } from "../../../_lib/period.ts";
 import { normalizeProfile, validateCropEntries } from "../../../_lib/validate.ts";
-import { listRankedPosts, writeSubmissions } from "../../../_lib/db.ts";
-import { prepareRead, prepareWrite } from "../../../_lib/pipeline.ts";
+import { writeSubmissions } from "../../../_lib/db.ts";
+import { prepareWrite } from "../../../_lib/pipeline.ts";
+import { clearRankedCache, readRankedMarket } from "../../../_lib/list-cache.ts";
 import { cropConflictMessage } from "../../../_lib/merge.ts";
 
-export const onRequestGet = (ctx: MarketContext): Promise<Response> => handle(async () => {
-  const db = await prepareRead(ctx);
-  const now = Date.now();
-  const { period, resetAt } = cropPeriod(now);
-  const { posts, totals } = await listRankedPosts(db, "crops", period);
-  return json({ now: new Date(now).toISOString(), period, resetAt, posts, totals });
-});
+export const onRequestGet = (ctx: MarketContext): Promise<Response> =>
+  handle(async () => json(await readRankedMarket(ctx, "crops")));
 
 export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(async () => {
   const at = Date.now();
@@ -26,7 +22,7 @@ export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(a
   const { period } = cropPeriod(at);
   const items = entries.value.map(({ cropId, price }) => ({ catalogId: cropId, price }));
   const result = await writeSubmissions(db, "crops", period, [{ profile: profile.value, at, items }],
-    body?.confirmReplace === true ? "confirmed" : "interactive");
+    body?.confirmReplace === true ? "confirmed" : "interactive").finally(() => clearRankedCache(ctx, "crops", period));
   if ("conflicts" in result) {
     const message = cropConflictMessage(result.conflicts, (cropId) =>
       catalog.catalog.crops.crops.find((crop) => crop.cropId === cropId)?.name ?? "该作物");

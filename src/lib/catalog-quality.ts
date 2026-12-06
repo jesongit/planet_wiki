@@ -15,17 +15,6 @@ export function cropQuality({ rankCode, formCode }: { rankCode?: string; formCod
   }
 }
 
-const recipeQualities = {
-  0: { tier: "white", label: "白色" },
-  1: { tier: "white", label: "白色" },
-  2: { tier: "purple", label: "紫色" },
-  3: { tier: "gold", label: "金色" },
-} as const;
-
-export function recipeQuality(rank?: number) {
-  if (rank === 0 || rank === 1 || rank === 2 || rank === 3) return recipeQualities[rank];
-}
-
 const itemQualities = {
   0: { tier: "white", label: "白色" },
   1: { tier: "blue", label: "蓝色" },

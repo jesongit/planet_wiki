@@ -18,7 +18,6 @@ import {
   initProfile,
   loadCatalog,
   priceFragment,
-  publisherText,
   readProfile,
   request,
   toast,
@@ -348,7 +347,7 @@ async function boot() {
       owners.sort((a, b) => byVotes(a.entry, b.entry));
       const ranked = owners.slice(0, PUBLIC_LIST_LIMITS.shop);
       if (term && !matchesQuery(item.name, "", item.itemId)
-        && !ranked.some(({ post }) => matchesQuery(post.profile.nick, publisherText(post.profile).toLowerCase(), post.id))) continue;
+        && !ranked.some(({ post }) => matchesQuery(post.profile.nick, "", [post.id, post.profile.uid, post.profile.starCode].join(" ")))) continue;
       matches.push({ item, ranked });
     }
 
@@ -359,7 +358,7 @@ async function boot() {
     for (const { item, ranked } of matches.slice(start, start + PAGE_SIZE)) {
       const { card, list } = createMarketCard(cardTemplate, item, ranked, item.price);
       for (const { post, entry } of ranked) {
-        list.append(createMarketRow({ post, entry, catalogId: item.itemId, isMine: mine(post), onChanged: refresh }));
+        list.append(createMarketRow({ post, entry, catalogId: item.itemId, isMine: mine(post), onChanged: () => refresh(fetchShop(true)) }));
       }
       cards.append(card);
     }
@@ -420,7 +419,7 @@ async function boot() {
       writeProfile(who);
       marketDialog.close();
       toast("商店已发布，谢谢谷民分享 ✦");
-      await refresh();
+      await refresh(fetchShop(true));
     } catch (error) {
       handleError(error);
     } finally {
@@ -441,6 +440,11 @@ async function boot() {
   renderTabs();
   countdown.onReset = () => {
     syncSeedPeriod();
+    clearSelection();
+    posts = [];
+    totals = undefined;
+    page = 1;
+    render();
     void refresh();
   };
   await refresh(initialPosts);

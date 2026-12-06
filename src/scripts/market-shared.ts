@@ -336,8 +336,8 @@ export async function publish<T>(path: string, body: Record<string, unknown>): P
   }
 }
 
-export const fetchCrops = () => request<MarketResponse<CropPost>>("/api/market/crops");
-export const fetchShop = () => request<MarketResponse<ShopPost>>("/api/market/shop");
+export const fetchCrops = (fresh = false) => request<MarketResponse<CropPost>>(`/api/market/crops${fresh ? "?fresh=1" : ""}`);
+export const fetchShop = (fresh = false) => request<MarketResponse<ShopPost>>(`/api/market/shop${fresh ? "?fresh=1" : ""}`);
 export const fetchState = () => request<MarketState>("/api/market/state");
 
 // ---------- 时间格式化 ----------
@@ -547,10 +547,6 @@ function createActionButton(
     }
   });
   return button;
-}
-
-export function publisherText(profile: Publisher) {
-  return [profile.nick, profile.starCode, profile.uid].filter(Boolean).join(" ");
 }
 
 async function copyMarketText(text: string, success: string, fallback: string) {

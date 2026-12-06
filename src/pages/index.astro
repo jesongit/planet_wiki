@@ -13,7 +13,6 @@ import { SITE_NAME } from "@/lib/site";
 const { counts } = load("meta");
 const { season } = load("world");
 const { codes, activities, redeemGuide, updatedAt } = load("events");
-const neighbors = load("neighbors");
 
 const chapters = season.chapters.map((ch) => {
   const path = ch.photoImage || ch.cardImage;
@@ -36,10 +35,7 @@ const codeShareText = [
   `更多攻略、图鉴和活动，见${SITE_NAME} https://xbgd.pid.im`,
 ].join("\n");
 
-const totalAffinity = neighbors.reduce((sum, n) => sum + n.affinity.length, 0);
-
 const dashMetrics = [
-  { href: "/neighbors/", label: "亲密度任务", key: "affinity", total: totalAffinity, ids: undefined, aliases: undefined },
   // 「其他」(materials) 不支持标记、没有进度，不计入看板与总数
   ...homepageMetrics().filter((m) => m.category !== "materials"),
   { href: "/achievements/", label: "成就档位", key: "achievement-tiers", total: counts.achievementTiers, ids: undefined, aliases: undefined },

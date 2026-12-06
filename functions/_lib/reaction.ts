@@ -3,6 +3,7 @@ import { badRequest, clientIp, handle, json, notFound, readJsonBody } from "./ht
 import { sha256Hex } from "./crypto.ts";
 import { cropPeriod, shopPeriod } from "./period.ts";
 import { parseReportKey, parseTargetId } from "./ranking.ts";
+import { clearRankedCache } from "./list-cache.ts";
 import { setReaction } from "./db.ts";
 import { prepareWriteNoCatalog } from "./pipeline.ts";
 
@@ -21,9 +22,12 @@ export const handleReaction = (ctx: MarketContext, kind: "report" | "like"): Pro
 
   const ipHash = await sha256Hex(`ip:${clientIp(ctx.request)}`);
   const now = Date.now();
+  const crop = cropPeriod(now).period;
+  const shop = shopPeriod(now).period;
   const result = await setReaction(db, kind, {
-    postId, catalogId, ipHash, now, cropPeriod: cropPeriod(now).period, shopPeriod: shopPeriod(now).period,
+    postId, catalogId, ipHash, now, cropPeriod: crop, shopPeriod: shop,
   }, active);
   if (result === null) throw notFound(`这条信息已不存在，无需${action}`);
+  await Promise.all([clearRankedCache(ctx, "crops", crop), clearRankedCache(ctx, "shop", shop)]);
   return json(result);
 });

@@ -5,7 +5,7 @@ import Tools from "@/components/Tools.astro";
 import Footer from "@/components/Footer.astro";
 import Announcement from "@/components/Announcement.astro";
 import ProgressBoot from "@/components/ProgressBoot.astro";
-import { sections, navigation, isNavGroupActive, isNavLinkCurrent } from "@/lib/navigation";
+import { sections, navigation, isNavLinkCurrent } from "@/lib/navigation";
 import { asset } from "@/lib/wiki";
 import { SITE_NAME } from "@/lib/site";
 
@@ -213,41 +213,25 @@ const panels = [
                 </button>
               </div>
               <div class="drawer-nav">
-                <div class="drawer-nav-group">
-                  <div class="drawer-nav-grid">
-                    {navigation
-                      .filter((g) => g.links.length === 1)
-                      .map((g) => (
-                        <a
-                          class:list={["drawer-nav-chip", { active: isNavGroupActive(g, activeNav) }]}
-                          href={g.links[0][1]}
-                        >
-                          {g.label}
-                        </a>
-                      ))}
-                  </div>
-                </div>
-                {navigation
-                  .filter((g) => g.links.length > 1)
-                  .map(({ label, links }) => (
-                    <div class="drawer-nav-group">
-                      <p class="drawer-nav-title">{label}</p>
-                      <div class="drawer-nav-grid">
-                        {links.map(([name, href]) => {
-                          const isCurrent = isNavLinkCurrent(href, activeNav);
-                          return (
-                            <a
-                              class:list={["drawer-nav-chip", { active: isCurrent }]}
-                              href={href}
-                              aria-current={isCurrent ? "page" : undefined}
-                            >
-                              {name}
-                            </a>
-                          );
-                        })}
-                      </div>
+                {navigation.map(({ label, links }) => (
+                  <div class="drawer-nav-group">
+                    {links.length > 1 && <p class="drawer-nav-title">{label}</p>}
+                    <div class="drawer-nav-grid">
+                      {links.map(([name, href]) => {
+                        const isCurrent = isNavLinkCurrent(href, activeNav);
+                        return (
+                          <a
+                            class:list={["drawer-nav-chip", { active: isCurrent }]}
+                            href={href}
+                            aria-current={isCurrent ? "page" : undefined}
+                          >
+                            {links.length === 1 ? label : name}
+                          </a>
+                        );
+                      })}
                     </div>
-                  ))}
+                  </div>
+                ))}
               </div>
             </div>
           </nav>
