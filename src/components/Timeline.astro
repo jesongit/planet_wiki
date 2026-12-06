@@ -53,7 +53,7 @@ const barColor = (color: string) => `var(--${color === "gold" ? "yellow" : color
     {milestones.length > 0 && (
       <div class="timeline-milestones-legend" aria-label="重要节点">
         {milestones.map((m) => (
-          <span class="timeline-ms-chip" title={m.desc}>
+          <span class="timeline-ms-chip" id={m.id} title={m.desc}>
             <i class={`tl-ms-dot is-${m.color || "gold"}`}></i>
             <span>{m.date.slice(5).replace("-", ".")}</span>
             <b>{m.title}</b>

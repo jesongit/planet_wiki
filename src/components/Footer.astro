@@ -2,7 +2,12 @@
 import { load } from "@/lib/wiki";
 import { SITE_NAME } from "@/lib/site";
 const { dataVersion } = load("meta");
-const { id } = dataVersion;
+const { id, game } = dataVersion;
+const clientRevisions = [
+  game.resourceRevision && `资源 R${game.resourceRevision}`,
+  game.dataRevision && `玩法 D${game.dataRevision}`,
+  game.silenceDataRevision && `静默数据 S${game.silenceDataRevision}`,
+].filter(Boolean).join(" · ");
 ---
 <footer class="official-bottom-bar">
   <div class="official-bottom-inner">
@@ -10,7 +15,7 @@ const { id } = dataVersion;
       <img src="/assets/official/mascot-smile.png" alt="" />
       <span class="bottom-mascot-brand-text">
         <strong>{SITE_NAME}</strong>
-        <small class="bottom-brand-sub">数据版本 {id}</small>
+        <small class="bottom-brand-sub" title={clientRevisions || undefined}>数据版本 {id}</small>
       </span>
     </div>
     <div class="bottom-social-row" aria-label="站长个人主页">

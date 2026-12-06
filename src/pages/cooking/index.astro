@@ -103,7 +103,7 @@ const staminaOf = (r: Recipe) => String(r.baseStamina?.points ?? "");
       </summary>
       <div class="staples-grid">
         {otherFoods.map((food) => (
-          <div class="staple-mini-card" data-food-id={food.id}>
+          <div class="staple-mini-card" id={"food-" + food.id} data-food-id={food.id}>
             {food.icon && (
               <span class="thumb-box thumb-sm">
                 <img loading="lazy" decoding="async" src={food.icon} alt={food.name} />
@@ -161,3 +161,18 @@ const staminaOf = (r: Recipe) => String(r.baseStamina?.points ?? "");
     })}
   </div>
 </BaseLayout>
+
+<script>
+  function revealFood() {
+    const id = location.hash.slice(1);
+    if (!id.startsWith("food-")) return;
+    const food = document.getElementById(id);
+    const drawer = food?.closest("details");
+    if (!food || !drawer || drawer.open) return;
+    drawer.open = true;
+    food.scrollIntoView();
+  }
+
+  window.addEventListener("hashchange", revealFood);
+  revealFood();
+</script>

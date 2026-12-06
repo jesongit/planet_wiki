@@ -91,15 +91,14 @@ export function buildMarketCatalog(): MarketCatalog {
 
   const items = new Map<number, { itemId: number; name: string; icon: string | null; price: number | null; tabIds: Set<number> }>();
   for (const row of shop.rows) {
-    const name = lookupItem(row.itemId)?.name;
-    // 没有名字的物品跳过（站内没有可链接的详情页）
-    if (!name) continue;
+    const item = lookupItem(row.itemId);
+    if (!item) continue;
     const price = Number(row.rawField10) > 0 ? Number(row.rawField10) : null;
     const tabId = groupTab.get(row.groupId);
     const entry = items.get(row.itemId) ?? {
       itemId: row.itemId,
-      name,
-      icon: lookupItem(row.itemId)?.icon ?? null,
+      name: item.name,
+      icon: item.icon ?? null,
       price: null,
       tabIds: new Set<number>(),
     };

@@ -64,7 +64,9 @@ type Datasets = {
   };
   cooking: CookingRecipe[];
   "other-food-stamina": { id: number; name: string; points: number; dataRevision: number }[];
-  shop: typeof import("../../public/data/shop.json");
+  shop: Omit<typeof import("../../public/data/shop.json"), "itemFallbacks"> & {
+    itemFallbacks?: Record<string, { name: string; icon?: string }>;
+  };
   /** 任务章节页已删除；quests.json 仅作数据层留档，供家具卡片与星海奇季页显示任务标题文字。 */
   quests: { chapters: unknown[]; tasks: { id: number; title: string | null; steps: { rewardGroupRef?: number[] }[];
     rewardGroups: { groupId?: number; items: { itemId: number; qty: number }[] }[] }[] };

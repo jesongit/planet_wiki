@@ -2,7 +2,7 @@ import { load } from "@/lib/wiki";
 
 const items = new Map<number, { name: string; icon?: string }>();
 function add(id: number | null, name: string, icon?: string) {
-  if (id == null || !name) return;
+  if (id == null || !name?.trim()) return;
   const previous = items.get(id);
   items.set(id, { name: previous?.name || name, icon: previous?.icon || icon });
 }
@@ -37,6 +37,13 @@ for (const chain of garden.chains) {
   for (const stage of chain.stages) add(stage.id, stage.name);
 }
 for (const fertilizer of garden.fertilizers) add(fertilizer.itemId, fertilizer.name);
+
+const shop = load("shop");
+if (shop.itemFallbacks) {
+  for (const [id, item] of Object.entries(shop.itemFallbacks)) add(Number(id), item.name, item.icon);
+  const missing = new Set(shop.rows.filter(({ itemId }) => !items.has(itemId)).map(({ itemId }) => itemId));
+  if (missing.size) throw new Error(`商店商品缺少名称：${[...missing].join("、")}`);
+}
 
 export function lookupItem(id: number) {
   return items.get(id);

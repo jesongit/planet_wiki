@@ -759,7 +759,7 @@ export function filters(root: HTMLElement) {
     requestAnimationFrame(() => target?.scrollIntoView({ block: "center", behavior: "instant" }));
   }
 
-  function update() {
+  function update(keepPage = false) {
     const { text: q, matches } = searchQuery(input.value);
     clearBtn.hidden = q.length === 0;
     const ctx = nowOnly ? getLocalTimeContext() : null;
@@ -801,7 +801,7 @@ export function filters(root: HTMLElement) {
 
     matched.sort(compareCards);
     applyDomOrder(matched);
-    page = 0;
+    if (!keepPage) page = 0;
     paintPage();
     output.textContent = matched.length ? `共 ${matched.length} / ${cards.length}` : "0 匹配";
   }
@@ -809,10 +809,11 @@ export function filters(root: HTMLElement) {
   let pendingFrame = 0;
   input.oninput = () => {
     cancelAnimationFrame(pendingFrame);
-    pendingFrame = requestAnimationFrame(update);
+    pendingFrame = requestAnimationFrame(() => update());
   };
   document.addEventListener("journalchange", () => {
-    if (selectedPills.get("collect")?.size === 1 || nowOnly || sortField === "missing") update();
+    // pageshow reloads journal state after fragment navigation. Keep the selected page.
+    if (selectedPills.get("collect")?.size === 1 || nowOnly || sortField === "missing") update(true);
   });
   pillGroupSyncers.forEach((sync) => sync());
   syncSortPills();

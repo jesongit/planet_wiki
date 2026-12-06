@@ -6,6 +6,7 @@ export function GET() {
     creatureDisplayNumbers: Object.fromEntries(load("codex").flatMap(({ id, creatureDisplayNumber }) =>
       creatureDisplayNumber ? [[id, creatureDisplayNumber.number]] : [],
     )),
+    otherFoods: load("other-food-stamina").map(({ id, name }) => ({ id, name })),
     shop: load("shop").rows.flatMap(({ rowId, itemId }) => {
       const name = lookupItem(itemId)?.name;
       return name ? [{ rowId, itemId, name }] : [];

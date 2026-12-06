@@ -42,6 +42,7 @@ async function build() {
       if (!response.ok) throw Error("search-additions");
       return response.json() as Promise<{
         creatureDisplayNumbers?: Record<number, number>;
+        otherFoods?: { id: number; name: string }[];
         shop: { rowId: number; itemId: number; name?: string }[];
       }>;
     }),
@@ -52,6 +53,7 @@ async function build() {
   }
   animals.forEach((r) => add("动物图鉴", r.name, "/creatures/" + r.id + "/", r, r.id, additions.creatureDisplayNumbers?.[r.id]));
   recipes.forEach((r) => add("烹饪菜谱", r.name, "/cooking/" + r.id + "/", r, r.id, r.productId));
+  additions.otherFoods?.forEach((r) => add("其他食物恢复力气", r.name, "/cooking/#food-" + r.id, r, r.id));
   for (const [catalog, group, path] of [
     [furniture, "家具与套组", "/furniture/"],
     [appearance, "外观与套组", "/appearance/"],
@@ -65,9 +67,7 @@ async function build() {
       add("种田 · 农作物", v.fruitName || v.plantName, "/gardening/crops/#entry-crop-variants-" + v.plantId, v, v.plantId, v.fruitId),
     );
   });
-  plants.flowers
-    .filter((r) => Boolean(r.source?.trim()))
-    .forEach((r) => add("养花", r.plantName, "/gardening/flowers/#flower-" + r.plantId, r, r.plantId, r.budId, r.materialId));
+  plants.flowers.forEach((r) => add("养花", r.plantName, "/gardening/flowers/#flower-" + r.plantId, r, r.plantId, r.budId, r.materialId));
   plants.gathering.forEach((r) => add("野外采集", r.name, "/gathering/#gather-" + r.id, r, r.id));
   plants.chains.forEach((r) => add("种田 · 生长链", r.seedName, "/gardening/chains/#chain-" + r.seedId, r, ...r.stages.map(({ id }) => id), r.flowerMaterialId));
   neighbors.forEach((r) => add("友邻档案", r.name, "/neighbors/" + r.npcId + "/", r, r.npcId));
