@@ -1,0 +1,183 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, groups } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
+
+const data = load("achievements");
+const totalTiers = data.reduce((n, a) => n + a.tiers.length, 0);
+const majorOf = (a: (typeof data)[number]) => (a.categoryKnown ? a.major : "其他");
+/** 没有 minor 的条目归入「其他」组，并排在该大类末尾。 */
+const OTHER_MINOR = "其他";
+
+/** 追踪器说明：仅在 goals 与档位目标值列表不完全一致时显示在卡片底部（一致时档位按钮已表达同样信息）。 */
+function trackerNote(a: (typeof data)[number]): string | undefined {
+  const goals = a.tracker?.goals ?? [];
+  const desc = a.desc?.trim();
+  if (!goals.length || !desc) return undefined;
+  const targets = a.tiers.map((t) => String(t.target));
+  if (goals.length === targets.length && goals.every((g, i) => String(g) === targets[i])) return undefined;
+  return `按“${a.desc!.replace(/\s+/g, "")}”计数（${goals.join("、")}）`;
+}
+
+const majorGroups = groups(data, majorOf).map(([major, rows]) => {
+  const minors = groups(rows, (a) => a.minor?.trim() || OTHER_MINOR);
+  // 「其他」组（无 minor）始终排在该大类末尾
+  minors.sort((a, b) => Number(a[0] === OTHER_MINOR) - Number(b[0] === OTHER_MINOR));
+  return { major, rows, minors };
+});
+---
+
+<BaseLayout
+  title="成就"
+  description="按大类与小类查阅成就的达成条件与各档位目标。"
+>
+  <div
+    class="progress-card"
+    data-page-progress="achievement-tiers"
+    data-total={totalTiers}
+    data-label="成就档位标记进度"
+  >
+    <div class="progress-card-info">
+      <strong data-progress-text>成就档位标记进度：0 / {totalTiers}</strong>
+      <span class="progress-card-pct" data-progress-pct>0%</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" data-progress-fill style="width:0%"></div>
+    </div>
+  </div>
+
+  <FilterBarSkeleton
+    count={data.length}
+    clientPager={data.length}
+    kind="achievements"
+    rows={buildFilterRows("achievements", data.map((a) => ({ category: majorOf(a) })), { sort: false })}
+  />
+
+  {majorGroups.map(({ major, rows, minors }) => (
+    <section class="wiki-section ach-major" data-ach-major={major}>
+      <div class="section-head">
+        <div class="section-title-group">
+          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+          <h2 class="section-title">{major}</h2>
+          <span class="portal-count-pill">{rows.length} 项</span>
+        </div>
+      </div>
+      {minors.map(([minor, items]) => (
+        <section class:list={["wiki-subsection", "ach-minor", { "is-other": minor === OTHER_MINOR }]} data-ach-minor={minor}>
+          <h3 class="subsection-title ach-minor-title">
+            <span class="ach-minor-name">{minor}</span>
+            <span class="portal-count-pill">{items.length} 项</span>
+          </h3>
+          <div class="grid compact-grid">
+            {items.map((a) => (
+              <Card
+                title={a.name}
+                subtitle={a.desc}
+                showPlaceholder={false}
+                data-name={a.name}
+                data-id={a.id}
+                data-category={major}
+                id={"achievement-" + a.id}
+              >
+                <div class="tier-pill-row">
+                  {a.tiers.map((t) => (
+                    <div
+                      class="tier-action-wrap"
+                      id={"entry-achievement-tiers-" + a.id + "-" + t.tier}
+                      data-entry-actions
+                      data-tier-mode
+                      data-kind="achievement-tiers"
+                      data-id={a.id + "-" + t.tier}
+                      data-entry-name={a.name + " · 第 " + t.tier + " 档"}
+                      data-tier-label={String(t.target)}
+                    >
+                      <button
+                        class="tier-btn tier-btn-sm"
+                        type="button"
+                        data-action="collect"
+                        aria-label={`第 ${t.tier} 档，目标 ${t.target}`}
+                      >
+                        {t.target}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                {trackerNote(a) && <div class="ach-tracker-note">{trackerNote(a)}</div>}
+              </Card>
+            ))}
+          </div>
+        </section>
+      ))}
+    </section>
+  ))}
+</BaseLayout>
+
+<script>
+  // 兜底：filters.ts 只隐藏「卡片所在的最内层 section」（此处为小类分组），
+  // 外层大类分区不在它的管理范围内，这里在小类隐藏状态变化后同步大类分区的显隐。
+  const syncMajorSections = () => {
+    for (const major of document.querySelectorAll<HTMLElement>("[data-ach-major]")) {
+      const minors = major.querySelectorAll<HTMLElement>("[data-ach-minor]");
+      const anyVisible = Array.from(minors).some((m) => !m.hidden);
+      major.hidden = !anyVisible;
+    }
+    // 底部分页器由 filters.ts 插在最后一张卡所在的小类 section 之后（即位于最后一个大类分区内）；
+    // 该分区被隐藏时把它挪到最后一个可见大类之后，保证翻页入口始终可见。
+    const bottom = document.querySelector<HTMLElement>(".catalog-pagination.is-bottom");
+    if (bottom) {
+      const host = bottom.closest<HTMLElement>("[data-ach-major]");
+      if (host?.hidden) {
+        const visible = Array.from(document.querySelectorAll<HTMLElement>("[data-ach-major]")).filter((m) => !m.hidden);
+        (visible.at(-1) ?? host).after(bottom);
+      }
+    }
+  };
+  syncMajorSections();
+  const main = document.querySelector("main");
+  if (main) {
+    let pending = 0;
+    const schedule = () => {
+      cancelAnimationFrame(pending);
+      pending = requestAnimationFrame(syncMajorSections);
+    };
+    new MutationObserver(schedule).observe(main, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["hidden"],
+      childList: true,
+    });
+    window.addEventListener("journalchange", schedule);
+  }
+</script>
+
+<style>
+  /* 小类分组：section-head 的缩小版（不带星标的 h3，星标仅保留在大类分区标题） */
+  .ach-minor {
+    margin-top: 20px;
+  }
+  .ach-minor:first-of-type {
+    margin-top: 4px;
+  }
+  .ach-minor-title {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--ink);
+    gap: 7px;
+  }
+  .ach-minor-name {
+    min-width: 0;
+  }
+  .ach-minor.is-other .ach-minor-name {
+    color: var(--ink-2);
+  }
+  /* 追踪器说明：卡片底部一行小字 */
+  .ach-tracker-note {
+    margin-top: 6px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+</style>

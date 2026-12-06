@@ -1,0 +1,61 @@
+---
+// 首屏进度预填（极小内联同步脚本，不依赖任何模块 chunk）：
+// 与 src/scripts/journal.ts 使用同一个 localStorage key（pp_wiki_collected）和同样的校验口径，
+// 解析失败 / 存储被禁用时静默回退（保持 SSR 的 0 值，交给模块脚本再刷新）。
+// 输出与 src/scripts/wiki-client.ts 的 refresh() 中 hubMeters / pageMeters / dashMeters 完全一致，
+// 模块脚本执行后再刷新一次结果相同（幂等）。必须放在「已输出进度元素之后」，避免 0 → N 跳变。
+// 站点未启用 CSP（astro.config.mjs 无 CSP 相关配置），内联脚本可用。
+// 说明：Astro 构建不会压缩 is:inline 脚本，因此这里手工保持紧凑（约 3KB）。
+// 同一页面只输出一份：带图鉴按钮区（CodexHub）的页面由按钮区紧随输出（HTML 流式到达时按钮区一解析完即生效），
+// BaseLayout 渲染完主体后检测到按钮区就不再输出；其余页面（首页看板、友邻进度卡等）由 BaseLayout 在主体之后输出。
+---
+
+<script is:inline>
+(() => { try {
+  const c = {};
+  try {
+    const v = JSON.parse(localStorage.getItem("pp_wiki_collected")), kinds = "creatures cooking furniture appearance crop-variants flowers achievement-tiers affinity codes codex gathering".split(" ");
+    let ok = v && typeof v == "object" && !Array.isArray(v);
+    for (const k in v) ok = ok && kinds.includes(k) && Array.isArray(v[k]) && v[k].every((i) => typeof i == "string") && new Set(v[k]).size == v[k].length;
+    ok && Object.assign(c, v);
+  } catch {}
+  const has = (kind, id) => !!c[kind] && c[kind].includes(id);
+  const find = (n, s) => n.querySelector(s);
+  const set = (n, s, t) => { const e = find(n, s); e && (e.textContent = t); };
+  const bar = (n, s, p) => { const e = find(n, s); e && (e.style.width = p + "%"); };
+  // 返回 { t 总数, k 已标记, p 百分比 }；口径同 countFor()：有别名按「有效 id ∪ 别名命中」去重，无别名按有效 id 过滤
+  const meter = (n, kind, zero) => {
+    const t = Number(n.dataset.total) || zero, v = n.dataset.ids ? new Set(n.dataset.ids.split(",")) : 0, a = JSON.parse(n.dataset.progressAliases || "null"), ids = c[kind] || [];
+    let k;
+    if (!a) k = v ? ids.filter((i) => v.has(i)).length : ids.length;
+    else {
+      const done = new Set(ids.filter((i) => !v || v.has(i)));
+      for (const [id, sk, si] of a) has(sk, String(si)) && done.add(String(id));
+      k = done.size;
+    }
+    return { t, k: Math.min(t, k), p: t ? Math.round((Math.min(t, k) / t) * 100) : 0 };
+  };
+  for (const n of document.querySelectorAll("[data-hub-progress]")) {
+    const { t, k, p } = meter(n, n.dataset.hubProgress, 0);
+    set(n, "[data-hub-count]", k + " / " + t); bar(n, "[data-hub-fill]", p); n.classList.toggle("is-complete", k >= t && t > 0);
+  }
+  for (const n of document.querySelectorAll("[data-page-progress]")) {
+    const { t, k, p } = meter(n, n.dataset.pageProgress, 1);
+    set(n, "[data-progress-text]", (n.dataset.label || "标记进度") + "：" + k + " / " + t); set(n, "[data-progress-pct]", p + "%"); bar(n, "[data-progress-fill]", p);
+  }
+  let done = 0, total = 0;
+  for (const n of document.querySelectorAll("[data-collection-dashboard] [data-progress]")) {
+    const { t, k, p } = meter(n, n.dataset.progress, 1);
+    done += k; total += t;
+    set(n, "[data-progress-val]", k + "/" + t + " (" + p + "%)"); set(n, "[data-progress-pct]", p + "%"); bar(n, "[data-progress-fill]", p);
+    find(n, "[data-progress-ring]")?.style.setProperty("--p", p + "%");
+  }
+  const grand = document.querySelector("[data-grand-progress]");
+  grand && total && (grand.textContent = "总进度 " + Math.round((done / total) * 100) + "% · " + done + " / " + total);
+  // SSR 直接显示的标记按钮：先写入按下态；模块脚本的 refreshEntryActions() 之后会再完整同步一次
+  for (const b of document.querySelectorAll('[data-entry-actions]:not([hidden]) [data-action="collect"]')) {
+    const e = b.closest("[data-entry-actions]"), on = has(e.dataset.kind, e.dataset.id), label = on ? "已标记（点击取消）" : "标记";
+    b.setAttribute("aria-pressed", on); b.title = label; b.setAttribute("aria-label", label);
+  }
+} catch {} })();
+</script>

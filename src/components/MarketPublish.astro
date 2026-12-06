@@ -1,0 +1,282 @@
+---
+// 互助频道发布弹窗的内容：kind="crops"（今日菜价）或 "shop"（格连商店）。
+// 外层 <dialog> 由页面提供（见 src/pages/mutual/*），这里沿用全站手账弹窗语言：
+// 奶油纸面板（.journal-panel）+ 小胖星标题 + 右上 ✕。打开 / 关闭在各页脚本里（§6.1-2：只有 ✕ 和发布成功会关闭）。
+// 具体内容由页面通过默认插槽放入；这里同时集中放置互助频道动态元素（行编辑器、下拉、贴纸 chips）的样式，
+// 因为它们由脚本创建，页面的 scoped 样式作用不到。全部只用 global.css 的设计令牌，夜航主题自动适配。
+interface Props {
+  kind: "crops" | "shop";
+  title: string;
+  hint: string;
+}
+const { kind, title, hint } = Astro.props;
+const titleId = `market-dialog-title-${kind}`;
+---
+
+<div class="journal-panel" data-market-publish={kind}>
+  <header class="journal-panel-header">
+    <div>
+      <div class="journal-panel-title-row">
+        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+        <h2 id={titleId}>{title}</h2>
+      </div>
+      <p class="journal-panel-hint">{hint}</p>
+    </div>
+    <button class="icon-btn" type="button" data-market-close aria-label="关闭">✕</button>
+  </header>
+
+  <div class="market-dialog-body">
+    <slot />
+    <div class="market-actions">
+      <slot name="actions" />
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  /* 发布弹窗：比全站 34rem 的手账弹窗略宽，容纳行式编辑器；移动端两侧各留约 14px */
+  dialog.market-dialog[data-panel] {
+    width: min(45rem, calc(100% - 1.75rem));
+    max-height: 85dvh;
+    color: var(--ink);
+  }
+
+  .market-dialog-body {
+    display: grid;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  /* 输入条：沿用 /shop/ 搜索框的柔纸写法 */
+  .market-input {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    padding: 0 16px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--paper-soft);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--line-soft);
+    transition: box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  .market-input::placeholder {
+    color: var(--ink-muted);
+  }
+  .market-input:focus {
+    background: var(--paper-card);
+    box-shadow: inset 0 0 0 2px var(--yellow-hover);
+  }
+  textarea.market-input {
+    height: auto;
+    min-height: 74px;
+    padding: 10px 16px;
+    border-radius: var(--radius-md);
+    line-height: 1.6;
+    resize: vertical;
+  }
+  .market-input:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  /* 价格输入（§6.1-4）：纯文本 + 数字键盘，只允许键入数字，不显示浏览器自带的上下箭头 */
+  .market-price-input {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  .market-price-input::-webkit-outer-spin-button,
+  .market-price-input::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  /* 价格片段（§6.4）：图标 + n + 碎钱 */
+  .market-price-frag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .market-price-icon {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+  }
+
+  /* 「历史填写」行（§6.1-3）：没有历史时整行隐藏 */
+  .market-history {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 6px;
+    margin-top: 9px;
+  }
+  .market-history-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-muted);
+  }
+  .market-history-list {
+    display: flex;
+    flex: 1 1 200px;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+  }
+  .market-history-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 2px 0 4px;
+    border-radius: var(--radius-pill);
+    background: var(--paper-soft);
+    box-shadow: inset 0 0 0 1.5px var(--line-soft);
+  }
+  .market-history-tag,
+  .market-history-remove {
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .market-history-tag {
+    padding: 3px 6px;
+    color: var(--ink-2);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .market-history-tag:hover {
+    color: var(--ink);
+  }
+  .market-history-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    color: var(--ink-muted);
+    font-size: 10px;
+    line-height: 1;
+  }
+  .market-history-remove:hover {
+    background: var(--yellow-soft);
+    color: var(--ink);
+  }
+  /* 原生下拉（星系）：去掉系统外观，右侧留出箭头位置 */
+  select.market-input {
+    appearance: none;
+    padding-right: 34px;
+    cursor: pointer;
+  }
+
+  /* 可搜索下拉 */
+  .market-combo {
+    position: relative;
+    min-width: 0;
+  }
+  .market-combo-input {
+    padding-right: 14px;
+    cursor: text;
+  }
+  /* 顶层浮层绝对定位，位置和宽度对齐输入框，列表自身滚动 */
+  .market-combo-list {
+    position: absolute;
+    inset: auto;
+    margin: 0;
+    z-index: 60;
+    max-height: 240px;
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--paper-card);
+    color: var(--ink);
+    box-shadow: var(--shadow-hover);
+  }
+  .market-combo-list:popover-open {
+    display: block;
+  }
+  .market-combo-group {
+    padding: 7px 10px 3px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-muted);
+  }
+  .market-combo-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+  .market-combo-option:hover,
+  .market-combo-option.is-active {
+    background: var(--yellow-soft);
+    color: var(--ink);
+  }
+  .market-combo-empty {
+    padding: 10px;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .market-icon {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+  }
+
+  .market-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .market-status {
+    flex: 1 1 100%;
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ink-2);
+  }
+  .market-status:empty {
+    display: none;
+  }
+
+  /* 自己发布的内容：浅黄底 + 「我的」标签 */
+  .market-mine-tag {
+    background: var(--yellow);
+  }
+  .market-price {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .market-copy {
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  [data-market-page] [hidden] {
+    display: none !important;
+  }
+</style>

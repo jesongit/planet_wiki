@@ -1,0 +1,108 @@
+---
+import { codexShopTitle, loadCodexFacts } from "@/lib/codex";
+import { load, questTitles } from "@/lib/wiki";
+
+/** 家具与外观卡片共用的最小物品形状（外观条目没有任务/友邻来源字段）。 */
+type SourceItem = {
+  id: number;
+  status?: string;
+  questSources?: { taskId: number }[];
+  neighborSources?: { npcId: number; kind: string; sourceText: string }[];
+};
+
+interface Props {
+  source?: string;
+  item: SourceItem;
+  /**
+   * 获取方式合并成一行纯文字「获取：A；B」（.card-source-line 样式，非标签）：来源文字、备忘事项与
+   * 「格连商店购买」用「；」分隔，悬浮提示为商店页签/每日刷新货架。默认 false 时为旧的逐条纯文字行。
+   */
+  acquireTag?: boolean;
+  /** acquireTag 模式下没有任何来源信息时的占位文字；不传则显示「获取方式待确认」。 */
+  emptyLabel?: string;
+}
+const { item, source = undefined, acquireTag = false, emptyLabel } = Astro.props;
+const src = source ?? (item as { source?: string }).source ?? "";
+const neighbors = load("neighbors");
+// 任务章节页已删除；标题仍从留档的 quests 数据层（public/data/quests.json）读取，仅用于文字标签。
+const taskTitles = questTitles;
+const questRewards = ((item as { questSources?: { taskId: number }[] }).questSources ?? []).flatMap(({ taskId }) => {
+  const title = taskTitles.get(taskId)?.trim();
+  return title ? [{ id: taskId, title }] : [];
+});
+const neighborRewards = ((item as SourceItem).neighborSources ?? []).flatMap((entry) => {
+  const neighbor = neighbors.find((n) => n.npcId === entry.npcId);
+  if (!neighbor) return [];
+  const label = entry.kind === "其他" ? entry.sourceText : neighbor.name + entry.kind;
+  return [{ neighbor, label, sourceText: entry.sourceText }];
+});
+const showSource = Boolean(src) && !neighborRewards.some((entry) => entry.sourceText === src);
+const pending = item.status === "未核实" || (!src && !questRewards.length && !neighborRewards.length);
+
+// 「获取：…」文字行：来源文字 + 拾光配置里的「格连商店购买」（按文字去重）。
+const fact = acquireTag ? loadCodexFacts().get(item.id) : undefined;
+const shopTitle = fact && fact.shopTabs.length > 0 ? codexShopTitle(fact) : "";
+const acquire = [...new Set([
+  ...(showSource ? [src] : []),
+  ...(shopTitle ? ["格连商店购买"] : []),
+])];
+---
+
+{acquireTag ? (
+  (acquire.length > 0 || pending) && (
+    <p class:list={["card-source-line", "acquire-line"]}>
+      {acquire.length > 0 && (
+        <span class="acquire-text" title={shopTitle || undefined} tabindex={shopTitle ? 0 : undefined}>
+          获取：{acquire.join("；")}
+        </span>
+      )}
+      {acquire.length > 0 && pending && <br />}
+      {pending && <span class="acquire-text is-pending">{emptyLabel || "获取方式待确认"}</span>}
+    </p>
+  )
+) : (
+  <>
+    {showSource && (src === "完成相关备忘事项"
+      ? <p class="card-source-line">完成相关备忘事项</p>
+      : <p class="card-source-line">{src}</p>
+    )}
+    {pending && <p class="card-source-line acquire-text is-pending">获取方式待确认</p>}
+  </>
+)}
+{(questRewards.length > 0 || neighborRewards.length > 0) && (
+  <div class="card-meta source-pill-list">
+    {questRewards.map((task) => (
+      <span class="tag tag-xs tag-blue source-pill">任务 · {task.title}</span>
+    ))}
+    {neighborRewards.map(({ neighbor, label }) => (
+      <a class="tag tag-xs tag-green tag-link source-pill" href={`/neighbors/${neighbor.npcId}/`}>
+        {label}
+      </a>
+    ))}
+  </div>
+)}
+
+<style>
+  .source-pill-list {
+    margin-top: 2px;
+  }
+  .source-pill {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 「获取：…」纯文字行：继承 .card-source-line（含 compact-grid 的两行截断），不再使用金色标签 */
+  .acquire-line {
+    margin-top: 4px;
+  }
+  .acquire-text {
+    overflow-wrap: anywhere;
+  }
+  .acquire-text[tabindex] {
+    cursor: help;
+  }
+  .acquire-text.is-pending {
+    opacity: 0.85;
+  }
+</style>

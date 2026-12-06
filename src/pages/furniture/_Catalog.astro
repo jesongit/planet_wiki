@@ -1,0 +1,101 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, groups, asset } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+import Actions from "@/components/Actions.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
+import { catalogPageHref, catalogPageSize, prepareCatalogSections, type CatalogPage } from "@/lib/catalog-page";
+import { furniturePropertyTags } from "@/lib/furniture-properties";
+import CatalogPagination from "@/components/CatalogPagination.astro";
+import ItemSources from "./_ItemSources.astro";
+import CodexHub from "@/components/CodexHub.astro";
+import { itemQuality } from "@/lib/catalog-quality";
+import { inHomepageCodex } from "@/lib/codex-homepage";
+import { tagTone } from "@/lib/tag-tones";
+
+const { page } = Astro.props as { page: CatalogPage };
+const items = load("furniture").items;
+const grouped = groups(items, (i) => (i.craftable ? "DIY 可制作家具" : "非制作家具"));
+const baseItems = prepareCatalogSections(grouped, "all").flatMap(({ rows }) => rows);
+// 与客户端排序一致：图鉴内（计入进度）在前、图鉴外在后，各自保持原顺序；分页与锚点映射均基于此顺序
+const orderedItems = [...baseItems.filter((i) => inHomepageCodex(i.id, "furniture")), ...baseItems.filter((i) => !inHomepageCodex(i.id, "furniture"))];
+const offset = page === "all" ? 0 : (page - 1) * catalogPageSize;
+const visibleItems = page === "all" ? orderedItems : orderedItems.slice(offset, offset + catalogPageSize);
+const itemIds = page === "all" ? undefined : orderedItems.map(({ id }) => id).join(",");
+
+---
+
+<BaseLayout
+  activeNav={'/furniture/'}
+  noindex={page === "all"}
+  title="家具图鉴"
+  description="查询家具分类、套组及制作材料和获取来源。"
+>
+  <CodexHub active="furniture" />
+
+  <FilterBarSkeleton count={items.length}
+    kind="furniture"
+    catalogFullHref={page === "all" ? undefined : catalogPageHref("furniture", "all")}
+    catalogPage={page === "all" ? undefined : page}
+    catalogItemIds={itemIds}
+    rows={buildFilterRows(
+      "furniture",
+      items.map((i) => ({
+        quality: itemQuality(i.decorQualityRank)?.label,
+        group: i.group,
+      })),
+    )}
+  >
+    <Fragment slot="pagination">
+      {page !== "all" && <CatalogPagination kind="furniture" page={page} total={items.length} />}
+    </Fragment>
+  </FilterBarSkeleton>
+
+  <div class="grid compact-grid furniture-grid" data-catalog-cards>
+    {visibleItems.map((i) => {
+      const quality = itemQuality(i.decorQualityRank);
+      return (
+        <Card
+          title={i.name}
+          path={i.icon}
+          thumbSize="md"
+          tier={quality?.tier}
+          tierLabel={i.group}
+          id={"item-" + i.id}
+          data-id={i.id}
+          data-en={i.en}
+          data-name={i.name}
+          data-tag={i.tag}
+          data-set={i.setName}
+          data-craftable={String(i.craftable)}
+          data-group={i.group}
+          data-quality={quality?.label}
+          data-outside-codex={inHomepageCodex(i.id, "furniture") ? undefined : ""}
+        >
+          <Actions slot="head-right" kind="furniture" id={i.id} craft={i.craftable} inline showOnLoad />
+
+          <Fragment slot="sub">
+            {i.setId && i.setName && (
+              <a class:list={["tag", "tag-xs", "tag-link", tagTone("set")]} href={"/furniture/sets/" + i.setId + "/"}>{i.setName}</a>
+            )}
+            {furniturePropertyTags(i).map((p) => <span class:list={["tag", "tag-xs", p.tone]}>{p.text}</span>)}
+          </Fragment>
+          {/* 正文顺序：副标签（sub 插槽）→ 材料列表 → 获取标签（含任务/友邻关联） */}
+          {i.craftable && i.mats && i.mats.length > 0 && (
+            <div class="mat-list">
+              {i.mats.map((m) => (
+                <span class="mat-pill mat-pill-sm">
+                  {m.icon && <img class="pill-icon" loading="lazy" decoding="async" src={asset(m.icon)} alt="" />}
+                  {m.name} <strong>×{m.qty}</strong>
+                </span>
+              ))}
+            </div>
+          )}
+          <ItemSources item={i} acquireTag />
+        </Card>
+      );
+    })}
+  </div>
+  {page !== "all" && <CatalogPagination kind="furniture" page={page} total={items.length} bottom />}
+</BaseLayout>

@@ -1,0 +1,27 @@
+---
+interface Props {
+  value: number;
+}
+const { value } = Astro.props;
+---
+
+<span class="price">
+  <img src="/assets/standalone/58952.png" alt="" width="14" height="14" loading="lazy" decoding="async" />
+  <span>{value} 碎钱</span>
+</span>
+
+<style>
+  .price {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .price img {
+    flex: none;
+    object-fit: contain;
+  }
+</style>

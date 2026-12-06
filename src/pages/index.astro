@@ -1,0 +1,304 @@
+---
+import { seasonCover } from "@/lib/asset-url";
+import CodeTicket from "@/components/CodeTicket.astro";
+import { sortCodes } from "@/lib/redeem-codes";
+import EventPoster from "@/components/EventPoster.astro";
+import Timeline from "@/components/Timeline.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import "@/styles/home.css";
+import { load, asset } from "@/lib/wiki";
+import { homepageMetrics } from "@/lib/codex-homepage";
+import { SITE_NAME } from "@/lib/site";
+
+const { counts } = load("meta");
+const { season } = load("world");
+const { codes, activities, redeemGuide, updatedAt } = load("events");
+const neighbors = load("neighbors");
+
+const chapters = season.chapters.map((ch) => {
+  const path = ch.photoImage || ch.cardImage;
+  const variants = seasonCover(path);
+
+  return {
+    ...ch,
+    cover: variants?.full ?? asset(path) ?? "",
+    coverSrcset: variants ? `${variants.small} 720w, ${variants.full} 1100w` : undefined,
+    summaryFlat: (ch.summary || "").replace(/\n+/g, " "),
+  };
+});
+const cover = chapters[0];
+
+const cnCodes = codes.filter((c) => c.region === "国服");
+const intlCodes = codes.filter((c) => c.region !== "国服");
+const codeShareText = [
+  "星布谷地 兑换码",
+  ...codes.map((c) => `${c.code}  ${c.reward || ""}`.trimEnd()),
+  `更多攻略、图鉴和活动，见${SITE_NAME} https://xbgd.pid.im`,
+].join("\n");
+
+const totalAffinity = neighbors.reduce((sum, n) => sum + n.affinity.length, 0);
+
+const dashMetrics = [
+  { href: "/neighbors/", label: "亲密度任务", key: "affinity", total: totalAffinity, ids: undefined, aliases: undefined },
+  // 「其他」(materials) 不支持标记、没有进度，不计入看板与总数
+  ...homepageMetrics().filter((m) => m.category !== "materials"),
+  { href: "/achievements/", label: "成就档位", key: "achievement-tiers", total: counts.achievementTiers, ids: undefined, aliases: undefined },
+];
+
+const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
+---
+
+<BaseLayout
+  title={SITE_NAME}
+  description="查找《星布谷地》的动物捕捉条件、烹饪食谱、家具与服装套组，跟进公测活动和兑换码。"
+>
+  <h1 class="sr-only">{SITE_NAME}</h1>
+
+  <!-- 0. 双页绘本手账本（标题页 + 便签页，v2 手账风） -->
+  <section
+    class="home-journal"
+    aria-labelledby="journal-title"
+    data-season-carousel
+    data-chapters={JSON.stringify(
+      chapters.map((c) => ({
+        title: c.title,
+        volume: c.volume || "奇季章节",
+        taskCount: c.taskCount,
+        summary: c.summaryFlat,
+        cover: c.cover,
+        coverSrcset: c.coverSrcset,
+        href: `/world/#chapter-${c.id}`,
+      })),
+    )}
+  >
+    <div class="storybook-spread">
+      <!-- 左页：手账标题 + 福利兑换码 -->
+      <div class="spread-left-page home-season-left">
+        <div class="journal-left-head">
+          <h2 class="spread-title" id="journal-title">
+            今日谷地手账
+            <span class="spread-title-ribbon">JOURNAL</span>
+          </h2>
+          <div class="journal-live-strip" aria-label="当前实时时间与季节">
+            <span class="journal-live-clock" data-live-clock-time>--:--</span>
+            <span class="journal-live-tag" data-live-clock-period>白天</span>
+            <span class="journal-live-tag" data-live-clock-season>冬季</span>
+            <span class="journal-live-season" data-live-clock-season-name>{season.name} · {season.subtitle}</span>
+          </div>
+        </div>
+
+        <div class="today-desk-codes-block home-left-codes">
+          <div class="today-block-head">
+            <span class="today-block-title">
+              <img src="/assets/official/mascot-gift.png" alt="" />
+              <span>福利兑换码</span>
+              <span class="today-time-pill">核验 {updatedAt}</span>
+            </span>
+            <div class="home-code-actions">
+              {codes.length > 0 && (
+                <button class="home-code-region-tab home-code-share" type="button"                 data-action="copy-code"
+                data-code-share
+                data-code={codeShareText}
+                title="复制当前页签（国服）的全部兑换码"
+                aria-label="复制当前页签（国服）的全部兑换码"
+              >
+                分享所有兑换码
+                <span aria-hidden="true" data-code-share-region>（国服）</span>
+              </button>
+              )}
+              {intlCodes.length > 0 && (
+                <div class="home-code-region-tabs" data-code-region-tabs role="group" aria-label="切换区服兑换码">
+                  <button class="home-code-region-tab is-active" type="button" data-region-tab="国服" aria-pressed="true">
+                    国服 (<span data-region-redeem-count="国服">{cnCodes.length}</span>)
+                  </button>
+                  <button class="home-code-region-tab" type="button" data-region-tab="国际服" aria-pressed="false">
+                    国际服 (<span data-region-redeem-count="国际服">{intlCodes.length}</span>)
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+          <div class="home-cn-codes-scroll" data-home-codes-grid role="region" aria-label="兑换码列表" tabindex="0">
+            {/* 区服内排序：未兑换有限时（近→远，过期在后）→ 长期 → 未标注 → 已兑换（见 src/lib/redeem-codes.ts sortCodes） */}
+            {sortCodes(codes).map((c) => (
+              <CodeTicket code={c} compact hidden={intlCodes.length > 0 && c.region !== "国服"} />
+            ))}
+          </div>
+          {redeemGuide?.length > 0 && (
+            <div class="home-redeem-guide">
+              {redeemGuide.map((g: { region: string; steps?: string; pc?: string; touch?: string }) => (
+                <p
+                  class="home-redeem-guide-line"
+                  data-redeem-guide-region={g.region}
+                  hidden={intlCodes.length > 0 && g.region !== "国服"}
+                >
+                  <strong>{g.region}兑换路径：</strong>
+                  {g.steps && <span>{g.steps}</span>}
+                  {g.pc && <span class="redeem-platform">PC：{g.pc}</span>}
+                  {g.touch && <span class="redeem-platform">移动端：{g.touch}</span>}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <!-- 右页：此刻可抓 + 当季大图 + 图下章节目录 -->
+      <div class="spread-right-page home-today-desk" id="homeCodesDesk">
+        <div class="right-page-header">
+          <span class="right-page-title">
+            <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+            谷地生活便笺
+          </span>
+          <a class="home-catch-pill" href="/creatures/?now=1">此刻可抓 ↗</a>
+        </div>
+
+        <div class="scrapbook-photo-card">
+          <a
+            href={`/world/#chapter-${cover.id}`}
+            class="scrapbook-photo-frame"
+            data-season-link
+            title="点击进入星海奇季查看章节详情"
+          >
+            <img
+              data-season-img
+              src={cover.cover}
+              srcset={cover.coverSrcset}
+              sizes="(max-width: 1040px) calc(100vw - 64px), 550px"
+              fetchpriority="high"
+              alt={cover.title}
+            />
+            <div class="home-season-scrim"></div>
+            <div class="home-season-overlay">
+              <div class="home-season-badges">
+                <span class="season-glass-pill">{season.name} · {season.subtitle}</span>
+                <span class="tag tag-gold" data-season-vol>{cover.volume || "上卷"}</span>
+                <span class="tag tag-blue" data-season-tasks>{cover.taskCount} 步任务</span>
+              </div>
+              <div class="home-season-caption">
+                <h2 data-season-title>{cover.title}</h2>
+                <p data-season-desc>{cover.summaryFlat}</p>
+              </div>
+            </div>
+          </a>
+          {chapters.length > 1 && (
+            <>
+              <button class="home-season-arrow is-prev" type="button" data-season-prev aria-label="上一章" title="上一章">
+                <img src="/assets/official/arrow-left.png" alt="" />
+              </button>
+              <button class="home-season-arrow is-next" type="button" data-season-next aria-label="下一章" title="下一章">
+                <img src="/assets/official/arrow-right.png" alt="" />
+              </button>
+            </>
+          )}
+        </div>
+
+        {chapters.length > 1 && (
+          <div
+            class="home-season-dots home-season-dots-under"
+            role="group"
+            aria-label="切换奇季章节"
+            style={`grid-template-columns:repeat(${Math.min(chapters.length, 3)}, minmax(0, 1fr))`}
+          >
+            {chapters.map((ch, idx) => (
+              <button
+                class:list={["home-season-dot", { "is-active": idx === 0 }]}
+                type="button"
+                data-season-dot={idx}
+                aria-pressed={idx === 0}
+                aria-label={ch.title}
+                title={ch.title}
+              ><span>0{idx + 1}</span><b>{ch.title}</b></button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. 活动周期时间轴（置顶全宽展示） -->
+  <Timeline />
+
+  <!-- 2. 我的小星球标记进度 -->
+  <section class="wiki-section" id="wikiProgressSection">
+    <div class="progress-storybook-board" data-collection-dashboard>
+      <div class="section-head" style="margin:0;">
+        <div class="section-title-group">
+          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+          <h2 class="section-title">我的小星球标记进度</h2>
+          <span class="progress-total-pill" data-grand-progress data-grand-total={grandTotal}>
+            共 {grandTotal} 项可追踪条目
+          </span>
+        </div>
+        <button class="btn btn-secondary btn-sm" type="button" data-action="backup">
+          <span class="progress-export-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3v12m-4-4 4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+            </svg>
+          </span>
+          <span class="progress-export-label"
+            >导出<span class="progress-export-extra">进度 / 缺漏清单</span></span
+          >
+        </button>
+      </div>
+      <div class="progress-grid progress-grid-compact">
+        {dashMetrics.map((m) => (
+          <a
+            class="progress-item-card"
+            href={m.href}
+            data-progress={m.key}
+            data-total={m.total}
+            data-label={m.label}
+            data-ids={m.ids}
+            data-progress-aliases={m.aliases}
+          >
+            <div class="progress-ring" data-progress-ring aria-hidden="true">
+              <span data-progress-pct>0%</span>
+            </div>
+            <div class="progress-card-top">
+              <span class="progress-card-label">
+                <img src="/assets/official/star-brown.png" alt="" />
+                <span>{m.label}</span>
+              </span>
+              <span class="progress-card-val" data-progress-val>
+                0/{m.total} (0%)
+              </span>
+            </div>
+            <div class="flat-bar">
+              <div class="flat-bar-fill" data-progress-fill style="width:0%"></div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 官方网页活动海报 -->
+  <section class="wiki-section" id="homeEventsSection">
+    <div class="section-head">
+      <div class="section-title-group">
+        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+        <h2 class="section-title">官方网页活动</h2>
+        <span class="section-sub">起止时间已核对官方活动规则，点击「前往参与」即可直达活动页</span>
+      </div>
+    </div>
+    <div class="grid grid-2">
+      {activities.map((a) => (
+        <EventPoster activity={a} />
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .redeem-platform { display: block; }
+</style>

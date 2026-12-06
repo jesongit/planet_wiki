@@ -1,0 +1,69 @@
+---
+import { asset } from "@/lib/wiki";
+import type { load } from "@/lib/wiki";
+
+type Activity = ReturnType<typeof load<"events">>["activities"][number];
+const { activity: act } = Astro.props as { activity: Activity };
+const bgUrl = asset(act.coverImage);
+---
+
+<article class="event-poster-card" id={act.id}>
+  <div
+    class:list={["event-poster-hero", `event-poster-${act.color || "gold"}`]}
+    style={bgUrl ? `background-image:url('${bgUrl}')` : undefined}
+  >
+    <div class="event-poster-scrim"></div>
+    <div class="event-poster-overlay">
+      <div class="card-meta">
+        <span
+          class="tag tag-green"
+          data-activity-status
+          data-start={act.startTime}
+          data-end={act.endTime}
+          hidden
+        />
+        <span class="tag tag-blue">{act.region} · {act.category}</span>
+        {act.badge && <span class="tag tag-gold">{act.badge}</span>}
+      </div>
+      <div class="event-poster-bottom">
+        <div>
+          <h3 class="event-poster-title">{act.title}</h3>
+          <p class="event-poster-time">{act.startLabel} ～ {act.endLabel}</p>
+        </div>
+        <a
+          class="btn btn-primary btn-sm"
+          href={act.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>前往参与 ↗</span>
+          <img class="btn-corner-star" src="/assets/official/star-cream.png" alt="" />
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="event-poster-body">
+    <p class="detail-text">{act.summary}</p>
+
+    <div>
+      <div class="kv-label" style="margin-bottom:6px;">活动奖励</div>
+      <div class="mat-list">
+        {act.rewards.map((rw) => (
+          <span class="mat-pill">{rw}</span>
+        ))}
+      </div>
+    </div>
+
+    {act.rules.length > 0 && (
+      <div class="event-rules-details">
+        <div class="kv-label">官方参与规则与领奖说明</div>
+        <ul>
+          {act.rules.map((r) => (
+            <li>{r}</li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
+</article>

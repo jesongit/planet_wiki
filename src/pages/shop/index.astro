@@ -1,0 +1,56 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Card from "@/components/Card.astro";
+import CodexHub from "@/components/CodexHub.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import Price from "@/components/Price.astro";
+import { noQualityLabel } from "@/lib/filter-config";
+import { buildFilterRows } from "@/lib/filter-options";
+import { shopProducts, shopShelfTabs } from "@/lib/shop-catalog";
+
+const filterRows = buildFilterRows("shop", shopProducts.map(({ shelf, quality }) => ({
+  shelf,
+  quality: quality?.label ?? noQualityLabel,
+})));
+---
+
+<BaseLayout
+  title="格连商店"
+  description="按名称、货架和品质查阅商店商品及配置参考单价。"
+>
+  <CodexHub active="shop" />
+
+  <FilterBarSkeleton
+    count={shopProducts.length}
+    clientPager={shopProducts.length}
+    kind="shop"
+    catalogShelfTabs={shopShelfTabs}
+    rows={filterRows}
+  />
+
+  <div class="grid compact-grid">
+    {shopProducts.map(({ itemId, name, icon, href, quality, rowIds, shelf, price }) => (
+      <Card
+        class="shop-card"
+        id={String(rowIds[0])}
+        title={name}
+        path={icon}
+        href={href}
+        thumbSize="md"
+        tier={quality?.tier}
+        tierLabel={quality?.label ?? noQualityLabel}
+        data-id={itemId}
+        data-name={name}
+        data-quality={quality?.label ?? noQualityLabel}
+        data-shelf={shelf}
+        data-price={price}
+        data-row-ids={rowIds.slice(1).join(" ") || undefined}
+      >
+        <Fragment slot="sub">
+          <span class="tag tag-xs">{shelf}</span>
+          <Price value={price} />
+        </Fragment>
+      </Card>
+    ))}
+  </div>
+</BaseLayout>

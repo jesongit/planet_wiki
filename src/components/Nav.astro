@@ -1,0 +1,32 @@
+---
+import { navigation, isNavGroupActive, isNavLinkCurrent } from "@/lib/navigation";
+const { activeNav } = Astro.props;
+---
+
+{navigation.map((group) => {
+  const { label, links } = group;
+  const isActive = isNavGroupActive(group, activeNav);
+  const isCurrent = links.length === 1 && isNavLinkCurrent(links[0][1], activeNav);
+  return links.length === 1 ? (
+    <a class:list={[{ active: isActive }]} href={links[0][1]} aria-current={isCurrent ? "page" : undefined}>
+      {label}
+    </a>
+  ) : (
+    <details class="nav-drop-wrap" data-active={isActive ? "true" : undefined}>
+      <summary class:list={["nav-drop-trigger", { active: isActive }]}>
+        {label} <span class="nav-caret" aria-hidden="true">▾</span>
+      </summary>
+      <div class="nav-drop-menu">
+        {links.map(([name, href]) => (
+          <a
+            class:list={["nav-drop-item", { active: isNavLinkCurrent(href, activeNav) }]}
+            href={href}
+            aria-current={isNavLinkCurrent(href, activeNav) ? "page" : undefined}
+          >
+            {name}
+          </a>
+        ))}
+      </div>
+    </details>
+  );
+})}

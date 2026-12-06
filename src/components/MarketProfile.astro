@@ -1,0 +1,99 @@
+---
+// 互助频道共用的三格身份输入（昵称 / 星空码 / UID）+「历史填写」行。读写与校验在 src/scripts/market-shared.ts 的 initProfile()。
+const { id = "market" } = Astro.props;
+---
+
+<div class="market-profile" data-market-profile={id}>
+  <label class="market-field">
+    <span class="market-field-label">昵称 <em>选填</em></span>
+    <input
+      class="market-input"
+      type="text"
+      data-profile-field="nick"
+      maxlength="16"
+      placeholder="选填，展示给其他谷民"
+      autocomplete="off"
+    />
+  </label>
+  <label class="market-field">
+    <span class="market-field-label">星空码</span>
+    <input
+      class="market-input"
+      type="text"
+      data-profile-field="starCode"
+      maxlength="32"
+      placeholder="字母、数字、- 或 _"
+      autocomplete="off"
+      spellcheck="false"
+    />
+  </label>
+  <label class="market-field">
+    <span class="market-field-label">UID</span>
+    <input
+      class="market-input"
+      type="text"
+      inputmode="numeric"
+      pattern="\d*"
+      data-profile-field="uid"
+      maxlength="20"
+      placeholder="游戏内玩家 ID"
+      autocomplete="off"
+    />
+  </label>
+  {/* 历史填写（§6.1-3）：由脚本渲染，没有历史时整行隐藏；只在发布弹窗内出现 */}
+  <div class="market-history" data-profile-history hidden>
+    <span class="market-history-label">历史填写</span>
+    <div class="market-history-list" data-profile-history-list></div>
+  </div>
+  <p class="market-hint" data-profile-hint hidden></p>
+</div>
+
+<style is:global>
+  .market-profile {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .market-profile > .market-field {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .market-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    margin-top: 0;
+  }
+  .market-field-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink-2);
+  }
+  .market-field-label em {
+    margin-left: 4px;
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+  .market-hint,
+  .market-history {
+    flex-basis: 100%;
+  }
+  .market-hint {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--coral-ink);
+  }
+  .market-input.is-invalid {
+    box-shadow: inset 0 0 0 2px var(--coral);
+  }
+  /* 手机：三格各占一整行 */
+  @media (max-width: 560px) {
+    .market-profile > .market-field {
+      flex-basis: 100%;
+    }
+  }
+</style>

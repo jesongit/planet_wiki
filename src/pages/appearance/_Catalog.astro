@@ -1,0 +1,100 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, groups } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
+import Actions from "@/components/Actions.astro";
+import { catalogPageHref, catalogPageSize, prepareCatalogSections, type CatalogPage } from "@/lib/catalog-page";
+import CatalogPagination from "@/components/CatalogPagination.astro";
+import { appearancePropertyTags } from "@/lib/appearance-properties";
+import { codexHasDaily, codexShopTitle, loadCodexFacts } from "@/lib/codex";
+import ItemSources from "../furniture/_ItemSources.astro";
+import CodexHub from "@/components/CodexHub.astro";
+import { itemQuality } from "@/lib/catalog-quality";
+import { inHomepageCodex } from "@/lib/codex-homepage";
+import { tagTone } from "@/lib/tag-tones";
+
+const { page } = Astro.props as { page: CatalogPage };
+const items = load("appearance").items;
+const grouped = groups(items, (i) => i.category);
+const baseItems = prepareCatalogSections(grouped, "all").flatMap(({ rows }) => rows);
+// 与客户端排序一致：图鉴内（计入进度）在前、图鉴外在后，各自保持原顺序；分页与锚点映射均基于此顺序
+const orderedItems = [...baseItems.filter((i) => inHomepageCodex(i.id, "appearance")), ...baseItems.filter((i) => !inHomepageCodex(i.id, "appearance"))];
+const offset = page === "all" ? 0 : (page - 1) * catalogPageSize;
+const visibleItems = page === "all" ? orderedItems : orderedItems.slice(offset, offset + catalogPageSize);
+const itemIds = page === "all" ? undefined : orderedItems.map(({ id }) => id).join(",");
+
+---
+
+<BaseLayout
+  activeNav={'/appearance/'}
+  noindex={page === "all"}
+  title="外观图鉴"
+  description="查询外观分类、套组及获取来源。"
+>
+  <CodexHub active="appearance" />
+
+  <FilterBarSkeleton count={items.length}
+    kind="appearance"
+    catalogFullHref={page === "all" ? undefined : catalogPageHref("appearance", "all")}
+    catalogPage={page === "all" ? undefined : page}
+    catalogItemIds={itemIds}
+    rows={buildFilterRows(
+      "appearance",
+      items.map((i) => ({
+        category: i.category,
+        quality: itemQuality(i.decorQualityRank)?.label,
+      })),
+    )}
+  >
+    <Fragment slot="pagination">
+      {page !== "all" && <CatalogPagination kind="appearance" page={page} total={items.length} />}
+    </Fragment>
+  </FilterBarSkeleton>
+
+  <div class="grid compact-grid" data-catalog-cards>
+    {visibleItems.map((i) => {
+      const quality = itemQuality(i.decorQualityRank);
+      return (
+        <Card
+          title={i.name}
+          path={i.icon}
+          thumbSize="md"
+          tier={quality?.tier}
+          tierLabel={i.category}
+          id={"item-" + i.id}
+          data-id={i.id}
+          data-en={i.en}
+          data-name={i.name}
+          data-tag={i.tag}
+          data-set={i.setName}
+          data-category={i.category}
+          data-quality={quality?.label}
+          data-outside-codex={inHomepageCodex(i.id, "appearance") ? undefined : ""}
+        >
+          <Fragment slot="sub">
+            {i.setId && i.setName && (
+              <a class:list={["tag", "tag-xs", "tag-link", tagTone("set")]} href={"/appearance/sets/" + i.setId + "/"}>
+                {i.setName}
+              </a>
+            )}
+            {appearancePropertyTags(i).map((p) => <span class:list={["tag", "tag-xs", p.tone]}>{p.text}</span>)}
+            {(() => {
+              const fact = loadCodexFacts().get(i.id);
+              return fact && codexHasDaily(fact) && (
+                <span class:list={["tag", "tag-xs", tagTone("daily")]} title={codexShopTitle(fact)} tabindex={0}>每日刷新</span>
+              );
+            })()}
+          </Fragment>
+
+          <Actions slot="head-right" kind="appearance" id={i.id} inline showOnLoad />
+
+          {/* 下方只保留「获取：…」。套装链接与属性标签已移到副标签行。 */}
+          <ItemSources item={i} acquireTag emptyLabel="待补录" />
+        </Card>
+      );
+    })}
+  </div>
+  {page !== "all" && <CatalogPagination kind="appearance" page={page} total={items.length} bottom />}
+</BaseLayout>

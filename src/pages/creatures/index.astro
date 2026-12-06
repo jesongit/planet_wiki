@@ -1,0 +1,92 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, shortRegion, shortWeather, shortHabitat } from "@/lib/wiki";
+import { tagTone } from "@/lib/tag-tones";
+import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
+import Actions from "@/components/Actions.astro";
+import CodexHub from "@/components/CodexHub.astro";
+import { creatureQuality } from "@/lib/creature-quality";
+import { inHomepageCodex } from "@/lib/codex-homepage";
+
+const allAnimals = load("creatures");
+const animals = allAnimals.filter((item) => inHomepageCodex(item.id, "creatures"));
+const progressIds = new Set(animals.map(({ id }) => id));
+---
+
+<BaseLayout
+  title="动物图鉴"
+  description="按地区、生境、时段、天气和季节查找动物与捕捉方式。"
+>
+  <CodexHub active="creatures" />
+
+  {/* 大进度条已移除（与图鉴按钮区重复）；保留 sr-only 容器承载同样的 data-*，供全局进度统计 */}
+  <div class="sr-only" data-page-progress="creatures" data-total={animals.length}
+    data-ids={animals.map(({ id }) => id).join(",")} data-label="生物图鉴标记进度">
+    <span data-progress-text>生物图鉴标记进度：0 / {animals.length}</span>
+    <span data-progress-pct>0%</span>
+  </div>
+
+  <FilterBarSkeleton count={allAnimals.length}
+    clientPager={allAnimals.length}
+    kind="creatures"
+    now
+    rows={buildFilterRows(
+      "creatures",
+      allAnimals.map((a) => {
+        const quality = creatureQuality(a.codexStarScores);
+        return {
+          category: a.cat,
+          quality: quality?.label,
+          region: a.region,
+          time: a.time,
+          weather: a.weather,
+          season: a.season,
+          tier: quality?.tier,
+        };
+      }),
+    )}
+  />
+
+  <div class="grid compact-grid">
+    {/* 与客户端排序一致：图鉴内在前、图鉴外在后，各自保持原顺序 */}
+    {[...animals, ...allAnimals.filter((a) => !progressIds.has(a.id))].map((a) => {
+      const weatherLimited = Boolean(a.weather && a.weather !== "任意天气");
+      const seasonLimited = Boolean(a.season && !/全年|任意|未知/.test(a.season));
+      const quality = creatureQuality(a.codexStarScores);
+      return (
+        <Card
+          title={a.name}
+          href={"/creatures/" + a.id + "/"}
+          path={a.icon}
+          thumbSize="md"
+          tier={quality?.tier}
+          tierLabel={a.cat}
+          data-id={a.id}
+          data-outside-codex={progressIds.has(a.id) ? undefined : ""}
+          data-category={a.cat}
+          data-region={a.region}
+          data-time={a.time}
+          data-weather={a.weather}
+          data-season={a.season}
+          data-quality={quality?.label}
+          data-en={a.en}
+          data-name={a.name}
+        >
+          <Fragment slot="sub">
+            {a.region && a.region !== "全地区" && <span class:list={["tag", "tag-xs", tagTone("region")]}>{shortRegion(a.region)}</span>}
+            {a.habitat && <span class:list={["tag", "tag-xs", tagTone("habitat")]}>{shortHabitat(a.habitat)}</span>}
+            {a.time && a.time !== "全天" && <span class:list={["tag", "tag-xs", tagTone("time")]}>{a.time}</span>}
+            {a.weather && weatherLimited && <span class:list={["tag", "tag-xs", tagTone("weather")]}>{shortWeather(a.weather)}</span>}
+            {a.season && seasonLimited && <span class:list={["tag", "tag-xs", tagTone("season")]}>{a.season}</span>}
+          </Fragment>
+
+          <Actions slot="head-right" kind="creatures" id={a.id} inline showOnLoad />
+
+          {a.desc && <p class="card-desc">{a.desc}</p>}
+        </Card>
+      );
+    })}
+  </div>
+</BaseLayout>

@@ -1,0 +1,43 @@
+import { load } from "@/lib/wiki";
+
+const items = new Map<number, { name: string; icon?: string }>();
+function add(id: number | null, name: string, icon?: string) {
+  if (id == null || !name) return;
+  const previous = items.get(id);
+  items.set(id, { name: previous?.name || name, icon: previous?.icon || icon });
+}
+
+for (const item of load("furniture").items) {
+  add(item.id, item.name, item.icon);
+  add(item.cardId, item.cardName);
+}
+for (const [id, item] of Object.entries(load("materials"))) add(Number(id), item.name, item.icon);
+for (const item of load("appearance").items) add(item.id, item.name, item.icon);
+for (const item of load("creatures")) add(item.id, item.name, item.icon);
+for (const recipe of load("cooking")) {
+  add(recipe.id, recipe.recipeItem);
+  add(recipe.productId, recipe.name, recipe.icon);
+}
+const garden = load("gardening");
+for (const item of garden.gathering) add(item.id, item.name, item.icon);
+for (const crop of garden.crops) {
+  add(crop.seedId, crop.seedName, crop.icon);
+  for (const variant of crop.variants) {
+    add(variant.plantId, variant.plantName);
+    add(variant.fruitId, variant.fruitName, variant.icon);
+  }
+}
+for (const flower of garden.flowers) {
+  add(flower.plantId, flower.plantName, flower.icon);
+  add(flower.materialId, flower.materialName);
+  add(flower.budId, flower.budName);
+}
+for (const chain of garden.chains) {
+  add(chain.seedId, chain.seedName, chain.icon);
+  for (const stage of chain.stages) add(stage.id, stage.name);
+}
+for (const fertilizer of garden.fertilizers) add(fertilizer.itemId, fertilizer.name);
+
+export function lookupItem(id: number) {
+  return items.get(id);
+}

@@ -1,0 +1,6 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": { "resolveJsonModule": true, "paths": { "@/*": ["./src/*"] } },
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist", "site", "media_archive"]
+}

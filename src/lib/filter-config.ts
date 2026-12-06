@@ -1,0 +1,141 @@
+// 筛选相关纯配置与标签逻辑（无 DOM 依赖，可同时在 Astro 服务端与客户端脚本中使用）
+export const pillDimensions: Record<string, string[]> = {
+  creatures: ["category", "quality", "region", "time", "weather", "season"],
+  cooking: ["quality", "appliance", "dishTags", "stamina", "effects", "clientTierCn"],
+  // 「来源」（craftable）不再是家具图鉴的筛选维度；卡片仍输出 data-craftable 供操作按钮使用
+  furniture: ["quality", "group"],
+  appearance: ["category", "quality"],
+  shop: ["shelf", "quality"],
+  gathering: ["major", "category"],
+  crops: ["quality", "crop", "mutation"],
+  flowers: ["flower", "color", "quality", "source"],
+  chains: [],
+  achievements: ["category"],
+  neighbors: [],
+};
+
+/** 不提供排序的图鉴：筛选条不渲染「排序」行，客户端也不创建排序 UI，始终保持页面默认顺序。 */
+export const noSortKinds: ReadonlySet<string> = new Set(["neighbors", "achievements"]);
+
+export const shopSortOptions = [
+  { field: "id", label: "默认", dir: "asc", toggleable: false },
+  { field: "name", label: "名称", dir: "asc", toggleable: true },
+  { field: "quality", label: "品质", dir: "desc", toggleable: true },
+  { field: "price", label: "价格", dir: "asc", toggleable: true },
+] as const;
+export const noQualityLabel = "无品质";
+
+export const names: Record<string, string> = {
+  major: "大类",
+  category: "分类",
+  quality: "品质",
+  region: "地区",
+  time: "时段",
+  weather: "天气",
+  season: "季节",
+  appliance: "厨具",
+  typeCn: "类型",
+  dishTags: "菜式",
+  stamina: "力气",
+  effects: "效果",
+  clientTierCn: "档位",
+  craftable: "来源",
+  days: "成熟周期",
+  mutation: "变异色",
+  crop: "品种",
+  flower: "品种",
+  color: "颜色",
+  source: "来源",
+  group: "大类",
+  shelf: "货架",
+  set: "套组",
+};
+
+export const placeholders: Record<string, string> = {
+  creatures: "搜索动物名称、英文名、生境或捕捉方式...",
+  cooking: "搜索菜谱名、英文名、厨具或食材...",
+  furniture: "搜索家具名称、图纸名、材料或套组...",
+  appearance: "搜索外观名称、标签、来源或套组...",
+  shop: "搜索商品名称或编号...",
+  gathering: "搜索采集物名称、分类或来源...",
+  crops: "搜索作物、产物形态或幼苗...",
+  flowers: "搜索花株、花苞、花艺素材或来源...",
+  chains: "搜索种子、树苗或生长阶段...",
+  achievements: "搜索名称、大类或描述...",
+  neighbors: "搜索友邻名字、台词或偏爱礼物...",
+};
+
+export const collectLabels: Record<string, { label: string; missing: string; done: string }> = {
+  creatures: { label: "标记", missing: "未标记", done: "已标记" },
+  cooking: { label: "标记", missing: "未标记", done: "已标记" },
+  furniture: { label: "标记", missing: "未标记", done: "已标记" },
+  appearance: { label: "标记", missing: "未标记", done: "已标记" },
+  crops: { label: "标记", missing: "未标记", done: "已标记" },
+  flowers: { label: "标记", missing: "未标记", done: "已标记" },
+  achievements: { label: "标记", missing: "未标记", done: "已标记" },
+};
+
+export const SEASONS = ["春季", "夏季", "秋季", "冬季"] as const;
+
+// 数值越小越靠前（高品质在前）。同时保留带「品质」后缀的旧名，兼容尚未更新的调用方。
+export const qualityOrder: Record<string, number> = {
+  幻彩: 0,
+  幻彩品质: 0,
+  星屿特产: 1,
+  "DIY 套组": 1,
+  限定外观: 1,
+  含金色果王: 1,
+  金色果王: 1,
+  金色: 1,
+  金色品质: 1,
+  蓝色: 3,
+  蓝色品质: 3,
+  白色: 5,
+  白色品质: 5,
+  果王: 1,
+  丰硕: 3,
+  奇异: 2,
+  常规: 4,
+  // 菜谱档位（clientTier：简单 1 → 招牌 2 → 宴客 3 → 秘制 4）
+  秘制: 1,
+  紫色: 2,
+  紫色品质: 2,
+  限定出没: 2,
+  "DIY 图纸": 2,
+  主题套组: 3,
+  宴客: 2,
+  套装单品: 2,
+  含变异形态: 2,
+  招牌: 3,
+  普通: 4,
+  次品: 5,
+  常规生物: 4,
+  常规家具: 4,
+  常规外观: 4,
+  常规作物: 4,
+  简单: 4,
+  [noQualityLabel]: 99,
+};
+
+export function qualityDotClass(value: string): string {
+  if (value === noQualityLabel) return "is-gray";
+  // 与 qualityOrder 的键保持一致（新旧品质名都识别）。
+  if (value === "幻彩" || value === "幻彩品质") return "is-prismatic";
+  if (/金色|特产|DIY 套组|限定外观|果王|秘制/.test(value)) return "is-gold";
+  if (value === "白色" || value === "白色品质" || value === "次品") return "is-white";
+  if (value === "蓝色" || value === "蓝色品质") return "is-blue";
+  if (/紫色|限定出没|DIY 图纸|主题套组|套装单品|变异|宴客|奇异/.test(value)) return "is-purple";
+  if (/常规作物|^常规$/.test(value)) return "is-green";
+  if (/普通|简单/.test(value)) return "is-green";
+  return "is-blue";
+}
+
+export function formatOptionLabel(key: string, value: string): string {
+  if (key === "craftable") return value === "true" ? "DIY 可制作" : "非制作家具";
+  if (key === "region") return value.replace(/星屿特产$/, "") || value;
+  if (key === "weather") return value === "任意天气" ? "任意" : value;
+  if (key === "appliance") return value === "通用厨具" ? "通用" : value;
+  // 兜底：品质值若仍带「品质」后缀（来自旧数据），展示时去掉。
+  if (key === "quality" && value !== noQualityLabel) return value.replace(/品质$/, "") || value;
+  return value;
+}

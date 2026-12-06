@@ -1,0 +1,785 @@
+{
+ "source": "ed-151",
+ "crops": {
+  "30212": {
+   "variants": [
+    {
+     "fruitId": 30214,
+     "name": "瘦小小麦",
+     "base": 3,
+     "max": 12
+    },
+    {
+     "fruitId": 30215,
+     "name": "小麦",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 30216,
+     "name": "奇异小麦",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 30217,
+     "name": "丰硕小麦",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 30218,
+     "name": "梦幻果王小麦",
+     "base": 75,
+     "max": 300
+    },
+    {
+     "fruitId": 121057,
+     "name": "湖青果王小麦",
+     "base": 113,
+     "max": 450
+    },
+    {
+     "fruitId": 121058,
+     "name": "芝粉果王小麦",
+     "base": 113,
+     "max": 450
+    },
+    {
+     "fruitId": 121059,
+     "name": "春翠果王小麦",
+     "base": 113,
+     "max": 450
+    },
+    {
+     "fruitId": 121060,
+     "name": "青云果王小麦",
+     "base": 135,
+     "max": 540
+    }
+   ],
+   "priceMin": 6,
+   "priceMax": 24
+  },
+  "30213": {
+   "variants": [
+    {
+     "fruitId": 30219,
+     "name": "瘦小番茄",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 30220,
+     "name": "番茄",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 30221,
+     "name": "奇异番茄",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 30222,
+     "name": "丰硕番茄",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 30223,
+     "name": "梦幻果王番茄",
+     "base": 150,
+     "max": 600
+    },
+    {
+     "fruitId": 121061,
+     "name": "芝粉果王番茄",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121062,
+     "name": "瑰黄果王番茄",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121063,
+     "name": "春翠果王番茄",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121064,
+     "name": "紫霓果王番茄",
+     "base": 270,
+     "max": 1080
+    }
+   ],
+   "priceMin": 12,
+   "priceMax": 48
+  },
+  "120006": {
+   "variants": [
+    {
+     "fruitId": 120007,
+     "name": "瘦小甜瓜",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120008,
+     "name": "甜瓜",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120009,
+     "name": "奇异甜瓜",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120010,
+     "name": "丰硕甜瓜",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120011,
+     "name": "梦幻果王甜瓜",
+     "base": 150,
+     "max": 600
+    },
+    {
+     "fruitId": 121001,
+     "name": "芝粉果王甜瓜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121002,
+     "name": "湖青果王甜瓜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121003,
+     "name": "莲紫果王甜瓜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121004,
+     "name": "蓝霜果王甜瓜",
+     "base": 270,
+     "max": 1080
+    }
+   ],
+   "priceMin": 12,
+   "priceMax": 48
+  },
+  "120025": {
+   "variants": [
+    {
+     "fruitId": 120026,
+     "name": "瘦小水稻",
+     "base": 3,
+     "max": 12
+    },
+    {
+     "fruitId": 120027,
+     "name": "水稻",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120028,
+     "name": "奇异水稻",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120029,
+     "name": "丰硕水稻",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120030,
+     "name": "梦幻果王水稻",
+     "base": 75,
+     "max": 300
+    },
+    {
+     "fruitId": 121005,
+     "name": "莲紫果王水稻",
+     "base": 113,
+     "max": 450
+    },
+    {
+     "fruitId": 121006,
+     "name": "芝粉果王水稻",
+     "base": 113,
+     "max": 450
+    },
+    {
+     "fruitId": 121007,
+     "name": "春翠果王水稻",
+     "base": 113,
+     "max": 450
+    },
+    {
+     "fruitId": 121008,
+     "name": "青云果王水稻",
+     "base": 135,
+     "max": 540
+    }
+   ],
+   "priceMin": 6,
+   "priceMax": 24
+  },
+  "120038": {
+   "variants": [
+    {
+     "fruitId": 120039,
+     "name": "瘦小土豆",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120040,
+     "name": "土豆",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120041,
+     "name": "奇异土豆",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120042,
+     "name": "丰硕土豆",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120043,
+     "name": "梦幻果王土豆",
+     "base": 150,
+     "max": 600
+    },
+    {
+     "fruitId": 121009,
+     "name": "芝粉果王土豆",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121010,
+     "name": "瑰黄果王土豆",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121011,
+     "name": "春翠果王土豆",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121012,
+     "name": "紫霓果王土豆",
+     "base": 270,
+     "max": 1080
+    }
+   ],
+   "priceMin": 12,
+   "priceMax": 48
+  },
+  "120052": {
+   "variants": [
+    {
+     "fruitId": 120053,
+     "name": "瘦小菠萝",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120054,
+     "name": "菠萝",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120055,
+     "name": "奇异菠萝",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120056,
+     "name": "丰硕菠萝",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120057,
+     "name": "梦幻果王菠萝",
+     "base": 150,
+     "max": 600
+    },
+    {
+     "fruitId": 121013,
+     "name": "芝粉果王菠萝",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121014,
+     "name": "晴蓝果王菠萝",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121015,
+     "name": "春翠果王菠萝",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121016,
+     "name": "翠雨果王菠萝",
+     "base": 270,
+     "max": 1080
+    }
+   ],
+   "priceMin": 12,
+   "priceMax": 48
+  },
+  "120066": {
+   "variants": [
+    {
+     "fruitId": 120067,
+     "name": "瘦小卷心菜",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120068,
+     "name": "卷心菜",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120069,
+     "name": "奇异卷心菜",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120070,
+     "name": "丰硕卷心菜",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120071,
+     "name": "梦幻果王卷心菜",
+     "base": 150,
+     "max": 600
+    },
+    {
+     "fruitId": 121017,
+     "name": "芝粉果王卷心菜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121018,
+     "name": "瑰黄果王卷心菜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121019,
+     "name": "晴蓝果王卷心菜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121020,
+     "name": "黄雾果王卷心菜",
+     "base": 270,
+     "max": 1080
+    }
+   ],
+   "priceMin": 12,
+   "priceMax": 48
+  },
+  "120080": {
+   "variants": [
+    {
+     "fruitId": 120081,
+     "name": "瘦小辣椒",
+     "base": 3,
+     "max": 12
+    },
+    {
+     "fruitId": 120082,
+     "name": "辣椒",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120083,
+     "name": "奇异辣椒",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120084,
+     "name": "丰硕辣椒",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120085,
+     "name": "梦幻果王辣椒",
+     "base": 75,
+     "max": 300
+    },
+    {
+     "fruitId": 121021,
+     "name": "莲紫果王辣椒",
+     "base": 113,
+     "max": 450
+    },
+    {
+     "fruitId": 121022,
+     "name": "春翠果王辣椒",
+     "base": 113,
+     "max": 450
+    },
+    {
+     "fruitId": 121023,
+     "name": "芝粉果王辣椒",
+     "base": 113,
+     "max": 450
+    },
+    {
+     "fruitId": 121024,
+     "name": "蓝霜果王辣椒",
+     "base": 135,
+     "max": 540
+    }
+   ],
+   "priceMin": 6,
+   "priceMax": 24
+  },
+  "120094": {
+   "variants": [
+    {
+     "fruitId": 120095,
+     "name": "瘦小玉米",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120096,
+     "name": "玉米",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120097,
+     "name": "奇异玉米",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120098,
+     "name": "丰硕玉米",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120099,
+     "name": "梦幻果王玉米",
+     "base": 150,
+     "max": 600
+    },
+    {
+     "fruitId": 121025,
+     "name": "莲紫果王玉米",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121026,
+     "name": "晴蓝果王玉米",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121027,
+     "name": "春翠果王玉米",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121028,
+     "name": "青云果王玉米",
+     "base": 270,
+     "max": 1080
+    }
+   ],
+   "priceMin": 12,
+   "priceMax": 48
+  },
+  "120108": {
+   "variants": [
+    {
+     "fruitId": 120109,
+     "name": "瘦小草莓",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120110,
+     "name": "草莓",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120111,
+     "name": "奇异草莓",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120112,
+     "name": "丰硕草莓",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120113,
+     "name": "梦幻果王草莓",
+     "base": 150,
+     "max": 600
+    },
+    {
+     "fruitId": 121029,
+     "name": "瑰黄果王草莓",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121030,
+     "name": "晴蓝果王草莓",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121031,
+     "name": "莲紫果王草莓",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121032,
+     "name": "蓝霜果王草莓",
+     "base": 270,
+     "max": 1080
+    }
+   ],
+   "priceMin": 12,
+   "priceMax": 48
+  },
+  "120122": {
+   "variants": [
+    {
+     "fruitId": 120123,
+     "name": "瘦小黄瓜",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120124,
+     "name": "黄瓜",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120125,
+     "name": "奇异黄瓜",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120126,
+     "name": "丰硕黄瓜",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120127,
+     "name": "梦幻果王黄瓜",
+     "base": 150,
+     "max": 600
+    },
+    {
+     "fruitId": 121033,
+     "name": "晴蓝果王黄瓜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121034,
+     "name": "芝粉果王黄瓜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121035,
+     "name": "瑰黄果王黄瓜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121036,
+     "name": "炽阳果王黄瓜",
+     "base": 270,
+     "max": 1080
+    }
+   ],
+   "priceMin": 12,
+   "priceMax": 48
+  },
+  "120136": {
+   "variants": [
+    {
+     "fruitId": 120137,
+     "name": "瘦小胡萝卜",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120138,
+     "name": "胡萝卜",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120139,
+     "name": "奇异胡萝卜",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120140,
+     "name": "丰硕胡萝卜",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120141,
+     "name": "梦幻果王胡萝卜",
+     "base": 150,
+     "max": 600
+    },
+    {
+     "fruitId": 121037,
+     "name": "湖青果王胡萝卜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121038,
+     "name": "春翠果王胡萝卜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121039,
+     "name": "莲紫果王胡萝卜",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121040,
+     "name": "黄雾果王胡萝卜",
+     "base": 270,
+     "max": 1080
+    }
+   ],
+   "priceMin": 12,
+   "priceMax": 48
+  },
+  "120150": {
+   "variants": [
+    {
+     "fruitId": 120151,
+     "name": "瘦小茄子",
+     "base": 6,
+     "max": 24
+    },
+    {
+     "fruitId": 120152,
+     "name": "茄子",
+     "base": 12,
+     "max": 48
+    },
+    {
+     "fruitId": 120153,
+     "name": "奇异茄子",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120154,
+     "name": "丰硕茄子",
+     "base": 25,
+     "max": 100
+    },
+    {
+     "fruitId": 120155,
+     "name": "梦幻果王茄子",
+     "base": 150,
+     "max": 600
+    },
+    {
+     "fruitId": 121041,
+     "name": "瑰黄果王茄子",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121042,
+     "name": "湖青果王茄子",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121043,
+     "name": "春翠果王茄子",
+     "base": 225,
+     "max": 900
+    },
+    {
+     "fruitId": 121044,
+     "name": "炽阳果王茄子",
+     "base": 270,
+     "max": 1080
+    }
+   ],
+   "priceMin": 12,
+   "priceMax": 48
+  }
+ }
+}

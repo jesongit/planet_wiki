@@ -1,0 +1,57 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+import { itemQuality } from "@/lib/catalog-quality";
+import { inHomepageCodex } from "@/lib/codex-homepage";
+
+const data = load("furniture");
+const itemIds = new Set(data.items.map((i) => i.id));
+const sets = data.sets.map((set) => ({ ...set, quality: itemQuality(set.decorQualityRank) }));
+---
+
+<BaseLayout
+  title="家具套组"
+  description="查阅家具套组的成员、描述和获取途径。"
+>
+  <div class="inline-action-strip">
+    <span class="portal-count-pill">共 {sets.length} 套主题家具</span>
+  </div>
+
+  <div class="grid grid-3">
+    {sets.map((s) => (
+      <Card
+        title={s.name}
+        subtitle={s.en}
+        cover={s.icon}
+        coverVariant="wide"
+        href={"/furniture/sets/" + s.id + "/"}
+        data-id={s.id}
+        tier={s.quality?.tier}
+        showTier={false}
+      >
+        <span slot="head-right" class="tag tag-gold">
+          {s.members.length} 件
+        </span>
+        {s.desc && <p class="card-desc">{s.desc}</p>}
+        <div class="card-actions set-collect">
+          <span class="kv-label" data-set-progress>已标记 0 / {s.members.length}</span>
+          <button
+            class="btn btn-secondary btn-sm set-collect-btn"
+            type="button"
+            data-action="collect-set"
+            data-set-kind="furniture"
+            data-set-name={s.name}
+            data-set-ids={s.members.map((m) => m.id).join(",")}
+            data-set-outside={s.members.filter((m) => itemIds.has(m.id) && !inHomepageCodex(m.id, "furniture")).length}
+            title="一键标记全部"
+            aria-label={`${s.name}：一键标记全部`}
+            aria-pressed="false"
+          >
+            一键标记全部
+          </button>
+        </div>
+      </Card>
+    ))}
+  </div>
+</BaseLayout>

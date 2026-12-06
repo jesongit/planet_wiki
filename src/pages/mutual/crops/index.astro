@@ -1,0 +1,148 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import MarketListings from "@/components/MarketListings.astro";
+import MarketProfile from "@/components/MarketProfile.astro";
+import MarketPublish from "@/components/MarketPublish.astro";
+---
+
+<BaseLayout
+  title="今日菜价"
+  description="谷民互助：查看并发布本时段菜市的作物收购价，每天 12:00、20:00 换价。"
+>
+  <div data-market-page="crops">
+    <header class="detail-sheet market-hero">
+      <div class="section-head">
+        <div class="section-title-group">
+          <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+          <h2 class="section-title">今日菜价</h2>
+          <span class="portal-count-pill" data-count-pill>加载中…</span>
+        </div>
+        <p class="detail-text">
+          谷民报价，仅供参考 · 每日 12:00、20:00 换价，剩余
+          <span class="tag tag-blue" data-countdown>加载中…</span>
+        </p>
+        <div class="market-hero-actions">
+          <button class="btn-storybook" type="button" data-share-all>一键分享</button>
+          <button class="btn-storybook btn-storybook-yellow" type="button" data-open-publish hidden>发布菜价</button>
+        </div>
+      </div>
+    </header>
+
+    <noscript>
+      <div class="detail-sheet market-noscript">
+        <p class="detail-text" style="margin: 0;">
+          今日菜价是谷民实时发布的互助数据，需要开启 JavaScript 才能查看和发布。想查常驻商品目录，可以先逛逛
+          <a href="/shop/">格连商店图鉴</a>。
+        </p>
+      </div>
+    </noscript>
+
+    {/* 发布弹窗：内容依赖 JS，未打开时不显示 */}
+    <dialog class="market-dialog" data-panel="market-publish" data-market-dialog aria-labelledby="market-dialog-title-crops">
+      <MarketPublish kind="crops" title="发布我的菜价" hint="填一次身份，两个互助页面都会记住你">
+        <MarketProfile />
+        <div class="market-editor">
+          <div class="market-rows" data-rows></div>
+          <div class="market-editor-foot">
+            <button class="btn-storybook" type="button" data-add-row>＋ 加一行报价</button>
+            <span class="market-editor-note">每行选一种作物并填写收购价，价格区间随作物变化，最多 60 行</span>
+          </div>
+        </div>
+        <Fragment slot="actions">
+          <button class="btn-storybook btn-storybook-yellow" type="button" data-publish>发布菜价</button>
+          <p class="market-status" data-publish-status aria-live="polite"></p>
+        </Fragment>
+      </MarketPublish>
+    </dialog>
+
+    <section class="wiki-section" aria-label="本时段报价">
+      <div class="market-toolbar">
+        <input
+          type="search"
+          class="market-search"
+          data-search
+          placeholder="搜索作物、发布人、ID 或拼音首字母…"
+          aria-label="搜索菜价"
+        />
+      </div>
+
+      <MarketListings kind="crops" />
+      <div class="detail-sheet market-empty" data-catalog-error role="status" hidden>
+        <p class="detail-text">暂时无法加载作物目录，请刷新页面再试。</p>
+      </div>
+      <div class="detail-sheet market-empty" data-empty role="status" hidden>
+        <p class="detail-text" style="margin: 0;">本时段还没有谷民分享菜价，欢迎发布你的报价。</p>
+      </div>
+      <div class="detail-sheet market-empty" data-no-match role="status" hidden>
+        <p class="detail-text" style="margin: 0;">没有匹配的报价，换个关键词试试。</p>
+      </div>
+      <p class="market-load-error detail-text" data-load-error hidden></p>
+    </section>
+  </div>
+</BaseLayout>
+<script>
+  import "@/scripts/market-crops";
+</script>
+
+<style>
+  .market-noscript {
+    margin-top: 4px;
+  }
+  .market-editor {
+    display: grid;
+    gap: 10px;
+  }
+  .market-rows {
+    display: grid;
+    gap: 10px;
+  }
+  .market-editor-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .market-editor-note {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+  .market-empty {
+    padding: 26px;
+    text-align: center;
+  }
+  .market-load-error {
+    padding: 0 4px;
+    color: var(--coral-ink);
+  }
+  /* 行式编辑器、清单卡片由脚本生成：样式用全局选择器，仍只用令牌 */
+  :global(.market-crop-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 92px 38px;
+    gap: 8px;
+    align-items: center;
+  }
+  /* 星系下拉（仅目录 galaxies ≥ 2 时由脚本生成）独占一行 */
+  :global(.market-crop-row .market-select) {
+    grid-column: 1 / -1;
+  }
+  :global(.market-crop-row .market-price-input) {
+    padding: 0 10px;
+    text-align: center;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  /* 价格输入框旁的参考区间：独占一行，靠右贴着价格框 */
+  :global(.market-crop-row .market-price-ref) {
+    grid-column: 1 / -1;
+    margin-top: -2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-muted);
+    text-align: right;
+  }
+  @media (max-width: 560px) {
+    :global(.market-crop-row) {
+      grid-template-columns: minmax(0, 1fr) 72px 36px;
+    }
+  }
+</style>

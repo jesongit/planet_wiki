@@ -1,0 +1,6 @@
+User-agent: *
+User-agent: OAI-SearchBot
+User-agent: PerplexityBot
+Allow: /
+
+Sitemap: https://xbgd.pid.im/sitemap-index.xml

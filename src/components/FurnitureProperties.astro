@@ -1,0 +1,19 @@
+---
+import { furnitureProperties } from "@/lib/furniture-properties";
+import type { FurnitureItem } from "@/lib/wiki";
+
+interface Props {
+  item: FurnitureItem;
+}
+const { item } = Astro.props;
+const tone = (label: string) => (label === "尺寸" ? "tag-blue" : label.startsWith("配置默认颜色") ? "tag-purple" : "tag-gold");
+/** 标签文字：尺寸带前缀（尺寸：1x1）；颜色、材质不带前缀。 */
+const tagText = ([label, value]: [string, string]) => (label === "尺寸" ? `尺寸：${value}` : value);
+const properties = furnitureProperties(item);
+---
+
+{properties.length > 0 && (
+  <div class="card-meta property-tag-list">
+    {properties.map((field) => <span class:list={["tag", "tag-xs", tone(field[0])]}>{tagText(field)}</span>)}
+  </div>
+)}

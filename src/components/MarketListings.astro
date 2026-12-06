@@ -1,0 +1,349 @@
+---
+import Card from "./Card.astro";
+
+interface Props {
+  kind: "crops" | "shop";
+}
+
+const { kind } = Astro.props;
+const columns = ["昵称", "星空码", "UID", "互动"];
+if (kind === "crops") columns.unshift("价格");
+---
+
+<div class="grid compact-grid market-listings" data-list></div>
+<template data-market-card>
+  <Card title="" class={`market-listing market-listing-${kind}`} showPlaceholder={false}>
+    <button slot="head-right" class="btn-storybook market-share" type="button">分享</button>
+    <div class="market-list-body">
+      <div class="market-list-head" aria-hidden="true">
+        {columns.map((label) => <span class:list={{ "market-list-nick-head": label === "昵称" }}>{label}</span>)}
+      </div>
+      <div class="market-list-viewport">
+        <ul class="market-list-rows" role="list"></ul>
+      </div>
+    </div>
+  </Card>
+</template>
+
+<style is:global>
+  [data-market-page] .market-listings {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 398px), 1fr));
+    align-items: start;
+  }
+  [data-market-page] .market-hero {
+    padding: 6px clamp(10px, 2vw, 18px);
+    margin-bottom: 0;
+  }
+  [data-market-page] .market-hero .section-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 3px 12px;
+    margin: 0;
+  }
+  [data-market-page] .market-hero .section-title-group {
+    gap: 3px 7px;
+  }
+  [data-market-page] .market-hero .detail-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  [data-market-page] .market-hero-actions {
+    display: flex;
+    gap: 6px;
+    grid-column: 3;
+  }
+  [data-market-page] .market-hero-actions .btn-storybook {
+    height: 32px;
+    padding-inline: 10px;
+    white-space: nowrap;
+  }
+  [data-market-page] .market-hero ~ .wiki-section {
+    margin-top: 10px;
+  }
+  [data-market-page] .market-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-bottom: 10px;
+  }
+  [data-market-page] .market-search {
+    flex: 1 1 220px;
+    max-width: 320px;
+    height: 38px;
+    padding: 0 16px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--paper-soft);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--line-soft);
+    transition: box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  [data-market-page] .market-search:focus {
+    background: var(--paper-card);
+    box-shadow: inset 0 0 0 2px var(--yellow-hover);
+  }
+  @media (max-width: 760px) {
+    [data-market-page] .market-hero .section-head {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    [data-market-page] .market-hero .section-title-group {
+      grid-column: 1 / -1;
+    }
+    [data-market-page] .market-hero .detail-text {
+      grid-area: 2 / 1;
+    }
+    [data-market-page] .market-hero-actions {
+      grid-area: 2 / 2;
+    }
+    [data-market-page] .market-hero-actions .btn-storybook {
+      padding-inline: 7px;
+      font-size: 12px;
+    }
+  }
+  .market-listing {
+    --market-list-row-height: 26px;
+    --market-list-row-gap: 2px;
+    --market-list-visible-rows: 3;
+    --market-list-icon-size: 38px;
+    --market-list-star-width: 68px;
+    --market-list-uid-width: 82px;
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .market-listing-crops {
+    --market-list-visible-rows: 10;
+    --market-list-price-column: 56px;
+    --market-list-price-space: 60px;
+  }
+  .market-listings .market-listing .card-head {
+    min-height: var(--market-list-icon-size);
+    align-items: center;
+  }
+  .market-listing .card-title-row {
+    min-width: 0;
+    align-items: center;
+  }
+  .market-listing .card-title-line {
+    flex-wrap: nowrap;
+  }
+  .market-listing .card-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .market-listing .market-share {
+    height: 27px;
+    padding-inline: 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .market-listing .card-tier-orb {
+    width: var(--market-list-icon-size);
+    height: var(--market-list-icon-size);
+    padding: 3px;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .market-listing.card-icon-core .card-tier-orb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+  }
+  .market-listing-ref {
+    flex: none;
+    color: var(--ink-muted);
+    font-size: 11px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  .market-list-body {
+    --market-list-nick-space: 46px;
+    --market-list-action-width: 88px;
+    --market-list-mine-width: 0px;
+    --market-list-identity-columns: minmax(var(--market-list-star-width), 1fr) minmax(calc(var(--market-list-uid-width) + var(--market-list-mine-width)), 1fr) var(--market-list-action-width);
+    --market-list-columns: var(--market-list-price-column,) minmax(42px, 1fr) var(--market-list-identity-columns);
+    overflow-x: auto;
+  }
+  .market-list-head,
+  .market-list-viewport {
+    /* 固定列宽之外，为基础列间距、内边距和滚动条保留空间。 */
+    min-width: calc(35px + var(--market-list-action-width) + var(--market-list-nick-space) + var(--market-list-price-space, 0px) + var(--market-list-star-width) + var(--market-list-uid-width) + var(--market-list-mine-width));
+    scrollbar-gutter: stable;
+  }
+  .market-list-head,
+  .market-list-row {
+    display: grid;
+    grid-template-columns: var(--market-list-columns);
+    align-items: center;
+    gap: 0 4px;
+    padding: 3px 5px;
+  }
+  .market-list-head {
+    overflow: hidden;
+    line-height: 16px;
+    color: var(--ink-muted);
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .market-list-viewport {
+    /* 首屏最后一个行位下方无需预留行距。 */
+    height: calc(var(--market-list-visible-rows) * var(--market-list-row-height) + (var(--market-list-visible-rows) - 1) * var(--market-list-row-gap));
+    overflow: hidden auto;
+    contain: paint;
+  }
+  .market-list-rows {
+    display: grid;
+    grid-template-rows: repeat(var(--market-list-visible-rows), var(--market-list-row-height));
+    grid-auto-rows: var(--market-list-row-height);
+    gap: var(--market-list-row-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .market-list-row {
+    padding-block: 1px;
+    border-radius: var(--radius-md);
+    background: var(--paper-soft);
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .market-list-row.is-mine {
+    background: var(--yellow-soft);
+  }
+  .market-list-row > * {
+    min-width: 0;
+    justify-self: start;
+  }
+  .market-list-row .market-nick {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+    font-weight: 800;
+  }
+  .market-list-row .market-nick-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .market-list-row .market-mine-tag {
+    flex: none;
+    padding-inline: 3px;
+    font-size: 10.5px;
+    line-height: 14px;
+    white-space: nowrap;
+  }
+  .market-list-uid {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 100%;
+  }
+  .market-list-uid .market-mine-tag {
+    display: none;
+  }
+  .market-list-row .market-price {
+    font-size: inherit;
+    white-space: nowrap;
+  }
+  .market-list-row .market-identity {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: Consolas, monospace;
+    font-size: 12px;
+    line-height: 18px;
+  }
+  .market-list-row .market-list-placeholder {
+    justify-self: start;
+  }
+  /* 胶囊色块为 18px，上下透明边框保留 24px 点击区域。 */
+  .market-list-row .market-identity,
+  .market-list-interactions > button {
+    height: 24px;
+    border: solid transparent;
+    border-width: 3px 0;
+    padding-block: 0;
+    background-clip: padding-box;
+  }
+  .market-list-interactions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+  }
+  .market-list-interactions > button {
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    min-width: 0;
+    padding-inline: 2px;
+    font-family: inherit;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    line-height: 16px;
+    cursor: pointer;
+  }
+  .market-list-interactions svg {
+    flex: none;
+  }
+  .market-list-interactions > button > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .market-list-interactions > button:disabled {
+    cursor: default;
+  }
+  .market-list-interactions > .is-flagged.tag-green {
+    color: var(--coral-ink);
+  }
+  .market-list-row button.market-identity.tag-blue {
+    --market-button-accent: var(--blue-ink);
+  }
+  .market-list-row button.market-identity.tag-gold {
+    --market-button-accent: var(--yellow-hover);
+    --market-button-text: var(--ink);
+  }
+  .market-list-interactions > :is(.market-like, .market-report).tag-green {
+    --market-button-accent: var(--green-dark);
+  }
+  .market-list-interactions > .market-report.is-flagged {
+    --market-button-text: var(--coral-ink);
+  }
+  .market-list-interactions > .market-report.tag-red {
+    --market-button-accent: var(--coral-ink);
+  }
+  .market-list-row button:is(.market-identity, .market-like, .market-report):enabled:is(:hover, :focus-visible) {
+    color: var(--market-button-text, var(--market-button-accent, var(--ink)));
+    background-color: color-mix(in srgb, var(--market-button-accent, var(--ink)) 20%, var(--paper-card));
+    box-shadow: inset 0 0 0 2px var(--market-button-accent, var(--ink));
+  }
+  @container (max-width: 374px) {
+    .market-list-body {
+      --market-list-nick-space: 0px;
+      --market-list-columns: var(--market-list-price-column,) var(--market-list-identity-columns);
+    }
+    .market-list-body:has(.is-mine) {
+      --market-list-mine-width: 30px;
+    }
+    .market-list-nick-head,
+    .market-list-row .market-nick {
+      display: none;
+    }
+    .market-list-uid .market-mine-tag {
+      display: inline-flex;
+    }
+  }
+</style>

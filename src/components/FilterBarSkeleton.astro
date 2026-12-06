@@ -1,0 +1,127 @@
+---
+// 筛选栏静态骨架（含筛选胶囊行）：随 HTML 一起渲染，无需等待 JS。
+// filters.ts 客户端会复用这些 DOM（data-filters-prerendered 标记），只负责绑定行为。
+import { placeholders } from "@/lib/filter-config";
+import type { FilterRowData } from "@/lib/filter-options";
+import { catalogPageNumbers, catalogPageSize } from "@/lib/catalog-page";
+
+interface Props {
+  kind: string;
+  now?: boolean;
+  rows?: FilterRowData[];
+  /** 卡片总数，用于预渲染计数徽章，避免 JS 填充时闪烁 */
+  count?: number;
+  catalogFullHref?: string;
+  catalogPage?: number;
+  catalogItemIds?: string;
+  catalogShelfTabs?: Record<number, string>;
+  /**
+   * 纯客户端分页图鉴（filters.ts 按 48 张/页切页、无独立 URL）的卡片总数。
+   * 传入后顶部直接预渲染分页骨架（页码为 button，模块脚本接管为可点击），
+   * 首屏即可见、不再等 JS 动态插入；JS 若最终未分页会自行移除该骨架。
+   */
+  clientPager?: number;
+}
+const { kind, now = false, rows = [], count, catalogFullHref, catalogPage, catalogItemIds, catalogShelfTabs, clientPager } = Astro.props;
+const insideRows = rows.filter((r) => !r.outside);
+const outsideRows = rows.filter((r) => r.outside);
+const clientPagerPages = clientPager && clientPager > catalogPageSize ? Math.ceil(clientPager / catalogPageSize) : 0;
+const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerPages) : [];
+---
+
+<div
+  data-filters={kind}
+  data-filters-prerendered
+  data-catalog-full-href={catalogFullHref}
+  data-catalog-page={catalogPage}
+  data-catalog-item-ids={catalogItemIds}
+  data-catalog-shelf-tabs={catalogShelfTabs && JSON.stringify(catalogShelfTabs)}
+  class="toolbar filter-panel"
+>
+  <div class="filter-search-row">
+    <div class="filter-search-box">
+      <input type="search" class="input-box" placeholder={placeholders[kind] ?? "输入关键词筛选..."} aria-label="按关键词、ID 或拼音首字母筛选" />
+      <button class="filter-clear-btn" type="button" hidden>清除</button>
+    </div>
+    <div class="filter-quick-tools">
+      {now && <button class="filter-now-btn" type="button" title="当前时段出没且未标记" aria-pressed="false">⚡ 此刻可抓</button>}
+      <button class="filter-collapse-btn" type="button" aria-expanded="true">收起筛选 ▴</button>
+      <button class="filter-reset-btn" type="button" hidden>重置筛选</button>
+      <output class="count-badge">{count !== undefined && count > 0 ? `共 ${count} / ${count}` : ""}</output>
+    </div>
+  </div>
+
+  {outsideRows.map((row) => (
+    <div class="filter-group-row" data-dim={row.dim}>
+      <span class="filter-group-label">{row.label}</span>
+      <div class:list={["filter-group-pills", row.many && "is-many"]} role="group" aria-label={row.aria}>
+        {row.pills.map((p) => (
+          <button
+            class:list={["filter-pill", p.active && "active"]}
+            type="button"
+            data-val={p.val}
+            aria-pressed={p.active ? "true" : "false"}
+          >
+            {p.dot && <i class={`tier-dot ${p.dot}`}></i>}
+            <span>{p.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  ))}
+
+  <div class="filter-collapsible">
+    <div class="filter-panel-rows">
+      {insideRows.map((row) => (
+        <div class:list={["filter-group-row", row.dim === "sort" && "filter-sort-row"]} data-dim={row.dim}>
+          <span class="filter-group-label">{row.label}</span>
+          <div class:list={["filter-group-pills", row.many && "is-many"]} role="group" aria-label={row.aria}>
+            {row.pills.map((p) => (
+              <button
+                class:list={["filter-pill", p.active && "active"]}
+                type="button"
+                data-val={p.val}
+                aria-pressed={p.active ? "true" : "false"}
+                data-field={p.field}
+                data-dir={p.dir}
+                data-toggleable={p.toggleable === undefined ? undefined : String(p.toggleable)}
+                data-origlabel={p.field !== undefined ? p.label : undefined}
+              >
+                {p.dot && <i class={`tier-dot ${p.dot}`}></i>}
+                <span>{p.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+  {clientPagerPages ? (
+    <nav class="catalog-pagination is-top" aria-label="图鉴顶部分页" data-catalog-static-pagination data-catalog-client-pager>
+      <span class="catalog-pagination-label" role="status" aria-atomic="true">
+        1–{catalogPageSize} / {clientPager} 条 · 第 1/{clientPagerPages} 页
+      </span>
+      <div class="catalog-pagination-controls">
+        <button class="page-btn page-arrow" type="button" disabled aria-label="上一页">‹</button>
+        <ol class="catalog-pagination-numbers" aria-label="选择页码">
+          {clientPagerNumbers.map((number, index) => (
+            <>
+              {index > 0 && number - clientPagerNumbers[index - 1] > 1 && <li class="catalog-pagination-gap" aria-hidden="true">…</li>}
+              <li>
+                <button
+                  class:list={["page-btn", { active: number === 1 }]}
+                  type="button"
+                  aria-label={`第 ${number} 页`}
+                  aria-current={number === 1 ? "page" : undefined}
+                >{number}</button>
+              </li>
+            </>
+          ))}
+        </ol>
+        <button class="page-btn page-arrow" type="button" aria-label="下一页">›</button>
+      </div>
+    </nav>
+  ) : (
+    <slot name="pagination" />
+  )}
+</div>
