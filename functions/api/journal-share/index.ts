@@ -12,6 +12,12 @@ interface Env {
   KV?: KVNamespace;
   MARKET_DEV?: string;
   SLINK_ADMIN_TOKEN?: string;
+  SLINK?: { fetch(url: string, options: RequestInit): Promise<Response> };
+}
+
+function fetchShortLink(env: Env, path: string, options: RequestInit) {
+  const url = SHORT_ORIGIN + path;
+  return env.SLINK ? env.SLINK.fetch(url, options) : fetch(url, options);
 }
 
 const storageKey = (ref: string) => `journal-backup:${ref.slice(1)}`;
@@ -46,7 +52,7 @@ export const onRequestPost = ({ request, env, waitUntil }: ShareContext): Promis
     await env.KV.put(storageKey(ref), token);
     link = importLink(ref);
   }
-  const upstream = await fetch(`${SHORT_ORIGIN}/api/links`, {
+  const upstream = await fetchShortLink(env, "/api/links", {
     method: "POST",
     headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
     body: JSON.stringify({ url: link, length: SHARE_CODE_LENGTH }),
@@ -79,7 +85,7 @@ export const onRequestGet = ({ request, env }: ShareContext): Promise<Response> 
 
   const code = params.get("code");
   if (!code || !CODE_PATTERN.test(code)) throw new HttpError(400, "INVALID_CODE", "分享码格式有误");
-  const upstream = await fetch(`${SHORT_ORIGIN}/${code}`, {
+  const upstream = await fetchShortLink(env, `/${code}`, {
     method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(10_000),
   }).catch(() => null);
   if (!upstream || upstream.status >= 500) {

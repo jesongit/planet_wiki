@@ -19,6 +19,7 @@
   "env": {
     "production": {
       "compatibility_date": "2026-11-01",
+      "services": [{ "binding": "SLINK", "service": "slink" }],
       "kv_namespaces": [
         { "binding": "KV", "id": "a7e9592c2a6a4425b67aac878be4343f" }
       ],
