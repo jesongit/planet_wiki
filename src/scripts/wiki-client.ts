@@ -6,6 +6,7 @@ import { catalogCards, entryAction, pressed, refreshEntryActions, toggleCollecti
 import { search } from "./search";
 import { sortCodes } from "../lib/redeem-codes";
 import { SITE_NAME } from "../lib/site";
+import { importFromAddress } from "./journal-import";
 
 function showTheme() {
   const icon = document.documentElement.dataset.theme === "night" ? "☾" : "☀";
@@ -292,7 +293,7 @@ document.addEventListener("click", (event) => {
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
-    openPanel("search");
+    if (!document.querySelector('dialog[data-panel="backup-confirm"][open]')) openPanel("search");
   }
   if (e.key === "Escape") menus.forEach((menu) => (menu.open = false));
   if ((e.key === "Enter" || e.key === " ") && e.target instanceof HTMLElement && e.target.hasAttribute("data-copy-code")) {
@@ -717,3 +718,4 @@ window.addEventListener("storage", () => {
   document.dispatchEvent(new Event("journalchange"));
 });
 refresh();
+void importFromAddress();

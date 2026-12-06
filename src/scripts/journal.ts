@@ -1,12 +1,7 @@
 import type { load } from "@/lib/wiki";
+import { BackupError, validJournalField, type Journal, type JournalBackup } from "../lib/journal-backup";
 
-export const labels: Record<string, string> = {
-  creatures: "动物", cooking: "菜谱", furniture: "家具", appearance: "外观",
-  "crop-variants": "作物变体", flowers: "花株", "achievement-tiers": "成就档位",
-  affinity: "亲密度任务", codes: "兑换码", codex: "拾光收藏", gathering: "野外采集",
-};
-export interface Wish { kind: string; id: string; name: string; sub: string; href: string; icon: string; tags?: string[]; tagColors?: string[] }
-type Journal = { collected: Record<string, string[]>; wishlist: Wish[]; craftBag: Record<string, number> };
+export { labels, type Wish } from "../lib/journal-backup";
 const keys = { collected: "pp_wiki_collected", wishlist: "pp_wiki_wishlist", craftBag: "pp_wiki_craft_bag" };
 export const state: Journal = { collected: {}, wishlist: [], craftBag: {} };
 export const all = <T extends HTMLElement = HTMLElement>(selector: string, root: ParentNode = document) =>
@@ -31,38 +26,27 @@ export function toast(text: string) {
   clearTimeout(timer);
   timer = window.setTimeout(() => { node.hidden = true; }, 2200);
 }
-export async function copy(text: string) {
+export async function copy(text: string | Promise<string>) {
   try {
-    await navigator.clipboard.writeText(text);
+    if (typeof text !== "string" && typeof ClipboardItem === "function" && navigator.clipboard?.write) {
+      const blob = text.then(value => new Blob([value], { type: "text/plain" }));
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+    } else {
+      await navigator.clipboard.writeText(await text);
+    }
     toast("已复制到剪贴板");
   } catch {
-    window.prompt("请手动复制以下文本", text);
+    window.prompt("请手动复制以下文本", await text);
   }
 }
 
-const record = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === "object" && !Array.isArray(value);
-
-function valid(field: keyof Journal, value: unknown) {
-  if (field === "wishlist") return Array.isArray(value) && value.every(w => record(w)
-    && ["id", "kind", "name", "sub", "href", "icon"].every(k => typeof w[k] === "string")
-    && (w.tags === undefined || (Array.isArray(w.tags) && w.tags.every(t => typeof t === "string")))
-    && (w.tagColors === undefined || (Array.isArray(w.tagColors) && w.tagColors.every(t => typeof t === "string")))
-    && Object.hasOwn(labels, String(w.kind)) && /^\/[\w/-]*(?:#[\w%-]+)?$/.test(String(w.href))
-    && !String(w.href).startsWith("//"));
-  if (!record(value)) return false;
-  if (field === "craftBag") return Object.entries(value).every(([id, qty]) =>
-    /^\d+$/.test(id) && typeof qty === "number" && Number.isSafeInteger(qty) && qty > 0);
-  return Object.entries(value).every(([k, ids]) => Object.hasOwn(labels, k) && Array.isArray(ids)
-    && ids.every(id => typeof id === "string") && new Set(ids).size === ids.length);
-}
 const fields = Object.keys(keys) as (keyof Journal)[];
 export function reload() {
   for (const field of fields) {
     try {
       const raw = localStorage.getItem(keys[field]);
       const value = raw === null ? (field === "wishlist" ? [] : {}) : JSON.parse(raw);
-      if (valid(field, value)) Object.assign(state, { [field]: value });
+      if (validJournalField(field, value)) Object.assign(state, { [field]: value });
     } catch { /* A disabled store still permits an in-memory journal. */ }
   }
 }
@@ -102,12 +86,12 @@ function commitJournal(changes: Partial<Journal>) {
   document.dispatchEvent(new Event("journalchange"));
 }
 
-export function restore(raw: string) {
-  const data = JSON.parse(raw);
-  if (data?.version !== 3) throw Error("invalid backup");
-  const backup: Journal = { collected: data.collected, wishlist: data.wishlist, craftBag: data.craftBag };
-  if (!fields.every((field) => valid(field, backup[field]))) throw Error("invalid backup");
-  commitJournal(backup);
+export function restore({ collected, wishlist, craftBag }: JournalBackup) {
+  try {
+    commitJournal({ collected, wishlist, craftBag });
+  } catch {
+    throw new BackupError("无法写入手账，请检查浏览器存储权限和剩余空间");
+  }
 }
 export const collected = (kind: string, id: string) => state.collected[kind]?.includes(id) ?? false;
 

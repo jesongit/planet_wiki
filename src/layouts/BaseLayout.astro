@@ -6,7 +6,7 @@ import Footer from "@/components/Footer.astro";
 import Announcement from "@/components/Announcement.astro";
 import ProgressBoot from "@/components/ProgressBoot.astro";
 import { sections, navigation, isNavLinkCurrent } from "@/lib/navigation";
-import { asset } from "@/lib/wiki";
+import { asset, load } from "@/lib/wiki";
 import { SITE_NAME } from "@/lib/site";
 
 interface Props {
@@ -58,12 +58,13 @@ const panels = [
   { id: "search", name: "全站极速搜索", hint: "动物、菜谱、家具、外观、友邻、兑换码与攻略问答" },
   { id: "wishlist", name: "我的心愿单", hint: "在图鉴条目中点亮星标，集中追踪想要收集的目标" },
   { id: "materials", name: "制作材料清单", hint: "自动汇总 DIY 家具所需基础材料与总数量" },
-  { id: "backup", name: "手账备份与缺漏分享", hint: "本地进度导入导出，一键生成发给搭子的缺漏清单" },
+  { id: "backup", name: "手账备份", hint: "在浏览器之间转移手账进度、心愿单和材料清单" },
+  { id: "backup-confirm", name: "确认导入手账", hint: "导入会替换当前手账，请先核对下方的变化。" },
 ] as const;
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-theme="day">
+<html lang="zh-CN" data-theme="day" data-project-version={load("meta").dataVersion.id}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -185,8 +186,8 @@ const panels = [
                   class="icon-btn"
                   type="button"
                   data-action="backup"
-                  title="手账备份与缺漏分享"
-                  aria-label="手账备份与缺漏分享"
+                  title="手账备份"
+                  aria-label="手账备份"
                 >
                   <svg
                     viewBox="0 0 24 24"

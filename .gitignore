@@ -37,4 +37,5 @@ dist/
 # wrangler 的本地产物（Functions 打包结果、本地密钥）
 _worker.bundle
 .dev.vars
+/.env
 .astro/

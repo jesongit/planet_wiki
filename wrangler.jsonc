@@ -1,6 +1,7 @@
 {
   // 榜单缓存按环境隔离，D1 延用 Pages 现有绑定。
   // 本地 Pages 预览默认模拟 KV 和 D1，不访问线上数据。
+  // 生成分享码需要在 Pages Functions 中设置 SLINK_ADMIN_TOKEN 密钥。
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "planet-wiki",
   "pages_build_output_dir": "./dist",
