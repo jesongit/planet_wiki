@@ -56,9 +56,13 @@ export const onRequestPost = ({ request, env, waitUntil }: ShareContext): Promis
     method: "POST",
     headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
     body: JSON.stringify({ url: link, length: SHARE_CODE_LENGTH }),
-    redirect: "error",
+    // 创建成功的响应也带有 Location，保留原响应以读取分享码。
+    redirect: "manual",
     signal: AbortSignal.timeout(10_000),
-  }).catch(() => null);
+  }).catch(error => {
+    console.warn("[journal-share] short-link create request failed", error);
+    return null;
+  });
   if (upstream?.status === 401 || upstream?.status === 403) {
     throw new HttpError(502, "SHORT_AUTH", "短链服务拒绝了当前配置的令牌，可以使用导入链接");
   }
@@ -67,6 +71,7 @@ export const onRequestPost = ({ request, env, waitUntil }: ShareContext): Promis
   }
   const result = upstream?.ok ? await upstream.json().catch(() => null) as { code?: string } | null : null;
   if (typeof result?.code !== "string" || !CODE_PATTERN.test(result.code)) {
+    if (upstream) console.warn("[journal-share] unexpected short-link create response", upstream.status);
     throw new HttpError(502, "SHORT_UNAVAILABLE", "暂时无法生成分享码，请稍后重试");
   }
   return json({ code: result.code });
