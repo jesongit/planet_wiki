@@ -1,5 +1,6 @@
 ---
 import { load } from "@/lib/wiki";
+import { SITE_NAME } from "@/lib/site";
 const { dataVersion } = load("meta");
 ---
 <dialog class="announce-dialog" id="announceDialog" aria-labelledby="announceTitle">
@@ -18,7 +19,7 @@ const { dataVersion } = load("meta");
     <div class="announce-body">
       <ul class="announce-list">
         <li>
-          <strong>网站更名为星露谷手帐</strong>
+          <strong>网站更名为{SITE_NAME}</strong>
           <span>手机菜单可直接进入各图鉴。任务章节、生活指南、机制速查和拾光收藏已下线。</span>
         </li>
         <li>
