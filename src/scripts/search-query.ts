@@ -19,16 +19,24 @@ export function searchQuery(value: string) {
   const text = value.trim().toLowerCase();
   const explicitId = /^(?:id\s*[:：]|[#＃])\s*/.exec(text);
   const id = explicitId ? text.slice(explicitId[0].length) : text;
-  const idOnly = Boolean(explicitId) || /^\d+$/.test(text);
+  const numericId = /^\d+$/.test(id) ? id.replace(/^0+(?=\d)/, "") : undefined;
+  const idOnly = Boolean(explicitId) || numericId !== undefined;
   const initials = text.replace(/\s+/g, "");
   const byInitials = /^(?=.*[a-z])[a-z0-9]+$/.test(initials);
+
+  function rank(name: string, extra = "", ids: string | number = "") {
+    if (id && String(ids).toLowerCase().split(/\s+/).some((token) =>
+      token === id || (numericId !== undefined && token.replace(/^0+(?=\d)/, "") === numericId),
+    )) return 2;
+    if (idOnly) return -1;
+    if (name.toLowerCase().includes(text)) return 1;
+    if (extra.includes(text) || (byInitials && pinyinInitials(name).includes(initials))) return 0;
+    return -1;
+  }
+
   return {
     text,
-    matches(name: string, extra = "", ids: string | number = "") {
-      const exactId = id !== "" && String(ids).toLowerCase().split(/\s+/).includes(id);
-      if (idOnly) return exactId;
-      return exactId || name.toLowerCase().includes(text) || extra.includes(text)
-        || (byInitials && pinyinInitials(name).includes(initials));
-    },
+    rank,
+    matches: (name: string, extra?: string, ids?: string | number) => rank(name, extra, ids) >= 0,
   };
 }

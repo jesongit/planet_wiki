@@ -34,7 +34,7 @@ const CATEGORY_MAJOR: Record<string, string> = {
   野草: "采摘材料",
   野果与蘑菇: "采摘材料",
 };
-/** 各大类内的分类顺序（未列出的分类排在该大类末尾，按名称）。 */
+// 补充采集物在各大类内保留原先的小类排列。图鉴本身按配置物品 ID 排列。
 const CATEGORY_ORDER = ["树木", "灌木", "野草", "野果与蘑菇", "木材", "矿产", "海滩材料", "其他采集材料"];
 const rankOf = (list: readonly string[], value: string) => {
   const i = list.indexOf(value);
@@ -49,9 +49,10 @@ const items = gathering
     inCodex: codexIds.has(item.id),
   }))
   .sort((a, b) =>
-    rankOf(MAJOR_ORDER, a.major) - rankOf(MAJOR_ORDER, b.major)
-    || rankOf(CATEGORY_ORDER, a.category) - rankOf(CATEGORY_ORDER, b.category)
-    || a.category.localeCompare(b.category, "zh-CN")
+    Number(b.inCodex) - Number(a.inCodex)
+    || rankOf(MAJOR_ORDER, a.major) - rankOf(MAJOR_ORDER, b.major)
+    || (a.inCodex ? 0 : rankOf(CATEGORY_ORDER, a.category) - rankOf(CATEGORY_ORDER, b.category)
+      || a.category.localeCompare(b.category, "zh-CN"))
     || a.id - b.id
   );
 const title = all ? "野外采集大全" : "其他图鉴";
@@ -67,8 +68,7 @@ const filterCards = items.map((i) => ({ category: i.category, major: i.major, qu
   <FilterBarSkeleton count={items.length} clientPager={items.length} kind="gathering" rows={buildFilterRows("gathering", filterCards)} />
 
   <div class="grid compact-grid">
-    {/* 与客户端排序一致：图鉴内在前、图鉴外在后，各自保持原顺序 */}
-    {[...items.filter((i) => i.inCodex), ...items.filter((i) => !i.inCodex)].map((i) => (
+    {items.map((i) => (
       <Card
         title={i.name}
         path={i.icon}

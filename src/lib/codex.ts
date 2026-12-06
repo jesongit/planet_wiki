@@ -1,10 +1,11 @@
-import { catalogPageHref, catalogPageSize, prepareCatalogSections, type CatalogKind } from "./catalog-page";
+import { catalogPageHref, catalogPageSize, type CatalogKind } from "./catalog-page";
+import { appearanceCatalogCards, furnitureCatalogCards } from "./catalog-order";
 import { appearanceProperties } from "./appearance-properties";
 import { furnitureProperties } from "./furniture-properties";
 import { cropQuality, itemQuality } from "./catalog-quality";
 import { creatureQuality } from "./creature-quality";
 import { flowerQuality } from "./flower-quality";
-import { asset, creatureScoreLabel, creatureSizeLabel, groups, load } from "./wiki";
+import { asset, creatureScoreLabel, creatureSizeLabel, load } from "./wiki";
 
 export const codexCategories = [
   ["creatures", "生物"], ["plants", "植物"], ["cooking", "菜肴"],
@@ -187,9 +188,12 @@ export function splitOwnedFields(id: number, fields: Field[], item: CodexItem, k
   return kept;
 }
 
-function catalogLinks<T extends { id: number }>(items: T[], kind: CatalogKind, grouping: (item: T) => string) {
-  const rows = prepareCatalogSections(groups(items, grouping), "all").flatMap(({ rows }) => rows);
-  return new Map(rows.map(({ id }, index) => [id, `${catalogPageHref(kind, Math.floor(index / catalogPageSize) + 1)}#item-${id}`]));
+function catalogLinks(kind: CatalogKind, cards: ReadonlyArray<{ item: { id: number }; inCodex: boolean }>) {
+  let codexIndex = 0;
+  return cards.map(({ item: { id }, inCodex }) => {
+    const page = inCodex ? Math.floor(codexIndex++ / catalogPageSize) + 1 : "all";
+    return [id, `${catalogPageHref(kind, page)}#item-${id}`] as const;
+  });
 }
 
 export function loadCodexEntries(): CodexEntry[] {
@@ -222,8 +226,8 @@ export function loadCodexEntries(): CodexEntry[] {
   const furnitureById = new Map(furniture.items.map((item) => [item.id, item]));
   const appearanceById = new Map(appearance.items.map((item) => [item.id, item]));
   for (const [kind, label, cards] of [
-    ["furniture", "查看家具详情", catalogLinks(furniture.items, "furniture", (item) => item.craftable ? "DIY 可制作家具" : "非制作家具")],
-    ["appearance", "查看服饰详情", catalogLinks(appearance.items, "appearance", (item) => item.category)],
+    ["furniture", "查看家具详情", catalogLinks("furniture", furnitureCatalogCards())],
+    ["appearance", "查看服饰详情", catalogLinks("appearance", appearanceCatalogCards())],
   ] as const) {
     for (const [id, href] of cards) {
       const furniture = kind === "furniture" ? furnitureById.get(id) : undefined;

@@ -6,6 +6,7 @@ import Pic from "@/components/Pic.astro";
 import Actions from "@/components/Actions.astro";
 import ItemSources from "../../furniture/_ItemSources.astro";
 import { appearancePropertyTags } from "@/lib/appearance-properties";
+import { appearanceCatalogCategory } from "@/lib/catalog-order";
 import { codexHasDaily, codexShopTitle, loadCodexFacts } from "@/lib/codex";
 import { itemQuality } from "@/lib/catalog-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
@@ -96,20 +97,21 @@ const members = s.members.map((member) => ({
       {members.map((m) => {
         const full = items.get(m.id);
         const fact = full && loadCodexFacts().get(full.id);
+        const category = full && appearanceCatalogCategory(full);
         return (
         <Card
           title={m.name}
           path={m.icon}
           thumbSize="md"
           tier={m.quality?.tier}
-          tierLabel={full?.category}
+          tierLabel={category}
           id={"item-" + m.id}
           data-id={m.id}
           data-en={full?.en}
           data-name={m.name}
           data-tag={full?.tag}
           data-set={full?.setName}
-          data-category={full?.category}
+          data-category={category}
           data-quality={m.quality?.label}
           data-outside-codex={full && !inHomepageCodex(full.id, "appearance") ? "" : undefined}
         >

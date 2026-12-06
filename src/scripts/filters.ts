@@ -14,7 +14,10 @@ import {
   noSortKinds,
   noQualityLabel,
   shopSortOptions,
+  compareFilterOptions,
 } from "../lib/filter-config";
+
+const domOrderDefaults = new Set(["creatures", "crops", "flowers", "gathering", "furniture", "appearance", "cooking"]);
 
 function qualityScore(tier: string | undefined, quality: string | undefined, unrankedScore: number): number {
   if (tier === "prismatic") return 50;
@@ -136,14 +139,12 @@ export function filters(root: HTMLElement) {
   const hasDays = cards.some((c) => !Number.isNaN(c.days));
   const hasStamina = cards.some((c) => !Number.isNaN(c.stamina));
 
-  const initialCollectMode = hasCollectState ? defaultCollectMode : "all";
-  let collectMode: "all" | "missing" | "done" = initialCollectMode;
+  const selectedPills = new Map<string, Set<string>>();
+  if (hasCollectState) selectedPills.set("collect", new Set([defaultCollectMode]));
   let nowOnly = kind === "creatures" && new URLSearchParams(location.search).get("now") === "1";
   let sortField: SortField = defaultSort;
   let sortDir: "asc" | "desc" = "asc";
   let collapsed = false;
-  const selectedPills = new Map<string, string>();
-  const selectedSeasons = new Set<string>();
 
   // 1. 顶部搜索栏 + 收起展开按钮（优先复用静态预渲染骨架，无则现场创建）
   const prerendered = Boolean(root.querySelector(".filter-search-row"));
@@ -224,92 +225,40 @@ export function filters(root: HTMLElement) {
 
   // 2. 筛选行：优先接管静态预渲染的 DOM（仅绑定行为），否则现场创建
   const pillGroupSyncers: Array<() => void> = [];
-  let syncCollectState: (() => void) | undefined;
   let syncSortPills: () => void = () => {};
   const prerenderedRows = prerendered ? all<HTMLElement>(".filter-group-row[data-dim]", root) : [];
   const adoptedDims = new Set<string>(prerenderedRows.map((row) => row.dataset.dim!));
 
-  const wireSeasonRow = (row: HTMLElement) => {
-    const btns = all<HTMLButtonElement>(".filter-pill", row);
-    const allBtn = btns[0];
-    const seasonBtns = btns.slice(1);
-    const syncSeasonPills = () => {
-      const isAll = selectedSeasons.size === 0 || selectedSeasons.size === SEASONS.length;
-      if (selectedSeasons.size === SEASONS.length) selectedSeasons.clear();
-      allBtn.classList.toggle("active", isAll);
-      allBtn.setAttribute("aria-pressed", String(isAll));
-      for (const btn of seasonBtns) {
-        const on = selectedSeasons.has(btn.dataset.val!);
+  const wirePillRow = (row: HTMLElement, key: string) => {
+    const creatureWeather = kind === "creatures" && key === "weather";
+    const allValue = key === "collect" ? "all" : "";
+    const buttons = all<HTMLButtonElement>(".filter-pill", row);
+    const syncGroup = () => {
+      const selected = selectedPills.get(key);
+      for (const btn of buttons) {
+        const value = btn.dataset.val ?? allValue;
+        const on = value === allValue ? !selected : Boolean(selected?.has(value));
         btn.classList.toggle("active", on);
         btn.setAttribute("aria-pressed", String(on));
       }
     };
-    allBtn.onclick = () => {
-      selectedSeasons.clear();
-      syncSeasonPills();
-      update();
-    };
-    for (const btn of seasonBtns) {
-      const s = btn.dataset.val!;
-      btn.onclick = () => {
-        if (selectedSeasons.has(s)) selectedSeasons.delete(s);
-        else selectedSeasons.add(s);
-        syncSeasonPills();
-        update();
-      };
-    }
-    pillGroupSyncers.push(syncSeasonPills);
-  };
-
-  const wirePillRow = (row: HTMLElement, key: string) => {
-    const creatureWeather = kind === "creatures" && key === "weather";
-    const buttons = all<HTMLButtonElement>(".filter-pill", row);
-    const syncGroup = () => {
-      const activeVal = selectedPills.get(key) || "";
-      for (const btn of buttons) {
-        const isOn = (btn.dataset.val || "") === activeVal;
-        btn.classList.toggle("active", isOn);
-        btn.setAttribute("aria-pressed", String(isOn));
-      }
-    };
     for (const btn of buttons) {
-      const val = btn.dataset.val || "";
+      const value = btn.dataset.val ?? allValue;
       btn.onclick = () => {
-        if (val === "" || selectedPills.get(key) === val) selectedPills.delete(key);
-        else selectedPills.set(key, val);
+        const selected = selectedPills.get(key) ?? new Set<string>();
+        if (value === allValue) selected.clear();
+        else if (!selected.delete(value)) selected.add(value);
+        if (selected.size) selectedPills.set(key, selected);
+        else selectedPills.delete(key);
+        if (key === "collect" && selected.size === 1 && selected.has("done")) nowOnly = false;
         syncGroup();
         update();
-        if (creatureWeather && val) {
+        if (creatureWeather && value) {
           (matched[0]?.section || output).scrollIntoView({ block: "start", behavior: "instant" });
         }
       };
     }
     pillGroupSyncers.push(syncGroup);
-  };
-
-  const wireCollectRow = (row: HTMLElement) => {
-    const stateBtns = all<HTMLButtonElement>(".filter-pill", row);
-    syncCollectState = () => {
-      for (const btn of stateBtns) {
-        const on = btn.dataset.val === collectMode;
-        btn.classList.toggle("active", on);
-        btn.setAttribute("aria-pressed", String(on));
-      }
-      if (nowBtn) {
-        nowBtn.classList.toggle("active", nowOnly);
-        nowBtn.setAttribute("aria-pressed", String(nowOnly));
-      }
-    };
-    for (const btn of stateBtns) {
-      const val = (btn.dataset.val || "all") as "all" | "missing" | "done";
-      btn.onclick = () => {
-        collectMode = collectMode === val ? "all" : val;
-        if (collectMode === "done") nowOnly = false;
-        syncCollectState!();
-        update();
-      };
-    }
-    pillGroupSyncers.push(syncCollectState);
   };
 
   const wireSortRow = (row: HTMLElement) => {
@@ -353,10 +302,9 @@ export function filters(root: HTMLElement) {
 
   for (const row of prerenderedRows) {
     const dim = row.dataset.dim!;
-    if (dim === "season") wireSeasonRow(row);
-    else if (dim === "collect") wireCollectRow(row);
-    else if (dim === "sort" && !noSortKinds.has(kind)) wireSortRow(row);
-    else wirePillRow(row, dim);
+    if (dim === "sort") {
+      if (!noSortKinds.has(kind)) wireSortRow(row);
+    } else wirePillRow(row, dim);
   }
 
   const collapsibleExisting = root.querySelector<HTMLDivElement>(".filter-collapsible");
@@ -369,124 +317,41 @@ export function filters(root: HTMLElement) {
   // 一行一种条件（仅创建未被预渲染覆盖的维度）
   for (const key of pillDimensions[kind] || []) {
     if (adoptedDims.has(key)) continue;
-    if (key === "season") {
-      const frow = el("div");
-      frow.className = "filter-group-row";
-      const flabel = el("span", names[key] || key);
-      flabel.className = "filter-group-label";
-      const fbody = el("div");
-      fbody.className = "filter-group-pills";
-      fbody.setAttribute("role", "group");
-      fbody.setAttribute("aria-label", "选择季节");
-
-      const allBtn = el("button", "全部");
-      allBtn.type = "button";
-      allBtn.className = "filter-pill active";
-      allBtn.setAttribute("aria-pressed", "true");
-
-      const seasonBtns: HTMLButtonElement[] = [];
-      const syncSeasonPills = () => {
-        const isAll = selectedSeasons.size === 0 || selectedSeasons.size === SEASONS.length;
-        if (selectedSeasons.size === SEASONS.length) selectedSeasons.clear();
-        allBtn.classList.toggle("active", isAll);
-        allBtn.setAttribute("aria-pressed", String(isAll));
-        for (const btn of seasonBtns) {
-          const on = selectedSeasons.has(btn.dataset.val!);
-          btn.classList.toggle("active", on);
-          btn.setAttribute("aria-pressed", String(on));
-        }
-      };
-
-      allBtn.onclick = () => {
-        selectedSeasons.clear();
-        syncSeasonPills();
-        update();
-      };
-      fbody.append(allBtn);
-
-      for (const s of SEASONS) {
-        const btn = el("button", s);
-        btn.type = "button";
-        btn.className = "filter-pill";
-        btn.dataset.val = s;
-        btn.setAttribute("aria-pressed", "false");
-        btn.onclick = () => {
-          if (selectedSeasons.has(s)) selectedSeasons.delete(s);
-          else selectedSeasons.add(s);
-          syncSeasonPills();
-          update();
-        };
-        seasonBtns.push(btn);
-        fbody.append(btn);
-      }
-
-      pillGroupSyncers.push(syncSeasonPills);
-      frow.append(flabel, fbody);
-      rowsContainer.append(frow);
-      continue;
-    }
-
-    const rawValues = [...new Set(cards.flatMap((c) => (c.node.dataset[key] || "").split("、")).filter(Boolean))];
+    const rawValues = key === "season" ? [...SEASONS]
+      : [...new Set(cards.flatMap((c) => (c.node.dataset[key] || "").split("、")).filter(Boolean))];
     const creatureWeather = kind === "creatures" && key === "weather";
     if (rawValues.length <= 1 && !creatureWeather) continue;
-    if (key === "quality") {
-      rawValues.sort((a, b) => (qualityOrder[a] ?? 99) - (qualityOrder[b] ?? 99));
-    }
+    rawValues.sort((a, b) => compareFilterOptions(kind, key, a, b));
 
     const frow = el("div");
     frow.className = "filter-group-row";
-    const groupLabel = creatureWeather ? "天气" : names[key] || key;
+    frow.dataset.dim = key;
+    const groupLabel = names[key] || key;
     const flabel = el("span", groupLabel);
     flabel.className = "filter-group-label";
     const fbody = el("div");
-    fbody.className = rawValues.length > 14 ? "filter-group-pills is-many" : "filter-group-pills";
+    fbody.className = rawValues.length + 1 > 14 ? "filter-group-pills is-many" : "filter-group-pills";
     fbody.setAttribute("role", "group");
-    fbody.setAttribute("aria-label", groupLabel);
+    fbody.setAttribute("aria-label", key === "season" ? "选择季节" : groupLabel);
 
-    const buttons: HTMLButtonElement[] = [];
-    const makePill = (val: string, text: string) => {
+    for (const value of ["", ...rawValues]) {
+      const label = value ? formatOptionLabel(key, value) : "全部";
       const btn = el("button");
       btn.type = "button";
-      btn.className = val === "" ? "filter-pill active" : "filter-pill";
-      btn.dataset.val = val;
-      btn.setAttribute("aria-pressed", String(val === ""));
-      if (key === "quality" && val) {
+      btn.className = "filter-pill";
+      btn.dataset.val = value;
+      if (key === "quality" && value) {
         const dot = el("i");
-        dot.className = `tier-dot ${qualityDotClass(val)}`;
-        btn.append(dot, el("span", text));
+        dot.className = `tier-dot ${qualityDotClass(value)}`;
+        btn.append(dot, el("span", label));
       } else {
-        btn.textContent = text;
+        btn.textContent = label;
       }
-      btn.onclick = () => {
-        if (val === "" || selectedPills.get(key) === val) selectedPills.delete(key);
-        else selectedPills.set(key, val);
-        syncGroup();
-        update();
-        if (creatureWeather && val) {
-          (matched[0]?.section || output).scrollIntoView({ block: "start", behavior: "instant" });
-        }
-      };
-      buttons.push(btn);
-      return btn;
-    };
-
-    const syncGroup = () => {
-      const activeVal = selectedPills.get(key) || "";
-      for (const btn of buttons) {
-        const isOn = (btn.dataset.val || "") === activeVal;
-        btn.classList.toggle("active", isOn);
-        btn.setAttribute("aria-pressed", String(isOn));
-      }
-    };
-
-    fbody.append(makePill("", "全部"));
-    for (const value of rawValues) {
-      const label = formatOptionLabel(key, value);
-      fbody.append(makePill(value, label));
+      fbody.append(btn);
     }
 
-    pillGroupSyncers.push(syncGroup);
     frow.append(flabel, fbody);
+    wirePillRow(frow, key);
     (creatureWeather ? root : rowsContainer).append(frow);
   }
 
@@ -507,46 +372,28 @@ export function filters(root: HTMLElement) {
       { val: "missing", text: meta.missing },
       { val: "done", text: meta.done },
     ];
-    const stateBtns: HTMLButtonElement[] = [];
-
-    syncCollectState = () => {
-      for (const btn of stateBtns) {
-        const on = btn.dataset.val === collectMode;
-        btn.classList.toggle("active", on);
-        btn.setAttribute("aria-pressed", String(on));
-      }
-      if (nowBtn) {
-        nowBtn.classList.toggle("active", nowOnly);
-        nowBtn.setAttribute("aria-pressed", String(nowOnly));
-      }
-    };
-
     for (const opt of stateOptions) {
       const btn = el("button", opt.text);
       btn.type = "button";
-      btn.className = opt.val === collectMode ? "filter-pill active" : "filter-pill";
+      btn.className = "filter-pill";
       btn.dataset.val = opt.val;
-      btn.setAttribute("aria-pressed", String(opt.val === collectMode));
-      btn.onclick = () => {
-        collectMode = collectMode === opt.val ? "all" : opt.val;
-        if (collectMode === "done") nowOnly = false;
-        syncCollectState!();
-        update();
-      };
-      stateBtns.push(btn);
       fbody.append(btn);
     }
 
-    pillGroupSyncers.push(syncCollectState);
+    frow.dataset.dim = "collect";
     frow.append(flabel, fbody);
+    wirePillRow(frow, "collect");
     rowsContainer.append(frow);
   }
 
-  if (hasCollectState && nowBtn) {
+  if (nowBtn) {
     nowBtn.onclick = () => {
       nowOnly = !nowOnly;
-      if (nowOnly && collectMode === "done") collectMode = initialCollectMode;
-      syncCollectState?.();
+      const selected = selectedPills.get("collect");
+      if (nowOnly && selected?.size === 1 && selected.has("done")) {
+        selected.add("missing");
+        pillGroupSyncers.forEach((sync) => sync());
+      }
       update();
     };
   }
@@ -656,12 +503,11 @@ export function filters(root: HTMLElement) {
   resetBtn.onclick = () => {
     input.value = "";
     clearBtn.hidden = true;
-    collectMode = initialCollectMode;
     nowOnly = false;
     sortField = defaultSort;
     sortDir = "asc";
     selectedPills.clear();
-    selectedSeasons.clear();
+    if (hasCollectState) selectedPills.set("collect", new Set([defaultCollectMode]));
     pillGroupSyncers.forEach((fn) => fn());
     syncSortPills();
     update();
@@ -736,8 +582,11 @@ export function filters(root: HTMLElement) {
 
   function countActiveFilters(): number {
     let count = selectedPills.size;
-    if (selectedSeasons.size > 0 && selectedSeasons.size < SEASONS.length) count++;
-    if (collectMode !== initialCollectMode) count++;
+    if (hasCollectState) {
+      const selected = selectedPills.get("collect");
+      if (selected?.size === 1 && selected.has(defaultCollectMode)) count--;
+      else if (!selected) count++;
+    }
     if (sortField !== defaultSort || sortDir !== "asc") count++;
     return count;
   }
@@ -745,6 +594,7 @@ export function filters(root: HTMLElement) {
   function compareCards(a: (typeof cards)[number], b: (typeof cards)[number]): number {
     // 最高优先级：非图鉴卡片（data-outside-codex）永远排在图鉴卡片之后，对所有排序（含默认）生效。
     if (a.outside !== b.outside) return a.outside - b.outside;
+    if (sortField === "id" && domOrderDefaults.has(kind)) return a.index - b.index;
     const parentDiff = (sectionOrder.get(a.parent) ?? 0) - (sectionOrder.get(b.parent) ?? 0);
     if (parentDiff !== 0) return parentDiff;
 
@@ -770,7 +620,6 @@ export function filters(root: HTMLElement) {
       else if (!aMissing) diff = sortDir === "asc" ? aNum - bNum : bNum - aNum;
     }
     if (diff !== 0) return diff;
-    if (sortField === "id" && (kind === "furniture" || kind === "appearance")) return a.index - b.index;
     if (a.numId !== b.numId) return a.numId - b.numId;
     return a.index - b.index;
   }
@@ -882,7 +731,7 @@ export function filters(root: HTMLElement) {
       const shelfId = anchor.match(/^tab-(\d+)$/)?.[1];
       const shelf = shelfId && shelfTabs[shelfId];
       if (shelf) {
-        selectedPills.set("shelf", shelf);
+        selectedPills.set("shelf", new Set([shelf]));
         pillGroupSyncers.forEach((sync) => sync());
         update();
         return;
@@ -897,9 +746,10 @@ export function filters(root: HTMLElement) {
       }
     }
     const targetCard = target && target.closest<HTMLElement>("[data-name]");
-    if (hasCollectState && collectMode === "missing" && targetCard && isCardCollected(kind, targetCard)) {
-      collectMode = "all";
-      syncCollectState?.();
+    const collect = selectedPills.get("collect");
+    if (collect?.size === 1 && collect.has("missing") && targetCard && isCardCollected(kind, targetCard)) {
+      selectedPills.delete("collect");
+      pillGroupSyncers.forEach((sync) => sync());
       update();
     }
     const index = matched.findIndex(({ node }) => node === target || (target !== null && node.contains(target)));
@@ -913,11 +763,13 @@ export function filters(root: HTMLElement) {
     const { text: q, matches } = searchQuery(input.value);
     clearBtn.hidden = q.length === 0;
     const ctx = nowOnly ? getLocalTimeContext() : null;
-    const filterBySeason = selectedSeasons.size > 0 && selectedSeasons.size < SEASONS.length;
+    const collect = selectedPills.get("collect");
 
     const activeFilterCount = countActiveFilters();
     resetBtn.hidden = q.length === 0 && !nowOnly && activeFilterCount === 0;
     syncToggleLabel(activeFilterCount);
+    nowBtn?.classList.toggle("active", nowOnly);
+    nowBtn?.setAttribute("aria-pressed", String(nowOnly));
 
     matched = [];
 
@@ -926,37 +778,25 @@ export function filters(root: HTMLElement) {
       const hideByQuery = q.length > 0 && !matches(card.name,
         card.text ??= [node.dataset.en, node.textContent].join(" ").toLowerCase(), card.ids);
 
-      let hideByCollect = false;
-      if (hasCollectState && (collectMode !== "all" || nowOnly)) {
+      if (hideByQuery) continue;
+
+      if (collect || ctx) {
         const done = isCardCollected(kind, node);
-        if (nowOnly || collectMode === "missing") hideByCollect = done;
-        else if (collectMode === "done") hideByCollect = !done;
+        if (collect && !collect.has(done ? "done" : "missing")) continue;
+        if (ctx && (done || !matchesNow(node, ctx))) continue;
       }
 
-      const hideByNow = ctx ? !matchesNow(node, ctx) : false;
-
-      let hideByPill = false;
-      for (const [key, val] of selectedPills) {
-        const parts = (node.dataset[key] || "").split("、");
-        if (!parts.includes(val)) {
-          hideByPill = true;
+      let matchesPills = true;
+      for (const [key, values] of selectedPills) {
+        if (key === "collect") continue;
+        const raw = node.dataset[key] || "";
+        if (key === "season" && (!raw || raw.includes("全年") || raw.includes("任意"))) continue;
+        if (!raw.split("、").some((value) => values.has(value))) {
+          matchesPills = false;
           break;
         }
       }
-
-      let hideBySeason = false;
-      if (filterBySeason) {
-        const rawSeason = node.dataset.season || "";
-        const isAllYear = !rawSeason || rawSeason.includes("全年") || rawSeason.includes("任意");
-        if (!isAllYear) {
-          const parts = rawSeason.split("、");
-          hideBySeason = !parts.some((p) => selectedSeasons.has(p));
-        }
-      }
-
-      if (!(hideByQuery || hideByCollect || hideByNow || hideByPill || hideBySeason)) {
-        matched.push(card);
-      }
+      if (matchesPills) matched.push(card);
     }
 
     matched.sort(compareCards);
@@ -972,9 +812,10 @@ export function filters(root: HTMLElement) {
     pendingFrame = requestAnimationFrame(update);
   };
   document.addEventListener("journalchange", () => {
-    if (collectMode !== "all" || nowOnly || sortField === "missing") update();
+    if (selectedPills.get("collect")?.size === 1 || nowOnly || sortField === "missing") update();
   });
-  if (shop) syncSortPills();
+  pillGroupSyncers.forEach((sync) => sync());
+  syncSortPills();
   update();
   if (paginated || shop || hasCollectState) {
     revealHash();

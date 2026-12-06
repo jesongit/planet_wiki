@@ -1,28 +1,23 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { load, groups, asset } from "@/lib/wiki";
+import { asset } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
 import Actions from "@/components/Actions.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
-import { catalogPageHref, catalogPageSize, prepareCatalogSections, type CatalogPage } from "@/lib/catalog-page";
+import { catalogPageHref, catalogPageRows, type CatalogPage } from "@/lib/catalog-page";
+import { furnitureCatalogCards } from "@/lib/catalog-order";
 import { furniturePropertyTags } from "@/lib/furniture-properties";
 import CatalogPagination from "@/components/CatalogPagination.astro";
 import ItemSources from "./_ItemSources.astro";
 import CodexHub from "@/components/CodexHub.astro";
 import { itemQuality } from "@/lib/catalog-quality";
-import { inHomepageCodex } from "@/lib/codex-homepage";
 import { tagTone } from "@/lib/tag-tones";
 
 const { page } = Astro.props as { page: CatalogPage };
-const items = load("furniture").items;
-const grouped = groups(items, (i) => (i.craftable ? "DIY 可制作家具" : "非制作家具"));
-const baseItems = prepareCatalogSections(grouped, "all").flatMap(({ rows }) => rows);
-// 与客户端排序一致：图鉴内（计入进度）在前、图鉴外在后，各自保持原顺序；分页与锚点映射均基于此顺序
-const orderedItems = [...baseItems.filter((i) => inHomepageCodex(i.id, "furniture")), ...baseItems.filter((i) => !inHomepageCodex(i.id, "furniture"))];
-const offset = page === "all" ? 0 : (page - 1) * catalogPageSize;
-const visibleItems = page === "all" ? orderedItems : orderedItems.slice(offset, offset + catalogPageSize);
-const itemIds = page === "all" ? undefined : orderedItems.map(({ id }) => id).join(",");
+const cards = furnitureCatalogCards();
+const visibleCards = catalogPageRows(cards, page);
+const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).join(",");
 
 ---
 
@@ -34,26 +29,27 @@ const itemIds = page === "all" ? undefined : orderedItems.map(({ id }) => id).jo
 >
   <CodexHub active="furniture" />
 
-  <FilterBarSkeleton count={items.length}
+  <FilterBarSkeleton count={cards.length}
     kind="furniture"
     catalogFullHref={page === "all" ? undefined : catalogPageHref("furniture", "all")}
     catalogPage={page === "all" ? undefined : page}
     catalogItemIds={itemIds}
     rows={buildFilterRows(
       "furniture",
-      items.map((i) => ({
-        quality: itemQuality(i.decorQualityRank)?.label,
-        group: i.group,
+      cards.map(({ item, category }) => ({
+        category,
+        quality: itemQuality(item.decorQualityRank)?.label,
+        group: item.group,
       })),
     )}
   >
     <Fragment slot="pagination">
-      {page !== "all" && <CatalogPagination kind="furniture" page={page} total={items.length} />}
+      {page !== "all" && <CatalogPagination kind="furniture" page={page} total={cards.length} />}
     </Fragment>
   </FilterBarSkeleton>
 
   <div class="grid compact-grid furniture-grid" data-catalog-cards>
-    {visibleItems.map((i) => {
+    {visibleCards.map(({ item: i, category, inCodex }) => {
       const quality = itemQuality(i.decorQualityRank);
       return (
         <Card
@@ -70,8 +66,9 @@ const itemIds = page === "all" ? undefined : orderedItems.map(({ id }) => id).jo
           data-set={i.setName}
           data-craftable={String(i.craftable)}
           data-group={i.group}
+          data-category={category}
           data-quality={quality?.label}
-          data-outside-codex={inHomepageCodex(i.id, "furniture") ? undefined : ""}
+          data-outside-codex={inCodex ? undefined : ""}
         >
           <Actions slot="head-right" kind="furniture" id={i.id} craft={i.craftable} inline showOnLoad />
 
@@ -97,5 +94,5 @@ const itemIds = page === "all" ? undefined : orderedItems.map(({ id }) => id).jo
       );
     })}
   </div>
-  {page !== "all" && <CatalogPagination kind="furniture" page={page} total={items.length} bottom />}
+  {page !== "all" && <CatalogPagination kind="furniture" page={page} total={cards.length} bottom />}
 </BaseLayout>

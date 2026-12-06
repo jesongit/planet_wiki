@@ -3,7 +3,7 @@ export const pillDimensions: Record<string, string[]> = {
   creatures: ["category", "quality", "region", "time", "weather", "season"],
   cooking: ["quality", "appliance", "dishTags", "stamina", "effects", "clientTierCn"],
   // 「来源」（craftable）不再是家具图鉴的筛选维度；卡片仍输出 data-craftable 供操作按钮使用
-  furniture: ["quality", "group"],
+  furniture: ["category", "quality", "group"],
   appearance: ["category", "quality"],
   shop: ["shelf", "quality"],
   gathering: ["major", "category"],
@@ -16,6 +16,27 @@ export const pillDimensions: Record<string, string[]> = {
 
 /** 不提供排序的图鉴：筛选条不渲染「排序」行，客户端也不创建排序 UI，始终保持页面默认顺序。 */
 export const noSortKinds: ReadonlySet<string> = new Set(["neighbors", "achievements"]);
+
+export const cookingCategoryOrder = [
+  "炒菜", "炖菜", "烧烤", "汤羹", "甜点", "饮品", "炸物", "主食", "未知分类（8个）", "未知分类（5个）",
+] as const;
+
+const categoryOrders: Record<string, readonly string[]> = {
+  creatures: ["河鱼", "海鱼", "昆虫", "赶海生物"],
+  furniture: ["起居", "功能家具", "硬装", "装饰物", "绿植", "户外布设", "其他"],
+  appearance: ["连体装", "上装", "下装", "袜子", "鞋子", "饰品", "头发", "眉毛", "眼睛", "工具"],
+};
+
+export function compareFilterOptions(kind: string, key: string, a: string, b: string) {
+  if (key === "quality") return (qualityOrder[a] ?? 99) - (qualityOrder[b] ?? 99);
+  if (kind === "cooking" && key === "stamina") return Number(a) - Number(b);
+  const order = key === "category" ? categoryOrders[kind]
+    : key === "dishTags" && kind === "cooking" ? cookingCategoryOrder : undefined;
+  if (!order) return 0;
+  const first = order.indexOf(a);
+  const second = order.indexOf(b);
+  return (first < 0 ? order.length : first) - (second < 0 ? order.length : second);
+}
 
 export const shopSortOptions = [
   { field: "id", label: "默认", dir: "asc", toggleable: false },
@@ -52,7 +73,7 @@ export const names: Record<string, string> = {
 };
 
 export const placeholders: Record<string, string> = {
-  creatures: "搜索动物名称、英文名、生境或捕捉方式...",
+  creatures: "搜索生物名称、图鉴编号、生境或捕捉方式...",
   cooking: "搜索菜谱名、英文名、厨具或食材...",
   furniture: "搜索家具名称、图纸名、材料或套组...",
   appearance: "搜索外观名称、标签、来源或套组...",

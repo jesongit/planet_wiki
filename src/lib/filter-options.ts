@@ -6,7 +6,7 @@ import {
   collectLabels,
   defaultCollectMode,
   SEASONS,
-  qualityOrder,
+  compareFilterOptions,
   qualityDotClass,
   formatOptionLabel,
   noSortKinds,
@@ -65,9 +65,7 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
     const rawValues = [...new Set(cards.flatMap((c) => (c[key] || "").split("、")).filter(Boolean))];
     const creatureWeather = kind === "creatures" && key === "weather";
     if (rawValues.length <= 1 && !creatureWeather) continue;
-    if (key === "quality") {
-      rawValues.sort((a, b) => (qualityOrder[a] ?? 99) - (qualityOrder[b] ?? 99));
-    }
+    rawValues.sort((a, b) => compareFilterOptions(kind, key, a, b));
 
     const pills: PillData[] = [{ val: "", label: "全部", active: true }];
     for (const value of rawValues) {

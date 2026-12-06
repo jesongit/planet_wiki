@@ -9,10 +9,17 @@ import Actions from "@/components/Actions.astro";
 import CodexHub from "@/components/CodexHub.astro";
 import { creatureQuality } from "@/lib/creature-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
+import { compareCodexMembers } from "@/lib/codex-order";
 
 const allAnimals = load("creatures");
-const animals = allAnimals.filter((item) => inHomepageCodex(item.id, "creatures"));
+const creatureGroup: Record<string, number> = { 河鱼: 0, 海鱼: 0, 昆虫: 1, 赶海生物: 2 };
+// 鱼类共用一个图鉴；各类先展示对应的常见生物套组。
+const preferredSuites = [94007, 94009, 94022, 94023, 94024, 94016];
+const animals = allAnimals.filter((item) => inHomepageCodex(item.id, "creatures"))
+  .sort((a, b) => (creatureGroup[a.cat] ?? 3) - (creatureGroup[b.cat] ?? 3)
+    || compareCodexMembers(a.id, b.id, preferredSuites));
 const progressIds = new Set(animals.map(({ id }) => id));
+const displayNumbers = new Map(load("codex").map(({ id, creatureDisplayNumber }) => [id, creatureDisplayNumber?.number]));
 ---
 
 <BaseLayout
@@ -50,7 +57,6 @@ const progressIds = new Set(animals.map(({ id }) => id));
   />
 
   <div class="grid compact-grid">
-    {/* 与客户端排序一致：图鉴内在前、图鉴外在后，各自保持原顺序 */}
     {[...animals, ...allAnimals.filter((a) => !progressIds.has(a.id))].map((a) => {
       const weatherLimited = Boolean(a.weather && a.weather !== "任意天气");
       const seasonLimited = Boolean(a.season && !/全年|任意|未知/.test(a.season));
@@ -64,6 +70,7 @@ const progressIds = new Set(animals.map(({ id }) => id));
           tier={quality?.tier}
           tierLabel={a.cat}
           data-id={a.id}
+          data-search-ids={displayNumbers.get(a.id)}
           data-outside-codex={progressIds.has(a.id) ? undefined : ""}
           data-category={a.cat}
           data-region={a.region}

@@ -9,6 +9,7 @@ import CodexHub from "@/components/CodexHub.astro";
 import { flowerQuality } from "@/lib/flower-quality";
 import { flowerRecipeGroups } from "@/lib/flower-recipes";
 import { flowerInHomepageCodex } from "@/lib/codex-homepage";
+import { compareCodexMembers } from "@/lib/codex-order";
 import { tagTone } from "@/lib/tag-tones";
 
 const { flowers } = load("gardening");
@@ -37,7 +38,8 @@ const flowerCards = flowers.map((f) => ({
   ...splitName(f.plantName),
   quality: flowerQuality(f.flowerQualityRank),
 }));
-const visibleFlowers = flowerCards.filter(flowerInHomepageCodex);
+const visibleFlowers = flowerCards.filter(flowerInHomepageCodex)
+  .sort((a, b) => compareCodexMembers(a.materialId, b.materialId));
 const progressIds = new Set(visibleFlowers.map(({ plantId }) => plantId));
 const flowerRows = flowerCards.map((f) => ({
   flower: f.species,

@@ -41,6 +41,7 @@ async function build() {
     fetch("/data/search-additions.json").then(response => {
       if (!response.ok) throw Error("search-additions");
       return response.json() as Promise<{
+        creatureDisplayNumbers?: Record<number, number>;
         shop: { rowId: number; itemId: number; name?: string }[];
       }>;
     }),
@@ -49,7 +50,7 @@ async function build() {
   function add(group: string, name: string, href: string, data: unknown, ...ids: (string | number | null | undefined)[]) {
     rows.push({ group, name, href, text: words(data).toLowerCase(), ids: ids.join(" ") });
   }
-  animals.forEach((r) => add("动物图鉴", r.name, "/creatures/" + r.id + "/", r, r.id));
+  animals.forEach((r) => add("动物图鉴", r.name, "/creatures/" + r.id + "/", r, r.id, additions.creatureDisplayNumbers?.[r.id]));
   recipes.forEach((r) => add("烹饪菜谱", r.name, "/cooking/" + r.id + "/", r, r.id, r.productId));
   for (const [catalog, group, path] of [
     [furniture, "家具与套组", "/furniture/"],
@@ -115,7 +116,7 @@ export function search(root: HTMLElement, initialQuery = "") {
 
   function render() {
     if (!rows) return;
-    const { text: q, matches } = searchQuery(input.value);
+    const { text: q, rank } = searchQuery(input.value);
     results.replaceChildren();
     if (!q) {
       const hint = el("div");
@@ -125,21 +126,23 @@ export function search(root: HTMLElement, initialQuery = "") {
       results.append(hint);
       return;
     }
-    const groups = new Map<string, Result[]>();
-    for (const r of rows) {
-      if (!matches(r.name, r.text, r.ids)) continue;
-      if (!groups.has(r.group)) groups.set(r.group, []);
-      groups.get(r.group)!.push(r);
+    const groups = new Map<string, { result: Result; score: number }[]>();
+    for (const result of rows) {
+      const score = rank(result.name, result.text, result.ids);
+      if (score < 0) continue;
+      if (!groups.has(result.group)) groups.set(result.group, []);
+      groups.get(result.group)!.push({ result, score });
     }
+    const rankedGroups = [...groups];
+    for (const [, matches] of rankedGroups) matches.sort((a, b) => b.score - a.score);
+    rankedGroups.sort(([, a], [, b]) => b[0].score - a[0].score);
+
     let more = false;
-    for (const [group, matches] of groups) {
+    for (const [group, matches] of rankedGroups) {
       const heading = el("h3", `${group} · ${matches.length}`);
       heading.className = "search-group-title";
       results.append(heading);
-      matches.sort(
-        (a, b) => Number(b.name.toLowerCase().includes(q)) - Number(a.name.toLowerCase().includes(q)),
-      );
-      matches.slice(0, limit).forEach((r) => {
+      matches.slice(0, limit).forEach(({ result: r }) => {
         const link = el("a");
         link.href = r.href;
         link.className = "search-item";
