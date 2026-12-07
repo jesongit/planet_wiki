@@ -7,7 +7,7 @@ const cropQualityByRank = {
 export function cropQuality({ rankCode, formCode }: { rankCode?: string; formCode?: string }) {
   // The client uses the same crop rank for giant and alien forms.
   if (rankCode === "rare") {
-    if (formCode === "giant") return { tier: "blue", label: "丰硕" } as const;
+    if (formCode === "giant") return { tier: "purple", label: "丰硕" } as const;
     if (formCode === "alien") return { tier: "purple", label: "奇异" } as const;
   }
   if (rankCode === "inferior" || rankCode === "normal" || rankCode === "top") {

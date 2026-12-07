@@ -4,7 +4,6 @@ import {
   pillDimensions,
   names,
   collectLabels,
-  defaultCollectMode,
   SEASONS,
   compareFilterOptions,
   qualityDotClass,
@@ -95,8 +94,8 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
       aria: `${meta.label}状态`,
       many: false,
       pills: [
-        { val: "all", label: "全部", active: defaultCollectMode(kind) === "all" },
-        { val: "missing", label: meta.missing, active: defaultCollectMode(kind) === "missing" },
+        { val: "all", label: "全部", active: true },
+        { val: "missing", label: meta.missing },
         { val: "done", label: meta.done },
       ],
     });

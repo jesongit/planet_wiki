@@ -10,13 +10,13 @@ import CatalogPagination from "@/components/CatalogPagination.astro";
 import { catalogPageHref, catalogPageRows, type CatalogPage } from "@/lib/catalog-page";
 import { creatureQuality } from "@/lib/creature-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
+import { creatureCatalogItems } from "@/lib/catalog-order";
 
 const { page } = Astro.props as { page: CatalogPage };
-const allAnimals = load("creatures").toSorted((a, b) => a.id - b.id);
-const animals = allAnimals.filter((item) => inHomepageCodex(item.id, "creatures"));
+const cards = creatureCatalogItems();
+const animals = cards.filter((item) => inHomepageCodex(item.id, "creatures"));
 const progressIds = new Set(animals.map(({ id }) => id));
 const displayNumbers = new Map(load("codex").map(({ id, creatureDisplayNumber }) => [id, creatureDisplayNumber?.number]));
-const cards = [...animals, ...allAnimals.filter(({ id }) => !progressIds.has(id))];
 const visibleCards = catalogPageRows(cards, page);
 const itemIds = page === "all" ? undefined : cards.map(({ id }) => id).join(",");
 const lookupIds = page === "all" ? undefined : cards.map(({ id }) => `${id} ${displayNumbers.get(id) ?? ""}`.trim());
@@ -45,7 +45,7 @@ const lookupIds = page === "all" ? undefined : cards.map(({ id }) => `${id} ${di
     catalogLookupIds={lookupIds}
     rows={buildFilterRows(
       "creatures",
-      allAnimals.map((a) => {
+      cards.map((a) => {
         const quality = creatureQuality(a.codexStarScores);
         return {
           category: a.cat,

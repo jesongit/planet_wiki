@@ -8378,11 +8378,31 @@ body {
 }
 
 /* 其他食物恢复力气 */
+.other-food-drawer .staples-grid {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.other-food-drawer .staple-mini-card {
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.other-food-drawer .staple-mini-card .thumb-box {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
 .other-food-drawer .staple-mini-card > div {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 5px;
 }
 
 /* ========== 格连商店 ========== */

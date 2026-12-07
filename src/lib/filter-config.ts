@@ -29,9 +29,11 @@ export const cookingCategoryOrder = [
   "炒菜", "炖菜", "烧烤", "汤羹", "甜点", "饮品", "炸物", "主食", "奇迹盛宴", "暖冬沐雪",
 ] as const;
 
+export const furnitureCategoryOrder: readonly string[] = ["起居", "功能家具", "硬装", "装饰物", "绿植", "户外布设", "其他"];
+
 const categoryOrders: Record<string, readonly string[]> = {
   creatures: ["河鱼", "海鱼", "昆虫", "赶海生物"],
-  furniture: ["起居", "功能家具", "硬装", "装饰物", "绿植", "户外布设", "其他"],
+  furniture: furnitureCategoryOrder,
   appearance: ["连体装", "上装", "下装", "袜子", "鞋子", "饰品", "头发", "眉毛", "眼睛", "工具"],
   "tv-shopping": ["每日上新", "星礼好物"],
   "bazaar-shop": ["实用好物", "街市风尚", "家具装饰"],
@@ -109,8 +111,6 @@ export const placeholders: Record<string, string> = {
   neighbors: "搜索友邻名字、邂逅区域或礼物...",
 };
 
-export const defaultCollectMode = (kind: string) => kind === "creatures" ? "all" : "missing";
-
 export const collectLabels: Record<string, { label: string; missing: string; done: string }> = {
   creatures: { label: "标记", missing: "未标记", done: "已标记" },
   cooking: { label: "标记", missing: "未标记", done: "已标记" },
@@ -143,7 +143,7 @@ export const qualityOrder: Record<string, number> = {
   白色: 5,
   白色品质: 5,
   果王: 1,
-  丰硕: 3,
+  丰硕: 2,
   奇异: 2,
   常规: 4,
   // 菜谱档位（clientTier：简单 1 → 招牌 2 → 宴客 3 → 秘制 4）
@@ -174,7 +174,7 @@ export function qualityDotClass(value: string): string {
   if (/金色|特产|DIY 套组|限定外观|果王|秘制/.test(value)) return "is-gold";
   if (value === "白色" || value === "白色品质" || value === "次品") return "is-white";
   if (value === "蓝色" || value === "蓝色品质") return "is-blue";
-  if (/紫色|限定出没|DIY 图纸|主题套组|套装单品|变异|宴客|奇异/.test(value)) return "is-purple";
+  if (/紫色|限定出没|DIY 图纸|主题套组|套装单品|变异|宴客|丰硕|奇异/.test(value)) return "is-purple";
   if (/常规作物|^常规$/.test(value)) return "is-green";
   if (/普通|简单/.test(value)) return "is-green";
   return "is-blue";

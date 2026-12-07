@@ -2,7 +2,6 @@ import { catalogPageHref, catalogPageSize, type CatalogKind } from "../lib/catal
 import { catalogSearchQuery } from "../lib/catalog-search";
 import { catalogCards } from "./entry-actions";
 import { filters } from "./filters";
-import { collected } from "./journal";
 
 export function initCatalogFilters(root: HTMLElement) {
   if (!catalogCards) {
@@ -163,16 +162,14 @@ export function initCatalogFilters(root: HTMLElement) {
     grid.setAttribute("aria-busy", "true");
     loading = true;
     void cardDocument(fullHref).then((content) => {
-      const full = content.querySelector("[data-catalog-cards]");
+      const full = content.querySelector<HTMLElement>("[data-catalog-cards]");
       if (!full?.querySelector("[data-name]")) throw Error("Missing catalog entries");
       const wasCollapsed = collapsible.hidden;
       root.removeEventListener("click", onClick);
       input.removeEventListener("input", onInput);
       searchAll.remove();
       window.removeEventListener("hashchange", followHash);
-      document.removeEventListener("journalchange", loadForMarks);
-      grid.replaceChildren(...full.children);
-      filters(root, input.value);
+      filters(root, input.value, full);
       if (wasCollapsed !== collapsible.hidden) collapse.click();
       pendingClicks.splice(0).forEach((button) => button.click());
       status.hidden = true;
@@ -205,14 +202,9 @@ export function initCatalogFilters(root: HTMLElement) {
     else loadAll();
   }
 
-  function loadForMarks() {
-    if (kind !== "creatures" && !exactRequest && !originalCards && itemIds.some((id) => collected(kind, id))) loadAll();
-  }
-
   showCollapse(matchMedia("(max-width: 760px)").matches);
   root.addEventListener("click", onClick);
   input.addEventListener("input", onInput);
-  document.addEventListener("journalchange", loadForMarks);
   window.addEventListener("hashchange", followHash);
   followHash();
   const query = input.value.trim();
@@ -224,8 +216,5 @@ export function initCatalogFilters(root: HTMLElement) {
     const pages = new Set(indexes.map(pageFor));
     if (pages.size > 0 && pages.size <= 3) void loadExact(indexes, pages);
     else loadAll();
-  } else {
-    // 动物浏览页先显示该页条目，用户选「已标记 / 未标记」时再加载全量筛选。
-    if (kind !== "creatures") loadForMarks();
   }
 }

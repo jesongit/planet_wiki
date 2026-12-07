@@ -64,7 +64,7 @@ const speciesOptions = [...new Set(routes.map(({ goal }) => goal.species))];
       </div>
     </header>
     <FlowerGrowingGuide />
-    <div class="route-filter filter-group-pills" role="group" aria-label="按花种筛选杂交路线">
+    <div id="flower-routes" class="route-filter filter-group-pills" role="group" aria-label="按花种筛选杂交路线">
       <button class="filter-pill active" type="button" data-route-filter="" aria-pressed="true">全部</button>
       {speciesOptions.map((species) => (
         <button class="filter-pill" type="button" data-route-filter={species} aria-pressed="false">{species}</button>
@@ -124,7 +124,7 @@ const speciesOptions = [...new Set(routes.map(({ goal }) => goal.species))];
   .cultivation-section :global(.cultivation-title .section-title-group) {
     gap: 3px 7px;
   }
-  .route-filter { padding: 3px 3px 5px; }
+  .route-filter { padding: 3px 3px 5px; scroll-margin-top: 84px; }
   .route-filter .filter-pill { flex: none; cursor: pointer; }
   .route-cards :global([data-route-species][hidden]) { display: none; }
   .grid.route-cards {

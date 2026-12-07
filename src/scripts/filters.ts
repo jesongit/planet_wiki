@@ -7,7 +7,6 @@ import {
   names,
   placeholders,
   collectLabels,
-  defaultCollectMode,
   SEASONS,
   qualityOrder,
   qualityDotClass,
@@ -97,7 +96,7 @@ function numericAttr(value: string | undefined): number {
   return first === undefined ? NaN : Number(first);
 }
 
-export function filters(root: HTMLElement, inputValue?: string) {
+export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HTMLElement) {
   const kind = root.dataset.filters!;
   const linkedQuery = catalogSearchQuery(location.search);
   const shop = kind === "shop";
@@ -107,8 +106,10 @@ export function filters(root: HTMLElement, inputValue?: string) {
   const unrankedScore = kind === "furniture" || kind === "appearance" ? 0 : 10;
   root.classList.add("toolbar", "filter-panel");
 
+  // 独立分页图鉴只把当前结果页插入网格，其余卡片保留在内存中供全量筛选。
+  const catalogGrid = root.closest("main")?.querySelector<HTMLElement>("[data-catalog-cards]");
   // 建索引只读属性、不触发布局：每张卡取一次 dataset 后在内存里解析，单次遍历同时得出各维度是否存在。
-  const cards = all("[data-name]").map((node, index) => {
+  const cards = all("[data-name]", cardsSource ?? catalogGrid ?? document).map((node, index) => {
     const ds = node.dataset;
     const tier = ds.tier;
     const quality = ds.quality;
@@ -141,8 +142,6 @@ export function filters(root: HTMLElement, inputValue?: string) {
   const hasStamina = cards.some((c) => !Number.isNaN(c.stamina));
 
   const selectedPills = new Map<string, Set<string>>();
-  const defaultCollect = defaultCollectMode(kind);
-  if (hasCollectState && !linkedQuery && defaultCollect !== "all") selectedPills.set("collect", new Set([defaultCollect]));
   let nowOnly = kind === "creatures" && new URLSearchParams(location.search).get("now") === "1";
   let sortField: SortField = defaultSort;
   let sortDir: "asc" | "desc" = "asc";
@@ -510,7 +509,6 @@ export function filters(root: HTMLElement, inputValue?: string) {
     sortField = defaultSort;
     sortDir = "asc";
     selectedPills.clear();
-    if (hasCollectState && defaultCollect !== "all") selectedPills.set("collect", new Set([defaultCollect]));
     pillGroupSyncers.forEach((fn) => fn());
     syncSortPills();
     update();
@@ -592,11 +590,6 @@ export function filters(root: HTMLElement, inputValue?: string) {
 
   function countActiveFilters(): number {
     let count = selectedPills.size;
-    if (hasCollectState) {
-      const selected = selectedPills.get("collect");
-      if (selected?.size === 1 && selected.has(defaultCollect)) count--;
-      else if (!selected && defaultCollect !== "all") count++;
-    }
     if (sortField !== defaultSort || sortDir !== "asc") count++;
     return count;
   }
@@ -606,7 +599,10 @@ export function filters(root: HTMLElement, inputValue?: string) {
     if (a.outside !== b.outside) return a.outside - b.outside;
     const parentDiff = (sectionOrder.get(a.parent) ?? 0) - (sectionOrder.get(b.parent) ?? 0);
     if (parentDiff !== 0) return parentDiff;
-    if (kind === "neighbors" && sortField === "id") return a.index - b.index;
+    if (sortField === "id" && (kind === "furniture" || kind === "creatures" || kind === "neighbors"
+      || kind === "crops" || kind === "flowers" || kind === "appearance" || kind === "cooking")) {
+      return a.index - b.index;
+    }
 
     let diff = 0;
     if (sortField === "name") {
@@ -664,18 +660,27 @@ export function filters(root: HTMLElement, inputValue?: string) {
   function paintPage() {
     const pages = Math.max(1, Math.ceil(matched.length / pageSize));
     page = Math.max(0, Math.min(page, pages - 1));
-    const visible = new Set(paginated ? matched.slice(page * pageSize, (page + 1) * pageSize) : matched);
-    const shown = new Set<HTMLElement | null>();
-    for (const card of cards) {
-      const hidden = !visible.has(card);
-      if (card.node.hidden !== hidden) card.node.hidden = hidden;
-      if (!hidden) shown.add(card.section);
+    const visible = paginated ? matched.slice(page * pageSize, (page + 1) * pageSize) : matched;
+    if (catalogGrid) {
+      const nodes = visible.map(({ node }) => node);
+      const current = catalogGrid.children;
+      if (current.length !== nodes.length || nodes.some((node, index) => current[index] !== node)) {
+        catalogGrid.replaceChildren(...nodes);
+      }
+    } else {
+      const visibleSet = new Set(visible);
+      const shown = new Set<HTMLElement | null>();
+      for (const card of cards) {
+        const hidden = !visibleSet.has(card);
+        if (card.node.hidden !== hidden) card.node.hidden = hidden;
+        if (!hidden) shown.add(card.section);
+      }
+      sections.forEach((s) => {
+        const hide = !shown.has(s);
+        if (s.hidden !== hide) s.hidden = hide;
+      });
     }
-    sections.forEach((s) => {
-      const hide = !shown.has(s);
-      if (s.hidden !== hide) s.hidden = hide;
-    });
-    if (root.closest("main")?.querySelector("[data-catalog-cards]")) {
+    if (catalogGrid) {
       document.dispatchEvent(new Event("catalogpagechange"));
     }
 
@@ -737,6 +742,11 @@ export function filters(root: HTMLElement, inputValue?: string) {
       return;
     }
     let target = document.getElementById(anchor);
+    if (!target && catalogGrid) {
+      const entryPrefix = `entry-${kind}-`;
+      const cardAnchor = anchor.startsWith(entryPrefix) ? `item-${anchor.slice(entryPrefix.length)}` : anchor;
+      target = cards.find(({ node }) => node.id === cardAnchor)?.node ?? null;
+    }
     if (shop) {
       const shelfId = anchor.match(/^tab-(\d+)$/)?.[1];
       const shelf = shelfId && shelfTabs[shelfId];
@@ -748,7 +758,7 @@ export function filters(root: HTMLElement, inputValue?: string) {
       }
       if (!/^\d+$/.test(anchor)) return;
       // 合并行的片段也指向同一张商品卡，必要时清除筛选以便定位。
-      target ??= root.closest("main")?.querySelector<HTMLElement>(`[data-row-ids~="${anchor}"]`) ?? null;
+      target ??= cards.find(({ node }) => node.dataset.rowIds?.split(" ").includes(anchor))?.node ?? null;
       if (target && !matched.some(({ node }) => node === target)) resetBtn.click();
       if (target) {
         root.closest("main")?.querySelector(".shop-card.is-highlight")?.classList.remove("is-highlight");
@@ -810,7 +820,7 @@ export function filters(root: HTMLElement, inputValue?: string) {
     }
 
     matched.sort(compareCards);
-    applyDomOrder(matched);
+    if (!catalogGrid) applyDomOrder(matched);
     if (!keepPage) page = 0;
     paintPage();
     output.textContent = matched.length ? `共 ${matched.length} / ${cards.length}` : "0 匹配";

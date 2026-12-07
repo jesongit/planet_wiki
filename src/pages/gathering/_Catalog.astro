@@ -30,12 +30,15 @@ const CATEGORY_MAJOR: Record<string, string> = {
 };
 
 const items = gathering
-  .map((item) => ({
-    ...item,
-    quality: itemQuality(ranks.get(item.id)),
-    major: CATEGORY_MAJOR[item.category] ?? "杂物",
-    inCodex: codexIds.has(item.id),
-  }))
+  .map((item) => {
+    const major = CATEGORY_MAJOR[item.category] ?? "杂物";
+    return {
+      ...item,
+      major,
+      quality: itemQuality(major === "采摘材料" ? 0 : ranks.get(item.id)),
+      inCodex: codexIds.has(item.id),
+    };
+  })
   .sort((a, b) => Number(b.inCodex) - Number(a.inCodex) || a.id - b.id);
 const title = all ? "野外采集大全" : "其他图鉴";
 const description = all
@@ -71,7 +74,7 @@ const filterCards = items.map((i) => ({ category: i.category, major: i.major, qu
           <span class="tag tag-xs tag-green">{i.category}</span>
         </Fragment>
         {(i.source || i.desc) && <p class="card-source-line">{i.source || i.desc}</p>}
-        <CodexFacts id={i.id} compact showShop={false} />
+        <CodexFacts id={i.id} compact showShop={false} showCollectionPoints={i.major !== "采摘材料"} />
       </Card>
     ))}
   </div>

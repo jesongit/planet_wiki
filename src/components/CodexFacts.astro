@@ -12,6 +12,7 @@ interface Props {
    * 紧凑与详情形式共用；详情形式把标签放在「拾光收藏」kv-grid 上方，并始终把这两条从 kv 中排除。
    */
   showShop?: boolean;
+  showCollectionPoints?: boolean;
   /**
    * 紧凑形式是否输出「格连商店购买」标签（默认输出）。卡片把该项并入「获取：…」标签时传 false，
    * 「每日刷新」不受影响，仍作为独立标签输出。
@@ -23,7 +24,7 @@ interface Props {
   itemDescription?: string;
 }
 
-const { id, compact = false, showShop = true, shopTag = true, existingLabels = [], itemDescription } = Astro.props;
+const { id, compact = false, showShop = true, showCollectionPoints = true, shopTag = true, existingLabels = [], itemDescription } = Astro.props;
 const fact = loadCodexFacts().get(id);
 
 const split = (text: string) => text.split("；").map((part) => part.trim()).filter(Boolean);
@@ -35,7 +36,7 @@ const hasList = (f: CodexFact) => f.objectives.length > 0 || f.milestones.length
 const tuple = (label: string, value: string | undefined): [string, string] => [label, value ?? ""];
 const fullFields = (f: CodexFact): [string, string][] => ([
   tuple("配置展示编号", f.displayNumber),
-  tuple("配置收藏积分", f.points === undefined ? undefined : String(f.points)),
+  tuple("配置收藏积分", showCollectionPoints && f.points !== undefined ? String(f.points) : undefined),
   tuple("季节归属", f.snowfall),
   tuple("关联卡池", f.activity),
   tuple("获取方式", f.sources.join("；")),
@@ -50,7 +51,7 @@ const hasFull = (f: CodexFact) => fullFields(f).length > 0 || hasList(f) || Bool
 {
   fact && compact && (() => {
     const showSuite = Boolean(fact.suite) && !existingLabels.includes(fact.suite!.name);
-    const showPoints = fact.points !== undefined && !existingLabels.includes(`收藏积分 ${fact.points}`);
+    const showPoints = showCollectionPoints && fact.points !== undefined && !existingLabels.includes(`收藏积分 ${fact.points}`);
     const showActivity = Boolean(fact.activity) && !existingLabels.includes(fact.activity!);
     const showBuy = showShop && shopTag && fact.shopTabs.length > 0;
     const showDaily = showShop && hasDaily(fact);

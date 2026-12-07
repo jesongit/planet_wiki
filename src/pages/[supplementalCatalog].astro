@@ -26,7 +26,7 @@ const rows = buildFilterRows(kind, entries.map(({ category, group }) => ({ categ
 ---
 
 <BaseLayout title={title} description={description}>
-  <FilterBarSkeleton kind={kind} count={entries.length} clientPager={entries.length} rows={rows} codexOrderNote={false} />
+  <FilterBarSkeleton kind={kind} count={entries.length} clientPager={entries.length} rows={rows} />
 
   <div class="grid compact-grid">
     {entries.map(({ id, name, en, icon, category, group, desc, source, itemId, relatedHref, relatedLabel, rewards, choiceCount }) => {

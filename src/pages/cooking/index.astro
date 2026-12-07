@@ -5,7 +5,7 @@ import Card from "@/components/Card.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import { cookingCategoryOrder, formatOptionLabel } from "@/lib/filter-config";
-import { codexSuiteId } from "@/lib/codex-order";
+import { codexSuiteId, compareCodexSuites } from "@/lib/codex-order";
 import Actions from "@/components/Actions.astro";
 import { itemQuality } from "@/lib/catalog-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
@@ -18,7 +18,8 @@ type Recipe = (typeof allRecipes)[number];
 const categoryBySuite = new Map(cookingCategoryOrder.map((category, index) => [95200 + index, category]));
 const recipeCategory = (r: Recipe) => categoryBySuite.get(codexSuiteId(r.productId) ?? 0)
   ?? cookingCategoryOrder.find((category) => r.dishTags.includes(category));
-const recipes = allRecipes.filter((recipe) => inHomepageCodex(recipe.productId, "cooking"));
+const recipes = allRecipes.filter((recipe) => inHomepageCodex(recipe.productId, "cooking"))
+  .sort((a, b) => compareCodexSuites(a.productId, b.productId) || a.productId - b.productId || a.id - b.id);
 const progressIds = new Set(recipes.map(({ id }) => id));
 const recipeCards = [...recipes, ...allRecipes.filter((recipe) => !progressIds.has(recipe.id))];
 const materialsById = load("materials");
@@ -30,10 +31,35 @@ const otherFoods = load("other-food-stamina")
     icon: asset(materialsById[String(food.id)]?.icon || codexById.get(food.id)?.icon),
   }))
   .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, "zh-Hans-CN"));
-const slotNames = new Set(allRecipes.flatMap(r => r.conds.map(c => c.itemName || c.label)));
-const staples = Object.values(load("materials")).filter((m) =>
-  slotNames.has(m.name) || m.status === "候选" || (!m.source && m.sourceDesc),
-);
+const slots = allRecipes.flatMap(({ conds }) => conds);
+const slotItemIds = new Set(slots.map(({ itemId }) => itemId));
+const slotNames = new Set(slots.map(({ itemName, label }) => itemName || label));
+const ingredientChoices = load("recipe-ingredients");
+const stapleCategories = ["谷物", "蔬菜", "水果", "蘑菇", "鲜花", "鱼", "海鲜", "肉蛋奶", "特殊材料"] as const;
+const ingredientCategoryById = new Map<number, (typeof stapleCategories)[number]>();
+for (const category of stapleCategories) {
+  const choices = ingredientChoices[`食材_${category}`];
+  if (!Array.isArray(choices)) continue;
+  for (const { itemId } of choices) {
+    if (!ingredientCategoryById.has(itemId)) ingredientCategoryById.set(itemId, category);
+  }
+}
+const pantryItems = new Set(["肉", "蛋", "奶"]);
+const stapleGroups = new Map(stapleCategories.map((category) =>
+  [category, [] as { name: string; icon: string; source: string }[]]));
+for (const [id, material] of Object.entries(materialsById)) {
+  const { name, icon, status, source, sourceDesc } = material;
+  if (status === "候选" || (!slotItemIds.has(Number(id)) && !slotNames.has(name) && (source || !sourceDesc))) continue;
+
+  const shortSource = (source ?? "").trim()
+    .replace("摇晃果树或伐木后拾取获得", "摇树或伐木拾取")
+    .replace("赶海；海岸区域捕获", "海岸赶海")
+    || sourceDesc?.trim().split(/[，。！？,!?]/, 1)[0];
+  if (!shortSource || shortSource === "获取地点待确认") continue;
+
+  const category = ingredientCategoryById.get(Number(id)) ?? (pantryItems.has(name) ? "肉蛋奶" : "特殊材料");
+  stapleGroups.get(category)?.push({ name, icon, source: shortSource });
+}
 
 const effectKinds = (r: Recipe): string[] =>
   [...new Set(r.effects.map((e) => e.name.split(/\s+/)[0]).filter(Boolean))];
@@ -65,26 +91,32 @@ const staminaOf = (r: Recipe) => String(r.baseStamina?.points ?? "");
     )}
   />
 
-  <details class="staples-drawer" aria-label="材料来源速查">
+  <details class="staples-drawer cooking-staples" aria-label="材料来源速查">
     <summary class="staples-head">
       <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
       <strong>材料来源速查</strong>
       <span class="staples-toggle-hint">展开/收起 ▾</span>
     </summary>
-    <div class="staples-grid">
-      {staples.map((m) => (
-        <div class="staple-mini-card">
-          {m.icon && (
-            <span class="thumb-box thumb-sm">
-              <img loading="lazy" decoding="async" src={asset(m.icon)} alt={m.name} />
-            </span>
-          )}
-          <div>
-            <strong>{m.name}</strong>
-            {m.status === "候选" && <span class="tag tag-xs">获取地点待确认</span>}
-            <p>{m.source || m.sourceDesc}</p>
+    <div class="cooking-staple-groups">
+      {[...stapleGroups].filter(([, items]) => items.length > 0).map(([category, items]) => (
+        <section class="cooking-staple-group">
+          <h3>{category}</h3>
+          <div class="staples-grid">
+            {items.map((m) => (
+              <div class="staple-mini-card">
+                {m.icon && (
+                  <span class="thumb-box thumb-sm">
+                    <img loading="lazy" decoding="async" src={asset(m.icon)} alt="" />
+                  </span>
+                )}
+                <div>
+                  <strong>{m.name}</strong>
+                  <p>{m.source}</p>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+        </section>
       ))}
     </div>
   </details>
@@ -156,6 +188,55 @@ const staminaOf = (r: Recipe) => String(r.baseStamina?.points ?? "");
     })}
   </div>
 </BaseLayout>
+
+<style>
+  .cooking-staple-groups {
+    display: grid;
+    gap: 10px;
+    padding: 10px 14px 12px;
+  }
+
+  .cooking-staple-group h3 {
+    margin: 0 0 4px;
+    font-size: 13px;
+  }
+
+  .cooking-staples .staples-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 182px), 1fr));
+    gap: 5px;
+    padding: 0;
+    border: 0;
+  }
+
+  .cooking-staples .staple-mini-card {
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 8px;
+  }
+
+  .cooking-staples .thumb-box {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+  }
+
+  .cooking-staples .staple-mini-card strong {
+    line-height: 1.25;
+  }
+
+  .cooking-staples .staple-mini-card p {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  @media (max-width: 600px) {
+    .cooking-staples .staples-grid {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 158px), 1fr));
+    }
+  }
+</style>
 
 <script>
   function revealFood() {

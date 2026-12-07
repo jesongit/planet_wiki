@@ -98,33 +98,35 @@ const seedSections = seedCategories.map(({ id, label }) => {
         </summary>
         <div class="shop-seed-body">
           {seedSections.map(({ id, label, rows, hasItems }) => hasItems && (
-            <section class="shop-seed-group" aria-labelledby={`shop-seed-${id}`}>
+            <section class:list={["shop-seed-group", { "shop-seed-flowers": id === "flower" }]} aria-labelledby={`shop-seed-${id}`}>
               <h3 id={`shop-seed-${id}`}>{label}</h3>
-              {rows.map(([species, items]) => (
-                <div class:list={["shop-seed-row", { "shop-seed-flower-row": species }]}
-                  role={species ? "group" : undefined} aria-label={species || undefined}>
-                  {items.map(({ itemId, name, icon }) => (
-                    <div class="shop-seed-card">
-                      <button class="shop-seed-filter" type="button" data-seed-filter={itemId} data-seed-name={name} aria-pressed="false" title={`筛选：${name}`}>
-                        <Pic path={icon} alt="" />
-                        <span>{name}</span>
-                      </button>
-                      <button
-                        class="entry-icon-btn is-collect"
-                        type="button"
-                        data-seed-id={itemId}
-                        title={`标记已购：${name}`}
-                        aria-label={`标记已购：${name}`}
-                        aria-pressed="false"
-                      >
-                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M20 6 9 17l-5-5" />
-                        </svg>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ))}
+              <div class:list={[{ "shop-seed-flower-groups": id === "flower" }]}>
+                {rows.map(([species, items]) => (
+                  <div class:list={["shop-seed-row", { "shop-seed-flower-row": species }]}
+                    role={species ? "group" : undefined} aria-label={species || undefined}>
+                    {items.map(({ itemId, name, icon }) => (
+                      <div class="shop-seed-card">
+                        <button class="shop-seed-filter" type="button" data-seed-filter={itemId} data-seed-name={name} aria-pressed="false" title={`筛选：${name}`}>
+                          <Pic path={icon} alt="" />
+                          <span>{name}</span>
+                        </button>
+                        <button
+                          class="entry-icon-btn is-collect"
+                          type="button"
+                          data-seed-id={itemId}
+                          title={`标记已购：${name}`}
+                          aria-label={`标记已购：${name}`}
+                          aria-pressed="false"
+                        >
+                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
             </section>
           ))}
         </div>
@@ -167,15 +169,37 @@ const seedSections = seedCategories.map(({ id, label }) => {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 184px), 1fr));
     gap: 8px;
   }
-  .shop-seed-flower-row {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(154px, max-content);
-    justify-content: start;
-    overflow-x: auto;
-    padding-bottom: 2px;
+  .shop-seed-flowers { container-type: inline-size; }
+  .shop-seed-flower-groups {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px 16px;
   }
-  .shop-seed-flower-row + .shop-seed-flower-row { margin-top: 6px; }
+  .shop-seed-flower-row {
+    position: relative;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 154px), 1fr));
+    align-content: start;
+    gap: 6px;
+  }
+  @container (min-width: 700px) {
+    .shop-seed-flower-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .shop-seed-flower-row:nth-child(even)::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: -8px;
+      border-inline-start: 1px solid var(--line-soft);
+    }
+  }
+  @container (width < 700px) {
+    .shop-seed-flower-row + .shop-seed-flower-row::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: -6px;
+      border-block-start: 1px solid var(--line-soft);
+    }
+  }
   .shop-seed-card {
     display: flex;
     align-items: center;

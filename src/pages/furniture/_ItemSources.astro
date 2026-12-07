@@ -14,8 +14,8 @@ interface Props {
   source?: string;
   item: SourceItem;
   /**
-   * 获取方式合并成一行纯文字「获取：A；B」（.card-source-line 样式，非标签）：来源文字、备忘事项与
-   * 「格连商店购买」用「；」分隔，悬浮提示为商店页签/每日刷新货架。默认 false 时为旧的逐条纯文字行。
+   * 将来源文字、任务、友邻赠礼和商店来源合并到「获取：…」文字行，用「；」分隔。
+   * 商店来源保留页签和每日刷新货架提示。默认 false 时逐条展示来源文字。
    */
   acquireTag?: boolean;
   /** acquireTag 模式下没有任何来源信息时的占位文字；不传则显示「获取方式待确认」。 */
@@ -28,22 +28,24 @@ const neighbors = load("neighbors");
 const taskTitles = questTitles;
 const questRewards = ((item as { questSources?: { taskId: number }[] }).questSources ?? []).flatMap(({ taskId }) => {
   const title = taskTitles.get(taskId)?.trim();
-  return title ? [{ id: taskId, title }] : [];
+  return title ? [`任务 · ${title}`] : [];
 });
 const neighborRewards = ((item as SourceItem).neighborSources ?? []).flatMap((entry) => {
   const neighbor = neighbors.find((n) => n.npcId === entry.npcId);
   if (!neighbor) return [];
   const label = entry.kind === "其他" ? entry.sourceText : neighbor.name + entry.kind;
-  return [{ neighbor, label, sourceText: entry.sourceText }];
+  return [{ label, sourceText: entry.sourceText }];
 });
 const showSource = Boolean(src) && !neighborRewards.some((entry) => entry.sourceText === src);
 const pending = item.status === "未核实" || (!src && !questRewards.length && !neighborRewards.length);
 
-// 「获取：…」文字行：来源文字 + 拾光配置里的「格连商店购买」（按文字去重）。
+// 「获取：…」文字行按来源文字去重。
 const fact = acquireTag ? loadCodexFacts().get(item.id) : undefined;
 const shopTitle = fact && fact.shopTabs.length > 0 ? codexShopTitle(fact) : "";
 const acquire = [...new Set([
   ...(showSource ? [src] : []),
+  ...questRewards,
+  ...neighborRewards.map(({ label }) => label),
   ...(shopTitle ? ["格连商店购买"] : []),
 ])];
 ---
@@ -62,36 +64,12 @@ const acquire = [...new Set([
   )
 ) : (
   <>
-    {showSource && (src === "完成相关备忘事项"
-      ? <p class="card-source-line">完成相关备忘事项</p>
-      : <p class="card-source-line">{src}</p>
-    )}
+    {acquire.map((label) => <p class="card-source-line">{label}</p>)}
     {pending && <p class="card-source-line acquire-text is-pending">获取方式待确认</p>}
   </>
 )}
-{(questRewards.length > 0 || neighborRewards.length > 0) && (
-  <div class="card-meta source-pill-list">
-    {questRewards.map((task) => (
-      <span class="tag tag-xs tag-blue source-pill">任务 · {task.title}</span>
-    ))}
-    {neighborRewards.map(({ neighbor, label }) => (
-      <a class="tag tag-xs tag-green tag-link source-pill" href={`/neighbors/${neighbor.npcId}/`}>
-        {label}
-      </a>
-    ))}
-  </div>
-)}
 
 <style>
-  .source-pill-list {
-    margin-top: 2px;
-  }
-  .source-pill {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
   /* 「获取：…」纯文字行：继承 .card-source-line（含 compact-grid 的两行截断），不再使用金色标签 */
   .acquire-line {
     margin-top: 4px;
