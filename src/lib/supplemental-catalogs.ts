@@ -1,0 +1,33 @@
+export const supplementalCatalogs = [
+  { kind: "gift-boxes", title: "礼包", description: "查询礼包的可能掉落与配置数量，也可按奖励名称反查礼包。", filters: ["category"] },
+  { kind: "planet-decorations", title: "星球装饰", description: "查询露卡果实的装饰效果与获取方式，包含草地纹路、草地颜色、河流、云朵和星座等分类。", filters: ["category"] },
+  { kind: "avatars", title: "头像", description: "按名称、编号或类别查找友邻、创作者和平台头像。", filters: ["category"] },
+  { kind: "titles", title: "称号", description: "按名称、编号或获取方式查找游戏称号，可筛选友邻称号和星球居民称号。", filters: ["category"] },
+  { kind: "building-blueprints", title: "建筑图纸", description: "查看友邻小屋和作物园图纸的用途及获取方式。", filters: [] },
+  { kind: "ground-designs", title: "路面与印花", description: "查阅可铺设的路面和印花图案，按分类或印花套组筛选。", filters: ["category", "set"] },
+] as const;
+
+export type SupplementalCatalogKind = (typeof supplementalCatalogs)[number]["kind"];
+
+export interface CatalogSource {
+  text: string;
+  href?: string;
+}
+
+export interface SupplementalCatalogEntry {
+  id: number | string;
+  name: string;
+  en: string;
+  icon: string;
+  category: string;
+  desc?: string;
+  source?: string;
+  group?: string;
+  itemId?: number;
+  relatedHref?: string;
+  relatedLabel?: string;
+  rewards?: { id: number; name: string; qty: number; icon?: string }[];
+  choiceCount?: number;
+}
+
+export const supplementalEntryId = (id: SupplementalCatalogEntry["id"]) => `catalog-${id}`;

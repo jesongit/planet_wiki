@@ -1,4 +1,5 @@
 import type { load } from "@/lib/wiki";
+import type { SupplementalCatalogKind } from "../lib/supplemental-catalogs";
 import { BackupError, validJournalField, type Journal, type JournalBackup } from "../lib/journal-backup";
 
 export { labels, type Wish } from "../lib/journal-backup";
@@ -100,7 +101,7 @@ export function restore({ collected, wishlist, craftBag, creatureStars }: Journa
 }
 export const collected = (kind: string, id: string) => state.collected[kind]?.includes(id) ?? false;
 
-type Dataset = "creatures" | "cooking" | "furniture" | "appearance" | "gardening" | "neighbors" | "events" | "world" | "achievements";
+type Dataset = "creatures" | "cooking" | "furniture" | "appearance" | "gardening" | "neighbors" | "events" | "world" | "starsea-travel" | "achievements" | "bazaar-shop" | "actions" | SupplementalCatalogKind;
 const cache = new Map<Dataset, Promise<unknown>>();
 export function dataset<K extends Dataset>(key: K): Promise<ReturnType<typeof load<K>>> {
   if (!cache.has(key)) cache.set(key, fetch("/data/" + key + ".json").then(r => {

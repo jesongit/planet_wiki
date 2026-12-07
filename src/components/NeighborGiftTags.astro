@@ -1,0 +1,35 @@
+---
+import { neighborGiftTags } from "@/lib/neighbor-gift-tags";
+
+interface Props {
+  npcId: number;
+}
+
+const { npcId } = Astro.props;
+const tags = neighborGiftTags[npcId];
+---
+
+{tags && (
+  <div class="neighbor-gift-tags">
+    <div class="neighbor-pref-preview">
+      <span class="tag tag-xs neighbor-pref-label tag-green">好感词条</span>
+      <div class="mat-list">
+        {tags.likeTags.map((tag) => <span class="mat-pill mat-pill-sm">{tag}</span>)}
+      </div>
+    </div>
+    <div class="neighbor-pref-preview">
+      <span class="tag tag-xs neighbor-pref-label tag-red">反感词条</span>
+      <div class="mat-list">
+        {tags.dislikeTags.map((tag) => <span class="mat-pill mat-pill-sm">{tag}</span>)}
+      </div>
+    </div>
+  </div>
+)}
+
+<style>
+  .neighbor-gift-tags {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+  }
+</style>

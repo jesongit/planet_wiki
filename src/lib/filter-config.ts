@@ -1,3 +1,5 @@
+import { supplementalCatalogs } from "./supplemental-catalogs";
+
 // 筛选相关纯配置与标签逻辑（无 DOM 依赖，可同时在 Astro 服务端与客户端脚本中使用）
 export const pillDimensions: Record<string, string[]> = {
   creatures: ["category", "quality", "region", "time", "weather", "season"],
@@ -6,16 +8,22 @@ export const pillDimensions: Record<string, string[]> = {
   furniture: ["category", "quality", "group"],
   appearance: ["category", "quality"],
   shop: ["shelf", "quality"],
+  "tv-shopping": ["category", "quality"],
+  "design-cards": ["category"],
+  "bazaar-shop": ["category"],
+  actions: ["category"],
+  "starsea-travel": ["area", "theme"],
   gathering: ["major", "category"],
   crops: ["quality", "crop", "mutation"],
   flowers: ["flower", "color", "quality", "source"],
   chains: [],
   achievements: ["category"],
-  neighbors: [],
+  neighbors: ["encounterArea"],
+  ...Object.fromEntries(supplementalCatalogs.map(({ kind, filters }) => [kind, [...filters]])),
 };
 
 /** 不提供排序的图鉴：筛选条不渲染「排序」行，客户端也不创建排序 UI，始终保持页面默认顺序。 */
-export const noSortKinds: ReadonlySet<string> = new Set(["neighbors", "achievements"]);
+export const noSortKinds: ReadonlySet<string> = new Set(["neighbors", "achievements", "starsea-travel"]);
 
 export const cookingCategoryOrder = [
   "炒菜", "炖菜", "烧烤", "汤羹", "甜点", "饮品", "炸物", "主食", "奇迹盛宴", "暖冬沐雪",
@@ -25,6 +33,11 @@ const categoryOrders: Record<string, readonly string[]> = {
   creatures: ["河鱼", "海鱼", "昆虫", "赶海生物"],
   furniture: ["起居", "功能家具", "硬装", "装饰物", "绿植", "户外布设", "其他"],
   appearance: ["连体装", "上装", "下装", "袜子", "鞋子", "饰品", "头发", "眉毛", "眼睛", "工具"],
+  "tv-shopping": ["每日上新", "星礼好物"],
+  "bazaar-shop": ["实用好物", "街市风尚", "家具装饰"],
+  actions: ["常规动作", "好友动作"],
+  "ground-designs": ["路面", "印花"],
+  "planet-decorations": ["草地纹路", "草地颜色"],
 };
 
 export function compareFilterOptions(kind: string, key: string, a: string, b: string) {
@@ -44,6 +57,7 @@ export const shopSortOptions = [
   { field: "quality", label: "品质", dir: "desc", toggleable: true },
   { field: "price", label: "价格", dir: "asc", toggleable: true },
 ] as const;
+export const tvShoppingSortOptions = shopSortOptions.filter(({ field }) => field !== "quality");
 export const noQualityLabel = "无品质";
 
 export const names: Record<string, string> = {
@@ -51,6 +65,9 @@ export const names: Record<string, string> = {
   category: "分类",
   quality: "品质",
   region: "地区",
+  area: "区域",
+  encounterArea: "邂逅区域",
+  theme: "主题",
   time: "时段",
   weather: "天气",
   season: "季节",
@@ -78,12 +95,18 @@ export const placeholders: Record<string, string> = {
   furniture: "搜索家具名称、图纸名、材料或套组...",
   appearance: "搜索外观名称、标签、来源或套组...",
   shop: "搜索商品名称或编号...",
+  "tv-shopping": "搜索商品、编号或标签...",
+  "design-cards": "搜索创想卡、家具、编号或来源...",
+  "bazaar-shop": "搜索街市商品、编号或类别...",
+  actions: "搜索动作名称、编号或来源...",
+  "starsea-travel": "搜索岛屿名称、编号或资源...",
+  titles: "搜索称号名称、编号或来源...",
   gathering: "搜索采集物名称、分类或来源...",
   crops: "搜索作物、产物形态或幼苗...",
   flowers: "搜索花株、花苞、花艺素材或来源...",
   chains: "搜索种子、树苗或生长阶段...",
   achievements: "搜索名称、大类或描述...",
-  neighbors: "搜索友邻名字、偏爱或反感礼物...",
+  neighbors: "搜索友邻名字、邂逅区域或礼物...",
 };
 
 export const defaultCollectMode = "missing";
@@ -95,6 +118,9 @@ export const collectLabels: Record<string, { label: string; missing: string; don
   appearance: { label: "标记", missing: "未标记", done: "已标记" },
   crops: { label: "标记", missing: "未标记", done: "已标记" },
   flowers: { label: "标记", missing: "未标记", done: "已标记" },
+  "design-cards": { label: "标记", missing: "未标记", done: "已标记" },
+  actions: { label: "标记", missing: "未标记", done: "已标记" },
+  titles: { label: "标记", missing: "未标记", done: "已标记" },
   gathering: { label: "标记", missing: "未标记", done: "已标记" },
   achievements: { label: "标记", missing: "未标记", done: "已标记" },
 };

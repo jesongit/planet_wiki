@@ -1,4 +1,7 @@
 ---
+import { labels } from "@/lib/journal-backup";
+const kinds = Object.keys(labels);
+
 // 首屏进度预填（极小内联同步脚本，不依赖任何模块 chunk）：
 // 与 src/scripts/journal.ts 使用同一个 localStorage key（pp_wiki_collected）和同样的校验口径，
 // 解析失败 / 存储被禁用时静默回退（保持 SSR 的 0 值，交给模块脚本再刷新）。
@@ -6,11 +9,10 @@
 // 模块脚本执行后再刷新一次结果相同（幂等）。必须放在「已输出进度元素之后」，避免 0 → N 跳变。
 // 站点未启用 CSP（astro.config.mjs 无 CSP 相关配置），内联脚本可用。
 // 说明：Astro 构建不会压缩 is:inline 脚本，因此这里手工保持紧凑（约 3KB）。
-// 同一页面只输出一份：带图鉴按钮区（CodexHub）的页面由按钮区紧随输出（HTML 流式到达时按钮区一解析完即生效），
-// BaseLayout 渲染完主体后检测到按钮区就不再输出；其余页面（首页看板、友邻进度卡等）由 BaseLayout 在主体之后输出。
+// BaseLayout 在图鉴按钮区和主体内容之后输出一份，统一预填本页的进度。
 ---
 
-<script is:inline>
+<script define:vars={{ kinds }}>
 (() => { try {
   const c = {};
   let stars = {};
@@ -19,7 +21,7 @@
     if (v && typeof v === "object" && !Array.isArray(v) && Object.entries(v).every(([id, level]) => /^[1-9]\d*$/.test(id) && [0, 1, 2, 3].includes(level))) stars = v;
   } catch {}
   try {
-    const v = JSON.parse(localStorage.getItem("pp_wiki_collected")), kinds = "creatures cooking furniture appearance crop-variants flowers achievement-tiers affinity codes codex gathering".split(" ");
+    const v = JSON.parse(localStorage.getItem("pp_wiki_collected"));
     let ok = v && typeof v == "object" && !Array.isArray(v);
     for (const k in v) ok = ok && kinds.includes(k) && Array.isArray(v[k]) && v[k].every((i) => typeof i == "string") && new Set(v[k]).size == v[k].length;
     ok && Object.assign(c, v);

@@ -1,0 +1,211 @@
+---
+import "@/styles/planting-layouts.css";
+
+// 种法演示：按培育目标分组呈现，配合田格图示与简明要点。
+// 格子状态：n=普通株 f=丰硕株 s=奇异株 e=空地；数字=异类株编号（统一底色）
+type Cell = "n" | "f" | "s" | "e" | `${number}`;
+const CELL_TEXT: Record<Cell, string> = { n: "普", f: "丰", s: "奇", e: "" };
+type Grid = { cols: number; rows: number; cells: Cell[] };
+type MethodTone = "bountiful" | "exotic" | "king";
+type Method = {
+  name: string;
+  category: string;
+  tone: MethodTone;
+  desc: string;
+  grid: Grid;
+};
+
+const make = (cols: number, rows: number, fn: (x: number, y: number) => Cell): Grid => ({
+  cols,
+  rows,
+  cells: Array.from({ length: cols * rows }, (_, i) => fn(i % cols, Math.floor(i / cols))),
+});
+// 基础种法：3×3 周期内左上 2×2 是「丰 奇 / 普 普」，其余留空
+const basic = (x: number, y: number): Cell => {
+  const lx = x % 3, ly = y % 3;
+  return lx < 2 && ly < 2 ? (ly === 0 ? (lx === 0 ? "f" : "s") : "n") : "e";
+};
+
+const methods: Method[] = [
+  {
+    name: "定向丰硕",
+    category: "丰硕",
+    tone: "bountiful",
+    desc: "同种 3×3 连片种植，稳定培育丰硕株",
+    grid: make(3, 3, () => "n"),
+  },
+  {
+    name: "四格混种",
+    category: "全体奇异",
+    tone: "exotic",
+    desc: "4 种作物按 2×2 循环混种，全场可出奇异",
+    grid: make(4, 4, (x, y) => (x % 2 === 0 && y % 2 === 0 ? "n" : `${(y % 2) * 2 + (x % 2)}` as Cell)),
+  },
+  {
+    name: "常规混种",
+    category: "定向奇异",
+    tone: "exotic",
+    desc: "中心种目标作物，四周 8 格各放不同作物",
+    grid: make(3, 3, (x, y) => {
+      if (x === 1 && y === 1) return "n";
+      const ring: [number, number, Cell][] = [
+        [0, 0, "1"], [1, 0, "2"], [2, 0, "3"],
+        [2, 1, "4"], [2, 2, "5"], [1, 2, "6"],
+        [0, 2, "7"], [0, 1, "8"],
+      ];
+      return ring.find(([rx, ry]) => rx === x && ry === y)?.[2] ?? "e";
+    }),
+  },
+  {
+    name: "基础种法",
+    category: "梦幻果王",
+    tone: "king",
+    desc: "2×2 同类「丰奇普普」组合，四周留空隔开",
+    grid: make(5, 5, basic),
+  },
+  {
+    name: "六格增强",
+    category: "梦幻果王",
+    tone: "king",
+    desc: "两列普通配一列丰奇交替，侧边留空扩产",
+    grid: make(4, 4, (x, y) => (x === 3 ? "e" : x === 2 ? (y % 2 === 0 ? "s" : "f") : "n")),
+  },
+  {
+    name: "终极铺满",
+    category: "梦幻果王",
+    tone: "king",
+    desc: "普通列与丰奇列无缝交替，最大化果王产出",
+    grid: make(4, 4, (x, y) => (x % 2 === 0 ? "n" : y % 2 === 0 ? "s" : "f")),
+  },
+];
+
+const mixedCrops = {
+  rice: { name: "水稻", label: "稻" },
+  wheat: { name: "小麦", label: "麦" },
+  pepper: { name: "辣椒", label: "椒" },
+};
+const allExoticRows = [
+  ["rice", "wheat", "pepper"],
+  ["pepper", "rice", "wheat"],
+  ["wheat", "pepper", "rice"],
+] as const;
+
+const keywords: { tone: MethodTone; name: string; key: string; hint: string }[] = [
+  { tone: "bountiful", name: "丰硕", key: "同种连片", hint: "同类相邻培育" },
+  { tone: "exotic", name: "奇异", key: "异种混种", hint: "不同作物相邻" },
+  { tone: "king", name: "梦幻果王", key: "同类四合一", hint: "丰 + 奇 + 双普" },
+];
+---
+
+<header class="detail-sheet cultivation-title">
+  <div class="section-title-group">
+    <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+    <h2 class="section-title" id="grow-crops-title">种植作物</h2>
+    <span class="portal-count-pill">{methods.length + 1} 种排布</span>
+  </div>
+</header>
+<div class="staples-drawer">
+  <div class="layouts-body">
+    <div class="layouts-overview">
+      <div class="layouts-formulas" aria-label="培育核心口诀">
+        {keywords.map((k) => (
+          <div class:list={["formula-chip", `is-${k.tone}`]}>
+            <span class="formula-badge">{k.name}</span>
+            <strong class="formula-key">{k.key}</strong>
+            <span class="formula-hint">{k.hint}</span>
+          </div>
+        ))}
+      </div>
+
+      <article class="demo-method is-exotic" id="all-exotic">
+        <div class="demo-plot-stage">
+          <div
+            class="demo-grid"
+            style="--cols:3"
+            role="img"
+            aria-label={allExoticRows.map((row, index) => `第${index + 1}行 ${row.map((crop) => mixedCrops[crop].name).join("、")}`).join("。")}
+          >
+            {allExoticRows.flatMap((row) => row.map((crop) => (
+              <span class:list={["demo-cell", `is-${crop}`]} aria-hidden="true">{mixedCrops[crop].label}</span>
+            )))}
+          </div>
+        </div>
+        <div class="demo-method-info">
+          <header class="demo-method-head">
+            <h3 class="demo-method-name">全奇异种植布局</h3>
+            <span class="demo-method-size">3×3</span>
+          </header>
+          <div class="mixed-crop-legend" aria-label="作物图例">
+            {Object.entries(mixedCrops).map(([crop, { name, label }]) => (
+              <span class="demo-legend-item"><i class:list={["demo-sw", `is-${crop}`]} aria-hidden="true">{label}</i>{name}</span>
+            ))}
+          </div>
+          <p class="demo-method-desc">三种作物各种植 3 株，每行每列各有一株。把斜角也算作相邻，九格中的每一株周围都能找到另外两种作物。</p>
+          <p class="demo-method-desc">例如，中心水稻周围有 3 株小麦、3 株辣椒和 2 株水稻。</p>
+        </div>
+      </article>
+
+      <div class="demo-legend" aria-label="其他田格图例">
+        <span class="demo-legend-label">图例</span>
+        <span class="demo-legend-item"><i class="demo-sw is-n">普</i>同类普通</span>
+        <span class="demo-legend-item"><i class="demo-sw is-f">丰</i>同类丰硕</span>
+        <span class="demo-legend-item"><i class="demo-sw is-s">奇</i>同类奇异</span>
+        <span class="demo-legend-item"><i class="demo-sw is-num">n</i>异类普通</span>
+        <span class="demo-legend-item"><i class="demo-sw is-e"></i>空地</span>
+      </div>
+    </div>
+
+    <div class="demo-methods">
+      {methods.map((m) => (
+        <article class:list={["demo-method", `is-${m.tone}`]}>
+          <div class="demo-plot-stage">
+            <div
+              class:list={["demo-grid", m.grid.cols === 4 && "is-mid", m.grid.cols >= 5 && "is-compact"]}
+              style={`--cols:${m.grid.cols}`}
+              role="img"
+              aria-label={`${m.category} ${m.name} 排布图示`}
+            >
+              {m.grid.cells.map((c) => {
+                const isNum = /^\d+$/.test(c);
+                return (
+                  <span class:list={["demo-cell", isNum ? "is-num" : `is-${c}`]}>
+                    {isNum ? c : CELL_TEXT[c]}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          <div class="demo-method-info">
+            <header class="demo-method-head">
+              <span class="demo-method-cat">{m.category}</span>
+              <span class="demo-method-size">{m.grid.cols}×{m.grid.rows}</span>
+            </header>
+            <strong class="demo-method-name">{m.name}</strong>
+            <p class="demo-method-desc">{m.desc}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="demo-tips" role="note">
+      <span class="demo-tips-badge">重要提示</span>
+      <p class="demo-tips-text">丰硕、奇异长出后<strong>不要采摘</strong>，用铲子挖起后移栽到一起。</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  #all-exotic { scroll-margin-top: 84px; }
+  #all-exotic h3 { margin: 0; }
+  .mixed-crop-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  #all-exotic .is-rice { background: var(--green-soft); color: var(--green-dark); }
+  #all-exotic .is-wheat { background: var(--yellow-soft); color: var(--ink); }
+  #all-exotic .is-pepper { background: var(--coral-soft); color: var(--coral-ink); }
+</style>

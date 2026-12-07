@@ -1,11 +1,13 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import Card from "@/components/Card.astro";
+import MarketFilters from "@/components/MarketFilters.astro";
 import MarketListings from "@/components/MarketListings.astro";
 import MarketProfile from "@/components/MarketProfile.astro";
 import MarketPublish from "@/components/MarketPublish.astro";
 import { buildMarketCatalog } from "@/lib/market-catalog";
-import { load } from "@/lib/wiki";
+import { groups, load } from "@/lib/wiki";
+import { splitFlowerName } from "@/lib/flower-catalog";
 import { isShareableShopItem } from "../../../../functions/_lib/catalog";
 
 const { crops, chains, gathering } = load("gardening");
@@ -16,6 +18,7 @@ const seedCategories = [
   { id: "shrub", label: "灌木" },
 ] as const;
 const categoryBySeedId = new Map<number, (typeof seedCategories)[number]["id"]>();
+const flowerBySeedId = new Map<number, string>();
 const gatheringCategoryById = new Map(gathering.map(({ id, category }) => [id, category]));
 for (const { seedId, stages, initialEffect, flower } of chains) {
   // 固定种苗效果也用于树木、灌木和杂草，按成株 CID 对照采集图鉴分类。
@@ -27,15 +30,17 @@ for (const { seedId, stages, initialEffect, flower } of chains) {
     categoryBySeedId.set(seedId, "shrub");
   } else if (flower) {
     categoryBySeedId.set(seedId, "flower");
+    flowerBySeedId.set(seedId, splitFlowerName(flower).species);
   }
 }
 for (const { seedId } of crops) categoryBySeedId.set(seedId, "crop");
 
 const shopItems = buildMarketCatalog().shop.items.filter(isShareableShopItem);
-const seedRows = seedCategories.map(({ id, label }) => ({
-  label,
-  items: shopItems.filter(({ itemId }) => categoryBySeedId.get(itemId) === id),
-}));
+const seedSections = seedCategories.map(({ id, label }) => {
+  const items = shopItems.filter(({ itemId }) => categoryBySeedId.get(itemId) === id);
+  const rows = id === "flower" ? groups(items, ({ itemId }) => flowerBySeedId.get(itemId)!) : [["", items]] as const;
+  return { id, label, rows, hasItems: items.length > 0 };
+});
 ---
 
 <BaseLayout
@@ -73,8 +78,10 @@ const seedRows = seedCategories.map(({ id, label }) => ({
     <dialog class="market-dialog" data-panel="market-publish" data-market-dialog aria-labelledby="market-dialog-title-shop">
       <MarketPublish kind="shop" title="发布商品" hint="把今天你家格连商店上架的商品晒出来，别人按 UID 找你买">
         <MarketProfile />
-        {/* 商品选择区：各货架的搜索下拉和已选商品由 market-shop.ts 生成 */}
-        <div class="market-shelves" data-shelves></div>
+        <div class="market-product-picker">
+          <div data-product-search></div>
+          <div class="market-chips" data-selected-products role="group" aria-label="已选商品"></div>
+        </div>
         <Fragment slot="actions">
           <button class="btn-storybook btn-storybook-yellow" type="button" data-publish>发布商品</button>
         </Fragment>
@@ -82,25 +89,7 @@ const seedRows = seedCategories.map(({ id, label }) => ({
     </dialog>
 
     <section class="wiki-section" aria-label="今天的上架商品">
-      <div class="market-toolbar">
-        <input
-          type="search"
-          class="market-search"
-          data-search
-          placeholder="搜索物品、发布人、ID 或拼音首字母…"
-          aria-label="搜索上架商品"
-        />
-        <nav class="flat-tabs market-tabs" data-tabs aria-label="货架页签"></nav>
-      </div>
-
-      <nav class="catalog-pagination" aria-label="上架商品分页" data-market-pager hidden>
-        <span class="catalog-pagination-label" data-page-label role="status" aria-atomic="true"></span>
-        <div class="catalog-pagination-controls">
-          <button class="page-btn page-arrow" type="button" data-page-prev aria-label="上一页" disabled>‹</button>
-          <ol class="catalog-pagination-numbers" data-page-numbers aria-label="选择页码"></ol>
-          <button class="page-btn page-arrow" type="button" data-page-next aria-label="下一页" disabled>›</button>
-        </div>
-      </nav>
+      <MarketFilters shop placeholder="搜索物品、发布人、ID 或拼音首字母…" label="搜索上架商品" />
       <details class="staples-drawer shop-seed-checklist" aria-label="今日已购种子" data-seed-checklist>
         <summary class="staples-head">
           <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
@@ -108,27 +97,33 @@ const seedRows = seedCategories.map(({ id, label }) => ({
           <span class="staples-toggle-hint">展开/收起 ▾</span>
         </summary>
         <div class="shop-seed-body">
-          {seedRows.map(({ label, items }) => items.length > 0 && (
-            <div class="shop-seed-row compact-grid" role="group" aria-label={label}>
-              {items.map(({ itemId, name, icon }) => (
-                <Card class="shop-seed-card" title={name} path={icon} thumbSize="sm">
-                  <div slot="head-right" class="entry-actions is-inline">
-                    <button
-                      class="entry-icon-btn is-collect"
-                      type="button"
-                      data-seed-id={itemId}
-                      title={`标记已购：${name}`}
-                      aria-label={`标记已购：${name}`}
-                      aria-pressed="false"
-                    >
-                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M20 6 9 17l-5-5" />
-                      </svg>
-                    </button>
-                  </div>
-                </Card>
+          {seedSections.map(({ id, label, rows, hasItems }) => hasItems && (
+            <section class="shop-seed-group" aria-labelledby={`shop-seed-${id}`}>
+              <h3 id={`shop-seed-${id}`}>{label}</h3>
+              {rows.map(([species, items]) => (
+                <div class:list={["shop-seed-row", { "shop-seed-flower-row": species }]}
+                  role={species ? "group" : undefined} aria-label={species || undefined}>
+                  {items.map(({ itemId, name, icon }) => (
+                    <Card class="shop-seed-card" title={name} path={icon} thumbSize="sm">
+                      <div slot="head-right" class="entry-actions is-inline">
+                        <button
+                          class="entry-icon-btn is-collect"
+                          type="button"
+                          data-seed-id={itemId}
+                          title={`标记已购：${name}`}
+                          aria-label={`标记已购：${name}`}
+                          aria-pressed="false"
+                        >
+                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                        </button>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
               ))}
-            </div>
+            </section>
           ))}
         </div>
       </details>
@@ -154,23 +149,31 @@ const seedRows = seedCategories.map(({ id, label }) => ({
   .market-noscript {
     margin-top: 4px;
   }
-  .market-tabs {
-    max-width: 100%;
-  }
   .shop-seed-checklist {
     min-width: 0;
     margin: 10px 0;
   }
   .shop-seed-body {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
-    gap: 8px;
-    overflow-x: auto;
+    gap: 14px;
     padding: 10px 12px 12px;
   }
+  .shop-seed-group { min-width: 0; }
+  .shop-seed-group h3 { margin: 0 0 6px; font-size: .95rem; }
   .shop-seed-row {
-    display: contents;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 184px), 1fr));
+    gap: 8px;
   }
+  .shop-seed-flower-row {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(154px, max-content);
+    justify-content: start;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .shop-seed-flower-row + .shop-seed-flower-row { margin-top: 6px; }
   .shop-seed-row :global(.shop-seed-card) {
     min-width: 0;
     border: 1px solid var(--line-soft);
@@ -201,55 +204,30 @@ const seedRows = seedCategories.map(({ id, label }) => ({
     padding: 0 4px;
     color: var(--coral-ink);
   }
-  /* 以下元素由脚本生成：用全局选择器，仍只用令牌 */
-  :global(.market-shelves) {
-    display: grid;
-    gap: 14px;
-    margin-top: 12px;
+  .market-product-picker {
+    min-width: 0;
   }
-  /* 货架小节：小星 + 小号标题，沿用全站小节标题的写法 */
-  :global(.market-shelf-title) {
+  .market-chips {
     display: flex;
-    align-items: center;
-    gap: 7px;
-    margin: 0 0 6px;
-    font-size: 13.5px;
-    font-weight: 900;
-    color: var(--ink);
-  }
-  :global(.market-shelf-title .official-star-bullet) {
-    width: 18px;
-    height: 18px;
-    min-width: 18px;
-  }
-  :global(.market-shelf-title em) {
-    margin-left: 4px;
-    font-style: normal;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--ink-muted);
-  }
-  :global(.market-shelf-chips) {
-    display: grid;
+    flex-wrap: wrap;
     gap: 8px;
     margin-top: 8px;
   }
-  :global(.market-chips:empty)::after {
-    content: "还没选这一架的商品";
-    font-size: 12px;
-    color: var(--ink-muted);
+  .market-chips:empty {
+    display: none;
   }
-  :global(.market-chip) {
+  .market-chips :global(.market-chip) {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 6px;
     max-width: 100%;
-    padding: 8px 8px 8px 12px;
+    padding: 4px 6px 4px 8px;
     border-radius: var(--radius-md);
     background: var(--paper-soft);
   }
   :global(.market-chip-name) {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 13.5px;
     font-weight: 800;
     color: var(--ink);
@@ -265,10 +243,5 @@ const seedRows = seedCategories.map(({ id, label }) => ({
     height: 28px;
     min-width: 28px;
     font-size: 12px;
-  }
-  :global(.market-tabs .flat-tab) {
-    border: none;
-    font-family: inherit;
-    cursor: pointer;
   }
 </style>

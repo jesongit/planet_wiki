@@ -6,7 +6,6 @@ import CodexFacts from "@/components/CodexFacts.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import { itemQuality } from "@/lib/catalog-quality";
-import CodexHub from "@/components/CodexHub.astro";
 import Actions from "@/components/Actions.astro";
 import { homepageOtherIds } from "@/lib/codex-homepage";
 
@@ -47,7 +46,6 @@ const filterCards = items.map((i) => ({ category: i.category, major: i.major, qu
 ---
 
 <BaseLayout title={title} description={description} canonicalPath={all ? "/gathering/" : undefined}>
-  <CodexHub active="materials" />
   <FilterBarSkeleton count={items.length} clientPager={items.length} kind="gathering" rows={buildFilterRows("gathering", filterCards)} />
 
   <div class="grid compact-grid">

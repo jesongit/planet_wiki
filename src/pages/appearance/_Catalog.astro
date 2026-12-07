@@ -10,7 +10,6 @@ import CatalogPagination from "@/components/CatalogPagination.astro";
 import { appearancePropertyTags } from "@/lib/appearance-properties";
 import { codexHasDaily, codexShopTitle, loadCodexFacts } from "@/lib/codex";
 import ItemSources from "../furniture/_ItemSources.astro";
-import CodexHub from "@/components/CodexHub.astro";
 import { itemQuality } from "@/lib/catalog-quality";
 import { tagTone } from "@/lib/tag-tones";
 
@@ -27,8 +26,6 @@ const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).jo
   title="外观图鉴"
   description="查询外观分类、套组及获取来源。"
 >
-  <CodexHub active="appearance" />
-
   <FilterBarSkeleton count={cards.length}
     kind="appearance"
     catalogFullHref={page === "all" ? undefined : catalogPageHref("appearance", "all")}

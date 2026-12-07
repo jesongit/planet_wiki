@@ -189,21 +189,6 @@ function refresh() {
     }
   }
 
-  // Update per-crop card progress
-  for (const cropCard of all("[data-crop-card]")) {
-    const ids = (cropCard.dataset.cropIds || "").split(",").filter(Boolean);
-    const total = ids.length || Number(cropCard.dataset.cropTotal) || 1;
-    const done = ids.filter((id) => collected("crop-variants", id)).length;
-    const pct = total ? Math.round((done / total) * 100) : 0;
-    const countEl = cropCard.querySelector<HTMLElement>("[data-crop-count]");
-    const fillEl = cropCard.querySelector<HTMLElement>("[data-crop-fill]");
-    if (countEl) {
-      countEl.textContent = `已收 ${done} / ${total}`;
-      countEl.className = done >= total ? "tag tag-xs tag-green" : "tag tag-xs tag-gold";
-    }
-    if (fillEl) fillEl.style.width = `${pct}%`;
-  }
-
   const open = document.querySelector<HTMLDialogElement>("dialog[data-panel][open]");
   if (open?.dataset.panel === "materials" || open?.dataset.panel === "wishlist") draw(open);
 }

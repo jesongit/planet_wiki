@@ -15,6 +15,7 @@ import {
   noSortKinds,
   noQualityLabel,
   shopSortOptions,
+  tvShoppingSortOptions,
   compareFilterOptions,
 } from "../lib/filter-config";
 
@@ -100,14 +101,14 @@ export function filters(root: HTMLElement, inputValue?: string) {
   const kind = root.dataset.filters!;
   const linkedQuery = catalogSearchQuery(location.search);
   const shop = kind === "shop";
-  const defaultSort = shop ? shopSortOptions[0].field : "id";
+  const catalogSort = shop ? shopSortOptions : kind === "tv-shopping" ? tvShoppingSortOptions : undefined;
+  const defaultSort = catalogSort?.[0]?.field ?? "id";
   const shelfTabs: Record<string, string> = JSON.parse(root.dataset.catalogShelfTabs ?? "{}");
   const unrankedScore = kind === "furniture" || kind === "appearance" ? 0 : 10;
   root.classList.add("toolbar", "filter-panel");
 
-  // [data-crop-card]（crops 页「种子来源速查」小卡）也带 data-name，但不是图鉴卡片：排除，避免被分页/搜索隐藏。
   // 建索引只读属性、不触发布局：每张卡取一次 dataset 后在内存里解析，单次遍历同时得出各维度是否存在。
-  const cards = all("[data-name]:not([data-crop-card])").map((node, index) => {
+  const cards = all("[data-name]").map((node, index) => {
     const ds = node.dataset;
     const tier = ds.tier;
     const quality = ds.quality;
@@ -448,7 +449,7 @@ export function filters(root: HTMLElement, inputValue?: string) {
       }
     };
 
-    for (const opt of shop ? shopSortOptions.map(({ dir, ...opt }) => ({ ...opt, defaultDir: dir })) : sortOptions) {
+    for (const opt of catalogSort?.map(({ dir, ...opt }) => ({ ...opt, defaultDir: dir })) ?? sortOptions) {
       const btn = el("button", opt.label);
       btn.type = "button";
       btn.className = opt.field === defaultSort ? "filter-pill active" : "filter-pill";
@@ -516,7 +517,7 @@ export function filters(root: HTMLElement, inputValue?: string) {
 
   // 4. 紧凑分页导航
   const pageSize = catalogPageSize;
-  const paginated = cards.length > pageSize;
+  const paginated = !root.hasAttribute("data-catalog-unpaginated") && cards.length > pageSize;
   let page = 0;
   let matched = cards;
   const pagers: {
@@ -597,10 +598,11 @@ export function filters(root: HTMLElement, inputValue?: string) {
     if (a.outside !== b.outside) return a.outside - b.outside;
     const parentDiff = (sectionOrder.get(a.parent) ?? 0) - (sectionOrder.get(b.parent) ?? 0);
     if (parentDiff !== 0) return parentDiff;
+    if (kind === "neighbors" && sortField === "id") return a.index - b.index;
 
     let diff = 0;
     if (sortField === "name") {
-      diff = shop ? compareCatalogNames(a.name, b.name) : a.name.localeCompare(b.name, "zh-CN");
+      diff = catalogSort ? compareCatalogNames(a.name, b.name) : a.name.localeCompare(b.name, "zh-CN");
       if (sortDir === "desc") diff = -diff;
     } else if (sortField === "quality") {
       // 商店的无品质分类始终排在最后，升序和降序都一样。

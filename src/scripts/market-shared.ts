@@ -449,105 +449,8 @@ export function formatPrice(price: number) {
   return price.toLocaleString("zh-CN");
 }
 
-// ---------- 公开卡片的排序与点赞、举报 ----------
+// ---------- 公开卡片的排序 ----------
 export const PUBLIC_LIST_LIMITS = { crops: 20, shop: 10 } as const;
-const REPORT_FLAG = 5;
-const reportWarning = (count: number) => `已被 ${count} 人举报`;
-const compactActionCount = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 0 });
-
-export function byVotes(a: MarketEntry, b: MarketEntry) {
-  return (b.likes ?? 0) - (a.likes ?? 0) || a.reports - b.reports || b.updatedAt - a.updatedAt;
-}
-
-function readActionIds(key: string): Set<string> {
-  try {
-    const raw = localStorage.getItem(key);
-    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
-  } catch {
-    return new Set();
-  }
-}
-
-const ACTIONS = {
-  like: {
-    label: "点赞",
-    key: "pp_wiki_market_liked",
-    icon: '<path d="M7 10v12M15 5.9 14 10h5.8a2 2 0 0 1 2 2.4l-1.4 8a2 2 0 0 1-2 1.6H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3 3 0 0 1 3 3.9Z"/>',
-  },
-  report: {
-    label: "举报",
-    key: "pp_wiki_market_reported",
-    icon: '<path d="M4 22V3m0 12s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1"/>',
-  },
-} as const;
-const completedActions = {
-  like: readActionIds(ACTIONS.like.key),
-  report: readActionIds(ACTIONS.report.key),
-};
-const pendingActions = new Set<string>();
-
-function createActionButton(
-  action: keyof typeof ACTIONS,
-  target: { postId: string; catalogId: number },
-  count: number,
-  onChanged: () => Promise<void>,
-  disabled = false,
-) {
-  const { label, key, icon } = ACTIONS[action];
-  const { postId, catalogId } = target;
-  const entryKey = `${postId}:${catalogId}`;
-  const pendingKey = `${action}:${entryKey}`;
-  const completed = completedActions[action];
-  const button = el("button", `tag tag-xs market-${action}`);
-  button.type = "button";
-  button.innerHTML = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
-  const countNode = el("span");
-  button.append(countNode);
-  const sync = (current: number) => {
-    const done = completed.has(entryKey);
-    const flagged = action === "report" && current >= REPORT_FLAG;
-    const description = `${label}，${current} 次${flagged ? `，${reportWarning(current)}` : ""}${disabled ? "，不能举报自己发布的内容" : ""}`;
-    countNode.textContent = compactActionCount.format(current);
-    button.title = done && !disabled ? `取消${description}` : description;
-    button.setAttribute("aria-label", description);
-    button.setAttribute("aria-pressed", String(done));
-    button.classList.toggle("is-flagged", flagged);
-    button.classList.toggle("tag-red", flagged && !done);
-    button.classList.toggle("tag-green", done);
-    button.classList.toggle("tag-gray", !done && !flagged);
-  };
-  button.disabled = disabled;
-  sync(count);
-  button.addEventListener("click", async () => {
-    if (disabled || pendingActions.has(pendingKey)) return;
-    pendingActions.add(pendingKey);
-    button.disabled = true;
-    try {
-      const data = await request<{ count: number; active: boolean }>(`/api/market/${action}`, {
-        method: "POST",
-        body: JSON.stringify({ postId, catalogId, active: !completed.has(entryKey) }),
-      });
-      const stored = readActionIds(key);
-      if (data.active) {
-        completed.add(entryKey);
-        stored.add(entryKey);
-      } else {
-        completed.delete(entryKey);
-        stored.delete(entryKey);
-      }
-      writeJson(key, [...stored]);
-      sync(data.count);
-      if (action === "report") toast(data.active ? "举报已提交，谢谢守护谷地" : "举报已撤销");
-      await onChanged();
-    } catch (error) {
-      toast(error instanceof Error ? error.message : `${label}没有成功，请稍后再试`);
-    } finally {
-      pendingActions.delete(pendingKey);
-      button.disabled = disabled;
-    }
-  });
-  return button;
-}
 
 async function copyMarketText(text: string, success: string, fallback: string) {
   try {
@@ -640,14 +543,11 @@ function createIdentityCell(label: "星空码" | "UID", value: string, color: "b
 }
 
 export function createMarketRow(params: {
-  post: { id: string; profile: Publisher };
-  entry: MarketEntry;
-  catalogId: number;
+  post: { profile: Publisher };
   isMine: boolean;
-  onChanged: () => Promise<void>;
   price?: number;
 }) {
-  const { post, entry, catalogId, isMine, onChanged, price } = params;
+  const { post, isMine, price } = params;
   const row = el("li", `market-list-row${isMine ? " is-mine" : ""}`);
   const fragment = priceFragment(price, undefined, false);
   if (fragment) {
@@ -668,13 +568,6 @@ export function createMarketRow(params: {
     uidCell.append(mineTag.cloneNode(true));
   }
   row.append(nick, createIdentityCell("星空码", starCode, "blue"), uidCell);
-  const target = { postId: post.id, catalogId };
-  const interactions = el("span", "market-list-interactions");
-  interactions.append(
-    createActionButton("like", target, entry.likes ?? 0, onChanged),
-    createActionButton("report", target, entry.reports, onChanged, isMine),
-  );
-  row.append(interactions);
   return row;
 }
 

@@ -6,7 +6,6 @@ import Card from "@/components/Card.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
-import CodexHub from "@/components/CodexHub.astro";
 import { CREATURE_STAR_LEVELS } from "@/lib/journal-backup";
 import { creatureQuality } from "@/lib/creature-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
@@ -21,8 +20,6 @@ const displayNumbers = new Map(load("codex").map(({ id, creatureDisplayNumber })
   title="动物图鉴"
   description="按地区、生境、时段、天气和季节查找动物与捕捉方式。"
 >
-  <CodexHub active="creatures" />
-
   {/* 大进度条已移除（与图鉴按钮区重复）；保留 sr-only 容器承载同样的 data-*，供全局进度统计 */}
   <div class="sr-only" data-page-progress="creatures" data-total={animals.length}
     data-ids={animals.map(({ id }) => id).join(",")} data-label="生物图鉴标记进度">

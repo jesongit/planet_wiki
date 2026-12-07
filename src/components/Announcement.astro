@@ -11,7 +11,7 @@ const { dataVersion } = load("meta");
           <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
           <h2 id="announceTitle">谷地公告</h2>
         </div>
-        <p class="journal-panel-hint">数据版本 {dataVersion.id} · 最近更新</p>
+        <p class="journal-panel-hint">2026 年 12 月 7 日更新 · 数据版本 {dataVersion.id}</p>
       </div>
       <button class="icon-btn" type="button" data-announce-close aria-label="关闭公告">✕</button>
     </header>
@@ -19,20 +19,28 @@ const { dataVersion } = load("meta");
     <div class="announce-body">
       <ul class="announce-list">
         <li>
-          <strong>网站更名为{SITE_NAME}</strong>
-          <span>手机菜单可直接进入各图鉴。任务章节、生活指南、机制速查和拾光收藏已下线。</span>
+          <strong>{SITE_NAME}导航改版</strong>
+          <span>主菜单缩短为市场、商店、成就、友邻、旅行、图鉴和更多等入口。桌面窗口缩窄时，导航会更晚收起。</span>
         </li>
         <li>
-          <strong>图鉴和套装更新</strong>
-          <span>花卉可按颜色筛选，相关杂交配方直接显示在卡片上。图鉴内条目优先排列，套装成员卡片沿用图鉴样式。</span>
+          <strong>新增星海旅行</strong>
+          <span>禾夏H83和塔法T31地图可点击岛屿筛选资源表。收录85座岛屿，支持按岛名、区域、主题或资源查找，特产标签单独高亮。</span>
         </li>
         <li>
-          <strong>首页体验优化</strong>
-          <span>标记进度更快显示，修复了标记兑换码后列表显示行数变化的问题。</span>
+          <strong>图鉴扩充与收藏标记</strong>
+          <span>新增络米购物、街市商店、创想卡、动作、礼包、星球装饰、头像、称号、建筑图纸和路面与印花。创想卡、动作和称号可标记并筛选，标记会随手账备份保存。</span>
         </li>
         <li>
-          <strong>💬 加入玩家交流群</strong>
-          <span>遇到数据缺漏、想找搭子交换心得？欢迎加入 QQ 交流群 <b>164102240</b>，一起打理星布谷地～</span>
+          <strong>种植培育集中查看</strong>
+          <span>作物排布、花卉杂交摆位和培育路线集中到「更多 → 种植培育」。修正了部分菜肴的分类筛选。</span>
+        </li>
+        <li>
+          <strong>友邻档案补充</strong>
+          <span>可按邂逅区域筛选友邻，部分档案可直达初遇岛屿。新增礼物偏好词条，部分偏爱礼物的亲密度点数参考三测攻略。</span>
+        </li>
+        <li>
+          <strong>市场与商店互助优化</strong>
+          <span>统一搜索和发布界面，移除点赞与举报按钮。商店互助支持每日刷新货架，宽屏每行显示四张卡片。今日已购种子按作物、花卉、树木分组，同一花种集中在一行。</span>
         </li>
       </ul>
 
@@ -228,9 +236,6 @@ const { dataVersion } = load("meta");
   .announce-list strong {
     color: var(--ink);
     font-size: 13.5px;
-  }
-  .announce-list b {
-    color: var(--ink);
   }
   .announce-qq-btn {
     display: flex;

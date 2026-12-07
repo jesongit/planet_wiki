@@ -27,6 +27,6 @@ export function neighborGiftHref({ id, name }: { id: number; name: string }) {
 }
 
 export const giftPreferences = [
-  { key: "like", label: "偏爱", tone: "tag-green" },
-  { key: "dislike", label: "反感", tone: "tag-red" },
+  { key: "like", label: "偏爱礼物", tone: "tag-green" },
+  { key: "dislike", label: "反感礼物", tone: "tag-red" },
 ] as const;

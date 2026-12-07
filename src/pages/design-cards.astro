@@ -1,0 +1,59 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Card from "@/components/Card.astro";
+import CatalogSourceTag from "@/components/CatalogSourceTag.astro";
+import Actions from "@/components/Actions.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { furnitureCatalogCategory } from "@/lib/catalog-order";
+import { catalogSearchHref } from "@/lib/catalog-search";
+import { buildFilterRows } from "@/lib/filter-options";
+import { load } from "@/lib/wiki";
+
+const icons = new Map(load("design-card-icons").map(({ id, icon }) => [id, icon]));
+const cards = new Map<number, {
+  name: string;
+  icon?: string;
+  category: string;
+  source: string;
+  furnitureId: number;
+  furnitureName: string;
+}>();
+for (const item of load("furniture").items) {
+  if (item.cardId == null || !item.cardName || cards.has(item.cardId)) continue;
+  cards.set(item.cardId, {
+    name: item.cardName,
+    icon: icons.get(item.cardId),
+    category: furnitureCatalogCategory(item),
+    source: item.cardSource,
+    furnitureId: item.id,
+    furnitureName: item.name,
+  });
+}
+const entries = [...cards].sort(([a], [b]) => a - b);
+const filters = buildFilterRows("design-cards", entries.map(([, { category }]) => ({ category })));
+---
+
+<BaseLayout title="创想卡" description="查阅创想卡的获取来源和可制作的家具，支持编号搜索与家具分类筛选。">
+  <FilterBarSkeleton kind="design-cards" count={entries.length} clientPager={entries.length} rows={filters} />
+
+  <div class="grid compact-grid">
+    {entries.map(([id, { name, icon, category, source, furnitureId, furnitureName }]) => (
+      <Card
+        id={`design-card-${id}`}
+        title={name}
+        path={icon}
+        href={catalogSearchHref("/furniture/", String(furnitureId))}
+        tierLabel={category}
+        data-id={id}
+        data-name={name}
+        data-category={category}
+      >
+        <Actions slot="head-right" kind="design-cards" id={id} inline collectOnly showOnLoad />
+        <Fragment slot="sub">
+          <span class="tag tag-xs tag-blue">制作 {furnitureName}</span>
+          {source && <CatalogSourceTag text={source} />}
+        </Fragment>
+      </Card>
+    ))}
+  </div>
+</BaseLayout>

@@ -18,6 +18,7 @@ export const labels: Record<string, string> = {
   creatures: "动物", cooking: "菜谱", furniture: "家具", appearance: "外观",
   "crop-variants": "作物变体", flowers: "花株", "achievement-tiers": "成就档位",
   affinity: "亲密度任务", codes: "兑换码", codex: "拾光收藏", gathering: "野外采集",
+  "design-cards": "创想卡", actions: "动作", titles: "称号",
 };
 
 export interface Wish { kind: string; id: string; name: string; sub: string; href: string; icon: string; tags?: string[]; tagColors?: string[] }

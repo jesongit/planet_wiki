@@ -1,0 +1,30 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Card from "@/components/Card.astro";
+import CatalogSourceTag from "@/components/CatalogSourceTag.astro";
+import Actions from "@/components/Actions.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
+import { load } from "@/lib/wiki";
+
+const actions = load("actions");
+const bazaarActions = new Set(load("bazaar-shop").filter(({ action }) => action).map(({ id }) => id));
+const filters = buildFilterRows("actions", actions.map(({ category }) => ({ category })));
+---
+
+<BaseLayout title="动作" description="按名称、编号、类别或获取方式查找常规动作和好友动作。">
+  <FilterBarSkeleton kind="actions" count={actions.length} clientPager={actions.length} rows={filters} />
+
+  <div class="grid compact-grid">
+    {actions.map(({ id, name, en, icon, category, sources }) => (
+      <Card id={`action-${id}`} title={name} path={icon} tierLabel={category} data-id={id} data-name={name} data-en={en} data-category={category}>
+        <Actions slot="head-right" kind="actions" id={id} inline collectOnly showOnLoad />
+        <Fragment slot="sub">
+          {bazaarActions.has(id) && <CatalogSourceTag text="街市商店兑换" href={`/bazaar-shop/#bazaar-${id}`} />}
+          {sources?.map((label) => <CatalogSourceTag {...label} />)}
+          {!bazaarActions.has(id) && !sources?.length && <span class="tag tag-xs">获取方式待确认</span>}
+        </Fragment>
+      </Card>
+    ))}
+  </div>
+</BaseLayout>

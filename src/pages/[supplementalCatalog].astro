@@ -1,0 +1,93 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Card from "@/components/Card.astro";
+import Actions from "@/components/Actions.astro";
+import CatalogSourceTag from "@/components/CatalogSourceTag.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
+import { supplementalCatalogs, supplementalEntryId } from "@/lib/supplemental-catalogs";
+import { asset, load } from "@/lib/wiki";
+
+export function getStaticPaths() {
+  return supplementalCatalogs.map((catalog) => ({
+    params: { supplementalCatalog: catalog.kind },
+    props: { catalog },
+  }));
+}
+
+interface Props {
+  catalog: (typeof supplementalCatalogs)[number];
+}
+
+const { catalog } = Astro.props;
+const { kind, title, description } = catalog;
+const entries = load(kind);
+const rows = buildFilterRows(kind, entries.map(({ category, group }) => ({ category, set: category === "印花" ? group : undefined })));
+---
+
+<BaseLayout title={title} description={description}>
+  <FilterBarSkeleton kind={kind} count={entries.length} clientPager={entries.length} rows={rows} codexOrderNote={false} />
+
+  <div class="grid compact-grid">
+    {entries.map(({ id, name, en, icon, category, group, desc, source, itemId, relatedHref, relatedLabel, rewards, choiceCount }) => {
+      const sourceText = source || relatedLabel;
+      const showUnknownSource = kind === "titles" && !sourceText;
+      return <Card
+        id={supplementalEntryId(id)}
+        title={name}
+        path={icon}
+        tierLabel={category === title ? undefined : category}
+        data-id={id}
+        data-name={name}
+        data-en={en}
+        data-category={category}
+        data-set={category === "印花" ? group : undefined}
+        data-search-ids={itemId ?? undefined}
+      >
+        {kind === "titles" && <Actions slot="head-right" kind="titles" id={id} inline collectOnly showOnLoad />}
+        {(group || sourceText || showUnknownSource) && (
+          <Fragment slot="sub">
+            {group && <span class="tag tag-xs tag-purple">{group}</span>}
+            {sourceText && <CatalogSourceTag text={sourceText} href={relatedHref} />}
+            {showUnknownSource && <span class="tag tag-xs">获取方式待确认</span>}
+          </Fragment>
+        )}
+        {desc && <p class="catalog-description">{desc}</p>}
+        {rewards && (rewards.length > 0 ? (
+          <details class="catalog-rewards">
+            <summary>{choiceCount ? `可自选 ${choiceCount} 项` : "可能开出的物品"}（{rewards.length} 个选项）</summary>
+            <ul class="mat-list">
+              {rewards.map(({ id: rewardId, name: rewardName, icon: rewardIcon, qty }) => (
+                <li class="mat-pill mat-pill-sm" data-reward-id={rewardId}>
+                  {rewardIcon && <img class="pill-icon" src={asset(rewardIcon)} alt="" loading="lazy" decoding="async" />}
+                  {rewardName} <strong>×{qty}</strong>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : <p class="catalog-source">奖池内容待确认</p>)}
+      </Card>;
+    })}
+  </div>
+</BaseLayout>
+
+<style>
+  .catalog-description, .catalog-source {
+    margin: 6px 0 0;
+    color: var(--ink-2);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  .catalog-source { color: var(--ink-3); }
+  .catalog-rewards {
+    margin-top: 8px;
+    color: var(--ink-2);
+    font-size: 12px;
+  }
+  .catalog-rewards summary { cursor: pointer; }
+  .catalog-rewards ul {
+    padding: 0;
+    list-style: none;
+  }
+</style>

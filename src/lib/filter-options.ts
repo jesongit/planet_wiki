@@ -11,6 +11,7 @@ import {
   formatOptionLabel,
   noSortKinds,
   shopSortOptions,
+  tvShoppingSortOptions,
 } from "./filter-config";
 
 export interface PillData {
@@ -116,12 +117,13 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
   if (hasCollectState) {
     sortOptions.push({ field: "missing", label: "标记", dir: "asc", toggleable: true });
   }
+  const options = kind === "shop" ? shopSortOptions : kind === "tv-shopping" ? tvShoppingSortOptions : sortOptions;
   rows.push({
     dim: "sort",
     label: "排序",
     aria: "排序方式",
     many: false,
-    pills: (kind === "shop" ? shopSortOptions : sortOptions).map((o, i) => ({
+    pills: options.map((o, i) => ({
       val: o.field,
       label: o.label,
       active: i === 0,

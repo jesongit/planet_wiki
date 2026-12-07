@@ -1,0 +1,9 @@
+[
+  {"id":200002,"name":"碎钱","en":"Dough","icon":"assets/standalone/58952.png","desc":"世界中通行的货币，传说中，是模拟露卡树的叶子所作。","source":""},
+  {"id":200003,"name":"足迹","en":"Footprint","icon":"assets/standalone/61138.png","desc":"星球生活的货币，记录了星球生活的痕迹。\n络米星联根据行为推动星球转动的活力换算而来。\n足迹不停，星球永动。","source":""},
+  {"id":200005,"name":"万象礼券","en":"Omni-Voucher","icon":"assets/standalone/41564.png","desc":"墨尔斯为感谢大家在万象馆建设方面的贡献所赠的礼券。\n可用于兑换万礼馆中的礼品。","source":""},
+  {"id":200006,"name":"街乐果冻","en":"Bazaar Jelly","icon":"assets/standalone/76664.png","desc":"街市中人人都爱的果冻，\n可以在街市的兑换处兑换礼品。","source":""},
+  {"id":200010,"name":"露芽","en":"Lucasprout","icon":"assets/standalone/21024.png","desc":"每个星球诞生的原生芽，星球最初始的活力，蕴含着无限可能。\n似乎与星果有千丝万缕的关系。","source":""},
+  {"id":200019,"name":"星果","en":"Starberry","icon":"assets/standalone/39517.png","desc":"源自星海深处的神秘果实，蕴含着神奇的能量。\n无法被真正食用，触碰的感觉就像在触摸虚空。","source":""},
+  {"id":200088,"name":"新春流苏","en":"Festive Tassel","icon":"assets/standalone/9600.png","desc":"用小绣球兑换的新春流苏，可用来在街市的岁岁处换取新春限定流苏好礼。","source":"新春节期间限定获得"}
+]

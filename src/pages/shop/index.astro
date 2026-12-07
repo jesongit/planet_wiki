@@ -1,7 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import Card from "@/components/Card.astro";
-import CodexHub from "@/components/CodexHub.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import Price from "@/components/Price.astro";
 import { noQualityLabel } from "@/lib/filter-config";
@@ -18,8 +17,6 @@ const filterRows = buildFilterRows("shop", shopProducts.map(({ shelf, quality })
   title="格连商店"
   description="按名称、货架和品质查阅商店商品及配置参考单价。"
 >
-  <CodexHub active="shop" />
-
   <FilterBarSkeleton
     count={shopProducts.length}
     clientPager={shopProducts.length}

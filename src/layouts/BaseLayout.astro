@@ -4,8 +4,9 @@ import Nav from "@/components/Nav.astro";
 import Tools from "@/components/Tools.astro";
 import Footer from "@/components/Footer.astro";
 import Announcement from "@/components/Announcement.astro";
+import CodexHub from "@/components/CodexHub.astro";
 import ProgressBoot from "@/components/ProgressBoot.astro";
-import { sections, navigation, isNavLinkCurrent } from "@/lib/navigation";
+import { codexSections, sections, navigation, isNavLinkCurrent } from "@/lib/navigation";
 import { asset, load } from "@/lib/wiki";
 import { SITE_NAME } from "@/lib/site";
 
@@ -32,8 +33,7 @@ const {
   activeNav = canonicalPath,
   heading = title,
 } = Astro.props;
-// 先渲染主体（纯字符串），以便判断页面是否自带图鉴按钮区（其内联进度脚本已紧随按钮区输出）
-const mainHtml = await Astro.slots.render("default");
+const activeCodex = codexSections.find(([, , href]) => isNavLinkCurrent(href, activeNav))?.[0];
 
 const canonical = new URL(canonicalPath, Astro.site);
 const fullTitle = title === SITE_NAME ? SITE_NAME : `${title} · ${SITE_NAME}`;
@@ -261,11 +261,11 @@ const panels = [
 
     <main class="app-main" data-page={canonicalPath}>
       {canonicalPath !== "/" && <h1 class="sr-only">{heading}</h1>}
-      <Fragment set:html={mainHtml} />
+      <CodexHub active={activeCodex} />
+      <slot />
     </main>
 
-    {/* 主体内容之后、模块脚本之前：无图鉴按钮区但带进度元素的页面（首页看板、友邻进度卡等）在此预填；按钮区页面已由 CodexHub 紧随输出一份，不重复 */}
-    {/\sdata-(?:page-progress|progress|collection-dashboard)=/.test(mainHtml) && !mainHtml.includes("data-hub-progress") && <ProgressBoot />}
+    <ProgressBoot />
     <Footer />
 
     {panels.map(({ id, name, hint }) => (

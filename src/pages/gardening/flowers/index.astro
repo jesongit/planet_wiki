@@ -1,11 +1,9 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import Card from "@/components/Card.astro";
-import FlowerGrowingGuide from "@/components/FlowerGrowingGuide.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
-import CodexHub from "@/components/CodexHub.astro";
 import { flowerCards, visibleFlowers, flowerRouteGroups, type CardRecipe } from "@/lib/flower-catalog";
 import { tagTone } from "@/lib/tag-tones";
 
@@ -44,11 +42,9 @@ for (const { recipes } of flowerRouteGroups) {
   activeNav="/gardening/flowers/"
   description="查询图鉴花株的花色、品质、花苞、花材与来源，并查看花卉培育图示和杂交配方。"
 >
-  <CodexHub active="flowers" />
-
-  <FilterBarSkeleton count={flowerCards.length} clientPager={flowerCards.length} kind="flowers" rows={buildFilterRows("flowers", flowerRows)} />
-
-  <FlowerGrowingGuide />
+  <FilterBarSkeleton count={flowerCards.length} clientPager={flowerCards.length} kind="flowers" rows={buildFilterRows("flowers", flowerRows)}>
+    <a slot="quick-tools" class="filter-quick-link flower-route-link" href="/gardening/cultivation/#flowers">种植培育</a>
+  </FilterBarSkeleton>
 
   <div class="grid compact-grid">
     {/* 图鉴内在前、图鉴外在后，各自按 ID 升序排列。 */}
@@ -97,25 +93,46 @@ for (const { recipes } of flowerRouteGroups) {
   </div>
 </BaseLayout>
 
+<script>
+  function redirectGuideLink() {
+    if (location.hash === "#layouts" || location.hash === "#crossbreeding") {
+      location.replace(`/gardening/cultivation/${location.hash === "#layouts" ? "#layouts" : "#flowers"}`);
+    }
+  }
+  window.addEventListener("hashchange", redirectGuideLink);
+  redirectGuideLink();
+</script>
+
 <style>
+  .flower-route-link {
+    text-decoration: none;
+  }
+  @media (max-width: 460px) {
+    :global([data-filters="flowers"] .filter-search-row) {
+      flex-wrap: wrap;
+    }
+  }
   .card-recipe-list {
     margin: 4px 0 0;
     padding: 6px 0 0;
     border-top: 1px dashed var(--line-soft);
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 6px;
+    gap: 5px;
   }
   .card-recipe-row {
     display: flex;
     align-items: center;
-    gap: 2px;
-    font-size: 11.5px;
+    gap: 5px;
+    overflow-x: auto;
+    font-size: 12px;
     white-space: nowrap;
   }
   .card-recipe-color {
-    padding: 1px 3px;
+    flex-shrink: 0;
+    min-width: 28px;
+    padding: 1px 6px;
+    text-align: center;
     border: 1px solid var(--line-soft);
     border-radius: 999px;
     background: var(--paper-card);

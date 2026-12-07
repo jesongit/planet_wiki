@@ -1,9 +1,10 @@
 ---
-import { navigation, isNavGroupActive, isNavLinkCurrent } from "@/lib/navigation";
+import { CODEX_NAV_LABEL, navigation, isNavGroupActive, isNavLinkCurrent } from "@/lib/navigation";
 const { activeNav } = Astro.props;
+const desktopNavigation = navigation.filter(({ label }) => label !== CODEX_NAV_LABEL);
 ---
 
-{navigation.map((group) => {
+{desktopNavigation.map((group) => {
   const { label, links } = group;
   const isActive = isNavGroupActive(group, activeNav);
   const isCurrent = links.length === 1 && isNavLinkCurrent(links[0][1], activeNav);

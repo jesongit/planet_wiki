@@ -7,7 +7,6 @@ import { buildFilterRows } from "@/lib/filter-options";
 import { cookingCategoryOrder, formatOptionLabel } from "@/lib/filter-config";
 import { codexSuiteId } from "@/lib/codex-order";
 import Actions from "@/components/Actions.astro";
-import CodexHub from "@/components/CodexHub.astro";
 import { itemQuality } from "@/lib/catalog-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
 import { tagTone } from "@/lib/tag-tones";
@@ -48,8 +47,6 @@ const staminaOf = (r: Recipe) => String(r.baseStamina?.points ?? "");
   title="烹饪菜谱"
   description="查阅全部菜谱、厨具、食材槽位和具体搭配。"
 >
-  <CodexHub active="cooking" />
-
   <FilterBarSkeleton count={allRecipes.length}
     clientPager={allRecipes.length}
     kind="cooking"

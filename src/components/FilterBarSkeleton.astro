@@ -21,18 +21,24 @@ interface Props {
    * 首屏即可见、不再等 JS 动态插入；JS 若最终未分页会自行移除该骨架。
    */
   clientPager?: number;
+  unpaginated?: boolean;
+  codexOrderNote?: boolean;
 }
-const { kind, now = false, rows = [], count, catalogFullHref, catalogPage, catalogItemIds, catalogShelfTabs, clientPager } = Astro.props;
+const { kind, now = false, rows = [], count, catalogFullHref, catalogPage, catalogItemIds, catalogShelfTabs, clientPager, unpaginated, codexOrderNote } = Astro.props;
 const insideRows = rows.filter((r) => !r.outside);
 const outsideRows = rows.filter((r) => r.outside);
 const clientPagerPages = clientPager && clientPager > catalogPageSize ? Math.ceil(clientPager / catalogPageSize) : 0;
 const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerPages) : [];
-const showCodexOrderNote = kind !== "achievements" && (clientPager !== undefined || Astro.slots.has("pagination"));
+const showCodexOrderNote = codexOrderNote ?? (
+  !["achievements", "shop", "tv-shopping", "design-cards", "bazaar-shop", "actions"].includes(kind)
+  && (clientPager !== undefined || Astro.slots.has("pagination"))
+);
 ---
 
 <div
   data-filters={kind}
   data-filters-prerendered
+  data-catalog-unpaginated={unpaginated || undefined}
   data-catalog-full-href={catalogFullHref}
   data-catalog-page={catalogPage}
   data-catalog-item-ids={catalogItemIds}
@@ -46,6 +52,7 @@ const showCodexOrderNote = kind !== "achievements" && (clientPager !== undefined
     </div>
     <div class="filter-quick-tools">
       {now && <button class="filter-now-btn" type="button" title="当前时段出没且未标记" aria-pressed="false">⚡ 此刻可抓</button>}
+      <slot name="quick-tools" />
       <button class="filter-collapse-btn" type="button" aria-expanded="true">收起筛选 ▴</button>
       <button class="filter-reset-btn" type="button" hidden>重置筛选</button>
       <output class="count-badge">{count !== undefined && count > 0 ? `共 ${count} / ${count}` : ""}</output>

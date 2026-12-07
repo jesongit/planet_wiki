@@ -508,10 +508,6 @@ textarea {
   display: none;
 }
 
-.mobile-menu-btn {
-  display: none;
-}
-
 /* =========================================================
    移动端抽屉菜单
    ========================================================= */
@@ -4022,11 +4018,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   .nav-drop-trigger { padding-inline: 8px; }
 }
 
-@media (max-width: 1020px) {
-  .main-nav { display: none; }
-  .mobile-menu-btn { display: inline-grid; }
-}
-
 @media (max-width: 860px) {
   .portal-grid,
   .portal-grid-compact,
@@ -4311,7 +4302,7 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   }
 }
 
-@media (max-width: 1130px) {
+@media (max-width: 900px) {
   .main-nav {
     display: none;
   }
@@ -5093,6 +5084,14 @@ a.card-title-row:hover .card-title {
   gap: 12px;
 }
 
+.neighbor-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
 .neighbor-avatar-frame {
   width: 62px;
   height: 62px;
@@ -5133,9 +5132,22 @@ a.card-title-row:hover .card-title {
   border-top: 1px dashed var(--line-soft);
 }
 
-.neighbor-pref-label {
+.neighbor-pref-label,
+.neighbor-area,
+.neighbor-affinity {
   font-weight: 800;
 }
+
+.neighbor-pref-label.tag-green { background: #216449; color: #fff; }
+.neighbor-pref-label.tag-red { background: #a23249; color: #fff; }
+.neighbor-area.tag { background: #35569b; color: #fff; }
+.neighbor-affinity.tag { background: #326647; color: #fff; }
+.neighbor-affinity.tag.is-four { background: #a94215; color: #fff; }
+[data-theme="night"] .neighbor-pref-label.tag-green,
+[data-theme="night"] .neighbor-affinity.tag { background: #9cdfb4; color: #153b29; }
+[data-theme="night"] .neighbor-pref-label.tag-red { background: #ffadbd; color: #541a2b; }
+[data-theme="night"] .neighbor-area.tag { background: #a8c2ff; color: #1b305e; }
+[data-theme="night"] .neighbor-affinity.tag.is-four { background: #ffb37c; color: #4b210c; }
 
 .neighbor-pref-empty {
   color: var(--ink-muted);
@@ -6778,7 +6790,6 @@ dialog.lightbox-dialog::backdrop {
 }
 
 /* 5. 紧凑操作与常备食材 */
-.affinity-row .entry-actions.is-compact,
 .variant-check-row .entry-actions.is-compact {
   width: auto;
   flex-shrink: 0;
@@ -7383,7 +7394,8 @@ body {
   font-weight: 900;
 }
 
-.filter-collapse-btn {
+.filter-collapse-btn,
+.filter-quick-link {
   height: 32px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
@@ -7399,7 +7411,8 @@ body {
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
-.filter-collapse-btn:hover {
+.filter-collapse-btn:hover,
+.filter-quick-link:hover {
   border-color: var(--yellow-hover);
   background: var(--yellow-soft);
 }
@@ -7440,6 +7453,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 7px;
+}
+
+.filter-collapsible:not(:has(> .filter-panel-rows > *)) {
+  display: none;
 }
 
 /* 手机端：JS 接管（默认收起）之前先隐藏筛选面板，避免展开→收起的闪烁 */
@@ -8035,6 +8052,7 @@ body {
   }
   .filter-now-btn,
   .filter-collapse-btn,
+  .filter-quick-link,
   .filter-reset-btn {
     height: 30px;
     padding: 0 9px;
@@ -8382,7 +8400,7 @@ body {
 /* ========== 图鉴入口（CodexHub 按钮区） ========== */
 .codex-hub {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 10px;
 }
@@ -8467,38 +8485,9 @@ body {
 .codex-hub-btn.is-complete .codex-hub-fill {
   background: linear-gradient(90deg, var(--green), #8fd39c);
 }
-@media (max-width: 1160px) {
+@media (max-width: 1130px) {
   .codex-hub {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-@media (max-width: 760px) {
-  .codex-hub {
-    gap: 5px;
-    margin-bottom: 8px;
-  }
-  .codex-hub-btn {
-    padding: 9px 6px;
-    border-radius: 11px;
-  }
-  .codex-hub-icon {
-    width: 16px;
-    height: 16px;
-  }
-  .codex-hub-text strong {
-    font-size: 12px;
-  }
-  .codex-hub-count {
-    font-size: 10px;
-  }
-  .codex-hub-bar {
-    bottom: 3px;
-    height: 3px;
-  }
-}
-@media (max-width: 500px) {
-  .codex-hub {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: none;
   }
 }
 

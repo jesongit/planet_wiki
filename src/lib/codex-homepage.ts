@@ -1,9 +1,8 @@
 import { codexSections } from "./navigation";
 import { load } from "./wiki";
-import { shopProducts } from "./shop-catalog";
 
 export type CatalogSection = (typeof codexSections)[number][0];
-type HomepageCategory = Exclude<CatalogSection, "crop-variants" | "flowers" | "shop"> | "plants";
+type HomepageCategory = Exclude<CatalogSection, "crop-variants" | "flowers"> | "plants";
 
 const codex = load("codex");
 const homepageRows = codex.filter((row) => !row.homepageExclusion);
@@ -63,7 +62,7 @@ export function homepageMetrics() {
   };
   const starScores = new Map(creatures.map(({ id, codexStarScores }) => [id, codexStarScores?.totals]));
 
-  return codexSections.filter((section) => section[0] !== "shop").map(([category, label, href]) => {
+  return codexSections.map(([category, label, href]) => {
     const rows = members[category];
     const scores = Object.fromEntries(rows.flatMap(([id, codexId]) => {
       const points = category === "creatures" ? starScores.get(id) : fixedScores.get(codexId);
@@ -82,9 +81,4 @@ export function homepageMetrics() {
   });
 }
 
-export function codexHubEntries() {
-  const metrics = new Map(homepageMetrics().map((entry) => [entry.category, entry]));
-  return codexSections.map(([category, label, href, shortLabel]) => category === "shop"
-    ? { category, label, href, shortLabel, key: category, total: shopProducts.length, ids: undefined, aliases: undefined, scores: undefined }
-    : metrics.get(category)!);
-}
+export const codexHubEntries = homepageMetrics();

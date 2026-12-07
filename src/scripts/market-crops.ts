@@ -4,7 +4,6 @@ import {
   LIMITS,
   PUBLIC_LIST_LIMITS,
   ApiError,
-  byVotes,
   copyMarketShare,
   createCombobox,
   createMarketCard,
@@ -14,6 +13,7 @@ import {
   el,
   fetchCrops,
   formatMarketShareRow,
+  iconUrl,
   identityKey,
   initDialog,
   initProfile,
@@ -23,7 +23,6 @@ import {
   readProfile,
   toast,
   writeProfile,
-  type Combobox,
   type CropPost,
   type MarketCatalog,
   type MarketTotals,
@@ -41,12 +40,13 @@ async function boot() {
   const openButton = root!.querySelector<HTMLButtonElement>("[data-open-publish]")!;
   const dialog = root!.querySelector<HTMLDialogElement>("[data-market-dialog]");
   const rowsBox = root!.querySelector<HTMLElement>("[data-rows]")!;
-  const addButton = root!.querySelector<HTMLButtonElement>("[data-add-row]")!;
+  const cropSearch = root!.querySelector<HTMLElement>("[data-crop-search]")!;
   const publishButton = root!.querySelector<HTMLButtonElement>("[data-publish]")!;
   const publishStatus = root!.querySelector<HTMLElement>("[data-publish-status]")!;
   const listBox = root!.querySelector<HTMLElement>("[data-list]")!;
   const cardTemplate = root!.querySelector<HTMLTemplateElement>("[data-market-card]")!;
   const searchInput = root!.querySelector<HTMLInputElement>("[data-search]")!;
+  const filterCount = root!.querySelector<HTMLOutputElement>("[data-filter-count]")!;
   const catalogError = root!.querySelector<HTMLElement>("[data-catalog-error]")!;
   const emptyEl = root!.querySelector<HTMLElement>("[data-empty]")!;
   const noMatchEl = root!.querySelector<HTMLElement>("[data-no-match]")!;
@@ -80,86 +80,63 @@ async function boot() {
   const crops = catalog.crops.crops;
   catalogError.hidden = crops.length > 0;
   const cropById = new Map<number, Crop>(crops.map((crop) => [crop.cropId, crop] as const));
-  const hasGalaxy = catalog.crops.galaxies.length >= 2;
   const profile = initProfile(root!.querySelector("[data-market-profile]"), () => syncPublishState());
   const saved = readProfile();
   if (saved.nick || saved.starCode || saved.uid) profile.fill(saved);
 
-  // ---------- 行式编辑器 ----------
-  interface EditorRow {
-    el: HTMLElement;
-    galaxy: HTMLSelectElement | null;
-    combo: Combobox;
-    price: HTMLInputElement;
-    /** 输入框旁的参考区间（选了作物才显示） */
-    ref: HTMLElement;
-  }
-  const rows: EditorRow[] = [];
+  const rows = new Map<number, { crop: Crop; price: HTMLInputElement }>();
+  const cropOptions = crops.map(({ cropId, name, icon }) => ({ value: cropId, label: name, icon }));
+  const combo = createCombobox({
+    label: "搜索并选择作物",
+    placeholder: "作物名、ID 或拼音首字母…",
+    items: cropOptions,
+    onSelect: (cropId) => {
+      const crop = cropId === undefined ? undefined : cropById.get(cropId);
+      if (!crop || rows.has(crop.cropId)) return;
+      combo.set(undefined);
+      if (rows.size >= LIMITS.cropEntries) {
+        toast(`单次最多提交 ${LIMITS.cropEntries} 条报价`);
+        return;
+      }
+      addRow(crop).focus();
+      syncComboOptions();
+    },
+  });
+  cropSearch.append(combo.root);
 
-  /** 某作物的价格区间：作物自身为 null 时回退到全局 crops.priceMin / priceMax。 */
-  const rangeOf = (cropId: number | undefined) => {
-    const crop = cropId === undefined ? undefined : cropById.get(cropId);
-    return { min: crop?.priceMin ?? catalog.crops.priceMin, max: crop?.priceMax ?? catalog.crops.priceMax };
-  };
-
-  /** 价格输入框的禁用态 / min / max / 占位随所选作物变化（§6.1-4）。 */
-  function syncPriceRange(row: EditorRow) {
-    const cropId = row.combo.get();
-    const { min, max } = rangeOf(cropId);
-    if (cropId === undefined) {
-      // 未选作物：禁用、不显示任何区间
-      row.price.disabled = true;
-      row.price.removeAttribute("min");
-      row.price.removeAttribute("max");
-      row.price.placeholder = "先选作物";
-      row.price.title = "先选择作物，价格区间随作物变化";
-      row.ref.hidden = true;
-      row.ref.replaceChildren();
-      return;
-    }
-    row.price.disabled = false;
-    row.price.min = String(min);
-    row.price.max = String(max);
-    row.price.placeholder = `${min}–${max}`;
-    row.price.title = `收购价范围 ${min}–${max}`;
-    // 输入框旁的参考区间（§6.4）：「参考区间 图标 12–48 碎钱」
-    row.ref.hidden = false;
-    row.ref.replaceChildren(document.createTextNode("参考区间 "), priceFragment(null, `${min}–${max}`)!);
+  function syncComboOptions() {
+    combo.setOptions(cropOptions.filter(({ value }) => !rows.has(value)));
   }
 
-  const optionsFor = (galaxyId: string) =>
-    crops
-      .filter((crop) => !galaxyId || crop.galaxyId === galaxyId)
-      .map((crop) => ({ value: crop.cropId, label: crop.name, icon: crop.icon }));
+  const rangeOf = (crop: Crop) => ({
+    min: crop.priceMin ?? catalog.crops.priceMin,
+    max: crop.priceMax ?? catalog.crops.priceMax,
+  });
 
-  function addRow(init?: { cropId: number; price: number }) {
+  function addRow(crop: Crop, currentPrice?: number) {
     const row = el("div", "market-crop-row");
-    let galaxy: HTMLSelectElement | null = null;
-    if (hasGalaxy) {
-      // 星系下拉仅目录 galaxies ≥ 2 时出现
-      galaxy = el("select", "market-input market-select");
-      galaxy.setAttribute("aria-label", "星系");
-      galaxy.append(new Option("全部星系", ""));
-      for (const g of catalog.crops.galaxies) galaxy.append(new Option(g.name, g.id));
-      row.append(galaxy);
+    row.dataset.cropId = String(crop.cropId);
+    const name = el("span", "market-crop-name");
+    const url = iconUrl(crop.icon);
+    if (url) {
+      const icon = el("img", "market-icon");
+      icon.src = url;
+      icon.alt = "";
+      name.append(icon);
     }
-    const combo = createCombobox({
-      label: "作物",
-      placeholder: "作物名、ID 或拼音首字母…",
-      items: optionsFor(""),
-      onSelect: () => {
-        // 换了作物：原价格可能超出新区间，清掉让玩家重填
-        price.value = "";
-        syncPriceRange(entry);
-      },
-    });
+    name.append(el("span", undefined, crop.name));
     // 价格：文本框 + 数字键盘，只留得下数字（键入、粘贴、拖入的非数字一律剔除）
     const price = el("input", "market-input market-price-input");
     price.type = "text";
     price.inputMode = "numeric";
     price.pattern = "\\d*";
     price.autocomplete = "off";
-    price.setAttribute("aria-label", "收购价");
+    const { min, max } = rangeOf(crop);
+    const range = `${min}–${max}`;
+    price.placeholder = range;
+    price.title = `收购价范围 ${range}`;
+    price.setAttribute("aria-label", `${crop.name}的收购价`);
+    price.value = currentPrice === undefined ? "" : String(currentPrice);
     const digitsOnly = () => {
       const digits = price.value.replace(/\D/g, "");
       if (digits !== price.value) price.value = digits;
@@ -169,35 +146,27 @@ async function boot() {
     price.addEventListener("drop", () => requestAnimationFrame(digitsOnly));
     const remove = el("button", "icon-btn", "✕");
     remove.type = "button";
-    remove.setAttribute("aria-label", "删除这一行");
-    remove.title = "删除这一行";
-    const ref = el("span", "market-price-ref");
-    ref.hidden = true;
-    row.append(combo.root, price, remove, ref);
-    rowsBox.append(row);
-    const entry: EditorRow = { el: row, galaxy, combo, price, ref };
-    rows.push(entry);
-    if (init) {
-      combo.set(init.cropId);
-      price.value = String(init.price);
-    }
-    syncPriceRange(entry);
-    galaxy?.addEventListener("change", () => {
-      // 换星系后，作物下拉随之过滤；已选作物不在该星系则清空
-      combo.setOptions(optionsFor(galaxy!.value));
-      syncPriceRange(entry);
-    });
+    remove.setAttribute("aria-label", `移除 ${crop.name}`);
+    remove.title = "移除";
     remove.addEventListener("click", () => {
       row.remove();
-      rows.splice(rows.indexOf(entry), 1);
-      addButton.disabled = rows.length >= LIMITS.cropEntries;
-      if (!rows.length) addRow();
+      rows.delete(crop.cropId);
+      syncComboOptions();
     });
-    addButton.disabled = rows.length >= LIMITS.cropEntries;
-    return entry;
+    const ref = el("span", "market-price-ref");
+    ref.append(document.createTextNode("参考区间 "), priceFragment(null, range)!);
+    row.append(name, price, remove, ref);
+    rowsBox.append(row);
+    rows.set(crop.cropId, { crop, price });
+    return price;
   }
 
-  addButton.addEventListener("click", () => addRow());
+  function clearSelection() {
+    rowsBox.replaceChildren();
+    rows.clear();
+    combo.set(undefined);
+    syncComboOptions();
+  }
 
   // ---------- 状态 ----------
   let posts: CropPost[] | undefined;
@@ -221,21 +190,17 @@ async function boot() {
   const marketDialog = initDialog({
     dialog,
     openButton,
-    // 打开时才带入已有报价：自己本时段有清单就填进编辑器，否则是一行空报价；同时刷新「历史填写」行
     onOpen: () => {
       profile.refreshHistory();
-      rowsBox.replaceChildren();
-      rows.length = 0;
+      clearSelection();
       const myPost = posts?.find(mine);
-      if (myPost) for (const entry of myPost.entries) addRow(entry);
-      if (!rows.length) addRow();
+      for (const { cropId, price } of myPost?.entries ?? []) {
+        const crop = cropById.get(cropId);
+        if (crop && !rows.has(cropId)) addRow(crop, price);
+      }
+      syncComboOptions();
     },
-    // 关闭后清空编辑器，下次打开重新带入
-    onClosed: () => {
-      rowsBox.replaceChildren();
-      rows.length = 0;
-      addRow();
-    },
+    onClosed: clearSelection,
   });
 
   // ---------- 渲染 ----------
@@ -251,7 +216,7 @@ async function boot() {
     return crops.flatMap((crop) => {
       const quotes = groups.get(crop.cropId);
       if (!quotes) return [];
-      quotes.sort((a, b) => b.entry.price - a.entry.price || byVotes(a.entry, b.entry));
+      quotes.sort((a, b) => b.entry.price - a.entry.price || b.entry.updatedAt - a.entry.updatedAt);
       return [{ crop, ranked: quotes.slice(0, PUBLIC_LIST_LIMITS.crops) }];
     });
   }
@@ -267,11 +232,13 @@ async function boot() {
 
       const { card, list } = createMarketCard(cardTemplate, crop, ranked);
       for (const { post, entry } of ranked) {
-        list.append(createMarketRow({ post, entry, catalogId: crop.cropId, isMine: mine(post), onChanged: () => refresh(fetchCrops(true)), price: entry.price }));
+        list.append(createMarketRow({ post, isMine: mine(post), price: entry.price }));
       }
       cards.append(card);
     }
     listBox.replaceChildren(cards);
+    filterCount.textContent = `共 ${listBox.childElementCount} / ${total}`;
+    filterCount.hidden = false;
     countPill.textContent = `${totals?.items ?? total} 种作物 · ${totals?.posts ?? posts.length} 位谷民报价`;
     emptyEl.hidden = crops.length === 0 || total > 0;
     noMatchEl.hidden = total === 0 || listBox.childElementCount > 0;
@@ -303,37 +270,20 @@ async function boot() {
   // ---------- 发布 ----------
   function collectEntries() {
     const entries: { cropId: number; price: number }[] = [];
-    for (const { combo, price } of rows) {
-      const cropId = combo.get();
+    for (const { crop, price } of rows.values()) {
       const text = price.value.trim();
-      if (cropId === undefined && text === "") continue; // 整行没填就忽略
-      if (cropId === undefined) {
-        combo.input.focus();
-        toast("有一行还没选作物");
-        return null;
-      }
-      // 只接受目录里有的作物（目录决定下拉选项，这里兜底再查一次）
-      if (!cropById.has(cropId)) {
-        combo.input.focus();
-        toast("这个作物目前不在菜价目录里，请重新选择");
-        return null;
-      }
-      const { min, max } = rangeOf(cropId);
+      const { min, max } = rangeOf(crop);
       const value = Number(text);
       if (text === "" || !Number.isInteger(value) || value < min || value > max) {
         price.focus();
-        toast(`「${cropById.get(cropId)?.name ?? "该作物"}」的价格请填 ${min}–${max} 的整数`);
+        toast(`「${crop.name}」的价格请填 ${min}–${max} 的整数`);
         return null;
       }
-      if (entries.some((item) => item.cropId === cropId)) {
-        combo.input.focus();
-        toast(`「${cropById.get(cropId)?.name ?? "该作物"}」已经报过价了，直接改那一行就好`);
-        return null;
-      }
-      entries.push({ cropId, price: value });
+      entries.push({ cropId: crop.cropId, price: value });
     }
     if (!entries.length) {
-      toast("先加一行报价吧");
+      combo.input.focus();
+      toast("先选择作物并填写菜价");
       return null;
     }
     return entries;

@@ -1,0 +1,54 @@
+{
+  "coordinateSpace": {
+    "unit": "fraction",
+    "origin": "top-left",
+    "referenceWidth": 1664,
+    "referenceHeight": 1568
+  },
+  "maps": [
+    {
+      "id": "hexia",
+      "name": "禾夏H83",
+      "background": {
+        "src": "assets/starsea-map/hexia-h83.png.webp",
+        "width": 1664,
+        "height": 1568,
+        "source": "禾夏H83.png"
+      },
+      "geometrySource": "screenshot-approximation",
+      "sourceNote": "区划来自客户端 ed.obb 表 665 的禾夏 H83（场景 1001）。岛名和编号来自表 667，岛屿主题图标由表 667 的主题字段关联到表 641。本图收录截图中可辨认的 8 个岛屿，点位以对应区划裁切图左上角为原点，按宽高归一化。",
+      "islands": [
+        {"id": 97, "sceneId": 710000013, "name": "湖心屿", "x": 0.527043, "y": 0.375, "icon": "assets/starsea-map/freshwater-fish.png"},
+        {"id": 21, "sceneId": 710000026, "name": "秋风屿", "x": 0.656851, "y": 0.452806, "icon": "assets/starsea-map/local-specialties.png"},
+        {"id": 28, "sceneId": 100109, "name": "灰矿屿", "x": 0.524639, "y": 0.560587, "icon": "assets/starsea-map/ore.png"},
+        {"id": 9, "sceneId": 710000034, "name": "双滩屿", "x": 0.686899, "y": 0.624362, "icon": "assets/starsea-map/seafood.png"},
+        {"id": 87, "sceneId": 10000073, "name": "竹夜屿", "x": 0.457332, "y": 0.745536, "icon": "assets/starsea-map/local-specialties.png"},
+        {"id": 125, "sceneId": 10000084, "name": "蒜园屿", "x": 0.286659, "y": 0.740434, "icon": "assets/starsea-map/crops.png"},
+        {"id": 24, "sceneId": 710000029, "name": "篝夜屿", "x": 0.16226, "y": 0.578444, "icon": "assets/starsea-map/sea-fish.png"},
+        {"id": 67, "sceneId": 710000053, "name": "海滨屿", "x": 0.232572, "y": 0.475128, "icon": "assets/starsea-map/insect.png"}
+      ]
+    },
+    {
+      "id": "tafa",
+      "name": "塔法T31",
+      "background": {
+        "src": "assets/starsea-map/tafa-t31.png.webp",
+        "width": 1664,
+        "height": 1568,
+        "source": "塔法T31.png"
+      },
+      "geometrySource": "screenshot-approximation",
+      "sourceNote": "区划来自客户端 ed.obb 表 665 的塔法 T31（场景 2001）。岛名和编号来自表 667，岛屿主题图标由表 667 的主题字段关联到表 641。本图收录截图中可辨认的 8 个岛屿，点位以对应区划裁切图左上角为原点，按宽高归一化。",
+      "islands": [
+        {"id": 47, "sceneId": 10000215, "name": "夜岸屿", "x": 0.465144, "y": 0.239796, "icon": "assets/starsea-map/local-specialties.png"},
+        {"id": 89, "sceneId": 10000250, "name": "矿谷屿", "x": 0.525841, "y": 0.427296, "icon": "assets/starsea-map/ore.png"},
+        {"id": 129, "sceneId": 10000088, "name": "掌刺屿", "x": 0.667067, "y": 0.502551, "icon": "assets/starsea-map/local-specialties.png"},
+        {"id": 33, "sceneId": 10000201, "name": "栅栏屿", "x": 0.460938, "y": 0.635204, "icon": "assets/starsea-map/insect.png"},
+        {"id": 35, "sceneId": 10000203, "name": "高瀑屿", "x": 0.269832, "y": 0.541454, "icon": "assets/starsea-map/freshwater-fish.png"},
+        {"id": 42, "sceneId": 10000210, "name": "小罐屿", "x": 0.173678, "y": 0.601403, "icon": "assets/starsea-map/special-fish.png"},
+        {"id": 121, "sceneId": 10000080, "name": "港岸屿", "x": 0.199519, "y": 0.413265, "icon": "assets/starsea-map/sea-fish.png"},
+        {"id": 94, "sceneId": 10000254, "name": "果园屿", "x": 0.321514, "y": 0.258929, "icon": "assets/starsea-map/crops.png"}
+      ]
+    }
+  ]
+}

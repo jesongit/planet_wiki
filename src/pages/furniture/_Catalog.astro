@@ -10,7 +10,6 @@ import { furnitureCatalogCards } from "@/lib/catalog-order";
 import { furniturePropertyTags } from "@/lib/furniture-properties";
 import CatalogPagination from "@/components/CatalogPagination.astro";
 import ItemSources from "./_ItemSources.astro";
-import CodexHub from "@/components/CodexHub.astro";
 import { itemQuality } from "@/lib/catalog-quality";
 import { tagTone } from "@/lib/tag-tones";
 
@@ -27,8 +26,6 @@ const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).jo
   title="家具图鉴"
   description="查询家具分类、套组及制作材料和获取来源。"
 >
-  <CodexHub active="furniture" />
-
   <FilterBarSkeleton count={cards.length}
     kind="furniture"
     catalogFullHref={page === "all" ? undefined : catalogPageHref("furniture", "all")}
