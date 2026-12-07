@@ -18,12 +18,17 @@ import {
   initDialog,
   initProfile,
   loadCatalog,
+  onMarketSnapshot,
   priceFragment,
+  readMarketSnapshot,
   readProfile,
   request,
+  requestMarketSnapshot,
   toast,
+  writeMarketSnapshot,
   writeProfile,
   type MarketCatalog,
+  type MarketResponse,
   type MarketTotals,
   type ShopPost,
 } from "./market-shared";
@@ -121,8 +126,8 @@ async function boot() {
   const syncSeedPeriod = initSeedChecklist(root!.querySelector<HTMLElement>("[data-seed-checklist]")!);
   const countdown = createMarketCountdown(countdownEl, "shop");
   countdown.onReset = syncSeedPeriod;
-  const catalogRequest = loadCatalog();
-  const initialPosts = fetchShop();
+  const catalogRequest = loadCatalog(document.body.dataset.marketCatalogVersion!);
+  const initialPosts = requestMarketSnapshot("shop");
   // 目录加载期间也接住请求失败，refresh 会显示原来的错误。
   void initialPosts.catch(() => {});
 
@@ -219,6 +224,7 @@ async function boot() {
   let period = "";
   let posts: ShopPost[] | undefined;
   let totals: MarketTotals | undefined;
+  const ownersByItem = new Map<number, Owner[]>();
   let activeTab = "";
   let selectedSeed: number | undefined;
   const seedFilters = root!.querySelectorAll<HTMLButtonElement>("[data-seed-filter]");
@@ -302,22 +308,12 @@ async function boot() {
     const { text: term, matches: matchesQuery } = searchQuery(searchInput.value);
     const matches: { item: Item; ranked: Owner[] }[] = [];
     let total = 0;
-    const groups = new Map<number, Owner[]>();
-    for (const post of posts) {
-      for (const entry of post.items) {
-        let owners = groups.get(entry.itemId);
-        if (!owners) groups.set(entry.itemId, owners = []);
-        owners.push({ post, entry });
-      }
-    }
     for (const item of items) {
-      const owners = groups.get(item.itemId);
-      if (!owners) continue;
+      const ranked = ownersByItem.get(item.itemId);
+      if (!ranked) continue;
       total += 1;
       if (selectedSeed !== undefined && item.itemId !== selectedSeed) continue;
       if (activeTab && !item.tabs.includes(activeTab)) continue;
-      owners.sort((a, b) => b.entry.updatedAt - a.entry.updatedAt);
-      const ranked = owners.slice(0, PUBLIC_LIST_LIMITS.shop);
       if (selectedSeed === undefined && term && !matchesQuery(item.name, "", item.itemId)
         && !ranked.some(({ post }) => matchesQuery(post.profile.nick, "", [post.id, post.profile.uid, post.profile.starCode].join(" ")))) continue;
       matches.push({ item, ranked });
@@ -369,22 +365,42 @@ async function boot() {
     searchInput.focus();
   });
 
+  let shownAt = -Infinity;
+  function showList(data: MarketResponse<ShopPost>) {
+    const at = Date.parse(data.now);
+    if (at <= shownAt) return;
+    shownAt = at;
+    if (period && period !== data.period) clearSelection();
+    period = data.period;
+    posts = data.posts;
+    totals = data.totals;
+    ownersByItem.clear();
+    for (const post of posts) {
+      for (const entry of post.items) {
+        let owners = ownersByItem.get(entry.itemId);
+        if (!owners) ownersByItem.set(entry.itemId, owners = []);
+        owners.push({ post, entry });
+      }
+    }
+    for (const owners of ownersByItem.values()) {
+      owners.sort((a, b) => b.entry.updatedAt - a.entry.updatedAt);
+      if (owners.length > PUBLIC_LIST_LIMITS.shop) owners.length = PUBLIC_LIST_LIMITS.shop;
+    }
+    render();
+  }
+
   let refreshId = 0;
-  async function refresh(request = fetchShop()) {
+  async function refresh(request = requestMarketSnapshot("shop")) {
     const id = ++refreshId;
     try {
       const data = await request;
-      if (id !== refreshId) return;
+      if (id !== refreshId || Date.parse(data.now) <= shownAt) return;
       countdown.sync(data.now, data.resetAt);
       syncSeedPeriod();
       if (id !== refreshId) return;
-      // 换了周期：昨天的商店已不可见，清空编辑器
-      if (period && period !== data.period) clearSelection();
-      period = data.period;
-      posts = data.posts;
-      totals = data.totals;
-      render();
+      showList(data);
       loadError.hidden = true;
+      writeMarketSnapshot("shop", data);
     } catch (error) {
       if (id !== refreshId) return;
       loadError.hidden = false;
@@ -437,9 +453,16 @@ async function boot() {
     clearSelection();
     posts = [];
     totals = undefined;
+    ownersByItem.clear();
     page = 1;
     render();
     void refresh();
   };
+  const cached = readMarketSnapshot<ShopPost>("shop");
+  if (cached) showList(cached);
+  onMarketSnapshot("shop", (data) => {
+    showList(data);
+    loadError.hidden = true;
+  });
   await refresh(initialPosts);
 }

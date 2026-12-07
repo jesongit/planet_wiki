@@ -41,7 +41,7 @@ export interface MarketTotals {
   items: number;
   posts: number;
 }
-interface MarketResponse<Post> {
+export interface MarketResponse<Post> {
   now: string;
   period: string;
   resetAt: string;
@@ -393,14 +393,69 @@ export function createMarketCountdown(element: HTMLElement, kind: "crops" | "sho
   return countdown;
 }
 
+// ---------- 首屏快照 ----------
+const SNAPSHOT_PREFIX = "pp_wiki_market_snapshot_v1:";
+
+export function readMarketSnapshot<Post>(kind: "crops" | "shop"): MarketResponse<Post> | undefined {
+  const now = Date.now();
+  const current = kind === "crops" ? cropPeriod(now) : shopPeriod(now);
+  const cached = readJson<Partial<MarketResponse<Post>>>(SNAPSHOT_PREFIX + kind, {});
+  if (cached.period === current.period && cached.resetAt === current.resetAt && Array.isArray(cached.posts)) {
+    return cached as MarketResponse<Post>;
+  }
+}
+
+type MarketPostByKind = { crops: CropPost; shop: ShopPost };
+type MarketKind = keyof MarketPostByKind;
+const marketRequests = new Map<MarketKind, Promise<MarketResponse<CropPost | ShopPost>>>();
+const SNAPSHOT_EVENT = "market-snapshot";
+
+export function writeMarketSnapshot<K extends MarketKind>(kind: K, data: MarketResponse<MarketPostByKind[K]>) {
+  const cached = readMarketSnapshot(kind);
+  if (cached && Date.parse(cached.now) >= Date.parse(data.now)) return;
+  writeJson(SNAPSHOT_PREFIX + kind, data);
+  window.dispatchEvent(new CustomEvent(SNAPSHOT_EVENT, { detail: { kind, data } }));
+}
+
+export function requestMarketSnapshot<K extends MarketKind>(kind: K): Promise<MarketResponse<MarketPostByKind[K]>> {
+  const cached = readMarketSnapshot<MarketPostByKind[K]>(kind);
+  if (cached && Math.abs(Date.now() - Date.parse(cached.now)) < 60_000) return Promise.resolve(cached);
+
+  const pending = marketRequests.get(kind);
+  if (pending) return pending as Promise<MarketResponse<MarketPostByKind[K]>>;
+  const request = { crops: fetchCrops, shop: fetchShop }[kind]();
+  marketRequests.set(kind, request);
+  const clear = () => { marketRequests.delete(kind); };
+  void request.then(clear, clear);
+  return request as Promise<MarketResponse<MarketPostByKind[K]>>;
+}
+
+export function onMarketSnapshot<K extends MarketKind>(kind: K, update: (data: MarketResponse<MarketPostByKind[K]>) => void) {
+  window.addEventListener(SNAPSHOT_EVENT, (event) => {
+    const { kind: updatedKind, data } = (event as CustomEvent).detail;
+    if (updatedKind === kind) update(data);
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key !== SNAPSHOT_PREFIX + kind) return;
+    const data = readMarketSnapshot<MarketPostByKind[K]>(kind);
+    if (data) update(data);
+  });
+}
+
 // ---------- 目录 ----------
 let catalogPromise: Promise<MarketCatalog> | undefined;
 
-/** 加载构建期词表 /data/market/catalog.json（模块级缓存，只请求一次）。 */
-export function loadCatalog(): Promise<MarketCatalog> {
-  catalogPromise ??= fetch("/data/market/catalog.json").then(async (response) => {
+/** 同一构建的词表可直接重用，避免读取本地快照时等待网络。 */
+export function loadCatalog(version: string): Promise<MarketCatalog> {
+  const key = "pp_wiki_market_catalog";
+  const { version: storedVersion, catalog } = readJson<{ version?: string; catalog?: MarketCatalog }>(key, {});
+  if (version === storedVersion && catalog?.crops && catalog.shop) return Promise.resolve(catalog);
+
+  catalogPromise ??= fetch(`/data/market/catalog.json?v=${encodeURIComponent(version)}`).then(async (response) => {
     if (!response.ok) throw new Error("词表加载失败");
-    return (await response.json()) as MarketCatalog;
+    const catalog = (await response.json()) as MarketCatalog;
+    writeJson(key, { version, catalog });
+    return catalog;
   });
   // 失败时不缓存，下次可以重试
   catalogPromise.catch(() => {

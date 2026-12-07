@@ -40,7 +40,9 @@ interface ListTotals {
 
 export async function listRankedPosts(db: D1Database, channel: MarketChannel, period: string, allowedIds?: ReadonlySet<number>) {
   const limit = channel === "crops" ? 20 : 10;
-  const where = allowedIds ? `${PERIOD_ITEMS} AND i.catalog_id IN (SELECT value FROM json_each(?))` : PERIOD_ITEMS;
+  // 商店白名单覆盖大部分商品。先找当期帖子，再按帖子主键读取条目，避免跨周期逐个商品查找。
+  const where = allowedIds ? `FROM market_posts p CROSS JOIN market_items i ON i.post_id = p.id
+    WHERE p.channel = ? AND p.period = ? AND +i.catalog_id IN (SELECT value FROM json_each(?))` : PERIOD_ITEMS;
   const params = allowedIds ? [channel, period, JSON.stringify([...allowedIds])] : [channel, period];
   const [ranked, counts] = await db.batch([
     db.prepare(`

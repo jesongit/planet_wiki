@@ -18,13 +18,18 @@ import {
   initDialog,
   initProfile,
   loadCatalog,
+  onMarketSnapshot,
   publish,
   priceFragment,
+  readMarketSnapshot,
   readProfile,
+  requestMarketSnapshot,
   toast,
+  writeMarketSnapshot,
   writeProfile,
   type CropPost,
   type MarketCatalog,
+  type MarketResponse,
   type MarketTotals,
 } from "./market-shared";
 
@@ -63,8 +68,8 @@ async function boot() {
     void copyMarketShare(["作物 价格 昵称 星空码 UID", ...lines, cropShareFooter()].join("\n"));
   });
   const countdown = createMarketCountdown(countdownEl, "crops");
-  const catalogRequest = loadCatalog();
-  const initialPosts = fetchCrops();
+  const catalogRequest = loadCatalog(document.body.dataset.marketCatalogVersion!);
+  const initialPosts = requestMarketSnapshot("crops");
   // 目录加载期间也接住请求失败，refresh 会显示原来的错误。
   void initialPosts.catch(() => {});
 
@@ -246,20 +251,29 @@ async function boot() {
 
   searchInput.addEventListener("input", render);
 
+  let shownAt = -Infinity;
+  function showList(data: MarketResponse<CropPost>) {
+    const at = Date.parse(data.now);
+    if (at <= shownAt) return;
+    shownAt = at;
+    posts = data.posts;
+    totals = data.totals;
+    rankedCrops = rankCrops(posts);
+    syncPublishState();
+    render();
+  }
+
   let refreshId = 0;
-  async function refresh(request = fetchCrops()) {
+  async function refresh(request = requestMarketSnapshot("crops")) {
     const id = ++refreshId;
     try {
       const data = await request;
-      if (id !== refreshId) return;
+      if (id !== refreshId || Date.parse(data.now) <= shownAt) return;
       countdown.sync(data.now, data.resetAt);
       if (id !== refreshId) return;
-      posts = data.posts;
-      totals = data.totals;
-      rankedCrops = rankCrops(posts);
-      syncPublishState();
-      render();
+      showList(data);
       loadError.hidden = true;
+      writeMarketSnapshot("crops", data);
     } catch (error) {
       if (id !== refreshId) return;
       loadError.hidden = false;
@@ -335,5 +349,11 @@ async function boot() {
     render();
     void refresh();
   };
+  const cached = readMarketSnapshot<CropPost>("crops");
+  if (cached) showList(cached);
+  onMarketSnapshot("crops", (data) => {
+    showList(data);
+    loadError.hidden = true;
+  });
   await refresh(initialPosts);
 }

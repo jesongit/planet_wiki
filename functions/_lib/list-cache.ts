@@ -29,9 +29,11 @@ async function rankedPosts(ctx: MarketContext, channel: MarketChannel, { period,
     if (hit && hit.expiresAt > Date.now()) return { posts: hit.posts, totals: hit.totals };
   }
 
-  const db = await prepareRead(ctx);
-  const allowedIds = channel === "shop" ? (await requireCatalog(ctx)).itemIds : undefined;
-  const result = await listRankedPosts(db, channel, period, allowedIds);
+  const [db, catalog] = await Promise.all([
+    prepareRead(ctx),
+    channel === "shop" ? requireCatalog(ctx) : undefined,
+  ]);
+  const result = await listRankedPosts(db, channel, period, catalog?.itemIds);
   const expiresAt = Math.min(Date.parse(resetAt), now + ttlSeconds * 1000);
   if (cache && expiresAt > Date.now()) {
     ctx.waitUntil(cache.put(key, JSON.stringify({ ...result, expiresAt }), { expirationTtl: ttlSeconds }).catch((error) => {

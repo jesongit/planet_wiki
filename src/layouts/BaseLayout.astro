@@ -9,6 +9,7 @@ import ProgressBoot from "@/components/ProgressBoot.astro";
 import { codexSections, sections, navigation, isNavLinkCurrent } from "@/lib/navigation";
 import { asset, load } from "@/lib/wiki";
 import { SITE_NAME } from "@/lib/site";
+import { marketCatalogVersion } from "@/lib/market-catalog";
 
 interface Props {
   title: string;
@@ -110,7 +111,7 @@ const panels = [
       } catch {}
     </script>
   </head>
-  <body>
+  <body data-market-catalog-version={marketCatalogVersion()}>
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="/" aria-label={`${SITE_NAME}首页`}>
@@ -303,6 +304,7 @@ const panels = [
     </script>
     <script>
       import "@/scripts/wiki-client";
+      import "@/scripts/market-nav";
     </script>
   </body>
 </html>

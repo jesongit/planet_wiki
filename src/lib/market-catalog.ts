@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { load } from "@/lib/wiki";
@@ -60,6 +61,12 @@ export interface MarketCatalog {
  * 目录最终为 13 种作物。
  * 另：数据里也没有任何「作物 → 星屿/岛屿」的对应，种子图标与来源（格连商店购买 / 星屿探索 / 完成友邻事件）均不带星系。
  */
+
+let catalogVersion: string | undefined;
+
+export function marketCatalogVersion() {
+  return catalogVersion ??= createHash("sha256").update(JSON.stringify(buildMarketCatalog())).digest("hex").slice(0, 16);
+}
 
 export function buildMarketCatalog(): MarketCatalog {
   const garden = load("gardening");
