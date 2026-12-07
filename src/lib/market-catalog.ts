@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { load } from "@/lib/wiki";
 import { lookupItem } from "@/pages/shop/_items";
+import { PERSONAL_SHOP_SHELF } from "../../functions/_lib/catalog";
 
 /**
  * 互助频道（今日菜价 / 格连商店）的构建期词表。
@@ -93,8 +94,9 @@ export function buildMarketCatalog(): MarketCatalog {
   for (const row of shop.rows) {
     const item = lookupItem(row.itemId);
     if (!item) continue;
-    const price = Number(row.rawField10) > 0 ? Number(row.rawField10) : null;
     const tabId = groupTab.get(row.groupId);
+    const title = tabId === undefined ? undefined : tabTitle.get(tabId);
+    const price = title !== PERSONAL_SHOP_SHELF && Number(row.rawField10) > 0 ? Number(row.rawField10) : null;
     const entry = items.get(row.itemId) ?? {
       itemId: row.itemId,
       name: item.name,

@@ -38,13 +38,15 @@ interface ListTotals {
   items: number;
 }
 
-export async function listRankedPosts(db: D1Database, channel: MarketChannel, period: string) {
+export async function listRankedPosts(db: D1Database, channel: MarketChannel, period: string, allowedIds?: ReadonlySet<number>) {
   const limit = channel === "crops" ? 20 : 10;
+  const where = allowedIds ? `${PERIOD_ITEMS} AND i.catalog_id IN (SELECT value FROM json_each(?))` : PERIOD_ITEMS;
+  const params = allowedIds ? [channel, period, JSON.stringify([...allowedIds])] : [channel, period];
   const [ranked, counts] = await db.batch([
     db.prepare(`
       WITH entries AS MATERIALIZED (
         SELECT ${ITEM_ROW_COLUMNS}, p.identity
-        ${PERIOD_ITEMS}
+        ${where}
       ), ranked AS (
         SELECT *, ROW_NUMBER() OVER (
           PARTITION BY catalog_id
@@ -55,11 +57,11 @@ export async function listRankedPosts(db: D1Database, channel: MarketChannel, pe
       SELECT id, nick, star_code, uid, created_at, updated_at, catalog_id, price, item_at, reports, likes
       FROM ranked WHERE position <= ?
       ORDER BY updated_at DESC, id DESC, catalog_id
-    `).bind(channel, period, limit),
+    `).bind(...params, limit),
     db.prepare(`
       SELECT COUNT(DISTINCT p.id) AS posts, COUNT(DISTINCT i.catalog_id) AS items
-      ${PERIOD_ITEMS}
-    `).bind(channel, period),
+      ${where}
+    `).bind(...params),
   ]);
   const [totals] = counts.results as ListTotals[];
   return { posts: groupPosts(channel, period, ranked.results as ItemRow[]), totals };

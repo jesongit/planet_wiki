@@ -6,6 +6,7 @@ import MarketProfile from "@/components/MarketProfile.astro";
 import MarketPublish from "@/components/MarketPublish.astro";
 import { buildMarketCatalog } from "@/lib/market-catalog";
 import { load } from "@/lib/wiki";
+import { isShareableShopItem } from "../../../../functions/_lib/catalog";
 
 const { crops, chains, gathering } = load("gardening");
 const seedCategories = [
@@ -30,7 +31,7 @@ for (const { seedId, stages, initialEffect, flower } of chains) {
 }
 for (const { seedId } of crops) categoryBySeedId.set(seedId, "crop");
 
-const shopItems = buildMarketCatalog().shop.items;
+const shopItems = buildMarketCatalog().shop.items.filter(isShareableShopItem);
 const seedRows = seedCategories.map(({ id, label }) => ({
   label,
   items: shopItems.filter(({ itemId }) => categoryBySeedId.get(itemId) === id),

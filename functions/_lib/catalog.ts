@@ -9,6 +9,11 @@ import type { MarketCatalog } from "./types.ts";
 
 export const CATALOG_PATH = "/data/market/catalog.json";
 export const CATALOG_TTL_MS = 5 * 60 * 1000;
+export const PERSONAL_SHOP_SHELF = "备忘所需";
+
+export function isShareableShopItem({ tabs = [] }: Pick<MarketCatalog["shop"]["items"][number], "tabs">): boolean {
+  return !tabs.includes(PERSONAL_SHOP_SHELF) || tabs.some((tab) => tab !== PERSONAL_SHOP_SHELF);
+}
 
 /** 目录 + 校验索引 */
 export interface CatalogIndex {
@@ -52,7 +57,9 @@ export function buildCatalogIndex(catalog: MarketCatalog): CatalogIndex {
     }
   }
   const itemIds = new Set<number>();
-  for (const item of catalog.shop.items) itemIds.add(item.itemId);
+  for (const item of catalog.shop.items) {
+    if (isShareableShopItem(item)) itemIds.add(item.itemId);
+  }
   return {
     catalog,
     cropIds,

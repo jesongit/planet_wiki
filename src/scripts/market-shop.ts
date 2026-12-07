@@ -1,4 +1,5 @@
 // 格连商店 /mutual/shop/ ：贴纸 chips 式的发布编辑器 + 以物品为卡的展示区。规格见 docs/mutual-market-plan.md §3、§4。
+import { isShareableShopItem, PERSONAL_SHOP_SHELF } from "../../functions/_lib/catalog";
 import { shopPeriod } from "../../functions/_lib/period";
 import { searchQuery } from "./search-query";
 import {
@@ -130,7 +131,10 @@ async function boot() {
     return;
   }
 
-  const items = catalog.shop.items;
+  const items = catalog.shop.items.filter(isShareableShopItem).map((item) => ({
+    ...item,
+    tabs: item.tabs.filter((tab) => tab !== PERSONAL_SHOP_SHELF),
+  }));
   catalogError.hidden = items.length > 0;
   const itemById = new Map<number, Item>(items.map((item) => [item.itemId, item] as const));
   // 货架页签顺序：按目录里物品 tabs 的首次出现顺序
@@ -142,7 +146,7 @@ async function boot() {
   if (saved.nick || saved.starCode || saved.uid) profile.fill(saved);
 
   // ---------- 编辑器：每个货架各一个搜索下拉 + 已选 chips ----------
-  const SHELVES = ["服饰家居", "备忘所需", "杂货小物", "星球建设", "缤纷园艺"] as const;
+  const SHELVES = ["服饰家居", "杂货小物", "星球建设", "缤纷园艺"] as const;
   const itemLimitMessage = `单次最多提交 ${LIMITS.shopItems} 件商品`;
 
   // 每件商品只选一次，标签放在选择它的货架下。
