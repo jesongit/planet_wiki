@@ -531,7 +531,8 @@ export function filters(root: HTMLElement, inputValue?: string) {
   }[] = [];
 
   if (paginated) {
-    const staticPagers = all("[data-catalog-static-pagination]", root.closest("main") ?? document);
+    const main = root.closest("main");
+    const staticPagers = all("[data-catalog-static-pagination]", main ?? document);
     for (let i = 0; i < 2; i++) {
       const existing = staticPagers[i];
       const nav = existing ?? el("nav");
@@ -571,8 +572,14 @@ export function filters(root: HTMLElement, inputValue?: string) {
         nav.append(label, controls);
         if (i === 0) root.append(nav);
         else {
-          const last = cards.at(-1)?.node;
-          (last?.closest("section") || last?.parentElement)?.after(nav);
+          // 分页器放在整组结果之后，避免随最后一个内层分组隐藏或夹到其他分组之前。
+          const last = cards.at(-1)!.node;
+          let results = last.closest("section") ?? last.parentElement ?? last;
+          if (main?.contains(last)) {
+            results = last;
+            while (results.parentElement && results.parentElement !== main) results = results.parentElement;
+          }
+          results.after(nav);
         }
       }
       pagers.push({ nav, prev, next, numbers, label, controls, keepSummary });

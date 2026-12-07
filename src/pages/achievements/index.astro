@@ -123,16 +123,6 @@ const majorGroups = groups(data, majorOf).map(([major, rows]) => {
       const anyVisible = Array.from(minors).some((m) => !m.hidden);
       major.hidden = !anyVisible;
     }
-    // 底部分页器由 filters.ts 插在最后一张卡所在的小类 section 之后（即位于最后一个大类分区内）；
-    // 该分区被隐藏时把它挪到最后一个可见大类之后，保证翻页入口始终可见。
-    const bottom = document.querySelector<HTMLElement>(".catalog-pagination.is-bottom");
-    if (bottom) {
-      const host = bottom.closest<HTMLElement>("[data-ach-major]");
-      if (host?.hidden) {
-        const visible = Array.from(document.querySelectorAll<HTMLElement>("[data-ach-major]")).filter((m) => !m.hidden);
-        (visible.at(-1) ?? host).after(bottom);
-      }
-    }
   };
   syncMajorSections();
   const main = document.querySelector("main");
