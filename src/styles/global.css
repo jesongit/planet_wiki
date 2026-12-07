@@ -133,6 +133,34 @@
   box-sizing: border-box;
 }
 
+/* 页面与内部滚动区域统一使用兑换码列表的细圆角滑块。 */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 99px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
 /* 官网同款奶油手绘星星鼠标样式 */
 html,
 body,
@@ -5632,11 +5660,6 @@ dialog[data-panel] {
   box-shadow: var(--shadow-lg);
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-
-dialog[data-panel]::-webkit-scrollbar {
-  display: none;
 }
 
 dialog[data-panel]:not([data-panel="search"]) {
@@ -5707,14 +5730,9 @@ body:has(dialog[open]) {
   margin-top: 10px;
   max-height: 54dvh;
   overflow-y: auto;
-  scrollbar-width: none;
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.journal-results::-webkit-scrollbar {
-  display: none;
 }
 
 .search-item {
@@ -6547,18 +6565,6 @@ body {
   overflow-y: auto;
   padding-right: 4px;
   overscroll-behavior: contain;
-}
-
-.home-cn-codes-scroll::-webkit-scrollbar,
-.market-list-head::-webkit-scrollbar,
-.market-list-viewport::-webkit-scrollbar {
-  width: 6px;
-}
-
-.home-cn-codes-scroll::-webkit-scrollbar-thumb,
-.market-list-viewport::-webkit-scrollbar-thumb {
-  background: var(--line-strong);
-  border-radius: 99px;
 }
 
 @media (max-width: 1140px) {
@@ -7529,8 +7535,6 @@ body {
   overflow-y: auto;
   padding-right: 4px;
   align-content: flex-start;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
 }
 
 .filter-pill {

@@ -204,8 +204,12 @@ const { dataVersion } = load("meta");
     margin: auto;
     border-radius: 26px;
     box-shadow: var(--shadow-lg);
-    overflow: auto;
-    overscroll-behavior: contain;
+    overflow: hidden;
+  }
+  .announce-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: 86dvh;
   }
   .announce-dialog::backdrop {
     background: rgba(34, 28, 22, 0.46);
@@ -213,6 +217,9 @@ const { dataVersion } = load("meta");
   }
   .announce-body {
     margin-top: 14px;
+    padding-inline-end: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .announce-list {
     list-style: none;

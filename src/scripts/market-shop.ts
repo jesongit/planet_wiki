@@ -220,6 +220,8 @@ async function boot() {
   let posts: ShopPost[] | undefined;
   let totals: MarketTotals | undefined;
   let activeTab = "";
+  let selectedSeed: number | undefined;
+  const seedFilters = root!.querySelectorAll<HTMLButtonElement>("[data-seed-filter]");
   let page = 1;
   let busy = false;
 
@@ -254,6 +256,9 @@ async function boot() {
     for (const { tab, button } of shelfButtons) {
       button.classList.toggle("active", tab === activeTab);
       button.setAttribute("aria-pressed", String(tab === activeTab));
+    }
+    for (const button of seedFilters) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.seedFilter) === selectedSeed));
     }
     resetFilters.hidden = !activeTab && !searchInput.value;
   }
@@ -309,10 +314,11 @@ async function boot() {
       const owners = groups.get(item.itemId);
       if (!owners) continue;
       total += 1;
+      if (selectedSeed !== undefined && item.itemId !== selectedSeed) continue;
       if (activeTab && !item.tabs.includes(activeTab)) continue;
       owners.sort((a, b) => b.entry.updatedAt - a.entry.updatedAt);
       const ranked = owners.slice(0, PUBLIC_LIST_LIMITS.shop);
-      if (term && !matchesQuery(item.name, "", item.itemId)
+      if (selectedSeed === undefined && term && !matchesQuery(item.name, "", item.itemId)
         && !ranked.some(({ post }) => matchesQuery(post.profile.nick, "", [post.id, post.profile.uid, post.profile.starCode].join(" ")))) continue;
       matches.push({ item, ranked });
     }
@@ -339,7 +345,19 @@ async function boot() {
 
   prevPage.addEventListener("click", () => changePage(page - 1));
   nextPage.addEventListener("click", () => changePage(page + 1));
+  for (const button of seedFilters) {
+    button.addEventListener("click", () => {
+      const id = Number(button.dataset.seedFilter);
+      selectedSeed = selectedSeed === id ? undefined : id;
+      searchInput.value = selectedSeed === undefined ? "" : button.dataset.seedName!;
+      activeTab = "";
+      page = 1;
+      syncFilters();
+      render();
+    });
+  }
   searchInput.addEventListener("input", () => {
+    selectedSeed = undefined;
     page = 1;
     syncFilters();
     render();

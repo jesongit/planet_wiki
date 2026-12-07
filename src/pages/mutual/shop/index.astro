@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import Card from "@/components/Card.astro";
+import Pic from "@/components/Pic.astro";
 import MarketFilters from "@/components/MarketFilters.astro";
 import MarketListings from "@/components/MarketListings.astro";
 import MarketProfile from "@/components/MarketProfile.astro";
@@ -104,22 +104,24 @@ const seedSections = seedCategories.map(({ id, label }) => {
                 <div class:list={["shop-seed-row", { "shop-seed-flower-row": species }]}
                   role={species ? "group" : undefined} aria-label={species || undefined}>
                   {items.map(({ itemId, name, icon }) => (
-                    <Card class="shop-seed-card" title={name} path={icon} thumbSize="sm">
-                      <div slot="head-right" class="entry-actions is-inline">
-                        <button
-                          class="entry-icon-btn is-collect"
-                          type="button"
-                          data-seed-id={itemId}
-                          title={`标记已购：${name}`}
-                          aria-label={`标记已购：${name}`}
-                          aria-pressed="false"
-                        >
-                          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M20 6 9 17l-5-5" />
-                          </svg>
-                        </button>
-                      </div>
-                    </Card>
+                    <div class="shop-seed-card">
+                      <button class="shop-seed-filter" type="button" data-seed-filter={itemId} data-seed-name={name} aria-pressed="false" title={`筛选：${name}`}>
+                        <Pic path={icon} alt="" />
+                        <span>{name}</span>
+                      </button>
+                      <button
+                        class="entry-icon-btn is-collect"
+                        type="button"
+                        data-seed-id={itemId}
+                        title={`标记已购：${name}`}
+                        aria-label={`标记已购：${name}`}
+                        aria-pressed="false"
+                      >
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      </button>
+                    </div>
                   ))}
                 </div>
               ))}
@@ -174,28 +176,35 @@ const seedSections = seedCategories.map(({ id, label }) => {
     padding-bottom: 2px;
   }
   .shop-seed-flower-row + .shop-seed-flower-row { margin-top: 6px; }
-  .shop-seed-row :global(.shop-seed-card) {
+  .shop-seed-card {
+    display: flex;
+    align-items: center;
     min-width: 0;
+    padding: 2px 4px;
     border: 1px solid var(--line-soft);
-    border-radius: var(--radius-md);
-    box-shadow: none;
+    border-radius: 10px;
+    background: var(--paper-card);
   }
-  .shop-seed-row :global(.card-title) {
-    white-space: nowrap;
+  .shop-seed-card:has([data-seed-filter][aria-pressed="true"]) { border-color: var(--yellow-hover); background: var(--yellow-soft); }
+  .shop-seed-filter {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+    min-height: 28px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.25;
   }
-  .shop-seed-row :global(.thumb-box) {
-    width: 32px;
-    height: 32px;
-    flex: none;
-    padding: 2px;
-  }
-  .shop-seed-row :global(.thumb-box img) {
-    width: 26px;
-    height: 26px;
-  }
-  .shop-seed-row .entry-icon-btn {
-    cursor: pointer;
-  }
+  .shop-seed-filter:is(:hover, :focus-visible) span { text-decoration: underline; }
+  .shop-seed-filter :global(img) { width: 22px; height: 22px; object-fit: contain; flex: none; }
+  .shop-seed-card .entry-icon-btn { width: 28px; height: 28px; min-width: 28px; padding: 0; flex: none; cursor: pointer; }
   .market-empty {
     padding: 26px;
     text-align: center;
