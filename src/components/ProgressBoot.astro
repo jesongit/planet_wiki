@@ -41,7 +41,7 @@ const kinds = Object.keys(labels);
       let sum = 0;
       for (const id of marked) {
         const configured = points[id];
-        sum += Array.isArray(configured) ? configured[(stars[id] || 0) - 1] ?? 0 : configured ?? 0;
+        sum += Array.isArray(configured) ? configured[(stars[id] || 1) - 1] ?? 0 : configured ?? 0;
       }
       set(score, "[data-collection-score]", sum.toLocaleString("zh-CN"));
     }
@@ -69,6 +69,10 @@ const kinds = Object.keys(labels);
   for (const b of document.querySelectorAll('[data-entry-actions]:not([hidden]) [data-action="collect"]')) {
     const e = b.closest("[data-entry-actions]"), on = has(e.dataset.kind, e.dataset.id), label = on ? "已标记（点击取消）" : "标记";
     b.setAttribute("aria-pressed", on); b.title = label; b.setAttribute("aria-label", label);
+  }
+  for (const b of document.querySelectorAll('[data-entry-actions]:not([hidden]) [data-creature-star]')) {
+    const id = b.closest("[data-entry-actions]").dataset.id;
+    b.setAttribute("aria-pressed", has("creatures", id) && (stars[id] || 1) >= Number(b.dataset.creatureStar));
   }
 } catch {} })();
 </script>

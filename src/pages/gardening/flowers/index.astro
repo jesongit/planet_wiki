@@ -113,25 +113,30 @@ for (const { recipes } of flowerRouteGroups) {
     }
   }
   .card-recipe-list {
+    --recipe-column-gap: 10px;
     margin: 4px 0 0;
     padding: 6px 0 0;
     border-top: 1px dashed var(--line-soft);
     list-style: none;
-    display: grid;
-    gap: 5px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px var(--recipe-column-gap);
   }
   .card-recipe-row {
     display: flex;
     align-items: center;
-    gap: 5px;
+    flex: 1 0 max-content;
+    min-inline-size: calc((100% - var(--recipe-column-gap)) / 2);
+    max-inline-size: 100%;
+    gap: 3px;
     overflow-x: auto;
     font-size: 12px;
     white-space: nowrap;
   }
   .card-recipe-color {
     flex-shrink: 0;
-    min-width: 28px;
-    padding: 1px 6px;
+    min-width: 20px;
+    padding: 1px 3px;
     text-align: center;
     border: 1px solid var(--line-soft);
     border-radius: 999px;

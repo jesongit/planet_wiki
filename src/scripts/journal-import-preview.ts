@@ -1,4 +1,4 @@
-import { BackupError, labels, type JournalBackup } from "../lib/journal-backup";
+import { BackupError, effectiveCreatureStar, labels, type JournalBackup } from "../lib/journal-backup";
 import { button, dataset, el, reload, restore, state } from "./journal";
 
 function membership<T>(current: Map<T, unknown>, incoming: Map<T, unknown>) {
@@ -83,8 +83,8 @@ function comparison(backup: JournalBackup) {
   const currentCreatures = new Set(state.collected.creatures);
   const incomingCreatures = new Set(backup.collected.creatures);
   for (const id of new Set([...currentCreatures, ...incomingCreatures])) {
-    const before = currentCreatures.has(id) ? state.creatureStars[id] ?? 0 : 0;
-    const after = incomingCreatures.has(id) ? backup.creatureStars[id] ?? 0 : 0;
+    const before = effectiveCreatureStar(currentCreatures.has(id), state.creatureStars[id]);
+    const after = effectiveCreatureStar(incomingCreatures.has(id), backup.creatureStars[id]);
     stars.current += before;
     stars.incoming += after;
     stars.added += Math.max(0, after - before);

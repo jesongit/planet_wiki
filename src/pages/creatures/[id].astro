@@ -5,6 +5,7 @@ import Pic from "@/components/Pic.astro";
 import Actions from "@/components/Actions.astro";
 import CodexFacts from "@/components/CodexFacts.astro";
 import { creatureQuality } from "@/lib/creature-quality";
+import { inHomepageCodex } from "@/lib/codex-homepage";
 
 export function getStaticPaths() {
   return load("creatures").map((animal) => ({
@@ -66,7 +67,8 @@ const specs = [
           <h2 class="detail-entry-title">{a.name}</h2>
           {a.en && <span class="detail-entry-en">{a.en}</span>}
           <div class="detail-action-bar">
-            <Actions kind="creatures" id={a.id} trackCreatureStars={Boolean(a.codexStarScores)} />
+            <Actions kind="creatures" id={a.id} creatureStarPoints={a.codexStarScores?.totals}
+              outsideCodex={!inHomepageCodex(a.id, "creatures")} showOnLoad />
           </div>
         </div>
 

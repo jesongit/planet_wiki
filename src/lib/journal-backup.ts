@@ -2,6 +2,10 @@ export const JOURNAL_VERSION = 4;
 const LEGACY_JOURNAL_VERSION = 3;
 export const CREATURE_STAR_LEVELS = [1, 2, 3] as const;
 export type CreatureStar = (typeof CREATURE_STAR_LEVELS)[number];
+
+export function effectiveCreatureStar(marked: boolean, stored: CreatureStar | 0 | undefined): CreatureStar | 0 {
+  return marked ? stored || 1 : 0;
+}
 export const IMPORT_ORIGIN = "https://xbgd.pid.im";
 export const SHORT_ORIGIN = "https://s.pid.im";
 export const SHARE_ENDPOINT = "/api/journal-share";

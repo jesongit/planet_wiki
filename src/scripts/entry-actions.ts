@@ -1,3 +1,4 @@
+import { CREATURE_STAR_LEVELS, effectiveCreatureStar, type CreatureStar } from "../lib/journal-backup";
 import { all, collected, quantity, save, state, toast } from "./journal";
 
 export function pressed(button: HTMLElement | undefined, value: boolean, label: string, text?: string) {
@@ -40,6 +41,15 @@ export function refreshEntryActions(root: ParentNode = document, skipHidden = fa
     const craft = entry.querySelector<HTMLButtonElement>('[data-action="materials"]') || undefined;
 
     pressed(collect, has, has ? "已标记（点击取消）" : "标记");
+    if (kind === "creatures") {
+      const level = effectiveCreatureStar(has, state.creatureStars[id!]);
+      entry.querySelector(".creature-stars")?.setAttribute("aria-label", level ? `生物标记星级 · 当前 ${level} 星` : "生物标记星级 · 未标记");
+      for (const star of all<HTMLButtonElement>("[data-creature-star]", entry)) {
+        const value = Number(star.dataset.creatureStar);
+        const label = level === value ? `${star.dataset.starLabel} · 当前星级，再点取消标记` : star.dataset.starLabel!;
+        pressed(star, level >= value, label);
+      }
+    }
     pressed(wish, wished, wished ? "已在心愿单（点击移出）" : "加入心愿单");
     if (craft) {
       const qty = state.craftBag[id!] || 0;
@@ -109,15 +119,11 @@ function progressNote(countsTowardProgress: boolean) {
   return countsTowardProgress ? "" : "（不计进度）";
 }
 
-export function toggleCollection(kind: string, id: string, countsTowardProgress = true, trackCreatureStars = false) {
+export function toggleCollection(kind: string, id: string, countsTowardProgress = true) {
   const ids = state.collected[kind] || [];
   const had = ids.includes(id);
   state.collected[kind] = had ? ids.filter((i) => i !== id) : [...ids, id];
-  if (trackCreatureStars) {
-    if (had) delete state.creatureStars[id];
-    else state.creatureStars[id] = 1;
-  }
-  const saved = trackCreatureStars ? save("collected", "creatureStars") : save("collected");
+  const saved = save("collected");
   const note = progressNote(countsTowardProgress);
   toast(
     saved
@@ -128,6 +134,23 @@ export function toggleCollection(kind: string, id: string, countsTowardProgress 
           : "已标记" + note
       : "本次已标记，浏览器无法保存",
   );
+}
+
+function toggleCreatureStar(id: string, selected: CreatureStar, countsTowardProgress: boolean) {
+  const ids = state.collected.creatures || [];
+  const marked = ids.includes(id);
+  const current = effectiveCreatureStar(marked, state.creatureStars[id]);
+  const clearing = current === selected;
+  if (clearing) {
+    state.collected.creatures = ids.filter((item) => item !== id);
+    delete state.creatureStars[id];
+  } else {
+    if (!marked) state.collected.creatures = [...ids, id];
+    state.creatureStars[id] = selected;
+  }
+  const saved = save("collected", "creatureStars");
+  const label = clearing ? "已取消标记" : `已标记为 ${selected} 星`;
+  toast(saved ? label + progressNote(countsTowardProgress) : "本次星级已更新，浏览器无法保存");
 }
 
 function parseTierNum(id: string): number {
@@ -174,11 +197,17 @@ function toggleAchievementTier(entry: HTMLElement, id: string) {
   );
 }
 
-export function entryAction(entry: HTMLElement, action: string) {
+export function entryAction(entry: HTMLElement, button: HTMLButtonElement) {
+  const { action, creatureStar } = button.dataset;
   const { kind, id } = entry.dataset as { kind: string; id: string };
+  if (action === "creature-star" && kind === "creatures") {
+    const selected = CREATURE_STAR_LEVELS.find((level) => level === Number(creatureStar));
+    if (selected) toggleCreatureStar(id, selected, !entry.closest("[data-outside-codex]"));
+    return;
+  }
   if (action === "collect") {
     if (kind === "achievement-tiers") return toggleAchievementTier(entry, id);
-    return toggleCollection(kind, id, !entry.closest("[data-outside-codex]"), entry.hasAttribute("data-track-creature-stars"));
+    return toggleCollection(kind, id, !entry.closest("[data-outside-codex]"));
   }
   if (action === "materials") {
     toast(
@@ -247,7 +276,7 @@ export function initCatalogActions() {
     if (!(event.target instanceof Element)) return;
     const button = event.target.closest<HTMLButtonElement>("button[data-action]");
     const entry = button?.closest<HTMLElement>("[data-entry-actions]");
-    if (entry && catalogCards.contains(entry)) entryAction(entry, button!.dataset.action!);
+    if (button && entry && catalogCards.contains(entry)) entryAction(entry, button);
   });
   sync();
 }

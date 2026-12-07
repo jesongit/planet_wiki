@@ -6,6 +6,7 @@ import { catalogCards, entryAction, pressed, refreshEntryActions, toggleCollecti
 import { search } from "./search";
 import { sortCodes } from "../lib/redeem-codes";
 import { SITE_NAME } from "../lib/site";
+import { effectiveCreatureStar } from "../lib/journal-backup";
 import { importFromAddress } from "./journal-import";
 
 function showTheme() {
@@ -42,7 +43,7 @@ function refreshScore(score: ReturnType<typeof collectionScore>, marked: string[
   if (!score) return;
   const points = marked.reduce((sum, id) => {
     const configured = score.points[id];
-    const level = state.creatureStars[id] ?? 0;
+    const level = effectiveCreatureStar(true, state.creatureStars[id]);
     return sum + (Array.isArray(configured) ? configured[level - 1] ?? 0 : configured ?? 0);
   }, 0);
   const text = points.toLocaleString("zh-CN");
@@ -285,7 +286,7 @@ document.addEventListener("click", (event) => {
   if (!action) return;
   const entry = btn.closest<HTMLElement>("[data-entry-actions]");
   if (entry) {
-    if (!catalogCards?.contains(entry)) entryAction(entry, action);
+    if (!catalogCards?.contains(entry)) entryAction(entry, btn);
     return;
   }
   if (action === "theme") {
