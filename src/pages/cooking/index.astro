@@ -15,7 +15,7 @@ import { tagTone } from "@/lib/tag-tones";
 const allRecipes = load("cooking").toSorted((a, b) => a.id - b.id);
 type Recipe = (typeof allRecipes)[number];
 
-// 95200–95209 是菜肴图鉴的十个套组，最后两个用已确认的成员数量标识。
+// 菜式顺序对应菜肴图鉴的十个套组（95200–95209）。
 const categoryBySuite = new Map(cookingCategoryOrder.map((category, index) => [95200 + index, category]));
 const recipeCategory = (r: Recipe) => categoryBySuite.get(codexSuiteId(r.productId) ?? 0)
   ?? cookingCategoryOrder.find((category) => r.dishTags.includes(category));

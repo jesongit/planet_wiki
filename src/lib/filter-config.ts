@@ -18,7 +18,7 @@ export const pillDimensions: Record<string, string[]> = {
 export const noSortKinds: ReadonlySet<string> = new Set(["neighbors", "achievements"]);
 
 export const cookingCategoryOrder = [
-  "炒菜", "炖菜", "烧烤", "汤羹", "甜点", "饮品", "炸物", "主食", "未知分类（8个）", "未知分类（5个）",
+  "炒菜", "炖菜", "烧烤", "汤羹", "甜点", "饮品", "炸物", "主食", "奇迹盛宴", "暖冬沐雪",
 ] as const;
 
 const categoryOrders: Record<string, readonly string[]> = {

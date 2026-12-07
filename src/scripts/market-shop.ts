@@ -145,8 +145,8 @@ async function boot() {
   const SHELVES = ["服饰家居", "备忘所需", "杂货小物", "星球建设", "缤纷园艺"] as const;
   const itemLimitMessage = `单次最多提交 ${LIMITS.shopItems} 件商品`;
 
-  /** 一件商品只算一件：记录它在各所属货架下的 chip 节点，移除时一起去掉 */
-  const chips = new Map<number, { nodes: HTMLElement[] }>();
+  // 每件商品只选一次，标签放在选择它的货架下。
+  const chips = new Map<number, HTMLElement>();
 
   /** 每个货架一个下拉，只列 tabs 含该货架且还没选的商品 */
   function createShelf(shelf: string) {
@@ -169,12 +169,14 @@ async function boot() {
       items: [],
       onSelect: (itemId) => {
         const item = itemId === undefined ? undefined : itemById.get(itemId);
-        if (!item) return;
+        if (!item || !item.tabs.includes(shelf) || chips.has(item.itemId)) return;
         if (chips.size >= LIMITS.shopItems) {
           toast(itemLimitMessage);
           return;
         }
-        addChip(item);
+        const chip = buildChip(item);
+        chips.set(item.itemId, chip);
+        chipsBox.append(chip);
         syncComboOptions();
       },
     });
@@ -219,23 +221,10 @@ async function boot() {
     return node;
   }
 
-  function addChip(item: Item) {
-    if (chips.has(item.itemId)) return;
-    const nodes: HTMLElement[] = [];
-    for (const { shelf, chipsBox } of shelves) {
-      if (!item.tabs.includes(shelf)) continue;
-      const node = buildChip(item);
-      nodes.push(node);
-      chipsBox.append(node);
-    }
-    if (nodes.length) chips.set(item.itemId, { nodes });
-  }
-
-  /** 移除一件商品：它在所有货架下的 chip 一起去掉 */
   function removeChip(itemId: number) {
-    const record = chips.get(itemId);
-    if (!record) return;
-    for (const node of record.nodes) node.remove();
+    const chip = chips.get(itemId);
+    if (!chip) return;
+    chip.remove();
     chips.delete(itemId);
     syncComboOptions();
   }
