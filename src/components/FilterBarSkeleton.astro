@@ -14,6 +14,9 @@ interface Props {
   catalogFullHref?: string;
   catalogPage?: number;
   catalogItemIds?: string;
+  catalogItemNames?: string[];
+  catalogLookupIds?: string[];
+  catalogItemAliases?: Record<string, string>;
   catalogShelfTabs?: Record<number, string>;
   /**
    * 纯客户端分页图鉴（filters.ts 按 48 张/页切页、无独立 URL）的卡片总数。
@@ -24,7 +27,7 @@ interface Props {
   unpaginated?: boolean;
   codexOrderNote?: boolean;
 }
-const { kind, now = false, rows = [], count, catalogFullHref, catalogPage, catalogItemIds, catalogShelfTabs, clientPager, unpaginated, codexOrderNote } = Astro.props;
+const { kind, now = false, rows = [], count, catalogFullHref, catalogPage, catalogItemIds, catalogItemNames, catalogLookupIds, catalogItemAliases, catalogShelfTabs, clientPager, unpaginated, codexOrderNote } = Astro.props;
 const insideRows = rows.filter((r) => !r.outside);
 const outsideRows = rows.filter((r) => r.outside);
 const clientPagerPages = clientPager && clientPager > catalogPageSize ? Math.ceil(clientPager / catalogPageSize) : 0;
@@ -42,6 +45,9 @@ const showCodexOrderNote = codexOrderNote ?? (
   data-catalog-full-href={catalogFullHref}
   data-catalog-page={catalogPage}
   data-catalog-item-ids={catalogItemIds}
+  data-catalog-item-names={catalogItemNames && JSON.stringify(catalogItemNames)}
+  data-catalog-lookup-ids={catalogLookupIds && JSON.stringify(catalogLookupIds)}
+  data-catalog-item-aliases={catalogItemAliases && JSON.stringify(catalogItemAliases)}
   data-catalog-shelf-tabs={catalogShelfTabs && JSON.stringify(catalogShelfTabs)}
   class="toolbar filter-panel"
 >

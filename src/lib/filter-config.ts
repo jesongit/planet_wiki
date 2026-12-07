@@ -109,7 +109,7 @@ export const placeholders: Record<string, string> = {
   neighbors: "搜索友邻名字、邂逅区域或礼物...",
 };
 
-export const defaultCollectMode = "missing";
+export const defaultCollectMode = (kind: string) => kind === "creatures" ? "all" : "missing";
 
 export const collectLabels: Record<string, { label: string; missing: string; done: string }> = {
   creatures: { label: "标记", missing: "未标记", done: "已标记" },

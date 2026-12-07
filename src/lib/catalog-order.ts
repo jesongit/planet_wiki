@@ -1,5 +1,4 @@
 import { inHomepageCodex } from "./codex-homepage";
-import type { CatalogKind } from "./catalog-page";
 import { load, type AppearanceItem, type FurnitureItem } from "./wiki";
 
 const furnitureCategories = new Set(["起居", "功能家具", "硬装", "装饰物", "绿植", "户外布设", "其他"]);
@@ -29,7 +28,7 @@ export function appearanceCatalogCategory({ tag2, tag, category }: AppearanceIte
   return undefined;
 }
 
-function orderCards<T extends { id: number }>(kind: CatalogKind, items: T[], classify: (item: T) => string | undefined) {
+function orderCards<T extends { id: number }>(kind: "furniture" | "appearance", items: T[], classify: (item: T) => string | undefined) {
   return items.map((item) => ({
     item,
     category: classify(item),

@@ -141,7 +141,8 @@ export function filters(root: HTMLElement, inputValue?: string) {
   const hasStamina = cards.some((c) => !Number.isNaN(c.stamina));
 
   const selectedPills = new Map<string, Set<string>>();
-  if (hasCollectState && !linkedQuery) selectedPills.set("collect", new Set([defaultCollectMode]));
+  const defaultCollect = defaultCollectMode(kind);
+  if (hasCollectState && !linkedQuery && defaultCollect !== "all") selectedPills.set("collect", new Set([defaultCollect]));
   let nowOnly = kind === "creatures" && new URLSearchParams(location.search).get("now") === "1";
   let sortField: SortField = defaultSort;
   let sortDir: "asc" | "desc" = "asc";
@@ -509,7 +510,7 @@ export function filters(root: HTMLElement, inputValue?: string) {
     sortField = defaultSort;
     sortDir = "asc";
     selectedPills.clear();
-    if (hasCollectState) selectedPills.set("collect", new Set([defaultCollectMode]));
+    if (hasCollectState && defaultCollect !== "all") selectedPills.set("collect", new Set([defaultCollect]));
     pillGroupSyncers.forEach((fn) => fn());
     syncSortPills();
     update();
@@ -593,8 +594,8 @@ export function filters(root: HTMLElement, inputValue?: string) {
     let count = selectedPills.size;
     if (hasCollectState) {
       const selected = selectedPills.get("collect");
-      if (selected?.size === 1 && selected.has(defaultCollectMode)) count--;
-      else if (!selected) count++;
+      if (selected?.size === 1 && selected.has(defaultCollect)) count--;
+      else if (!selected && defaultCollect !== "all") count++;
     }
     if (sortField !== defaultSort || sortDir !== "asc") count++;
     return count;

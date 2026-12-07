@@ -31,6 +31,7 @@ const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).jo
     catalogFullHref={page === "all" ? undefined : catalogPageHref("furniture", "all")}
     catalogPage={page === "all" ? undefined : page}
     catalogItemIds={itemIds}
+    catalogItemNames={page === 1 ? cards.map(({ item }) => item.name) : undefined}
     rows={buildFilterRows(
       "furniture",
       cards.map(({ item, category }) => ({

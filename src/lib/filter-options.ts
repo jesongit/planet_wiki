@@ -95,8 +95,8 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
       aria: `${meta.label}状态`,
       many: false,
       pills: [
-        { val: "all", label: "全部" },
-        { val: defaultCollectMode, label: meta.missing, active: true },
+        { val: "all", label: "全部", active: defaultCollectMode(kind) === "all" },
+        { val: "missing", label: meta.missing, active: defaultCollectMode(kind) === "missing" },
         { val: "done", label: meta.done },
       ],
     });
