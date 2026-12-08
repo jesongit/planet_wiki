@@ -1,4 +1,4 @@
-import catalog from "../data/consignment-catalog.json" with { type: "json" };
+import catalog from "../data/consignment-catalog.ts";
 
 export type ConsignmentStars = 1 | 2 | 3;
 export type ConsignmentSizeTag = "min" | "max";
