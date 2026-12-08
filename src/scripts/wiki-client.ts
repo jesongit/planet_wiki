@@ -286,7 +286,8 @@ document.addEventListener("click", (event) => {
   if (!action) return;
   const entry = btn.closest<HTMLElement>("[data-entry-actions]");
   if (entry) {
-    if (!catalogCards?.contains(entry)) entryAction(entry, btn);
+    // 标记后筛选可能移除卡片，仍按点击发生时的事件路径判断归属。
+    if (!catalogCards || !event.composedPath().includes(catalogCards)) entryAction(entry, btn);
     return;
   }
   if (action === "theme") {
