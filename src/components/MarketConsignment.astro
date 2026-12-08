@@ -264,6 +264,21 @@ import MarketPublish from "./MarketPublish.astro";
   .market-consignment-xianyu input[aria-invalid="true"] {
     box-shadow: inset 0 0 0 2px var(--coral);
   }
+  .market-consignment-card-count {
+    color: var(--ink-muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .market-consignment-more {
+    display: block;
+    margin: 3px auto;
+    min-height: 26px;
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+  .market-consignment-more[aria-busy="true"] {
+    cursor: progress;
+  }
   .market-consignment-variant-tags {
     display: flex;
     flex-wrap: wrap;

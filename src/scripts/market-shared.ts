@@ -409,25 +409,47 @@ export type ConsignmentListing = {
   entry: ConsignmentInput;
 };
 
+export type ConsignmentGroup = {
+  itemId: number;
+  sizeTag: ConsignmentInput["sizeTag"];
+  shiny: boolean;
+  count: number;
+};
+
+type ConsignmentPeriod = { now: string; period: string; resetAt: string };
+type ConsignmentIndex = ConsignmentPeriod & { groups: ConsignmentGroup[]; preview?: ConsignmentQuotePage[] };
+export type ConsignmentQuotePage = { key: string; listings: ConsignmentListing[]; nextCursor: string | null };
+
+export const consignmentGroupKey = ({ itemId, sizeTag, shiny }: Omit<ConsignmentGroup, "count">) =>
+  `${itemId}:${sizeTag ?? ""}:${shiny ? 1 : 0}`;
+
+export function fetchConsignmentQuotes(period: string, groups: string[], cursor?: string) {
+  const query = new URLSearchParams({ view: "quotes", period, groups: groups.join(",") });
+  if (cursor) query.set("cursor", cursor);
+  return request<ConsignmentPeriod & { groups: ConsignmentQuotePage[] }>(`/api/market/consignments?${query}`);
+}
+
 type MarketSnapshotByKind = {
   crops: MarketResponse<CropPost>;
   shop: MarketResponse<ShopPost>;
-  consignments: { now: string; period: string; resetAt: string; listings: ConsignmentListing[] };
+  consignments: ConsignmentIndex;
 };
 type MarketKind = keyof MarketSnapshotByKind;
 
 export function readMarketSnapshot<K extends MarketKind>(kind: K): MarketSnapshotByKind[K] | undefined {
   const now = Date.now();
   const current = kind === "crops" ? cropPeriod(now) : shopPeriod(now);
-  const cached = readJson<Partial<MarketSnapshotByKind[MarketKind]> & { listings?: unknown; posts?: unknown }>(SNAPSHOT_PREFIX + kind, {});
-  const key = kind === "consignments" ? "listings" : "posts";
+  const cached = readJson<Partial<MarketSnapshotByKind[MarketKind]> & { groups?: unknown; posts?: unknown }>(SNAPSHOT_PREFIX + kind, {});
+  const key = kind === "consignments" ? "groups" : "posts";
   if (cached?.period === current.period && cached.resetAt === current.resetAt && Array.isArray(cached[key])) {
     return cached as MarketSnapshotByKind[K];
   }
 }
 
 const marketRequests = new Map<MarketKind, Promise<MarketSnapshotByKind[MarketKind]>>();
-export const fetchConsignments = () => request<MarketSnapshotByKind["consignments"]>("/api/market/consignments");
+export const fetchConsignments = (preview = false) => request<ConsignmentIndex>(
+  `/api/market/consignments?view=index${preview ? "&preview=1" : ""}`,
+);
 const SNAPSHOT_EVENT = "market-snapshot";
 
 export function writeMarketSnapshot<K extends MarketKind>(kind: K, data: MarketSnapshotByKind[K]) {
@@ -437,22 +459,13 @@ export function writeMarketSnapshot<K extends MarketKind>(kind: K, data: MarketS
   window.dispatchEvent(new CustomEvent(SNAPSHOT_EVENT, { detail: { kind, data } }));
 }
 
-export function hideConsignmentInSnapshot(period: string, id: string) {
-  const cached = readMarketSnapshot("consignments");
-  if (cached?.period !== period || !cached.listings.some((listing) => listing.id === id)) return;
-  writeJson(SNAPSHOT_PREFIX + "consignments", {
-    ...cached,
-    listings: cached.listings.filter((listing) => listing.id !== id),
-  });
-}
-
 export function requestMarketSnapshot<K extends MarketKind>(kind: K): Promise<MarketSnapshotByKind[K]> {
   const cached = readMarketSnapshot(kind);
-  if (cached && Math.abs(Date.now() - Date.parse(cached.now)) < 60_000) return Promise.resolve(cached);
+  if (cached && Math.abs(Date.now() - Date.parse(cached.now)) < (kind === "consignments" ? 15_000 : 60_000)) return Promise.resolve(cached);
 
   const pending = marketRequests.get(kind);
   if (pending) return pending as Promise<MarketSnapshotByKind[K]>;
-  const request = { crops: fetchCrops, shop: fetchShop, consignments: fetchConsignments }[kind]();
+  const request = { crops: fetchCrops, shop: fetchShop, consignments: () => fetchConsignments(true) }[kind]();
   marketRequests.set(kind, request);
   const clear = () => { marketRequests.delete(kind); };
   void request.then(clear, clear);
@@ -610,6 +623,7 @@ export function createMarketCard(
     const rows = snapshot.querySelector(".market-list-rows")!;
     rows.replaceChildren(...Array.from(rows.children).slice(0, 3));
     snapshot.querySelector(".card-head-right")?.remove();
+    snapshot.querySelector("[data-consignment-more]")?.remove();
     const content = card.closest("[data-market-page]")!.cloneNode(false) as HTMLElement;
     const listings = card.parentElement!.cloneNode(false) as HTMLElement;
     listings.classList.add("share-image-single-card");

@@ -1,5 +1,8 @@
 import catalog from "../data/consignment-catalog.ts";
 
+export const DEFAULT_CONSIGNMENT_CATEGORY = "作物果实";
+export const CONSIGNMENT_CARDS_PER_PAGE = 12;
+
 export type ConsignmentStars = 1 | 2 | 3;
 export type ConsignmentSizeTag = "min" | "max";
 

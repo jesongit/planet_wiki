@@ -1,10 +1,11 @@
 import { shopPeriod } from "../../functions/_lib/period";
 import { catalogPageNumbers } from "../lib/catalog-page";
-import { canPublishConsignment, consignmentCatalog, extractXianyuUrl, getConsignmentItem, validateConsignment, type ConsignmentInput, type ConsignmentItem } from "../lib/consignment";
+import { DEFAULT_CONSIGNMENT_CATEGORY as FIRST_CATEGORY, CONSIGNMENT_CARDS_PER_PAGE as PAGE_SIZE, canPublishConsignment, consignmentCatalog, extractXianyuUrl, getConsignmentItem, validateConsignment, type ConsignmentInput, type ConsignmentItem } from "../lib/consignment";
 import { consignmentRangeText, consignmentTitle, createConsignmentEditor } from "./consignment-editor";
 import {
   ApiError,
   MARKET_MISSING,
+  consignmentGroupKey,
   copyMarketText,
   createCombobox,
   createMarketCard,
@@ -13,32 +14,31 @@ import {
   displayNick,
   el,
   fetchConsignments,
-  hideConsignmentInSnapshot,
+  fetchConsignmentQuotes,
   initDialog,
   initProfile,
   onMarketSnapshot,
   priceFragment,
-  readMarketSnapshot,
   readProfile,
   request,
   requestMarketSnapshot,
   toast,
   writeMarketSnapshot,
   writeProfile,
+  type ConsignmentGroup,
   type ConsignmentListing as Listing,
+  type ConsignmentQuotePage,
 } from "./market-shared";
 import { initMarketAccountPicker, sameMarketOwner } from "./market-personal";
 import { searchQuery } from "./search-query";
 
 type OwnedListing = Listing & { editToken: string };
 type Feed = Awaited<ReturnType<typeof fetchConsignments>>;
-type ListingGroup = { item: ConsignmentItem; listings: Listing[] };
+type ListingGroup = ConsignmentGroup & { item: ConsignmentItem; key: string };
 
 const API = "/api/market/consignments";
 const STORAGE = "planet:market:consignments:owned";
 const BATCH_LIMIT = 30;
-const PAGE_SIZE = 12;
-const FIRST_CATEGORY = "作物果实";
 const TRAITS = [
   { value: "min", label: "MIN" },
   { value: "max", label: "MAX" },
@@ -51,7 +51,7 @@ function categoryLabel(category: string) {
   return category === "Diy素材" ? "其他" : category;
 }
 
-function hasTrait(entry: ConsignmentInput, trait: Trait) {
+function hasTrait(entry: Pick<ConsignmentInput, "sizeTag" | "shiny">, trait: Trait) {
   return trait === "shiny" ? entry.shiny : entry.sizeTag === trait;
 }
 
@@ -70,7 +70,7 @@ function listingText(item: ConsignmentItem, entry: ConsignmentInput) {
   return [`${quantity} 个 · ${price} 碎钱/个`, variantText(item, entry)].filter(Boolean).join(" · ");
 }
 
-function consignmentTraits(entry: ConsignmentInput) {
+function consignmentTraits(entry: Pick<ConsignmentInput, "sizeTag" | "shiny">) {
   const tags = el("span", "market-consignment-variant-tags");
   for (const { value, label } of TRAITS) {
     if (!hasTrait(entry, value)) continue;
@@ -134,7 +134,6 @@ function localListings() {
 }
 
 function boot(root: HTMLElement) {
-  const cached = readMarketSnapshot("consignments");
   const initialFeed = requestMarketSnapshot("consignments");
   const dialog = root.querySelector<HTMLDialogElement>("[data-consignment-dialog]")!;
   const personal = root.querySelector<HTMLDialogElement>("[data-consignment-personal]")!;
@@ -178,6 +177,8 @@ function boot(root: HTMLElement) {
   let editorPeriod = currentPeriod();
   let requestId = 0;
   let refreshing = false;
+  let pageRequest = 0;
+  let pageKey: string | undefined;
   const editors = new Set<ReturnType<typeof createConsignmentEditor>>();
   const pendingOwned = new Map<string, OwnedListing | null>();
   const removing = new Set<string>();
@@ -223,6 +224,7 @@ function boot(root: HTMLElement) {
     button.type = "button";
     button.addEventListener("click", () => {
       category = value;
+      search.value = "";
       changePage(1);
     });
     tabs.append(button);
@@ -242,7 +244,11 @@ function boot(root: HTMLElement) {
     });
     traits.append(button);
   }
-  search.addEventListener("input", () => changePage(1));
+  let searchTimer: number | undefined;
+  search.addEventListener("input", () => {
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => changePage(1), 160);
+  });
   prevPage.addEventListener("click", () => changePage(page - 1, true));
   nextPage.addEventListener("click", () => changePage(page + 1, true));
 
@@ -517,11 +523,11 @@ function boot(root: HTMLElement) {
         method: "POST",
         body: JSON.stringify({ period: listing.period }),
       });
-      soldOut.add(listing.id);
+      if (listing.period === currentPeriod()) soldOut.add(listing.id);
       if (readOwned().some((owned) => owned.id === listing.id)) saveOwned([], listing.id);
-      hideConsignmentInSnapshot(listing.period, listing.id);
-      if (feed?.period === listing.period) applyFeed({ ...feed });
+      if (feed?.period === listing.period) void refresh(fetchConsignments());
       toast("已标记为售罄");
+      return true;
     } catch (error) {
       toast(errorMessage(error));
       if (error instanceof ApiError && error.code === "PERIOD_CHANGED") void refresh(fetchConsignments());
@@ -533,29 +539,18 @@ function boot(root: HTMLElement) {
   }
 
   function applyFeed(data: Feed) {
-    if (data === feed || (feed && Date.parse(data.now) < Date.parse(feed.now))) return;
-    if (soldOut.size) data = { ...data, listings: data.listings.filter((listing) => !soldOut.has(listing.id)) };
-    const grouped = new Map<string, ListingGroup>();
-    const itemIds = new Set<number>();
-    let total = 0;
-    for (const listing of data.listings) {
-      const { itemId, sizeTag, shiny } = listing.entry;
-      const item = getConsignmentItem(itemId);
-      if (!item || !canPublishConsignment(item)) continue;
-      itemIds.add(itemId);
-      total++;
-      const key = `${itemId}:${sizeTag ?? ""}:${shiny ? "shiny" : ""}`;
-      let group = grouped.get(key);
-      if (!group) grouped.set(key, group = { item, listings: [] });
-      group.listings.push(listing);
-    }
+    if (!Array.isArray(data.groups) || Date.parse(data.resetAt) <= countdown.now() ||
+        (feed && Date.parse(data.now) <= Date.parse(feed.now))) return;
+    groups = data.groups.flatMap((group) => {
+      const item = getConsignmentItem(group.itemId);
+      return item && canPublishConsignment(item) ? [{ ...group, item, key: consignmentGroupKey(group) }] : [];
+    });
     feed = data;
-    groups = [...grouped.values()];
-    for (const { listings } of groups) {
-      listings.sort((a, b) => a.entry.priceMin - b.entry.priceMin || b.updatedAt - a.updatedAt);
-    }
-    count.textContent = `${itemIds.size} 种物品 · ${total} 条寄售`;
-    render();
+    const itemCount = new Set(groups.map(({ itemId }) => itemId)).size;
+    const total = groups.reduce((sum, group) => sum + group.count, 0);
+    count.textContent = `${itemCount} 种物品 · ${total} 条寄售`;
+    pageKey = undefined;
+    render(data.preview);
     if (personal.open) renderOwned();
   }
 
@@ -591,49 +586,161 @@ function boot(root: HTMLElement) {
     }
   }
 
-  function render() {
+  function render(preview?: ConsignmentQuotePage[]) {
+    const query = search.value.trim();
     for (const { value, button } of categoryButtons) {
-      button.classList.toggle("active", category === value);
-      button.setAttribute("aria-pressed", String(category === value));
+      const active = !query && category === value;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
     }
-    const { matches: matchesQuery } = searchQuery(search.value);
-    const activeTraits = [...selectedTraits];
-    const matches = groups.filter(({ item, listings }) => item.category === category && matchesQuery(item.name, "", item.id)
-      && (!activeTraits.length || activeTraits.some((trait) => hasTrait(listings[0].entry, trait))));
+    const { matches: matchesQuery } = searchQuery(query);
+    const matches = groups.filter((group) => (query || group.item.category === category)
+      && matchesQuery(group.item.name, "", group.itemId)
+      && (!selectedTraits.size || [...selectedTraits].some((trait) => hasTrait(group, trait))));
     const pages = Math.ceil(matches.length / PAGE_SIZE);
     page = Math.max(1, Math.min(page, pages));
     const start = (page - 1) * PAGE_SIZE;
-    const cards = document.createDocumentFragment();
-    for (const { item, listings } of matches.slice(start, start + PAGE_SIZE)) {
-      const variant = listings[0].entry;
-      const ranked = listings.map((post) => ({ post, entry: {} }));
-      const { card, list } = createMarketCard(template, item, ranked, undefined, ({ post: { profile } }, index) => {
-        const entry = listings[index].entry;
-        const external = xianyuDetails(entry);
-        return [listingText(item, entry), profile.nick || MARKET_MISSING, profile.starCode || MARKET_MISSING,
-          profile.uid || MARKET_MISSING, external ? `¥${external.price} ${external.url}` : MARKET_MISSING].join("  ");
-      });
-      if (item.kind === "creature") card.dataset.consignmentCreature = "";
-      const tags = consignmentTraits(variant);
-      if (tags) card.querySelector(".card-title")!.after(tags);
-      const viewport = card.querySelector<HTMLElement>(".market-list-viewport")!;
-      if (listings.length > 5) {
-        viewport.tabIndex = 0;
-        viewport.setAttribute("role", "region");
-        viewport.setAttribute("aria-label", `${item.name}${tags?.textContent ?? ""}的寄售信息`);
-      }
-      for (const listing of listings) {
-        const row = createConsignmentRow(listing, item.kind === "creature");
-        row.append(createConfirmationButton(listing.id, item.name, "售罄", markingSoldOut.has(listing.id),
-          (button) => markSoldOut(listing, button)));
-        list.append(row);
-      }
-      cards.append(card);
-    }
-    listBox.replaceChildren(cards);
+    const visible = matches.slice(start, start + PAGE_SIZE);
     renderPager(matches.length, pages, start);
     empty.hidden = !feed || groups.length > 0;
     noMatch.hidden = !feed || groups.length === 0 || matches.length > 0;
+
+    const key = `${feed?.period ?? ""}/${visible.map((group) => group.key).join(",")}`;
+    if (pageKey === key) return;
+    pageKey = key;
+    const version = ++pageRequest;
+    if (!feed || !visible.length) {
+      listBox.replaceChildren();
+      return;
+    }
+    const period = feed.period;
+    const initial = new Map(preview?.map((group) => [group.key, group]));
+    if (visible.every((group) => initial.has(group.key))) {
+      displayPage(visible, initial, period, key);
+      return;
+    }
+    if (!listBox.childElementCount || listBox.dataset.pageKey !== key) {
+      const message = el("p", "detail-text", "正在加载寄售报价…");
+      message.setAttribute("role", "status");
+      listBox.replaceChildren(message);
+    }
+    void loadPage(visible, period, version, key);
+  }
+
+  async function loadPage(visible: ListingGroup[], period: string, version: number, key: string) {
+    try {
+      const result = await fetchConsignmentQuotes(period, visible.map((group) => group.key));
+      if (version !== pageRequest || result.period !== feed?.period) return;
+      const quotes = new Map(result.groups.map((group) => [group.key, group]));
+      displayPage(visible, quotes, period, key);
+    } catch (error) {
+      if (version !== pageRequest) return;
+      if (error instanceof ApiError && error.code === "PERIOD_CHANGED") {
+        void refresh(fetchConsignments());
+        return;
+      }
+      const retry = el("button", "btn-storybook", "重试加载报价");
+      retry.type = "button";
+      retry.addEventListener("click", () => {
+        retry.remove();
+        pageKey = undefined;
+        render();
+      }, { once: true });
+      if (listBox.dataset.pageKey !== key || !listBox.querySelector("article")) listBox.replaceChildren(retry);
+      else listBox.append(retry);
+    }
+  }
+
+  function displayPage(visible: ListingGroup[], quotes: Map<string, ConsignmentQuotePage>, period: string, key: string) {
+    listBox.replaceChildren(...visible.map((group) => createListingCard(group, quotes.get(group.key), period)));
+    listBox.dataset.pageKey = key;
+  }
+
+  function createListingCard(group: ListingGroup, initial: ConsignmentQuotePage | undefined, period: string) {
+    const { item } = group;
+    let cursor = initial?.nextCursor ?? null;
+    const ranked: { post: Listing; entry: Record<string, never> }[] = [];
+    const { card, list } = createMarketCard(template, item, ranked, undefined, ({ post }, index) => {
+      const entry = ranked[index].post.entry;
+      const external = xianyuDetails(entry);
+      const { profile } = post;
+      return [listingText(item, entry), profile.nick || MARKET_MISSING, profile.starCode || MARKET_MISSING,
+        profile.uid || MARKET_MISSING, external ? `¥${external.price} ${external.url}` : MARKET_MISSING].join("  ");
+    });
+    if (item.kind === "creature") card.dataset.consignmentCreature = "";
+    const tags = consignmentTraits(group);
+    const summary = el("span", "market-consignment-card-count", `共 ${group.count} 条`);
+    card.querySelector(".card-title")!.after(...(tags ? [tags, summary] : [summary]));
+    const viewport = card.querySelector<HTMLElement>(".market-list-viewport")!;
+    viewport.tabIndex = 0;
+    viewport.setAttribute("role", "region");
+    viewport.setAttribute("aria-label", `${item.name}${tags?.textContent ?? ""}的寄售信息`);
+    const more = el("button", "btn-storybook market-consignment-more", "加载更多报价");
+    more.type = "button";
+    more.dataset.consignmentMore = "";
+    viewport.append(more);
+    more.hidden = !cursor;
+    let failed = false;
+    const loadedIds = new Set<string>();
+    let starLength = 8;
+    let uidLength = 9;
+
+    function appendQuotes(listings: Listing[]) {
+      const rows = document.createDocumentFragment();
+      for (const listing of listings) {
+        if (soldOut.has(listing.id) || loadedIds.has(listing.id)) continue;
+        loadedIds.add(listing.id);
+        ranked.push({ post: listing, entry: {} });
+        starLength = Math.max(starLength, listing.profile.starCode.length);
+        uidLength = Math.max(uidLength, listing.profile.uid.length);
+        const row = createConsignmentRow(listing, item.kind === "creature");
+        row.append(createConfirmationButton(listing.id, item.name, "售罄", markingSoldOut.has(listing.id),
+          async (button) => {
+            if (!await markSoldOut(listing, button)) return;
+            const index = ranked.findIndex(({ post }) => post.id === listing.id);
+            if (index !== -1) ranked.splice(index, 1);
+            row.remove();
+            group.count = Math.max(0, group.count - 1);
+            summary.textContent = `共 ${group.count} 条`;
+          }));
+        rows.append(row);
+      }
+      list.append(rows);
+      if (starLength > 8) card.style.setProperty("--market-list-star-width", `${starLength * 7 + 14}px`);
+      if (uidLength > 9) card.style.setProperty("--market-list-uid-width", `${Math.max(82, uidLength * 7 + 14)}px`);
+    }
+
+    async function loadMore() {
+      if (!cursor || more.getAttribute("aria-busy") === "true") return;
+      more.setAttribute("aria-busy", "true");
+      more.textContent = "加载中…";
+      failed = false;
+      try {
+        const result = await fetchConsignmentQuotes(period, [group.key], cursor);
+        if (result.period !== feed?.period || !card.isConnected) return;
+        const next = result.groups[0];
+        if (next) appendQuotes(next.listings);
+        cursor = next?.nextCursor ?? null;
+        if (!cursor && document.activeElement === more) viewport.focus({ preventScroll: true });
+        more.hidden = !cursor;
+      } catch (error) {
+        failed = true;
+        if (error instanceof ApiError && error.code === "PERIOD_CHANGED") void refresh(fetchConsignments());
+      } finally {
+        more.removeAttribute("aria-busy");
+        more.textContent = failed ? "重试加载报价" : "加载更多报价";
+      }
+    }
+
+    more.addEventListener("click", () => void loadMore());
+    viewport.addEventListener("scroll", () => {
+      if (!failed && viewport.scrollTop > 0 && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 8) {
+        void loadMore();
+      }
+    }, { passive: true });
+    appendQuotes(initial?.listings ?? []);
+    if (!ranked.length && !cursor) list.append(el("li", "market-list-row", "暂无有效报价"));
+    return card;
   }
 
   async function refresh(pending = requestMarketSnapshot("consignments")) {
@@ -670,7 +777,6 @@ function boot(root: HTMLElement) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !refreshing) void refresh(); });
   window.addEventListener("storage", (event) => { if (event.key === STORAGE && personal.open) renderOwned(); });
   onMarketSnapshot("consignments", applyFeed);
-  if (cached) applyFeed(cached);
-  else render();
+  render();
   void refresh(initialFeed);
 }
