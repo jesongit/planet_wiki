@@ -5,7 +5,7 @@ import { wishlist, materials, backup } from "./panels";
 import { catalogCards, entryAction, pressed, refreshEntryActions, toggleCollection } from "./entry-actions";
 import { search } from "./search";
 import { sortCodes } from "../lib/redeem-codes";
-import { SITE_NAME } from "../lib/site";
+import { openShareImage } from "./share-image";
 import { effectiveCreatureStar } from "../lib/journal-backup";
 import { importFromAddress } from "./journal-import";
 
@@ -424,37 +424,47 @@ function sortCodeTickets(grid: HTMLElement) {
 const homeCodesGrid = document.querySelector<HTMLElement>("[data-home-codes-grid]");
 if (homeCodesGrid) {
   const tabs = all<HTMLButtonElement>("[data-code-region-tabs] [data-region-tab]");
+  const publicTickets = all<HTMLElement>(":scope > [data-code-region]", homeCodesGrid);
   let tickets = sortCodeTickets(homeCodesGrid);
   const guides = all<HTMLElement>("[data-redeem-guide-region]");
   const shareBtn = document.querySelector<HTMLButtonElement>("button[data-code-share]");
   const GAME_NAME = "星布谷地";
 
-  // 「所有」= 当前页签（区服）下的全部兑换码；分享文本按页签动态生成
   const currentRegion = () =>
     tabs.find((t) => t.classList.contains("is-active"))?.dataset.regionTab || "国服";
-  // 分享文本与票的显示顺序（排序后）保持一致
   const syncShareBtn = () => {
     if (!shareBtn) return;
     const region = currentRegion();
-    const lines = tickets
-      .filter((el) => (tabs.length ? el.dataset.codeRegion === region : true))
-      .map((el) => {
-        const reward = el.querySelector(".home-cn-code-reward")?.textContent?.trim() || "";
-        return `${el.dataset.code || ""}  ${reward}`.trimEnd();
-      });
-    shareBtn.dataset.code = [
-      `${GAME_NAME} ${region} 兑换码`,
-      ...lines,
-      `更多攻略、图鉴和活动，见${SITE_NAME} https://xbgd.pid.im`,
-    ].join("\n");
-    const label = `复制当前页签（${region}）的全部兑换码`;
+    const label = `生成当前页签（${region}）的全部兑换码分享图`;
     const suffix = shareBtn.querySelector("[data-code-share-region]");
     if (suffix) suffix.textContent = `（${region}）`;
-    if (tabs.length) {
-      shareBtn.title = label;
-      shareBtn.setAttribute("aria-label", label);
-    }
+    shareBtn.title = label;
+    shareBtn.setAttribute("aria-label", label);
   };
+  shareBtn?.addEventListener("click", () => {
+    const region = currentRegion();
+    const title = `${GAME_NAME} ${region}兑换码`;
+    const content = homeCodesGrid.parentElement!.cloneNode(false) as HTMLElement;
+    const header = homeCodesGrid.previousElementSibling!.cloneNode(true) as HTMLElement;
+    header.querySelector(".home-code-actions")?.remove();
+    header.querySelector(".today-block-title > span")!.textContent = title;
+    const grid = homeCodesGrid.cloneNode(false) as HTMLElement;
+    const shared = publicTickets.filter((ticket) => !tabs.length || ticket.dataset.codeRegion === region);
+    for (const ticket of shared) {
+      const card = ticket.cloneNode(true) as HTMLElement;
+      card.hidden = false;
+      card.classList.remove("is-redeemed");
+      card.querySelector(".home-cn-code-redeem")?.remove();
+      card.querySelector(".home-cn-code-copy-hint")?.remove();
+      grid.append(card);
+    }
+    content.append(header, grid);
+    void openShareImage({
+      title,
+      content,
+      lines: shared.map((ticket) => `${ticket.dataset.code}  ${ticket.querySelector(".home-cn-code-reward")?.textContent?.trim() || ""}`.trimEnd()),
+    });
+  });
 
   const fitCodeRows = () => {
     let rows = 0;

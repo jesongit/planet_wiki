@@ -1,5 +1,5 @@
 import { shopPeriod } from "../../functions/_lib/period";
-import { initPersonalMarket, personalShareRows } from "./market-personal";
+import { initPersonalMarket } from "./market-personal";
 import { MARKET_MISSING, el, type MarketCatalog, type ShopPost } from "./market-shared";
 
 type CatalogItem = MarketCatalog["shop"]["items"][number];
@@ -28,20 +28,18 @@ export function initMyShop(root: HTMLElement, now: () => number, productChip: (i
   const personal = initPersonalMarket<SavedItem>({
     dialog,
     button: root.querySelector<HTMLButtonElement>("[data-open-my-shop]")!,
-    path: "/mutual/shop/",
+    shareTitle: "我的商品",
     storageKey: "planet:market:shop:my-items",
     currentPeriod: () => shopPeriod(now()).period,
     renderItems(items, removeItem) {
       showGroup(outsideList, items.filter((item) => !item.inside), removeItem);
       showGroup(insideList, items.filter((item) => item.inside), removeItem);
     },
-    shareLines(identity, items, url) {
-      return [
-        "我的商店现在有以下商品，欢迎光临~", identity,
-        "外部商品：", ...personalShareRows(items.filter((item) => !item.inside).map(({ name }) => name)),
-        "内部商品：", ...personalShareRows(items.filter((item) => item.inside).map(({ name }) => name)),
-        `更多商品内容请访问 ${url} 查看`,
-      ];
+    shareLines(items) {
+      return [false, true].map((inside) => {
+        const names = items.filter((item) => item.inside === inside).map(({ name }) => name);
+        return `${inside ? "内部商品" : "外部商品"}：${names.join("、") || MARKET_MISSING}`;
+      });
     },
   });
 

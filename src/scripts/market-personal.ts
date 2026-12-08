@@ -1,4 +1,5 @@
-import { MARKET_MISSING, copyMarketShare, el, identityKey, initDialog, readHistory, readProfile, toast, type Publisher } from "./market-shared";
+import { MARKET_MISSING, el, identityKey, initDialog, readHistory, readProfile, toast, type Publisher } from "./market-shared";
+import { openShareImage } from "./share-image";
 
 type Profile = Pick<Publisher, "uid" | "starCode"> & { nick?: string };
 const accountKey = (profile: Profile) => identityKey({ ...profile, nick: profile.nick ?? "" });
@@ -19,27 +20,20 @@ function collectItems<T extends Item>(items: T[]) {
   return [...latest.values()];
 }
 
-export function personalShareRows(names: string[]) {
-  const lines = [];
-  for (let index = 0; index < names.length; index += 3) lines.push(names.slice(index, index + 3).join(" "));
-  return lines.length ? lines : [MARKET_MISSING];
-}
-
 export function initPersonalMarket<T extends Item>(options: {
   dialog: HTMLDialogElement;
   button: HTMLButtonElement;
-  path: string;
+  shareTitle: string;
   storageKey: string;
   currentPeriod: () => string;
   renderItems: (items: T[], removeItem: (itemId: number) => void) => void;
-  shareLines: (identity: string, items: T[], url: string) => string[];
+  shareLines: (items: T[]) => string[];
 }) {
   const { dialog, button, storageKey, currentPeriod, renderItems } = options;
   const identity = dialog.querySelector<HTMLDetailsElement>("[data-personal-identity]")!;
   const currentAccount = identity.querySelector<HTMLElement>("[data-personal-current]")!;
   const accountOptions = identity.querySelector<HTMLElement>("[data-personal-options]")!;
   const share = dialog.querySelector<HTMLButtonElement>("[data-personal-share]")!;
-  const shareUrl = new URL(options.path, document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? location.href).href;
   let pending: SavedPeriod<T> | undefined;
   const ownerKey = (owner: Owner<T>) => accountKey(owner.profile);
   let selected = "";
@@ -78,8 +72,7 @@ export function initPersonalMarket<T extends Item>(options: {
     }
     const profile = accounts.get(selected) ?? accounts.values().next().value ?? saved;
     const items = collectItems(shops.filter((owner) => sameOwner(owner.profile, profile)).flatMap((owner) => owner.items));
-    const identityText = `星空码：${profile.starCode || MARKET_MISSING}；UID：${profile.uid || MARKET_MISSING}`;
-    return { state, accounts, profile, identityText, items };
+    return { state, accounts, profile, items };
   }
 
   function accountFields({ nick, starCode, uid }: Profile) {
@@ -144,8 +137,20 @@ export function initPersonalMarket<T extends Item>(options: {
     if (identity.open && !identity.contains(event.target as Node)) identity.open = false;
   });
   share.addEventListener("click", () => {
-    const { identityText, items } = current();
-    void copyMarketShare(options.shareLines(identityText, items, shareUrl).join("\n"));
+    render();
+    const { profile, items } = current();
+    const panel = dialog.querySelector<HTMLElement>(".journal-panel")!.cloneNode(true) as HTMLElement;
+    panel.classList.add("share-image-personal");
+    panel.querySelector(".journal-panel-hint")?.remove();
+    panel.querySelector("[data-personal-options]")?.remove();
+    panel.querySelectorAll("button").forEach((button) => button.remove());
+    const content = dialog.closest("[data-market-page]")!.cloneNode(false) as HTMLElement;
+    content.append(panel);
+    void openShareImage({
+      title: options.shareTitle,
+      content,
+      lines: [accountFields(profile).map((field) => field.textContent.trim()).join("  "), ...options.shareLines(items)],
+    });
   });
   window.addEventListener("pageshow", syncPeriod);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) syncPeriod(); });

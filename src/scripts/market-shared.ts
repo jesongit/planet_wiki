@@ -1,6 +1,7 @@
 // 互助频道（今日菜价 / 格连商店）前端共用模块。
 import type { MarketCatalog } from "@/lib/market-catalog";
 import { searchQuery } from "./search-query";
+import { openShareImage } from "./share-image";
 import { cropPeriod, shopPeriod } from "../../functions/_lib/period.ts";
 
 export type { MarketCatalog };
@@ -524,15 +525,8 @@ type RankedMarketEntry = {
 
 export const MARKET_MISSING = "暂无";
 
-export function formatMarketShareRow({ post: { profile }, entry }: RankedMarketEntry) {
-  const nick = profile.nick?.trim().replace(/\s+/g, " ") || MARKET_MISSING;
-  return [entry.price ?? MARKET_MISSING, nick, profile.starCode || MARKET_MISSING, profile.uid || MARKET_MISSING].join(" ");
-}
-
-export const cropShareFooter = () => `欢迎到${window.location.href}提交你的更高报价`;
-
-export function copyMarketShare(text: string) {
-  return copyMarketText(text, "已复制分享内容", "请手动复制分享内容");
+export function marketShareLine({ post: { profile }, entry }: RankedMarketEntry) {
+  return [entry.price == null ? undefined : formatPrice(entry.price), displayNick(profile), profile.starCode || MARKET_MISSING, profile.uid || MARKET_MISSING].filter(Boolean).join("  ");
 }
 
 export function createMarketCard(
@@ -575,10 +569,24 @@ export function createMarketCard(
       toast("这张卡片还没有记录，等有谷民分享后再来试试吧");
       return;
     }
-    const heading = referencePrice == null ? item.name : `${item.name}（参考价 ${formatPrice(referencePrice)} 碎钱）`;
-    const lines = ranked.slice(0, 3).map(formatMarketShareRow);
-    const footer = card.classList.contains("market-listing-crops") ? cropShareFooter() : `到互助页查看更多 ${window.location.href}`;
-    void copyMarketShare([heading, "价格 昵称 星空码 UID", ...lines, footer].join("\n"));
+    const snapshot = card.cloneNode(true) as HTMLElement;
+    const rows = snapshot.querySelector(".market-list-rows")!;
+    rows.replaceChildren(...Array.from(rows.children).slice(0, 3));
+    snapshot.querySelector(".card-head-right")?.remove();
+    const content = card.closest("[data-market-page]")!.cloneNode(false) as HTMLElement;
+    const listings = card.parentElement!.cloneNode(false) as HTMLElement;
+    listings.classList.add("share-image-single-card");
+    listings.append(snapshot);
+    content.append(listings);
+    void openShareImage({
+      title: item.name,
+      content,
+      width: 440,
+      lines: [
+        ...(referencePrice == null ? [] : [`参考价 ${formatPrice(referencePrice)} 碎钱`]),
+        ...ranked.slice(0, 3).map(marketShareLine),
+      ],
+    });
   });
   return { card, list: card.querySelector("ul")! };
 }
