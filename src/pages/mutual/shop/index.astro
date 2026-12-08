@@ -61,6 +61,7 @@ const seedSections = seedCategories.map(({ id, label }) => {
         </p>
         <div class="market-hero-actions">
           <a class="btn-storybook" href="/shop/">商店图鉴</a>
+          <button class="btn-storybook" type="button" data-open-my-shop hidden>我的商品</button>
           <button class="btn-storybook btn-storybook-yellow" type="button" data-open-publish hidden>发布商品</button>
         </div>
       </div>
@@ -73,6 +74,19 @@ const seedSections = seedCategories.map(({ id, label }) => {
         </p>
       </div>
     </noscript>
+
+    <dialog class="market-dialog" data-panel="market-my-shop" data-my-shop-dialog aria-labelledby="market-dialog-title-my-shop">
+      <MarketPublish kind="my-shop" title="我的商品" hint="当前时段在此浏览器发布的商品，每天 06:00 换新">
+        <section class="my-shop-group" aria-labelledby="my-shop-outside-title">
+          <h3 id="my-shop-outside-title">外部商品</h3>
+          <div class="market-chips my-shop-chips" data-my-shop-outside></div>
+        </section>
+        <section class="my-shop-group" aria-labelledby="my-shop-inside-title">
+          <h3 id="my-shop-inside-title">内部商品</h3>
+          <div class="market-chips my-shop-chips" data-my-shop-inside></div>
+        </section>
+      </MarketPublish>
+    </dialog>
 
     {/* 发布弹窗：内容依赖 JS，未打开时不显示 */}
     <dialog class="market-dialog" data-panel="market-publish" data-market-dialog aria-labelledby="market-dialog-title-shop">
@@ -292,6 +306,37 @@ const seedSections = seedCategories.map(({ id, label }) => {
   }
   .market-chips:empty {
     display: none;
+  }
+  .my-shop-group h3 {
+    margin: 0;
+    font-size: 14px;
+  }
+  .my-shop-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    max-height: 26vh;
+    overflow-y: auto;
+  }
+  .my-shop-chips :global(.market-chip) {
+    flex-wrap: wrap;
+    align-content: flex-start;
+  }
+  .my-shop-chips :global(.market-my-shop-remove) {
+    margin-inline-start: auto;
+  }
+  .my-shop-chips[data-my-shop-inside] :global(.market-chip) {
+    background: var(--market-inside-bg);
+  }
+  :global(.market-my-shop-empty) {
+    color: var(--ink-muted);
+    font-size: 12px;
+  }
+  @media (max-width: 760px) {
+    [data-market-page="shop"] .market-hero-actions {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
   }
   .market-chips :global(.market-chip) {
     display: flex;

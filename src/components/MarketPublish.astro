@@ -5,20 +5,22 @@
 // 具体内容由页面通过默认插槽放入；这里同时集中放置互助频道动态元素（行编辑器、下拉、贴纸 chips）的样式，
 // 因为它们由脚本创建，页面的 scoped 样式作用不到。全部只用 global.css 的设计令牌，夜航主题自动适配。
 interface Props {
-  kind: "crops" | "shop";
+  kind: "crops" | "shop" | "my-shop" | "my-crops";
   title: string;
   hint: string;
 }
 const { kind, title, hint } = Astro.props;
 const titleId = `market-dialog-title-${kind}`;
+const personal = kind === "my-shop" || kind === "my-crops";
 ---
 
 <div class="journal-panel" data-market-publish={kind}>
   <header class="journal-panel-header">
-    <div>
+    <div class:list={[{ "market-personal-heading": personal }]}>
       <div class="journal-panel-title-row">
         <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
         <h2 id={titleId}>{title}</h2>
+        {personal && <button class="btn-storybook btn-storybook-yellow market-personal-share" type="button" data-personal-share>复制分享</button>}
       </div>
       <p class="journal-panel-hint">{hint}</p>
     </div>
@@ -26,10 +28,14 @@ const titleId = `market-dialog-title-${kind}`;
   </header>
 
   <div class="market-dialog-body">
+    {personal && (
+      <details class="market-personal-account" data-personal-identity>
+        <summary data-personal-current></summary>
+        <div class="market-personal-options" data-personal-options role="group" aria-label="本地账号"></div>
+      </details>
+    )}
     <slot />
-    <div class="market-actions">
-      <slot name="actions" />
-    </div>
+    {Astro.slots.has("actions") && <div class="market-actions"><slot name="actions" /></div>}
   </div>
 </div>
 
@@ -45,6 +51,66 @@ const titleId = `market-dialog-title-${kind}`;
     display: grid;
     gap: 14px;
     margin-top: 14px;
+  }
+
+  .market-personal-heading {
+    flex: 1;
+    min-width: 0;
+  }
+  .market-personal-heading h2 {
+    white-space: nowrap;
+  }
+  .market-personal-share {
+    margin-inline-start: auto;
+    padding-inline: 8px;
+    min-height: 32px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .market-personal-account {
+    position: relative;
+    min-width: 0;
+    border-radius: var(--radius-md);
+    background: var(--paper-soft);
+    color: var(--ink);
+    font-size: 13.5px;
+  }
+  .market-personal-account summary {
+    padding: 9px 12px;
+    cursor: pointer;
+  }
+  .market-personal-options {
+    position: absolute;
+    z-index: 2;
+    inset: calc(100% + 4px) 0 auto;
+    display: grid;
+    gap: 4px;
+    max-height: 24vh;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-md);
+    background: var(--paper-soft);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+  }
+  .market-personal-options button {
+    padding: 7px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--paper-card);
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .market-personal-options button[aria-pressed="true"] {
+    background: var(--yellow-soft);
+  }
+  .market-personal-field {
+    display: inline-block;
+    max-width: 100%;
+    margin-inline-end: 8px;
+    overflow-wrap: anywhere;
   }
 
   /* 输入条：沿用 /shop/ 搜索框的柔纸写法 */

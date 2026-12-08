@@ -3,6 +3,7 @@ import { isShareableShopItem, PERSONAL_SHOP_SHELF } from "../../functions/_lib/c
 import { shopPeriod } from "../../functions/_lib/period";
 import { catalogPageNumbers } from "../lib/catalog-page";
 import { searchQuery } from "./search-query";
+import { initMyShop, type ShopChipItem } from "./market-my-shop";
 import {
   LIMITS,
   PUBLIC_LIST_LIMITS,
@@ -14,7 +15,6 @@ import {
   el,
   fetchShop,
   iconUrl,
-  identityKey,
   initDialog,
   initProfile,
   loadCatalog,
@@ -125,7 +125,11 @@ async function boot() {
 
   const syncSeedPeriod = initSeedChecklist(root!.querySelector<HTMLElement>("[data-seed-checklist]")!);
   const countdown = createMarketCountdown(countdownEl, "shop");
-  countdown.onReset = syncSeedPeriod;
+  const myShop = initMyShop(root!, countdown.now, productChip);
+  countdown.onReset = () => {
+    syncSeedPeriod();
+    myShop.syncPeriod();
+  };
   const catalogRequest = loadCatalog(document.body.dataset.marketCatalogVersion!);
   const initialPosts = requestMarketSnapshot("shop");
   // 目录加载期间也接住请求失败，refresh 会显示原来的错误。
@@ -181,7 +185,7 @@ async function boot() {
     combo.setOptions(productOptions.filter(({ value }) => !chips.has(value)));
   }
 
-  function buildChip(item: Item) {
+  function productChip(item: ShopChipItem) {
     const node = el("div", "market-chip");
     node.dataset.itemId = String(item.itemId);
     const url = iconUrl(item.icon);
@@ -197,6 +201,11 @@ async function boot() {
       ref.append(priceFragment(item.price)!);
       node.append(ref);
     }
+    return node;
+  }
+
+  function buildChip(item: Item) {
+    const node = productChip(item);
     const chip = { node, inside: false };
     const inside = el("button", "icon-btn market-chip-inside", "内");
     inside.type = "button";
@@ -242,8 +251,6 @@ async function boot() {
   const seedFilters = root!.querySelectorAll<HTMLButtonElement>("[data-seed-filter]");
   let page = 1;
   let busy = false;
-
-  const mine = (post: ShopPost) => identityKey(post.profile) === identityKey(profile.get());
 
   // ---------- 发布弹窗 ----------
   openButton.hidden = false;
@@ -339,7 +346,7 @@ async function boot() {
       const { card, list } = createMarketCard(cardTemplate, item, ranked, item.price);
       for (const { post, entry } of ranked) {
         const shopPosition = entry.inside === true ? "inside" : "outside";
-        list.append(createMarketRow({ post, isMine: mine(post), shopPosition }));
+        list.append(createMarketRow({ post, shopPosition }));
       }
       cards.append(card);
     }
@@ -410,6 +417,7 @@ async function boot() {
       if (id !== refreshId || Date.parse(data.now) <= shownAt) return;
       countdown.sync(data.now, data.resetAt);
       syncSeedPeriod();
+      myShop.syncPeriod();
       if (id !== refreshId) return;
       showList(data);
       loadError.hidden = true;
@@ -434,11 +442,12 @@ async function boot() {
     busy = true;
     publishButton.disabled = true;
     try {
-      await request<{ post: ShopPost }>("/api/market/shop", {
+      const { post } = await request<{ post: ShopPost }>("/api/market/shop", {
         method: "POST",
         body: JSON.stringify({ profile: who, items: selected }),
       });
       writeProfile(who);
+      myShop.record(post, itemById, new Set(selected.map(({ itemId }) => itemId)));
       marketDialog.close();
       toast("商店已发布，谢谢谷民分享 ✦");
       await refresh(fetchShop(true));
@@ -463,6 +472,7 @@ async function boot() {
   syncFilters();
   countdown.onReset = () => {
     syncSeedPeriod();
+    myShop.syncPeriod();
     clearSelection();
     posts = [];
     totals = undefined;

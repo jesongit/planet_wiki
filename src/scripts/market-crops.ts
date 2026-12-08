@@ -1,7 +1,10 @@
 // 今日菜价 /mutual/crops/ ：行式编辑器 + 按作物分组的报价清单。规格见 docs/mutual-market-plan.md §3、§4。
+import { cropPeriod } from "../../functions/_lib/period";
+import { initPersonalMarket, personalShareRows } from "./market-personal";
 import { searchQuery } from "./search-query";
 import {
   LIMITS,
+  MARKET_MISSING,
   PUBLIC_LIST_LIMITS,
   ApiError,
   copyMarketShare,
@@ -68,6 +71,34 @@ async function boot() {
     void copyMarketShare(["作物 价格 昵称 星空码 UID", ...lines, cropShareFooter()].join("\n"));
   });
   const countdown = createMarketCountdown(countdownEl, "crops");
+  const personalDialog = root!.querySelector<HTMLDialogElement>("[data-my-crops-dialog]")!;
+  const personalQuotes = personalDialog.querySelector<HTMLElement>("[data-my-crop-quotes]")!;
+  const myCrops = initPersonalMarket<{ itemId: number; updatedAt: number; name: string; icon: string | null; price: number }>({
+    dialog: personalDialog,
+    button: root!.querySelector<HTMLButtonElement>("[data-open-my-crops]")!,
+    path: "/mutual/crops/",
+    storageKey: "planet:market:crops:my-quotes",
+    currentPeriod: () => cropPeriod(countdown.now()).period,
+    renderItems(items) {
+      if (!items.length) {
+        personalQuotes.textContent = MARKET_MISSING;
+        return;
+      }
+      personalQuotes.replaceChildren(...items.map((item) => {
+        const row = el("div", "market-crop-row");
+        row.append(cropName(item), priceFragment(item.price)!);
+        return row;
+      }));
+    },
+    shareLines(identity, items, url) {
+      return [
+        "我的市场现在有以下菜价，欢迎来卖菜~", identity, "作物收购价：",
+        ...personalShareRows(items.map(({ name, price }) => `${name} ${price}`)),
+        `更多菜价请访问 ${url} 查看`,
+      ];
+    },
+  });
+  countdown.onReset = myCrops.syncPeriod;
   const catalogRequest = loadCatalog(document.body.dataset.marketCatalogVersion!);
   const initialPosts = requestMarketSnapshot("crops");
   // 目录加载期间也接住请求失败，refresh 会显示原来的错误。
@@ -118,9 +149,7 @@ async function boot() {
     max: crop.priceMax ?? catalog.crops.priceMax,
   });
 
-  function addRow(crop: Crop, currentPrice?: number) {
-    const row = el("div", "market-crop-row");
-    row.dataset.cropId = String(crop.cropId);
+  function cropName(crop: Pick<Crop, "name" | "icon">) {
     const name = el("span", "market-crop-name");
     const url = iconUrl(crop.icon);
     if (url) {
@@ -130,6 +159,13 @@ async function boot() {
       name.append(icon);
     }
     name.append(el("span", undefined, crop.name));
+    return name;
+  }
+
+  function addRow(crop: Crop, currentPrice?: number) {
+    const row = el("div", "market-crop-row");
+    row.dataset.cropId = String(crop.cropId);
+    const name = cropName(crop);
     // 价格：文本框 + 数字键盘，只留得下数字（键入、粘贴、拖入的非数字一律剔除）
     const price = el("input", "market-input market-price-input");
     price.type = "text";
@@ -237,7 +273,7 @@ async function boot() {
 
       const { card, list } = createMarketCard(cardTemplate, crop, ranked);
       for (const { post, entry } of ranked) {
-        list.append(createMarketRow({ post, isMine: mine(post), price: entry.price }));
+        list.append(createMarketRow({ post, price: entry.price }));
       }
       cards.append(card);
     }
@@ -270,6 +306,7 @@ async function boot() {
       const data = await request;
       if (id !== refreshId || Date.parse(data.now) <= shownAt) return;
       countdown.sync(data.now, data.resetAt);
+      myCrops.syncPeriod();
       if (id !== refreshId) return;
       showList(data);
       loadError.hidden = true;
@@ -318,6 +355,10 @@ async function boot() {
       const data = await publish<{ post: CropPost }>("/api/market/crops", { profile: who, entries });
       if (!data) return; // 玩家取消了覆盖确认，不做任何修改
       writeProfile(who);
+      myCrops.record(data.post, data.post.entries.flatMap(({ cropId, price, updatedAt }) => {
+        const crop = cropById.get(cropId);
+        return crop ? [{ itemId: cropId, name: crop.name, icon: crop.icon, price, updatedAt }] : [];
+      }));
       await refresh(fetchCrops(true));
       // 已发布：直接关闭，close 事件里会清空编辑器
       busy = false;
@@ -342,6 +383,7 @@ async function boot() {
   }
 
   countdown.onReset = () => {
+    myCrops.syncPeriod();
     posts = [];
     totals = undefined;
     rankedCrops = [];

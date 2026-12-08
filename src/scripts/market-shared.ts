@@ -94,7 +94,7 @@ export function writeProfile(profile: Publisher) {
 
 // ---------- 身份填写历史（§6.1-3） ----------
 
-function readHistory(): Publisher[] {
+export function readHistory(): Publisher[] {
   // 数组不能走 readJson（它会和默认值做对象合并），单独读
   let raw: unknown = [];
   try {
@@ -368,6 +368,7 @@ export function createMarketCountdown(element: HTMLElement, kind: "crops" | "sho
   let resetAt = 0;
   const countdown = {
     onReset: undefined as (() => void) | undefined,
+    now: () => Date.now() + offset,
     sync(serverNow: string, serverResetAt: string) {
       const now = Date.parse(serverNow);
       if (Number.isFinite(now)) offset = now - Date.now();
@@ -521,9 +522,11 @@ type RankedMarketEntry = {
   entry: MarketEntry & { price?: number };
 };
 
+export const MARKET_MISSING = "暂无";
+
 export function formatMarketShareRow({ post: { profile }, entry }: RankedMarketEntry) {
-  const nick = profile.nick?.trim().replace(/\s+/g, " ") || "-";
-  return [entry.price ?? "-", nick, profile.starCode || "-", profile.uid || "-"].join(" ");
+  const nick = profile.nick?.trim().replace(/\s+/g, " ") || MARKET_MISSING;
+  return [entry.price ?? MARKET_MISSING, nick, profile.starCode || MARKET_MISSING, profile.uid || MARKET_MISSING].join(" ");
 }
 
 export const cropShareFooter = () => `欢迎到${window.location.href}提交你的更高报价`;
@@ -582,7 +585,7 @@ export function createMarketCard(
 
 function createIdentityCell(label: "星空码" | "UID", value: string, color: "blue" | "gold") {
   if (!value) {
-    const placeholder = el("span", "market-list-placeholder", "—");
+    const placeholder = el("span", "market-list-placeholder", MARKET_MISSING);
     placeholder.setAttribute("aria-label", `${label} 未填写`);
     return placeholder;
   }
@@ -599,12 +602,11 @@ function createIdentityCell(label: "星空码" | "UID", value: string, color: "b
 
 export function createMarketRow(params: {
   post: { profile: Publisher };
-  isMine: boolean;
   price?: number;
   shopPosition?: "inside" | "outside";
 }) {
-  const { post, isMine, price, shopPosition } = params;
-  const row = el("li", `market-list-row${isMine ? " is-mine" : ""}`);
+  const { post, price, shopPosition } = params;
+  const row = el("li", "market-list-row");
   if (shopPosition) {
     const location = shopPosition === "inside" ? "商店内部" : "商店外部";
     row.dataset.shopPosition = shopPosition;
@@ -622,14 +624,7 @@ export function createMarketRow(params: {
   const name = displayNick(post.profile);
   nick.title = name;
   nick.append(el("span", "market-nick-text", name));
-  const uidCell = el("span", "market-list-uid");
-  uidCell.append(createIdentityCell("UID", uid, "gold"));
-  if (isMine) {
-    const mineTag = el("span", "tag tag-xs tag-gold market-mine-tag", "我的");
-    nick.append(mineTag);
-    uidCell.append(mineTag.cloneNode(true));
-  }
-  row.append(nick, createIdentityCell("星空码", starCode, "blue"), uidCell);
+  row.append(nick, createIdentityCell("星空码", starCode, "blue"), createIdentityCell("UID", uid, "gold"));
   return row;
 }
 

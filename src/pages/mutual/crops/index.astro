@@ -8,7 +8,7 @@ import MarketPublish from "@/components/MarketPublish.astro";
 
 <BaseLayout
   title="今日菜价"
-  description="谷民互助：查看并发布本时段菜市的作物收购价，每天 12:00、20:00 换价。"
+  description="谷民互助：查看并发布本时段菜市的作物收购价，每天 06:00、12:00、20:00 换价。"
 >
   <div data-market-page="crops">
     <header class="detail-sheet market-hero">
@@ -19,11 +19,12 @@ import MarketPublish from "@/components/MarketPublish.astro";
           <span class="portal-count-pill" data-count-pill>加载中…</span>
         </div>
         <p class="detail-text">
-          谷民报价，仅供参考 · 每日 12:00、20:00 换价，剩余
+          谷民报价，仅供参考 · 每日 06:00、12:00、20:00 换价，剩余
           <span class="tag tag-blue" data-countdown>加载中…</span>
         </p>
         <div class="market-hero-actions">
           <button class="btn-storybook" type="button" data-share-all>一键分享</button>
+          <button class="btn-storybook" type="button" data-open-my-crops hidden>我的菜价</button>
           <button class="btn-storybook btn-storybook-yellow" type="button" data-open-publish hidden>发布菜价</button>
         </div>
       </div>
@@ -37,6 +38,12 @@ import MarketPublish from "@/components/MarketPublish.astro";
         </p>
       </div>
     </noscript>
+
+    <dialog class="market-dialog" data-panel="market-my-crops" data-my-crops-dialog aria-labelledby="market-dialog-title-my-crops">
+      <MarketPublish kind="my-crops" title="我的菜价" hint="当前时段在此浏览器发布的报价，每天 06:00、12:00、20:00 换价">
+        <div class="market-rows" data-my-crop-quotes role="group" aria-label="本时段发布的菜价"></div>
+      </MarketPublish>
+    </dialog>
 
     {/* 发布弹窗：内容依赖 JS，未打开时不显示 */}
     <dialog class="market-dialog" data-panel="market-publish" data-market-dialog aria-labelledby="market-dialog-title-crops">
@@ -86,6 +93,14 @@ import MarketPublish from "@/components/MarketPublish.astro";
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
     gap: 8px;
     margin-top: 8px;
+  }
+  [data-my-crop-quotes] {
+    max-height: 50vh;
+    margin-top: 0;
+    overflow-y: auto;
+  }
+  [data-my-crop-quotes] :global(.market-crop-row) {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .market-rows:empty {
     display: none;
