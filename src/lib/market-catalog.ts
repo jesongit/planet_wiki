@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { cropQuality, type IconTier } from "@/lib/catalog-quality";
 import { load } from "@/lib/wiki";
 import { lookupItem } from "@/pages/shop/_items";
 import { PERSONAL_SHOP_SHELF } from "../../functions/_lib/catalog";
@@ -19,6 +20,7 @@ export interface MarketCatalog {
       cropId: number; // 作物 ID = 种子 ID（seedId），菜价条目的键；不关联变体
       name: string; // 作物名，如「小麦」（取 seedName 去掉「种子」）
       icon: string | null; // 普通作物产物图标
+      iconTier?: IconTier;
       galaxyId: string | null;
       // 价格区间（来自原始表槽 151 的普通档变体；见规格「作物价格区间」）。取不到区间的作物不进目录，故非空
       priceMin: number;
@@ -30,7 +32,7 @@ export interface MarketCatalog {
   };
   shop: {
     // 一件物品一条；同名多行取最低非零价；去重键为 itemId
-    items: { itemId: number; name: string; icon: string | null; price: number | null; tabs: string[] }[];
+    items: { itemId: number; name: string; icon: string | null; qualityRank?: number; price: number | null; tabs: string[] }[];
   };
 }
 
@@ -82,10 +84,12 @@ export function buildMarketCatalog(): MarketCatalog {
   const crops = garden.crops.flatMap((crop) => {
     const price = cropPrices.crops[String(crop.seedId)];
     if (!price) return [];
+    const variant = crop.variants.find(({ formCode, rankCode }) => formCode === "normal" && rankCode === "normal");
     return [{
       cropId: crop.seedId,
       name: crop.seedName.replace(/种子$/, ""),
-      icon: crop.variants.find((variant) => variant.formCode === "normal" && variant.rankCode === "normal")?.icon ?? null,
+      icon: variant?.icon ?? null,
+      iconTier: variant && cropQuality(variant)?.tier,
       galaxyId: null,
       priceMin: price.priceMin,
       priceMax: price.priceMax,
@@ -97,7 +101,7 @@ export function buildMarketCatalog(): MarketCatalog {
   const tabOrder = new Map(shop.tabs.map((tab, index) => [tab.id, index]));
   const groupTab = new Map<number, number>(shop.groups.map((group) => [group.id, group.tabId]));
 
-  const items = new Map<number, { itemId: number; name: string; icon: string | null; price: number | null; tabIds: Set<number> }>();
+  const items = new Map<number, Omit<MarketCatalog["shop"]["items"][number], "tabs"> & { tabIds: Set<number> }>();
   for (const row of shop.rows) {
     const item = lookupItem(row.itemId);
     if (!item) continue;
@@ -108,6 +112,7 @@ export function buildMarketCatalog(): MarketCatalog {
       itemId: row.itemId,
       name: item.name,
       icon: item.icon ?? null,
+      qualityRank: item.decor?.qualityRank,
       price: null,
       tabIds: new Set<number>(),
     };
@@ -121,6 +126,7 @@ export function buildMarketCatalog(): MarketCatalog {
       itemId: entry.itemId,
       name: entry.name,
       icon: entry.icon,
+      qualityRank: entry.qualityRank,
       price: entry.price,
       // 按 shop.tabs 的顺序输出货架标题
       tabs: [...entry.tabIds]

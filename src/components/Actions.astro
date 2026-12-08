@@ -82,29 +82,3 @@ const { kind, id, craft, compact = false, inline = false, collectOnly = false, s
     </button>
   )}
 </div>
-
-<style>
-  .creature-stars {
-    --star-shape: url('/assets/official/star-brown.png');
-    display: flex;
-  }
-  .creature-stars .entry-icon-btn.creature-star {
-    inline-size: 22px;
-    min-inline-size: 22px;
-  }
-  .creature-star {
-    background: transparent;
-  }
-  .creature-star::before {
-    content: "";
-    width: 15px;
-    height: 15px;
-    background: currentColor;
-    mask: var(--star-shape) center / contain no-repeat, var(--star-shape) center / 12px no-repeat;
-    mask-composite: exclude;
-  }
-  .creature-star[aria-pressed="true"]::before {
-    background: var(--yellow);
-    mask: var(--star-shape) center / contain no-repeat;
-  }
-</style>

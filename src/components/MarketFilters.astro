@@ -3,8 +3,11 @@ interface Props {
   placeholder: string;
   label: string;
   shop?: boolean;
+  consignments?: boolean;
 }
-const { placeholder, label, shop = false } = Astro.props;
+const { placeholder, label, shop = false, consignments = false } = Astro.props;
+const grouped = shop || consignments;
+const filterId = shop ? "market-shelf-filters" : "market-consignment-filters";
 ---
 
 <div class="toolbar filter-panel market-filters" data-market-filters>
@@ -14,22 +17,28 @@ const { placeholder, label, shop = false } = Astro.props;
       <button class="filter-clear-btn" type="button" data-clear-search hidden>清除</button>
     </div>
     <div class="filter-quick-tools">
-      {shop && <button class="filter-collapse-btn" type="button" aria-controls="market-shelf-filters" aria-expanded="true">收起筛选 ▴</button>}
+      {grouped && <button class="filter-collapse-btn" type="button" aria-controls={filterId} aria-expanded="true">收起筛选 ▴</button>}
       {shop && <button class="filter-reset-btn" type="button" data-reset-filters hidden>重置筛选</button>}
       <output class="count-badge" data-filter-count hidden></output>
     </div>
   </div>
-  {shop && (
+  {grouped && (
     <>
-      <div class="filter-collapsible" id="market-shelf-filters">
+      <div class="filter-collapsible" id={filterId}>
         <div class="filter-panel-rows">
           <div class="filter-group-row">
-            <span class="filter-group-label">货架</span>
-            <div class="filter-group-pills" data-tabs role="group" aria-label="按货架筛选"></div>
+            <span class="filter-group-label">{shop ? "货架" : "分类"}</span>
+            <div class="filter-group-pills" data-tabs role="group" aria-label={shop ? "按货架筛选" : "按寄售分类筛选"}></div>
           </div>
+          {consignments && (
+            <div class="filter-group-row">
+              <span class="filter-group-label">特质</span>
+              <div class="filter-group-pills" data-consignment-traits role="group" aria-label="按寄售特质筛选"></div>
+            </div>
+          )}
         </div>
       </div>
-      <nav class="catalog-pagination is-top" aria-label="上架商品分页" data-market-pager hidden>
+      <nav class="catalog-pagination is-top" aria-label={shop ? "上架商品分页" : "寄售卡片分页"} data-market-pager hidden>
         <span class="catalog-pagination-label" data-page-label role="status" aria-atomic="true"></span>
         <div class="catalog-pagination-controls">
           <button class="page-btn page-arrow" type="button" data-page-prev aria-label="上一页" disabled>‹</button>

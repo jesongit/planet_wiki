@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import MarketFilters from "@/components/MarketFilters.astro";
+import MarketConsignment from "@/components/MarketConsignment.astro";
 import MarketListings from "@/components/MarketListings.astro";
 import MarketProfile from "@/components/MarketProfile.astro";
 import MarketPublish from "@/components/MarketPublish.astro";
@@ -61,8 +61,6 @@ import MarketPublish from "@/components/MarketPublish.astro";
     </dialog>
 
     <section class="wiki-section" aria-label="本时段报价">
-      <MarketFilters placeholder="搜索作物、发布人、ID 或拼音首字母…" label="搜索菜价" />
-
       <MarketListings kind="crops" />
       <div class="detail-sheet market-empty" data-catalog-error role="status" hidden>
         <p class="detail-text">暂时无法加载作物目录，请刷新页面再试。</p>
@@ -70,12 +68,10 @@ import MarketPublish from "@/components/MarketPublish.astro";
       <div class="detail-sheet market-empty" data-empty role="status" hidden>
         <p class="detail-text" style="margin: 0;">本时段还没有谷民分享菜价，欢迎发布你的报价。</p>
       </div>
-      <div class="detail-sheet market-empty" data-no-match role="status" hidden>
-        <p class="detail-text" style="margin: 0;">没有匹配的报价，换个关键词试试。</p>
-      </div>
       <p class="market-load-error detail-text" data-load-error hidden></p>
     </section>
   </div>
+  <MarketConsignment />
 </BaseLayout>
 <script>
   import "@/scripts/market-crops";

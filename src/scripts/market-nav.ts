@@ -9,6 +9,11 @@ function prefetchMarket(event: Event) {
   void (async () => {
     const { loadCatalog, requestMarketSnapshot, writeMarketSnapshot } = await import("./market-shared");
     void loadCatalog(document.body.dataset.marketCatalogVersion!).catch(() => {});
+    if (kind === "crops") {
+      void requestMarketSnapshot("consignments")
+        .then((data) => writeMarketSnapshot("consignments", data))
+        .catch(() => {});
+    }
     writeMarketSnapshot(kind, await requestMarketSnapshot(kind));
   })().catch(() => {});
 }

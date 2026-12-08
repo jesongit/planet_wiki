@@ -10,11 +10,11 @@ import {
   ApiError,
   createCombobox,
   createMarketCard,
+  createMarketItemIcon,
   createMarketRow,
   createMarketCountdown,
   el,
   fetchShop,
-  iconUrl,
   initDialog,
   initProfile,
   loadCatalog,
@@ -125,6 +125,7 @@ async function boot() {
 
   const syncSeedPeriod = initSeedChecklist(root!.querySelector<HTMLElement>("[data-seed-checklist]")!);
   const countdown = createMarketCountdown(countdownEl, "shop");
+  const itemById = new Map<number, Item>();
   const myShop = initMyShop(root!, countdown.now, productChip);
   countdown.onReset = () => {
     syncSeedPeriod();
@@ -148,7 +149,8 @@ async function boot() {
     tabs: item.tabs.filter((tab) => tab !== PERSONAL_SHOP_SHELF),
   }));
   catalogError.hidden = items.length > 0;
-  const itemById = new Map<number, Item>(items.map((item) => [item.itemId, item] as const));
+  for (const item of items) itemById.set(item.itemId, item);
+  myShop.syncPeriod();
   // 货架页签顺序：按目录里物品 tabs 的首次出现顺序
   const tabOrder: string[] = [];
   for (const item of items) for (const tab of item.tabs) if (!tabOrder.includes(tab)) tabOrder.push(tab);
@@ -158,7 +160,7 @@ async function boot() {
   if (saved.nick || saved.starCode || saved.uid) profile.fill(saved);
 
   const chips = new Map<number, { node: HTMLElement; inside: boolean }>();
-  const productOptions = items.map(({ itemId, name, icon }) => ({ value: itemId, label: name, icon }));
+  const productOptions = items.map(({ itemId, name, icon, qualityRank }) => ({ value: itemId, label: name, icon, qualityRank }));
 
   const combo = createCombobox({
     label: "搜索并选择商品",
@@ -188,13 +190,8 @@ async function boot() {
   function productChip(item: ShopChipItem) {
     const node = el("div", "market-chip");
     node.dataset.itemId = String(item.itemId);
-    const url = iconUrl(item.icon);
-    if (url) {
-      const img = el("img", "market-icon");
-      img.src = url;
-      img.alt = "";
-      node.append(img);
-    }
+    const icon = createMarketItemIcon(item.icon, itemById.get(item.itemId)?.qualityRank, "market-icon");
+    if (icon) node.append(icon);
     node.append(el("span", "market-chip-name", item.name));
     if (item.price != null) {
       const ref = el("span", "market-chip-ref");
@@ -481,7 +478,7 @@ async function boot() {
     render();
     void refresh();
   };
-  const cached = readMarketSnapshot<ShopPost>("shop");
+  const cached = readMarketSnapshot("shop");
   if (cached) showList(cached);
   onMarketSnapshot("shop", (data) => {
     showList(data);

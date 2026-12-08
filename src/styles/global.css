@@ -6633,6 +6633,30 @@ body {
   transform: translateY(-1px);
 }
 
+.creature-stars {
+  --star-shape: url('/assets/official/star-brown.png');
+  display: flex;
+}
+.creature-stars .entry-icon-btn.creature-star {
+  inline-size: 22px;
+  min-inline-size: 22px;
+}
+.creature-star {
+  background: transparent;
+}
+.creature-star::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  background: currentColor;
+  mask: var(--star-shape) center / contain no-repeat, var(--star-shape) center / 12px no-repeat;
+  mask-composite: exclude;
+}
+.creature-star[aria-pressed="true"]::before {
+  background: var(--yellow);
+  mask: var(--star-shape) center / contain no-repeat;
+}
+
 .entry-icon-btn.is-collect[aria-pressed="true"] {
   background: var(--green);
   color: #fff;
@@ -7844,98 +7868,6 @@ body {
   gap: 6px;
 }
 
-.card[data-tier] {
-  position: relative;
-  overflow: hidden;
-  border: 1.5px solid color-mix(in srgb, var(--tier) 26%, var(--line-soft));
-}
-
-.card[data-tier]::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3.5px;
-  background: linear-gradient(90deg, var(--tier), color-mix(in srgb, var(--tier) 55%, #ffffff));
-  opacity: 0.92;
-}
-
-.card[data-tier="blue"] {
-  --tier: var(--tier-blue);
-}
-
-.card[data-tier="purple"] {
-  --tier: var(--tier-purple);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tier-purple) 5%, var(--paper-card)) 0%, var(--paper-card) 42%);
-}
-
-.card[data-tier="gold"] {
-  --tier: var(--tier-gold);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tier-gold) 9%, var(--paper-card)) 0%, var(--paper-card) 46%);
-}
-
-.card[data-tier="prismatic"] {
-  --tier: var(--tier-prismatic);
-}
-
-/* 幻彩：边框使用彩虹渐变（渐变边框通过 padding-box 裁剪实现） */
-.card[data-tier="prismatic"] {
-  border: 2px solid transparent;
-  background:
-    linear-gradient(var(--paper-card), var(--paper-card)) padding-box,
-    var(--tier-prismatic-ring) border-box;
-}
-
-.card[data-tier="prismatic"]::before {
-  background: var(--tier-prismatic-band);
-}
-
-/* 图标圆环叠加彩虹描边 */
-.card-icon-core[data-tier="prismatic"] .card-tier-orb {
-  position: relative;
-  background: color-mix(in srgb, var(--tier-prismatic) 18%, var(--paper-card));
-  box-shadow:
-    0 0 0 2.5px transparent,
-    0 0 0 0 color-mix(in srgb, var(--tier-prismatic) 20%, transparent);
-}
-
-.card-icon-core[data-tier="prismatic"] .card-tier-orb::before {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  padding: 2.5px;
-  background: var(--tier-prismatic-ring);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-.card[data-tier="prismatic"]:hover {
-  border-color: transparent;
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--tier-prismatic) 30%, rgba(73, 60, 46, 0.08));
-}
-
-.card[data-tier="green"] {
-  --tier: var(--tier-green);
-}
-
-/* 白色品质：展示上按灰色处理（与 tier="gray" 相同配色），data-tier 仍为 white */
-.card[data-tier="white"],
-.card[data-tier="gray"] {
-  --tier: var(--tier-gray);
-}
-
-.card[data-tier]:hover {
-  border-color: color-mix(in srgb, var(--tier) 68%, var(--line-strong));
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--tier) 22%, rgba(73, 60, 46, 0.08));
-}
-
 .card-icon-core .card-head {
   align-items: center;
   gap: 6px;
@@ -7950,33 +7882,68 @@ body {
   align-items: center;
 }
 
+.compact-grid .card-icon-core {
+  --card-orb-size: 38px;
+  --card-orb-padding: 3px;
+}
+
 .card-icon-core .card-tier-orb {
-  width: 56px;
-  height: 56px;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: var(--card-orb-size, var(--card-orb-default-size, 56px));
+  height: var(--card-orb-size, var(--card-orb-default-size, 56px));
   border-radius: 50%;
-  padding: 6px;
-  background: color-mix(in srgb, var(--tier, var(--line-strong)) 20%, var(--paper-card));
-  box-shadow:
-    0 0 0 2.5px color-mix(in srgb, var(--tier, var(--line-strong)) 34%, transparent),
-    inset 0 0 14px color-mix(in srgb, var(--tier, var(--line-strong)) 24%, transparent);
+  padding: var(--card-orb-padding, var(--card-orb-default-padding, 6px));
+  background: color-mix(in srgb, var(--line-strong) 20%, var(--paper-card));
+  box-shadow: var(--card-orb-shadow,
+    0 0 0 2.5px color-mix(in srgb, var(--line-strong) 34%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--line-strong) 24%, transparent));
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card-icon-core:hover .card-tier-orb {
-  transform: scale(1.06) rotate(-3deg);
-  box-shadow:
+  --card-orb-shadow:
     0 0 0 3.5px color-mix(in srgb, var(--tier, var(--line-strong)) 54%, transparent),
     0 5px 14px color-mix(in srgb, var(--tier, var(--line-strong)) 36%, transparent);
+  transform: scale(1.06) rotate(-3deg);
 }
 
 .card-icon-core .card-tier-orb img {
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
+  min-width: 0;
+  min-height: 0;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16));
 }
 
-/* 主标签胶囊：固定中性样式，与物品名同色系、浅底、细边；不随 data-tier 变色（品质仅体现在卡片边框/光环） */
+.market-quality-icon {
+  display: inline-grid;
+  place-items: center;
+  min-width: 0;
+}
+.market-quality-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+[data-icon-tier="white"],
+[data-icon-tier="gray"] { --tier: var(--tier-gray); }
+[data-icon-tier="blue"] { --tier: var(--tier-blue); }
+[data-icon-tier="purple"] { --tier: var(--tier-purple); }
+[data-icon-tier="green"] { --tier: var(--tier-green); }
+[data-icon-tier="gold"] { --tier: var(--tier-gold); }
+[data-icon-tier="prismatic"] { --tier: var(--tier-prismatic); }
+:is(.thumb-box, .market-quality-icon)[data-icon-tier] {
+  --quality-icon-fill: color-mix(in srgb, var(--tier) 39%, var(--paper-card));
+  border-radius: 50%;
+  background: var(--quality-icon-fill);
+  box-shadow: var(--card-orb-shadow, 0 0 0 1.5px color-mix(in srgb, var(--tier) 72%, transparent));
+}
+:is(.thumb-box, .market-quality-icon)[data-icon-tier="prismatic"] {
+  border: 2px solid transparent;
+  background: linear-gradient(var(--quality-icon-fill), var(--quality-icon-fill)) padding-box, var(--tier-prismatic-ring) border-box;
+}
+
+/* 主标签胶囊使用中性色。 */
 .card-tier-pill {
   display: inline-flex;
   align-items: center;
@@ -7993,20 +7960,6 @@ body {
 }
 
 [data-theme="night"] .card-tier-pill {
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  color: var(--ink-2);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
-}
-
-.card[data-tier] .card-tier-pill,
-.card[data-tier="white"] .card-tier-pill {
-  background: var(--paper-warm);
-  color: var(--ink-2);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-}
-
-[data-theme="night"] .card[data-tier] .card-tier-pill,
-[data-theme="night"] .card[data-tier="white"] .card-tier-pill {
   background: color-mix(in srgb, var(--ink) 9%, transparent);
   color: var(--ink-2);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
@@ -8081,14 +8034,9 @@ body {
   .catalog-pagination {
     justify-content: center;
   }
-  .card-icon-core .card-tier-orb {
-    width: 48px;
-    height: 48px;
-    padding: 5px;
-  }
-  .card-icon-core .card-tier-orb img {
-    width: 36px;
-    height: 36px;
+  .card-icon-core {
+    --card-orb-default-size: 48px;
+    --card-orb-default-padding: 5px;
   }
 }
 

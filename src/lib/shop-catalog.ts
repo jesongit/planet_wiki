@@ -20,12 +20,6 @@ const shelfById = new Map(tabs.map(({ id, title }) => [id, title]));
 const shelfIdByGroup = new Map(groups.map(({ id, tabId }) => [id, tabId]));
 export const shopShelfTabs = Object.fromEntries(shelfById);
 
-// 按在售 itemId 核对各数据集：furniture / appearance 的 decorQualityRank 可直接匹配商品。
-// materials 没有商品品质字段，codex 中的 materialQualityRank 也没有命中在售材料。
-// gardening 中命中的是种子和生长链，qualityTiers 描述收获配置；有 rankCode / formCode 的作物产物、
-// 带 flowerQualityRank 的花卉，以及 cooking 的菜谱 / 菜品、creatures 的生物都没有命中在售 ID。
-const furniture = new Map(load("furniture").items.map((item) => [item.id, item]));
-const appearance = new Map(load("appearance").items.map((item) => [item.id, item]));
 const products = new Map<string, ShopProduct>();
 
 for (const { rowId, groupId, itemId, rawField10: price } of rows) {
@@ -44,17 +38,15 @@ for (const { rowId, groupId, itemId, rawField10: price } of rows) {
     continue;
   }
 
-  const furnishing = furniture.get(itemId);
-  const outfit = appearance.get(itemId);
-  const catalog = furnishing ? "furniture" : outfit ? "appearance" : undefined;
+  const name = item.name.trim();
   products.set(key, {
-    ...item,
-    name: item.name.trim(),
+    name,
+    icon: item.icon,
     itemId,
     shelfId,
     shelf,
-    href: catalog ? catalogSearchHref(`/${catalog}/`, item.name.trim()) : undefined,
-    quality: itemQuality((furnishing ?? outfit)?.decorQualityRank),
+    href: item.decor ? catalogSearchHref(`/${item.decor.catalog}/`, name) : undefined,
+    quality: itemQuality(item.decor?.qualityRank),
     price,
     rowIds: [rowId],
   });

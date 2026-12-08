@@ -47,11 +47,6 @@ const { dataVersion } = load("meta");
         一键加入 Q 群：164102240
       </a>
     </div>
-
-    <footer class="announce-footer">
-      <button class="announce-today-btn" type="button" data-announce-today>今日不再弹出</button>
-      <button class="announce-later-btn" type="button" data-announce-close>下次再说</button>
-    </footer>
   </div>
 </dialog>
 
@@ -102,13 +97,6 @@ const { dataVersion } = load("meta");
 </div>
 
 <script>
-  const KEY = "pp_announce_skip_date";
-  const today = () => new Date().toISOString().slice(0, 10);
-  let skipToday = false;
-  try {
-    skipToday = localStorage.getItem(KEY) === today();
-  } catch {}
-
   const dialog = document.getElementById("announceDialog") as HTMLDialogElement | null;
 
   // 右下角悬浮按钮：公告 / 置顶
@@ -125,38 +113,10 @@ const { dataVersion } = load("meta");
     });
   }
 
-  if (dialog && !skipToday) {
-    // 首次弹出延后到首帧之后：showModal() 会让整页进入 modal 状态并强制全量布局，
-    // 若在此同步执行会抢在首屏渲染与筛选脚本之前。双 rAF 保证首帧已提交；
-    // rAF 在后台标签页不触发，另用定时器兜底，确保一定会弹出（只执行一次）。
-    const show = () => {
-      if (!dialog || dialog.open) return;
-      try {
-        dialog.showModal();
-      } catch {}
-    };
-    let shown = false;
-    const once = () => {
-      if (shown) return;
-      shown = true;
-      clearTimeout(fallback);
-      show();
-    };
-    const fallback = window.setTimeout(once, 1500);
-    requestAnimationFrame(() => requestAnimationFrame(once));
-  }
-
   if (dialog) {
     dialog.addEventListener("click", (e) => {
       const target = e.target as HTMLElement;
       if (target.closest("[data-announce-close]") || e.target === dialog) dialog.close();
-      const todayBtn = target.closest("[data-announce-today]");
-      if (todayBtn) {
-        try {
-          localStorage.setItem(KEY, today());
-        } catch {}
-        dialog.close();
-      }
     });
   }
 </script>
@@ -199,7 +159,7 @@ const { dataVersion } = load("meta");
   }
   .announce-panel {
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
     max-height: 86dvh;
   }
   .announce-dialog::backdrop {
@@ -269,39 +229,5 @@ const { dataVersion } = load("meta");
   .announce-qq-btn:hover {
     background: var(--yellow-soft);
     transform: translateY(-1px);
-  }
-  .announce-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1.5px dashed var(--line-soft);
-  }
-  .announce-today-btn,
-  .announce-later-btn {
-    padding: 8px 14px;
-    border-radius: 12px;
-    border: none;
-    cursor: pointer;
-    font-size: 12.5px;
-    font-weight: 700;
-    transition: background-color 0.14s ease;
-  }
-  .announce-today-btn {
-    background: var(--paper-soft);
-    color: var(--ink-2);
-  }
-  .announce-today-btn:hover {
-    background: var(--paper-warm);
-    color: var(--ink);
-  }
-  .announce-later-btn {
-    background: var(--paper-warm);
-    color: var(--ink);
-  }
-  .announce-later-btn:hover {
-    background: var(--yellow-soft);
   }
 </style>

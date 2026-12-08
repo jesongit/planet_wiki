@@ -7,9 +7,67 @@ type Item = { itemId: number; updatedAt: number };
 type Owner<T> = { profile: Profile; items: T[] };
 type SavedPeriod<T> = { period: string; shops: Owner<T>[] };
 
-function sameOwner(a: Profile, b: Profile) {
+export function sameMarketOwner(a: Profile, b: Profile) {
   if (a.uid && b.uid) return a.uid === b.uid;
   return Boolean(a.starCode && a.starCode.toLowerCase() === b.starCode.toLowerCase());
+}
+
+function accountFields({ nick, starCode, uid }: Profile) {
+  return [["昵称", nick], ["星空码", starCode], ["UID", uid]].map(([label, value]) => {
+    const field = el("span", "market-personal-field");
+    field.append(el("strong", undefined, `${label}：`), `${value || MARKET_MISSING} `);
+    return field;
+  });
+}
+
+export function initMarketAccountPicker(dialog: HTMLDialogElement, onChange: () => void) {
+  const identity = dialog.querySelector<HTMLDetailsElement>("[data-personal-identity]")!;
+  const currentAccount = identity.querySelector<HTMLElement>("[data-personal-current]")!;
+  const accountOptions = identity.querySelector<HTMLElement>("[data-personal-options]")!;
+  let selected: Profile | undefined;
+
+  function get(owners: Profile[]) {
+    const saved = readProfile();
+    const accounts = new Map<string, Profile>();
+    for (const profile of [saved, ...readHistory(), ...owners, ...(selected ? [selected] : [])]) {
+      if (!profile.uid && !profile.starCode) continue;
+      const key = accountKey(profile);
+      if (!accounts.has(key)) accounts.set(key, profile);
+    }
+    const current = selected ? accounts.get(accountKey(selected)) : undefined;
+    return { accounts, profile: current ?? accounts.values().next().value ?? saved };
+  }
+
+  function render({ accounts, profile }: ReturnType<typeof get>) {
+    currentAccount.replaceChildren(...accountFields(profile));
+    accountOptions.replaceChildren(...[...accounts].map(([key, account]) => {
+      const option = el("button");
+      option.type = "button";
+      option.setAttribute("aria-pressed", String(key === accountKey(profile)));
+      option.append(...accountFields(account));
+      option.addEventListener("click", () => {
+        selected = account;
+        identity.open = false;
+        onChange();
+        currentAccount.focus();
+      });
+      return option;
+    }));
+    if (!accounts.size) accountOptions.append(el("span", "market-personal-field", "暂无可切换的账号"));
+  }
+
+  identity.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && identity.open) {
+      event.preventDefault();
+      identity.open = false;
+      currentAccount.focus();
+    }
+  });
+  dialog.addEventListener("click", (event) => {
+    if (identity.open && !identity.contains(event.target as Node)) identity.open = false;
+  });
+  const close = () => { identity.open = false; };
+  return { get, render, close, focus: () => currentAccount.focus() };
 }
 
 function collectItems<T extends Item>(items: T[]) {
@@ -30,13 +88,10 @@ export function initPersonalMarket<T extends Item>(options: {
   shareLines: (items: T[]) => string[];
 }) {
   const { dialog, button, storageKey, currentPeriod, renderItems } = options;
-  const identity = dialog.querySelector<HTMLDetailsElement>("[data-personal-identity]")!;
-  const currentAccount = identity.querySelector<HTMLElement>("[data-personal-current]")!;
-  const accountOptions = identity.querySelector<HTMLElement>("[data-personal-options]")!;
   const share = dialog.querySelector<HTMLButtonElement>("[data-personal-share]")!;
   let pending: SavedPeriod<T> | undefined;
   const ownerKey = (owner: Owner<T>) => accountKey(owner.profile);
-  let selected = "";
+  const picker = initMarketAccountPicker(dialog, render);
 
   function read(period: string): SavedPeriod<T> {
     if (pending && pending.period !== period) pending = undefined;
@@ -61,51 +116,21 @@ export function initPersonalMarket<T extends Item>(options: {
   }
 
   function current() {
-    const saved = readProfile();
     const state = read(currentPeriod());
-    const { shops } = state;
-    const accounts = new Map<string, Profile>();
-    for (const profile of [saved, ...readHistory(), ...shops.map((owner) => owner.profile)]) {
-      if (!profile.uid && !profile.starCode) continue;
-      const key = accountKey(profile);
-      if (!accounts.has(key)) accounts.set(key, profile);
-    }
-    const profile = accounts.get(selected) ?? accounts.values().next().value ?? saved;
-    const items = collectItems(shops.filter((owner) => sameOwner(owner.profile, profile)).flatMap((owner) => owner.items));
-    return { state, accounts, profile, items };
-  }
-
-  function accountFields({ nick, starCode, uid }: Profile) {
-    return [["昵称", nick], ["星空码", starCode], ["UID", uid]].map(([label, value]) => {
-      const field = el("span", "market-personal-field");
-      field.append(el("strong", undefined, `${label}：`), `${value || MARKET_MISSING} `);
-      return field;
-    });
+    const selection = picker.get(state.shops.map((owner) => owner.profile));
+    const items = collectItems(state.shops.filter((owner) => sameMarketOwner(owner.profile, selection.profile)).flatMap((owner) => owner.items));
+    return { state, ...selection, items };
   }
 
   function render() {
-    const { accounts, profile, items } = current();
-    currentAccount.replaceChildren(...accountFields(profile));
-    accountOptions.replaceChildren(...[...accounts].map(([key, account]) => {
-      const option = el("button");
-      option.type = "button";
-      option.setAttribute("aria-pressed", String(key === accountKey(profile)));
-      option.append(...accountFields(account));
-      option.addEventListener("click", () => {
-        selected = key;
-        identity.open = false;
-        render();
-        currentAccount.focus();
-      });
-      return option;
-    }));
-    if (!accounts.size) accountOptions.append(el("span", "market-personal-field", "暂无可切换的账号"));
-    renderItems(items, removeItem);
+    const selection = current();
+    picker.render(selection);
+    renderItems(selection.items, removeItem);
   }
 
   function removeItem(itemId: number) {
     const { state, profile } = current();
-    const shops = state.shops.map((owner) => sameOwner(owner.profile, profile)
+    const shops = state.shops.map((owner) => sameMarketOwner(owner.profile, profile)
       ? { ...owner, items: owner.items.filter((item) => item.itemId !== itemId) }
       : owner);
     try {
@@ -116,7 +141,7 @@ export function initPersonalMarket<T extends Item>(options: {
       return;
     }
     render();
-    currentAccount.focus();
+    picker.focus();
   }
 
   function syncPeriod() {
@@ -124,18 +149,8 @@ export function initPersonalMarket<T extends Item>(options: {
     else read(currentPeriod());
   }
 
-  initDialog({ dialog, openButton: button, onOpen: render, onClosed: () => { identity.open = false; } });
+  initDialog({ dialog, openButton: button, onOpen: render, onClosed: picker.close });
   button.hidden = false;
-  identity.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && identity.open) {
-      event.preventDefault();
-      identity.open = false;
-      currentAccount.focus();
-    }
-  });
-  dialog.addEventListener("click", (event) => {
-    if (identity.open && !identity.contains(event.target as Node)) identity.open = false;
-  });
   share.addEventListener("click", () => {
     render();
     const { profile, items } = current();

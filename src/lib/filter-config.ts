@@ -129,6 +129,8 @@ export const SEASONS = ["春季", "夏季", "秋季", "冬季"] as const;
 
 // 数值越小越靠前（高品质在前）。同时保留带「品质」后缀的旧名，兼容尚未更新的调用方。
 export const qualityOrder: Record<string, number> = {
+  焕彩: 0,
+  焕彩品质: 0,
   幻彩: 0,
   幻彩品质: 0,
   星屿特产: 1,
@@ -170,7 +172,7 @@ export const qualityOrder: Record<string, number> = {
 export function qualityDotClass(value: string): string {
   if (value === noQualityLabel) return "is-gray";
   // 与 qualityOrder 的键保持一致（新旧品质名都识别）。
-  if (value === "幻彩" || value === "幻彩品质") return "is-prismatic";
+  if (/^[幻焕]彩(?:品质)?$/.test(value)) return "is-prismatic";
   if (/金色|特产|DIY 套组|限定外观|果王|秘制/.test(value)) return "is-gold";
   if (value === "白色" || value === "白色品质" || value === "次品") return "is-white";
   if (value === "蓝色" || value === "蓝色品质") return "is-blue";

@@ -146,12 +146,13 @@ const seedSections = seedCategories.map(({ id, label }) => {
           ))}
         </div>
       </details>
-      <div class="market-position-legend" aria-label="商店位置颜色说明">
-        <span>颜色说明</span>
-        <span><i data-position-color="inside" aria-hidden="true"></i>商店内部</span>
-        <span><i data-position-color="outside" aria-hidden="true"></i>商店外部</span>
-      </div>
-      <MarketListings kind="shop" />
+      <MarketListings kind="shop">
+        <div slot="legend" class="market-position-legend" role="group" aria-label="商店位置颜色说明">
+          <strong>颜色说明</strong>
+          <span><i data-position-color="inside" aria-hidden="true"></i>商店内部</span>
+          <span><i data-position-color="outside" aria-hidden="true"></i>商店外部</span>
+        </div>
+      </MarketListings>
       <div class="detail-sheet market-empty" data-catalog-error role="status" hidden>
         <p class="detail-text">暂时无法加载商品目录，请刷新页面再试。</p>
       </div>
@@ -176,11 +177,10 @@ const seedSections = seedCategories.map(({ id, label }) => {
   }
   .market-position-legend {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    flex: none;
     align-items: center;
-    gap: 4px 10px;
-    margin-bottom: 5px;
+    gap: 4px 8px;
+    white-space: nowrap;
     font-size: 11px;
     color: var(--ink-muted);
   }

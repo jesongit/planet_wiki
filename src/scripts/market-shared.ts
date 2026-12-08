@@ -1,5 +1,7 @@
 // 互助频道（今日菜价 / 格连商店）前端共用模块。
 import type { MarketCatalog } from "@/lib/market-catalog";
+import { itemQuality, type IconTier } from "../lib/catalog-quality";
+import type { ConsignmentInput } from "../lib/consignment";
 import { searchQuery } from "./search-query";
 import { openShareImage } from "./share-image";
 import { cropPeriod, shopPeriod } from "../../functions/_lib/period.ts";
@@ -398,48 +400,73 @@ export function createMarketCountdown(element: HTMLElement, kind: "crops" | "sho
 // ---------- 首屏快照 ----------
 const SNAPSHOT_PREFIX = "pp_wiki_market_snapshot_v1:";
 
-export function readMarketSnapshot<Post>(kind: "crops" | "shop"): MarketResponse<Post> | undefined {
+export type ConsignmentListing = {
+  id: string;
+  period: string;
+  createdAt: number;
+  updatedAt: number;
+  profile: Publisher;
+  entry: ConsignmentInput;
+};
+
+type MarketSnapshotByKind = {
+  crops: MarketResponse<CropPost>;
+  shop: MarketResponse<ShopPost>;
+  consignments: { now: string; period: string; resetAt: string; listings: ConsignmentListing[] };
+};
+type MarketKind = keyof MarketSnapshotByKind;
+
+export function readMarketSnapshot<K extends MarketKind>(kind: K): MarketSnapshotByKind[K] | undefined {
   const now = Date.now();
   const current = kind === "crops" ? cropPeriod(now) : shopPeriod(now);
-  const cached = readJson<Partial<MarketResponse<Post>>>(SNAPSHOT_PREFIX + kind, {});
-  if (cached.period === current.period && cached.resetAt === current.resetAt && Array.isArray(cached.posts)) {
-    return cached as MarketResponse<Post>;
+  const cached = readJson<Partial<MarketSnapshotByKind[MarketKind]> & { listings?: unknown; posts?: unknown }>(SNAPSHOT_PREFIX + kind, {});
+  const key = kind === "consignments" ? "listings" : "posts";
+  if (cached?.period === current.period && cached.resetAt === current.resetAt && Array.isArray(cached[key])) {
+    return cached as MarketSnapshotByKind[K];
   }
 }
 
-type MarketPostByKind = { crops: CropPost; shop: ShopPost };
-type MarketKind = keyof MarketPostByKind;
-const marketRequests = new Map<MarketKind, Promise<MarketResponse<CropPost | ShopPost>>>();
+const marketRequests = new Map<MarketKind, Promise<MarketSnapshotByKind[MarketKind]>>();
+export const fetchConsignments = () => request<MarketSnapshotByKind["consignments"]>("/api/market/consignments");
 const SNAPSHOT_EVENT = "market-snapshot";
 
-export function writeMarketSnapshot<K extends MarketKind>(kind: K, data: MarketResponse<MarketPostByKind[K]>) {
+export function writeMarketSnapshot<K extends MarketKind>(kind: K, data: MarketSnapshotByKind[K]) {
   const cached = readMarketSnapshot(kind);
   if (cached && Date.parse(cached.now) >= Date.parse(data.now)) return;
   writeJson(SNAPSHOT_PREFIX + kind, data);
   window.dispatchEvent(new CustomEvent(SNAPSHOT_EVENT, { detail: { kind, data } }));
 }
 
-export function requestMarketSnapshot<K extends MarketKind>(kind: K): Promise<MarketResponse<MarketPostByKind[K]>> {
-  const cached = readMarketSnapshot<MarketPostByKind[K]>(kind);
+export function hideConsignmentInSnapshot(period: string, id: string) {
+  const cached = readMarketSnapshot("consignments");
+  if (cached?.period !== period || !cached.listings.some((listing) => listing.id === id)) return;
+  writeJson(SNAPSHOT_PREFIX + "consignments", {
+    ...cached,
+    listings: cached.listings.filter((listing) => listing.id !== id),
+  });
+}
+
+export function requestMarketSnapshot<K extends MarketKind>(kind: K): Promise<MarketSnapshotByKind[K]> {
+  const cached = readMarketSnapshot(kind);
   if (cached && Math.abs(Date.now() - Date.parse(cached.now)) < 60_000) return Promise.resolve(cached);
 
   const pending = marketRequests.get(kind);
-  if (pending) return pending as Promise<MarketResponse<MarketPostByKind[K]>>;
-  const request = { crops: fetchCrops, shop: fetchShop }[kind]();
+  if (pending) return pending as Promise<MarketSnapshotByKind[K]>;
+  const request = { crops: fetchCrops, shop: fetchShop, consignments: fetchConsignments }[kind]();
   marketRequests.set(kind, request);
   const clear = () => { marketRequests.delete(kind); };
   void request.then(clear, clear);
-  return request as Promise<MarketResponse<MarketPostByKind[K]>>;
+  return request as Promise<MarketSnapshotByKind[K]>;
 }
 
-export function onMarketSnapshot<K extends MarketKind>(kind: K, update: (data: MarketResponse<MarketPostByKind[K]>) => void) {
+export function onMarketSnapshot<K extends MarketKind>(kind: K, update: (data: MarketSnapshotByKind[K]) => void) {
   window.addEventListener(SNAPSHOT_EVENT, (event) => {
     const { kind: updatedKind, data } = (event as CustomEvent).detail;
     if (updatedKind === kind) update(data);
   });
   window.addEventListener("storage", (event) => {
     if (event.key !== SNAPSHOT_PREFIX + kind) return;
-    const data = readMarketSnapshot<MarketPostByKind[K]>(kind);
+    const data = readMarketSnapshot(kind);
     if (data) update(data);
   });
 }
@@ -509,7 +536,7 @@ export function formatPrice(price: number) {
 // ---------- 公开卡片的排序 ----------
 export const PUBLIC_LIST_LIMITS = { crops: 20, shop: 10 } as const;
 
-async function copyMarketText(text: string, success: string, fallback: string) {
+export async function copyMarketText(text: string, success: string, fallback: string) {
   try {
     await navigator.clipboard.writeText(text);
     toast(success);
@@ -520,7 +547,7 @@ async function copyMarketText(text: string, success: string, fallback: string) {
 
 type RankedMarketEntry = {
   post: { profile: Publisher };
-  entry: MarketEntry & { price?: number };
+  entry: { price?: number; updatedAt?: number };
 };
 
 export const MARKET_MISSING = "暂无";
@@ -529,11 +556,27 @@ export function marketShareLine({ post: { profile }, entry }: RankedMarketEntry)
   return [entry.price == null ? undefined : formatPrice(entry.price), displayNick(profile), profile.starCode || MARKET_MISSING, profile.uid || MARKET_MISSING].filter(Boolean).join("  ");
 }
 
+export function createMarketItemIcon(icon: string | null | undefined, quality?: number | IconTier, className = "") {
+  const src = iconUrl(icon);
+  if (!src) return;
+  const thumb = el("span", `market-quality-icon ${className}`.trim());
+  const tier = typeof quality === "number" ? itemQuality(quality)?.tier : quality;
+  if (tier) thumb.dataset.iconTier = tier;
+  const image = el("img");
+  image.src = src;
+  image.alt = "";
+  image.loading = "lazy";
+  image.decoding = "async";
+  thumb.append(image);
+  return thumb;
+}
+
 export function createMarketCard(
   template: HTMLTemplateElement,
-  item: { name: string; icon: string | null },
+  item: { name: string; icon: string | null; qualityRank?: number; iconTier?: IconTier },
   ranked: RankedMarketEntry[],
   referencePrice?: number | null,
+  shareLine?: (entry: RankedMarketEntry, index: number) => string,
 ) {
   const card = template.content.querySelector("article")!.cloneNode(true) as HTMLElement;
   const starLength = Math.max(0, ...ranked.map(({ post }) => post.profile.starCode.length));
@@ -544,15 +587,9 @@ export function createMarketCard(
   const title = card.querySelector<HTMLElement>(".card-title")!;
   title.textContent = item.name;
   title.title = item.name;
-  const url = iconUrl(item.icon);
-  if (url) {
+  const thumb = createMarketItemIcon(item.icon, item.iconTier ?? item.qualityRank, "thumb-box thumb-md card-tier-orb");
+  if (thumb) {
     card.classList.add("card-icon-core");
-    const thumb = el("span", "thumb-box thumb-md card-tier-orb");
-    const img = el("img");
-    img.src = url;
-    img.alt = "";
-    img.loading = "lazy";
-    thumb.append(img);
     card.querySelector(".card-title-row")!.prepend(thumb);
   }
   const price = priceFragment(referencePrice);
@@ -584,7 +621,7 @@ export function createMarketCard(
       width: 440,
       lines: [
         ...(referencePrice == null ? [] : [`参考价 ${formatPrice(referencePrice)} 碎钱`]),
-        ...ranked.slice(0, 3).map(marketShareLine),
+        ...ranked.slice(0, 3).map(shareLine ?? marketShareLine),
       ],
     });
   });
@@ -612,8 +649,10 @@ export function createMarketRow(params: {
   post: { profile: Publisher };
   price?: number;
   shopPosition?: "inside" | "outside";
+  showMissingNick?: boolean;
+  showPublisher?: boolean;
 }) {
-  const { post, price, shopPosition } = params;
+  const { post, price, shopPosition, showPublisher = true } = params;
   const row = el("li", "market-list-row");
   if (shopPosition) {
     const location = shopPosition === "inside" ? "商店内部" : "商店外部";
@@ -627,9 +666,10 @@ export function createMarketRow(params: {
     priceNode.append(fragment);
     row.append(priceNode);
   }
+  if (!showPublisher) return row;
   const { starCode, uid } = post.profile;
   const nick = el("span", "market-nick");
-  const name = displayNick(post.profile);
+  const name = params.showMissingNick ? post.profile.nick || MARKET_MISSING : displayNick(post.profile);
   nick.title = name;
   nick.append(el("span", "market-nick-text", name));
   row.append(nick, createIdentityCell("星空码", starCode, "blue"), createIdentityCell("UID", uid, "gold"));
@@ -722,6 +762,8 @@ export interface ComboOption {
   value: number;
   label: string;
   icon?: string | null;
+  qualityRank?: number;
+  iconTier?: IconTier;
   /** 分组标题（为空或搜索中不显示分组） */
   group?: string;
   /** 额外搜索关键词 */
@@ -745,9 +787,10 @@ export function createCombobox(params: {
   label: string;
   placeholder: string;
   items: ComboOption[];
+  maxResults?: number;
   onSelect?: (value: number | undefined) => void;
 }): Combobox {
-  const { label, placeholder, onSelect } = params;
+  const { label, placeholder, maxResults = 60, onSelect } = params;
   let items = params.items;
   let current: number | undefined;
   let visible: ComboOption[] = [];
@@ -784,7 +827,7 @@ export function createCombobox(params: {
       ? items.filter((item) => matches(item.label, item.keywords?.toLowerCase(), item.value))
       : items;
     list.replaceChildren();
-    visible = matched.slice(0, 60);
+    visible = matched.slice(0, maxResults);
     active = -1;
     if (!visible.length) {
       list.append(el("div", "market-combo-empty", "没有匹配的结果"));
@@ -800,14 +843,8 @@ export function createCombobox(params: {
       option.type = "button";
       option.setAttribute("role", "option");
       option.dataset.value = String(item.value);
-      const url = iconUrl(item.icon);
-      if (url) {
-        const img = el("img", "market-icon");
-        img.src = url;
-        img.alt = "";
-        img.loading = "lazy";
-        option.append(img);
-      }
+      const icon = createMarketItemIcon(item.icon, item.iconTier ?? item.qualityRank, "market-icon");
+      if (icon) option.append(icon);
       option.append(el("span", undefined, item.label));
       // 阻止按下时输入框失焦，点击才能正常触发
       option.addEventListener("mousedown", (event) => event.preventDefault());

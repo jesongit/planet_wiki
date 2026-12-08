@@ -1,21 +1,27 @@
 ---
 import Card from "./Card.astro";
+import MarketShareNote from "./MarketShareNote.astro";
 
 interface Props {
-  kind: "crops" | "shop";
+  kind: "crops" | "shop" | "consignments";
 }
 
 const { kind } = Astro.props;
-const columns = ["昵称", "星空码", "UID"];
+const columns = kind === "consignments" ? ["数量", "价格", "昵称", "星空码", "UID", "闲鱼", "互动"] : ["昵称", "星空码", "UID"];
 if (kind === "crops") columns.unshift("价格");
 ---
 
+<div class="market-list-intro">
+  <MarketShareNote />
+  <slot name="legend" />
+</div>
 <div class="grid compact-grid market-listings" data-list></div>
 <template data-market-card>
   <Card title="" class={`market-listing market-listing-${kind}`} showPlaceholder={false}>
     <button slot="head-right" class="btn-storybook market-share" type="button">分享</button>
     <div class="market-list-body">
       <div class="market-list-head" aria-hidden="true">
+        {kind === "consignments" && <><span data-creature-column>星级</span><span data-creature-column>尺寸</span></>}
         {columns.map((label) => <span class:list={{ "market-list-nick-head": label === "昵称" }}>{label}</span>)}
       </div>
       <div class="market-list-viewport">
@@ -26,6 +32,13 @@ if (kind === "crops") columns.unshift("价格");
 </template>
 
 <style is:global>
+  .market-list-intro {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-bottom: 6px;
+  }
   [data-market-page] .market-listings {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 398px), 1fr));
     align-items: start;
@@ -97,20 +110,58 @@ if (kind === "crops") columns.unshift("价格");
     --market-list-row-height: 26px;
     --market-list-row-gap: 2px;
     --market-list-visible-rows: 3;
-    --market-list-icon-size: 38px;
     --market-list-star-width: 68px;
     --market-list-uid-width: 82px;
     min-width: 0;
     container-type: inline-size;
   }
+  :is(.market-listing-crops, .market-listing-consignments) {
+    --market-list-visible-rows: 5;
+  }
   .market-listing-crops {
-    --market-list-visible-rows: 10;
     --market-list-price-column: 56px;
     --market-list-price-space: 60px;
   }
+  .market-listing-consignments .market-list-body {
+    --market-list-columns: 27px 48px minmax(40px, 1fr) minmax(61px, auto) minmax(68px, auto) 38px 34px;
+  }
+  .market-listing-consignments[data-consignment-creature] .market-list-body {
+    --market-list-columns: 26px 36px 24px 42px minmax(34px, 1fr) minmax(57px, auto) minmax(62px, auto) 33px 32px;
+  }
+  .market-listing-consignments[data-consignment-creature] :is(.market-list-head, .market-list-row) {
+    column-gap: 2px;
+  }
+  .market-listing-consignments:not([data-consignment-creature]) [data-creature-column] {
+    display: none;
+  }
+  .market-listing-consignments[data-consignment-creature] :is(.market-list-head, .market-list-viewport) {
+    min-width: 372px;
+  }
+  .market-listing-consignments .market-list-head,
+  .market-listing-consignments .market-list-viewport {
+    min-width: 345px;
+  }
+  .market-listing-consignments .market-list-row {
+    font-size: 11px;
+  }
+  .market-listing-consignments .market-list-row .market-identity {
+    font-size: 10px;
+    padding-inline: 3px;
+  }
+  .market-listing-consignments .market-price-icon {
+    width: 15px;
+    height: 15px;
+  }
+  .market-listing-consignments .market-consignment-measure {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   .market-listings .market-listing .card-head {
-    min-height: var(--market-list-icon-size);
+    min-height: var(--card-orb-size, 38px);
     align-items: center;
+  }
+  .market-listing .card-head > .card-head-right {
+    align-self: center;
   }
   .market-listing .card-title-row {
     min-width: 0;
@@ -131,18 +182,6 @@ if (kind === "crops") columns.unshift("价格");
     padding-inline: 10px;
     font-size: 12px;
     cursor: pointer;
-  }
-  .market-listing .card-tier-orb {
-    width: var(--market-list-icon-size);
-    height: var(--market-list-icon-size);
-    padding: 3px;
-    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  }
-  .market-listing.card-icon-core .card-tier-orb img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center;
   }
   .market-listing-ref {
     flex: none;
@@ -248,10 +287,25 @@ if (kind === "crops") columns.unshift("价格");
     --market-button-accent: var(--yellow-hover);
     --market-button-text: var(--ink);
   }
+  .market-list-row button.market-identity.tag-purple {
+    --market-button-accent: var(--purple-ink);
+  }
+  .market-list-row button.market-identity.tag-red {
+    --market-button-accent: var(--coral-ink);
+  }
   .market-list-row button.market-identity:enabled:is(:hover, :focus-visible) {
     color: var(--market-button-text, var(--market-button-accent, var(--ink)));
     background-color: color-mix(in srgb, var(--market-button-accent, var(--ink)) 20%, var(--paper-card));
     box-shadow: inset 0 0 0 2px var(--market-button-accent, var(--ink));
+  }
+  .market-list-row .market-identity.market-listing-confirm {
+    font-family: inherit;
+    font-size: inherit;
+    touch-action: manipulation;
+  }
+  .market-list-row button.market-identity.market-listing-confirm[data-listing-confirming] {
+    color: var(--paper-card);
+    background-color: var(--coral-ink);
   }
   @container (max-width: 295px) {
     .market-list-body {
@@ -263,6 +317,8 @@ if (kind === "crops") columns.unshift("价格");
       display: none;
     }
   }
+  .market-listing-consignments .market-list-nick-head { display: block; }
+  .market-listing-consignments .market-list-row .market-nick { display: flex; }
   @container (250px <= width <= 295px) {
     .market-listing-shop .market-list-body {
       --market-list-nick-space: 46px;

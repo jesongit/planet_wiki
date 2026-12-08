@@ -42,12 +42,16 @@ export async function requireCatalog(ctx: MarketContext): Promise<CatalogIndex> 
 }
 
 /** 写接口的公共前置：同源校验 → 建表 → 限流。顺序原则：越便宜的检查越先做，匿名请求在触碰数据库前就被挡掉。 */
-export async function prepareWriteNoCatalog(ctx: MarketContext): Promise<{ db: D1Database }> {
+export async function prepareWriteNoCatalog(
+  ctx: MarketContext,
+  { cleanupExpiredLimits = false } = {},
+): Promise<{ db: D1Database }> {
   assertSameOrigin(ctx.request);
   const db = requireDb(ctx);
   await ensureSchema(db);
   const limit = await checkRateLimit(db, clientIp(ctx.request), undefined, ctx.env);
   assertRateLimit(limit);
+  if (cleanupExpiredLimits && !isMarketDev(ctx.env)) fireAndForget(ctx, cleanupRateLimits(db));
   return { db };
 }
 

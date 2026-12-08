@@ -2,7 +2,6 @@
 import { cropPeriod } from "../../functions/_lib/period";
 import { initPersonalMarket } from "./market-personal";
 import { openShareImage } from "./share-image";
-import { searchQuery } from "./search-query";
 import {
   LIMITS,
   MARKET_MISSING,
@@ -11,11 +10,11 @@ import {
   createCombobox,
   createMarketCard,
   createMarketCountdown,
+  createMarketItemIcon,
   createMarketRow,
   el,
   fetchCrops,
   marketShareLine,
-  iconUrl,
   identityKey,
   initDialog,
   initProfile,
@@ -52,15 +51,13 @@ async function boot() {
   const publishStatus = root!.querySelector<HTMLElement>("[data-publish-status]")!;
   const listBox = root!.querySelector<HTMLElement>("[data-list]")!;
   const cardTemplate = root!.querySelector<HTMLTemplateElement>("[data-market-card]")!;
-  const searchInput = root!.querySelector<HTMLInputElement>("[data-search]")!;
-  const filterCount = root!.querySelector<HTMLOutputElement>("[data-filter-count]")!;
   const catalogError = root!.querySelector<HTMLElement>("[data-catalog-error]")!;
   const emptyEl = root!.querySelector<HTMLElement>("[data-empty]")!;
-  const noMatchEl = root!.querySelector<HTMLElement>("[data-no-match]")!;
   const loadError = root!.querySelector<HTMLElement>("[data-load-error]")!;
   const countdownEl = root!.querySelector<HTMLElement>("[data-countdown]")!;
   const countPill = root!.querySelector<HTMLElement>("[data-count-pill]")!;
   let rankedCrops: { crop: Crop; ranked: Quote[] }[] = [];
+  const cropById = new Map<number, Crop>();
   root!.querySelector("[data-share-all]")!.addEventListener("click", () => {
     if (!rankedCrops.length) {
       toast("本时段还没有可以分享的报价");
@@ -105,7 +102,7 @@ async function boot() {
       }
       personalQuotes.replaceChildren(...items.map((item) => {
         const row = el("div", "market-crop-row");
-        row.append(cropName(item), priceFragment(item.price)!);
+        row.append(cropName(cropById.get(item.itemId) ?? item), priceFragment(item.price)!);
         return row;
       }));
     },
@@ -130,13 +127,13 @@ async function boot() {
   // 只渲染目录返回的作物，不自行补全
   const crops = catalog.crops.crops;
   catalogError.hidden = crops.length > 0;
-  const cropById = new Map<number, Crop>(crops.map((crop) => [crop.cropId, crop] as const));
+  for (const crop of crops) cropById.set(crop.cropId, crop);
   const profile = initProfile(root!.querySelector("[data-market-profile]"), () => syncPublishState());
   const saved = readProfile();
   if (saved.nick || saved.starCode || saved.uid) profile.fill(saved);
 
   const rows = new Map<number, { crop: Crop; price: HTMLInputElement }>();
-  const cropOptions = crops.map(({ cropId, name, icon }) => ({ value: cropId, label: name, icon }));
+  const cropOptions = crops.map(({ cropId, name, icon, iconTier }) => ({ value: cropId, label: name, icon, iconTier }));
   const combo = createCombobox({
     label: "搜索并选择作物",
     placeholder: "作物名、ID 或拼音首字母…",
@@ -164,15 +161,10 @@ async function boot() {
     max: crop.priceMax ?? catalog.crops.priceMax,
   });
 
-  function cropName(crop: Pick<Crop, "name" | "icon">) {
+  function cropName(crop: Pick<Crop, "name" | "icon" | "iconTier">) {
     const name = el("span", "market-crop-name");
-    const url = iconUrl(crop.icon);
-    if (url) {
-      const icon = el("img", "market-icon");
-      icon.src = url;
-      icon.alt = "";
-      name.append(icon);
-    }
+    const icon = createMarketItemIcon(crop.icon, crop.iconTier, "market-icon");
+    if (icon) name.append(icon);
     name.append(el("span", undefined, crop.name));
     return name;
   }
@@ -279,13 +271,9 @@ async function boot() {
 
   function render() {
     if (!posts) return;
-    const { text: term, matches } = searchQuery(searchInput.value);
     const cards = document.createDocumentFragment();
     const total = rankedCrops.length;
     for (const { crop, ranked } of rankedCrops) {
-      if (term && !matches(crop.name, "", crop.cropId)
-        && !ranked.some(({ post }) => matches(post.profile.nick, "", [post.id, post.profile.uid, post.profile.starCode].join(" ")))) continue;
-
       const { card, list } = createMarketCard(cardTemplate, crop, ranked);
       for (const { post, entry } of ranked) {
         list.append(createMarketRow({ post, price: entry.price }));
@@ -293,14 +281,9 @@ async function boot() {
       cards.append(card);
     }
     listBox.replaceChildren(cards);
-    filterCount.textContent = `共 ${listBox.childElementCount} / ${total}`;
-    filterCount.hidden = false;
     countPill.textContent = `${totals?.items ?? total} 种作物 · ${totals?.posts ?? posts.length} 位谷民报价`;
     emptyEl.hidden = crops.length === 0 || total > 0;
-    noMatchEl.hidden = total === 0 || listBox.childElementCount > 0;
   }
-
-  searchInput.addEventListener("input", render);
 
   let shownAt = -Infinity;
   function showList(data: MarketResponse<CropPost>) {
@@ -406,7 +389,7 @@ async function boot() {
     render();
     void refresh();
   };
-  const cached = readMarketSnapshot<CropPost>("crops");
+  const cached = readMarketSnapshot("crops");
   if (cached) showList(cached);
   onMarketSnapshot("crops", (data) => {
     showList(data);

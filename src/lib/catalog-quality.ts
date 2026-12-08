@@ -1,3 +1,5 @@
+export type IconTier = "prismatic" | "gold" | "purple" | "blue" | "green" | "white" | "gray";
+
 const cropQualityByRank = {
   inferior: { tier: "white", label: "次品" },
   normal: { tier: "green", label: "常规" },
@@ -20,7 +22,7 @@ const itemQualities = {
   1: { tier: "blue", label: "蓝色" },
   2: { tier: "purple", label: "紫色" },
   3: { tier: "gold", label: "金色" },
-  4: { tier: "prismatic", label: "幻彩" },
+  4: { tier: "prismatic", label: "焕彩" },
 } as const;
 
 export function itemQuality(rank?: number) {
