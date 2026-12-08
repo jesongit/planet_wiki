@@ -31,42 +31,85 @@
   color: var(--ink);
 }
 
-.timeline-head-sub {
+.timeline-birthdays {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+
+.timeline-birthdays h3,
+.timeline-birthdays-empty {
+  margin: 0;
   font-size: 11.5px;
   color: var(--ink-muted);
-  font-weight: 600;
 }
 
-.home-calendar .timeline-milestones-legend {
-  gap: 5px;
-}
+.home-calendar [data-birthday-status="ended"] { --birthday-color: var(--ink-muted); }
+.home-calendar [data-birthday-status="active"] { --birthday-color: var(--green-dark); }
+.home-calendar [data-birthday-status="upcoming"] { --birthday-color: var(--blue-book); }
+[data-theme="night"] .home-calendar [data-birthday-status="active"] { --birthday-color: #a9e6bf; }
+[data-theme="night"] .home-calendar [data-birthday-status="upcoming"] { --birthday-color: #b4c8ff; }
 
-.home-calendar .timeline-ms-chip {
+.home-calendar .timeline-birthday-chip {
   padding: 2px 8px;
   font-size: 11px;
-  gap: 4px;
+  gap: 5px;
   background: var(--paper-soft);
   border-color: var(--line-soft);
+  color: var(--ink-muted);
 }
 
-.home-calendar .timeline-ms-chip b {
+.home-calendar .timeline-birthday-chip b {
   font-weight: 800;
   color: var(--ink);
 }
 
-.tl-ms-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: var(--yellow-hover);
+.timeline-birthday-status {
+  color: var(--birthday-color);
+  font-weight: 800;
 }
 
-.tl-ms-dot.is-blue { background: var(--blue-book); }
-.tl-ms-dot.is-gold { background: var(--tier-gold, #f5b301); }
-.tl-ms-dot.is-coral { background: var(--coral); }
-.tl-ms-dot.is-purple { background: var(--tier-purple, #c56cf0); }
-.tl-ms-dot.is-green { background: var(--green); }
+.home-calendar .timeline-birthday-chip[data-birthday-status="active"] {
+  border-color: var(--birthday-color);
+  background: color-mix(in srgb, var(--birthday-color) 11%, var(--paper-card));
+}
+
+.timeline-birthday-chip:hover b,
+.timeline-birthday-row:hover .timeline-birthday-marker span:first-of-type {
+  text-decoration: underline;
+}
+
+.timeline-birthday-marker {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--birthday-color);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translate(-4px, -50%);
+}
+
+.timeline-birthday-marker.is-label-left {
+  flex-direction: row-reverse;
+  transform: translate(calc(-100% + 4px), -50%);
+}
+
+.timeline-birthday-marker i {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+[data-birthday-status="active"] .timeline-birthday-marker i {
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 23%, transparent);
+}
 
 .home-calendar .timeline-board {
   gap: 4px;
@@ -594,8 +637,8 @@
   .home-calendar {
     padding: 10px 12px 12px;
   }
-  .home-calendar .timeline-milestones-legend {
-    display: none;
+  .home-calendar .timeline-birthdays {
+    width: 100%;
   }
   .home-calendar .timeline-tick-pin:nth-child(even) {
     display: none;

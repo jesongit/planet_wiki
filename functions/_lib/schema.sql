@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS market_items (
   post_id TEXT NOT NULL REFERENCES market_posts(id) ON DELETE CASCADE,
   catalog_id INTEGER NOT NULL,
   price INTEGER,
+  inside INTEGER NOT NULL DEFAULT 0 CHECK (inside IN (0, 1)),
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (post_id, catalog_id)
 );

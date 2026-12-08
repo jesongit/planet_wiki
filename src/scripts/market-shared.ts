@@ -30,7 +30,7 @@ export interface ShopPost {
   createdAt: number;
   updatedAt: number;
   profile: Publisher;
-  items: (MarketEntry & { itemId: number })[];
+  items: (MarketEntry & { itemId: number; inside?: boolean })[];
 }
 export interface MarketState {
   now: string;
@@ -601,9 +601,16 @@ export function createMarketRow(params: {
   post: { profile: Publisher };
   isMine: boolean;
   price?: number;
+  shopPosition?: "inside" | "outside";
 }) {
-  const { post, isMine, price } = params;
+  const { post, isMine, price, shopPosition } = params;
   const row = el("li", `market-list-row${isMine ? " is-mine" : ""}`);
+  if (shopPosition) {
+    const location = shopPosition === "inside" ? "商店内部" : "商店外部";
+    row.dataset.shopPosition = shopPosition;
+    row.title = location;
+    row.setAttribute("aria-label", `${displayNick(post.profile)} · ${location}`);
+  }
   const fragment = priceFragment(price, undefined, false);
   if (fragment) {
     const priceNode = el("span", "market-price");

@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS market_items (
   post_id TEXT NOT NULL REFERENCES market_posts(id) ON DELETE CASCADE,
   catalog_id INTEGER NOT NULL,
   price INTEGER,
+  inside INTEGER NOT NULL DEFAULT 0 CHECK (inside IN (0, 1)),
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (post_id, catalog_id)
 );
@@ -62,9 +63,21 @@ async function verify(db: D1Database): Promise<void> {
     .bind(...TABLES)
     .all<{ name: string }>();
   const names = new Set((res.results ?? []).map((r) => r.name));
-  if (TABLES.every((table) => names.has(table))) return;
-  // D1 的 db.exec() 按行拆句，会截断多行建表语句。按分号拆出完整语句，再用 batch 执行。
-  await db.batch(statements().map((sql) => db.prepare(sql)));
+  if (!TABLES.every((table) => names.has(table))) {
+    // D1 的 db.exec() 按行拆句，会截断多行建表语句。
+    await db.batch(statements().map((sql) => db.prepare(sql)));
+  }
+  const hasInside = async () => {
+    const { results } = await db.prepare("PRAGMA table_info(market_items)").all<{ name: string }>();
+    return results.some(({ name }) => name === "inside");
+  };
+  if (await hasInside()) return;
+  try {
+    await db.prepare("ALTER TABLE market_items ADD COLUMN inside INTEGER NOT NULL DEFAULT 0 CHECK (inside IN (0, 1))").run();
+  } catch (error) {
+    // 其它 isolate 可能已经完成了同一个迁移。
+    if (!(await hasInside())) throw error;
+  }
 }
 
 /** 按原顺序拆出完整建表语句。 */

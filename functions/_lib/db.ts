@@ -13,13 +13,14 @@ interface ItemRow {
   updated_at: number;
   catalog_id: number;
   price: number | null;
+  inside: number;
   item_at: number;
   reports: number;
   likes: number;
 }
 
 const ITEM_ROW_COLUMNS = `p.id, p.nick, p.star_code, p.uid, p.created_at, p.updated_at,
-  i.catalog_id, i.price, i.updated_at AS item_at,
+  i.catalog_id, i.price, i.inside, i.updated_at AS item_at,
   (SELECT COUNT(*) FROM market_reports r WHERE r.post_id = p.id AND r.catalog_id = i.catalog_id) AS reports,
   (SELECT COUNT(*) FROM market_likes l WHERE l.post_id = p.id AND l.catalog_id = i.catalog_id) AS likes`;
 const PERIOD_ITEMS = `FROM market_posts p JOIN market_items i ON i.post_id = p.id
@@ -56,7 +57,7 @@ export async function listRankedPosts(db: D1Database, channel: MarketChannel, pe
         ) AS position
         FROM entries
       )
-      SELECT id, nick, star_code, uid, created_at, updated_at, catalog_id, price, item_at, reports, likes
+      SELECT id, nick, star_code, uid, created_at, updated_at, catalog_id, price, inside, item_at, reports, likes
       FROM ranked WHERE position <= ?
       ORDER BY updated_at DESC, id DESC, catalog_id
     `).bind(...params, limit),
@@ -90,7 +91,7 @@ function groupPosts(channel: MarketChannel, period: string, rows: ItemRow[]): (C
     }
     const stats = { updatedAt: row.item_at, reports: row.reports, likes: row.likes };
     if ("entries" in post) post.entries.push({ cropId: row.catalog_id, price: row.price!, ...stats });
-    else post.items.push({ itemId: row.catalog_id, ...stats });
+    else post.items.push({ itemId: row.catalog_id, ...stats, ...(row.inside === 1 && { inside: true }) });
   }
   return [...posts.values()];
 }
@@ -100,7 +101,7 @@ const NEWER_PERIOD = `SELECT 1 FROM market_posts WHERE channel = ? AND period > 
 const SNAPSHOT = `
   SELECT targets.value ->> 0 AS identity,
          json_array(p.id, p.nick, p.star_code, p.uid, p.profile_at, p.created_at, p.updated_at,
-           (SELECT json_group_array(json_array(i.catalog_id, i.price, i.updated_at) ORDER BY i.catalog_id)
+           (SELECT json_group_array(json_array(i.catalog_id, i.price, i.updated_at, i.inside) ORDER BY i.catalog_id)
             FROM json_each(targets.value, '$[1]') keys
             CROSS JOIN market_items i ON i.post_id = p.id AND i.catalog_id = keys.value
             WHERE p.id IS NOT NULL)) AS snapshot,
@@ -109,7 +110,7 @@ const SNAPSHOT = `
   LEFT JOIN market_posts p ON p.channel = ? AND p.period = ? AND p.identity = targets.value ->> 0
 `;
 
-type Snapshot = [string | null, string, string, string, number, number, number, [number, number | null, number][]];
+type Snapshot = [string | null, string, string, string, number, number, number, [number, number | null, number, number][]];
 type Target = [identity: string, catalogIds: number[]];
 type MarketPlan = Exclude<ReturnType<typeof planSubmissions>, { conflicts: CropConflict[] }>;
 
@@ -198,7 +199,7 @@ export async function writeSubmissions(
         newIds.set(identity, randomId());
         continue;
       }
-      const items = new Map(rows.map(([catalogId, price, updatedAt]) => [catalogId, { catalogId, price, updatedAt }]));
+      const items = new Map(rows.map(([catalogId, price, updatedAt, inside]) => [catalogId, { catalogId, price, updatedAt, inside: inside === 1 }]));
       existing.push({ identity, id, post: { profile: { nick, starCode, uid }, profileAt, createdAt, updatedAt }, items });
     }
     const planned = planSubmissions(channel, submissions, existing, newIds, mode);
@@ -226,14 +227,14 @@ export async function writeSubmissions(
           profile_at = excluded.profile_at, updated_at = excluded.updated_at
       `).bind(channel, period, JSON.stringify(group)));
     }
-    const itemRows = planned.itemsToUpsert.map(({ postId, catalogId, price, updatedAt }) => [
-      `${postId}:${catalogId}`, postId, catalogId, price, updatedAt,
+    const itemRows = planned.itemsToUpsert.map(({ postId, catalogId, price, updatedAt, inside }) => [
+      `${postId}:${catalogId}`, postId, catalogId, price, updatedAt, Number(inside === true),
     ]);
     for (const group of chunks(itemRows, 5000)) {
       statements.push(db.prepare(`
-        INSERT INTO market_items (id, post_id, catalog_id, price, updated_at)
-        SELECT value ->> 0, value ->> 1, value ->> 2, value ->> 3, value ->> 4 FROM json_each(?) WHERE 1
-        ON CONFLICT(post_id, catalog_id) DO UPDATE SET price = excluded.price, updated_at = excluded.updated_at
+        INSERT INTO market_items (id, post_id, catalog_id, price, updated_at, inside)
+        SELECT value ->> 0, value ->> 1, value ->> 2, value ->> 3, value ->> 4, value ->> 5 FROM json_each(?) WHERE 1
+        ON CONFLICT(post_id, catalog_id) DO UPDATE SET price = excluded.price, updated_at = excluded.updated_at, inside = excluded.inside
       `).bind(JSON.stringify(group)));
     }
     if (catalogIds.size) statements.push(...pruneItems(db, channel, period, catalogIds));

@@ -153,7 +153,7 @@ async function boot() {
   const saved = readProfile();
   if (saved.nick || saved.starCode || saved.uid) profile.fill(saved);
 
-  const chips = new Map<number, HTMLElement>();
+  const chips = new Map<number, { node: HTMLElement; inside: boolean }>();
   const productOptions = items.map(({ itemId, name, icon }) => ({ value: itemId, label: name, icon }));
 
   const combo = createCombobox({
@@ -170,10 +170,11 @@ async function boot() {
       }
       const chip = buildChip(item);
       chips.set(item.itemId, chip);
-      chipsBox.append(chip);
+      chipsBox.append(chip.node);
       syncComboOptions();
     },
   });
+  combo.root.querySelector("input")?.setAttribute("aria-describedby", "market-shop-position-help");
   productSearch.append(combo.root);
 
   function syncComboOptions() {
@@ -196,19 +197,30 @@ async function boot() {
       ref.append(priceFragment(item.price)!);
       node.append(ref);
     }
+    const chip = { node, inside: false };
+    const inside = el("button", "icon-btn market-chip-inside", "内");
+    inside.type = "button";
+    inside.title = "标记为商店内部";
+    inside.setAttribute("aria-label", `${item.name}：商店内部`);
+    inside.setAttribute("aria-pressed", "false");
+    inside.addEventListener("click", () => {
+      chip.inside = !chip.inside;
+      inside.setAttribute("aria-pressed", String(chip.inside));
+    });
+    node.append(inside);
     const remove = el("button", "icon-btn", "✕");
     remove.type = "button";
     remove.setAttribute("aria-label", `移除 ${item.name}`);
     remove.title = "移除";
     remove.addEventListener("click", () => removeChip(item.itemId));
     node.append(remove);
-    return node;
+    return chip;
   }
 
   function removeChip(itemId: number) {
     const chip = chips.get(itemId);
     if (!chip) return;
-    chip.remove();
+    chip.node.remove();
     chips.delete(itemId);
     syncComboOptions();
   }
@@ -325,8 +337,9 @@ async function boot() {
     const cards = document.createDocumentFragment();
     for (const { item, ranked } of matches.slice(start, start + PAGE_SIZE)) {
       const { card, list } = createMarketCard(cardTemplate, item, ranked, item.price);
-      for (const { post } of ranked) {
-        list.append(createMarketRow({ post, isMine: mine(post) }));
+      for (const { post, entry } of ranked) {
+        const shopPosition = entry.inside === true ? "inside" : "outside";
+        list.append(createMarketRow({ post, isMine: mine(post), shopPosition }));
       }
       cards.append(card);
     }
@@ -413,8 +426,8 @@ async function boot() {
     if (busy) return;
     const who = profile.validate();
     if (!who) return;
-    const itemIds = [...chips.keys()];
-    if (!itemIds.length) {
+    const selected = Array.from(chips, ([itemId, { inside }]) => ({ itemId, inside }));
+    if (!selected.length) {
       toast("先添加至少一件商品");
       return;
     }
@@ -423,7 +436,7 @@ async function boot() {
     try {
       await request<{ post: ShopPost }>("/api/market/shop", {
         method: "POST",
-        body: JSON.stringify({ profile: who, items: itemIds.map((itemId) => ({ itemId })) }),
+        body: JSON.stringify({ profile: who, items: selected }),
       });
       writeProfile(who);
       marketDialog.close();

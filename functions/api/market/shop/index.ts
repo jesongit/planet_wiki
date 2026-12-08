@@ -20,7 +20,7 @@ export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(a
 
   const { period } = shopPeriod(at);
   const result = await writeSubmissions(db, "shop", period, [{
-    profile: profile.value, at, items: items.value.map(({ itemId }) => ({ catalogId: itemId })),
+    profile: profile.value, at, items: items.value.map(({ itemId, inside }) => ({ catalogId: itemId, inside })),
   }], "confirmed").finally(() => clearRankedCache(ctx, "shop", period));
   if ("conflicts" in result) throw new Error("商店合并出现非预期价格冲突");
   const post = result.post;

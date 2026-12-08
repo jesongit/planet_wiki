@@ -62,7 +62,7 @@ export async function saveImport(db: D1Database, request: ImportRequest, catalog
       return entries.ok ? { profile: profile.value, at, items: entries.value.map(({ cropId, price }) => ({ catalogId: cropId, price })) } : null;
     }
     const items = validateShopItems(body.items, catalog);
-    return items.ok ? { profile: profile.value, at, items: items.value.map(({ itemId }) => ({ catalogId: itemId })) } : null;
+    return items.ok ? { profile: profile.value, at, items: items.value.map(({ itemId, inside }) => ({ catalogId: itemId, inside })) } : null;
   });
   const result = await writeSubmissions(db, channel, period, submissions, "batch");
   if ("conflicts" in result) throw new Error("批量合并出现非预期价格冲突");

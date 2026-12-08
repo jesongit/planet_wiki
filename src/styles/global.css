@@ -5112,12 +5112,28 @@ a.card-title-row:hover .card-title {
   gap: 12px;
 }
 
+.neighbor-heading {
+  min-width: 0;
+}
+
 .neighbor-name-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 3px 7px;
   min-width: 0;
+}
+
+.neighbor-name-row .card-tier-pill {
+  flex: none;
+  margin-top: 0;
+}
+
+.neighbor-sub-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 3px;
 }
 
 .neighbor-avatar-frame {

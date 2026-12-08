@@ -69,6 +69,7 @@ export type MarketChannel = "crops" | "shop";
 
 export interface ShopItem {
   itemId: number;
+  inside?: boolean;
 }
 
 /** 列表接口里的商品时间、举报数和点赞数，参考价由前端查目录。 */

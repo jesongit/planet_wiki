@@ -8,7 +8,7 @@ type CachedPosts = RankedPosts & { expiresAt: number };
 const ttlSeconds = 60;
 
 function cacheKey(channel: MarketChannel, period: string) {
-  const version = channel === "shop" ? 2 : 1;
+  const version = channel === "shop" ? 3 : 1;
   return `market:v${version}:${channel}:${period}`;
 }
 

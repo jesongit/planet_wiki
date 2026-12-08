@@ -80,6 +80,7 @@ const seedSections = seedCategories.map(({ id, label }) => {
         <MarketProfile />
         <div class="market-product-picker">
           <div data-product-search></div>
+          <p class="market-position-help" id="market-shop-position-help">如果需要进店购买，点击商品旁的「内」，标记为商店内部。</p>
           <div class="market-chips" data-selected-products role="group" aria-label="已选商品"></div>
         </div>
         <Fragment slot="actions">
@@ -131,6 +132,11 @@ const seedSections = seedCategories.map(({ id, label }) => {
           ))}
         </div>
       </details>
+      <div class="market-position-legend" aria-label="商店位置颜色说明">
+        <span>颜色说明</span>
+        <span><i data-position-color="inside" aria-hidden="true"></i>商店内部</span>
+        <span><i data-position-color="outside" aria-hidden="true"></i>商店外部</span>
+      </div>
       <MarketListings kind="shop" />
       <div class="detail-sheet market-empty" data-catalog-error role="status" hidden>
         <p class="detail-text">暂时无法加载商品目录，请刷新页面再试。</p>
@@ -150,6 +156,39 @@ const seedSections = seedCategories.map(({ id, label }) => {
 </script>
 
 <style>
+  [data-market-page="shop"] {
+    --market-inside-bg: color-mix(in srgb, var(--tier-purple, #9a69d6) 22%, var(--paper-card));
+    --market-outside-bg: var(--paper-soft);
+  }
+  .market-position-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px 10px;
+    margin-bottom: 5px;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+  .market-position-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .market-position-legend i {
+    width: 14px;
+    height: 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+  }
+  .market-position-legend [data-position-color="inside"],
+  [data-market-page="shop"] :global(.market-list-row[data-shop-position="inside"]) {
+    background: var(--market-inside-bg);
+  }
+  .market-position-legend [data-position-color="outside"],
+  [data-market-page="shop"] :global(.market-list-row[data-shop-position="outside"]) {
+    background: var(--market-outside-bg);
+  }
   .market-noscript {
     margin-top: 4px;
   }
@@ -240,6 +279,11 @@ const seedSections = seedCategories.map(({ id, label }) => {
   .market-product-picker {
     min-width: 0;
   }
+  .market-position-help {
+    margin: 5px 0 0;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
   .market-chips {
     display: flex;
     flex-wrap: wrap;
@@ -276,5 +320,14 @@ const seedSections = seedCategories.map(({ id, label }) => {
     height: 28px;
     min-width: 28px;
     font-size: 12px;
+  }
+  :global(.market-chip .market-chip-inside) {
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    font-weight: 800;
+  }
+  :global(.market-chip .market-chip-inside[aria-pressed="true"]) {
+    background: var(--market-inside-bg);
+    border-color: currentColor;
   }
 </style>

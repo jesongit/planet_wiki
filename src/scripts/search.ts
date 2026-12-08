@@ -100,7 +100,6 @@ async function build() {
   });
   events.codes.forEach((r) => add("兑换码与活动", r.code, "/#home-code-" + r.id, r, r.id));
   events.activities.forEach((r) => add("兑换码与活动", r.title, "/#" + r.id, r, r.id));
-  events.milestones.forEach((r) => add("兑换码与活动", r.title, "/#" + r.id, r, r.id));
   achievements.forEach((r) => add("成就与星海奇季", r.name, "/achievements/#achievement-" + r.id, r, r.id));
   const season = (name: string, anchor: string, data: unknown, ...ids: (string | number)[]) =>
     add("成就与星海奇季", name, "/world/" + anchor, data, ...ids);

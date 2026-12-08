@@ -51,9 +51,14 @@ const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
       </div>
       <div class="neighbor-profile-meta">
         <div class="detail-title-bar">
-          <div class="neighbor-name-row">
-            <h2 class="detail-entry-title">{n.name}</h2>
-            <span class="tag neighbor-area">邂逅区域 · {encounter?.area ?? "其他"}</span>
+          <div class="neighbor-heading">
+            <div class="neighbor-name-row">
+              <h2 class="detail-entry-title">{n.name}</h2>
+              {n.birthday && <span class="card-tier-pill neighbor-birthday">生日 · {n.birthday.month}月{n.birthday.day}日</span>}
+            </div>
+            <div class="neighbor-sub-tags">
+              <span class="tag tag-xs neighbor-area">邂逅区域 · {encounter?.area ?? "其他"}</span>
+            </div>
           </div>
           <a class="tag tag-link" href="/neighbors/">← 返回友邻档案</a>
         </div>

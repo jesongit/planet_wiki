@@ -17,7 +17,7 @@ const rows = buildFilterRows("neighbors", neighbors.map(({ encounterArea }) => (
 <BaseLayout
   title="友邻档案"
   badge={`${neighbors.length} 位`}
-  description="查看友邻的偏爱和反感礼物，进入档案了解更多。"
+  description="查看友邻的生日、偏爱和反感礼物，进入档案了解更多。"
 >
   <FilterBarSkeleton kind="neighbors" count={neighbors.length} rows={rows} />
 
@@ -34,9 +34,14 @@ const rows = buildFilterRows("neighbors", neighbors.map(({ encounterArea }) => (
                 <span class="neighbor-avatar-fallback" aria-hidden="true">{n.name.slice(0, 1)}</span>
               )}
             </span>
-            <span class="neighbor-name-row">
-              <strong class="card-title">{n.name}</strong>
-              <span class="tag tag-xs neighbor-area">邂逅区域 · {n.encounterArea}</span>
+            <span class="neighbor-heading">
+              <span class="neighbor-name-row">
+                <strong class="card-title">{n.name}</strong>
+                {n.birthday && <span class="card-tier-pill neighbor-birthday">生日 · {n.birthday.month}月{n.birthday.day}日</span>}
+              </span>
+              <span class="neighbor-sub-tags">
+                <span class="tag tag-xs neighbor-area">邂逅区域 · {n.encounterArea}</span>
+              </span>
             </span>
           </a>
 

@@ -570,9 +570,9 @@ all("[data-code-controls]").forEach((n) => {
 });
 updateCodes();
 
-// Live activity statuses & Gantt timeline "today" line
+// Live activity statuses
 const actStatuses = all("[data-activity-status]");
-function updateActivitiesAndTimeline() {
+function updateActivities() {
   const now = Date.now();
   for (const node of actStatuses) {
     const start = node.dataset.start ? Date.parse(node.dataset.start) : 0;
@@ -594,31 +594,8 @@ function updateActivitiesAndTimeline() {
     node.className = compact ? `tl-bar-status ${cls}` : `tag ${cls}`;
     node.hidden = false;
   }
-
-  for (const board of all("[data-timeline-board]")) {
-    const minMs = Number(board.dataset.minMs);
-    const maxMs = Number(board.dataset.maxMs);
-    const badgeEl = board.querySelector<HTMLElement>("[data-timeline-today-badge]");
-    const lineEl = board.querySelector<HTMLElement>("[data-timeline-today-line]");
-    const rowsWrap = board.querySelector<HTMLElement>("[data-timeline-rows]");
-    if (!Number.isFinite(minMs) || !Number.isFinite(maxMs) || maxMs <= minMs) continue;
-    if (now >= minMs && now <= maxMs) {
-      const ratio = (now - minMs) / (maxMs - minMs);
-      const pct = Math.max(0, Math.min(100, ratio * 100));
-      const mmdd = new Intl.DateTimeFormat("zh-CN", {
-        timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit",
-      }).format(now).replace("/", ".");
-      if (badgeEl) {
-        badgeEl.textContent = `今天 · ${mmdd}`;
-        badgeEl.style.left = `${pct.toFixed(2)}%`;
-        badgeEl.hidden = false;
-      }
-      if (rowsWrap) rowsWrap.style.setProperty("--today-ratio", ratio.toFixed(4));
-      if (lineEl) lineEl.hidden = false;
-    }
-  }
 }
-updateActivitiesAndTimeline();
+updateActivities();
 
 // Guide PC / Touch switcher
 const guideControls = document.querySelector<HTMLElement>("[data-guide-controls]");

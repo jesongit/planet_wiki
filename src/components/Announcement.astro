@@ -1,6 +1,5 @@
 ---
 import { load } from "@/lib/wiki";
-import { SITE_NAME } from "@/lib/site";
 const { dataVersion } = load("meta");
 ---
 <dialog class="announce-dialog" id="announceDialog" aria-labelledby="announceTitle">
@@ -11,7 +10,7 @@ const { dataVersion } = load("meta");
           <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
           <h2 id="announceTitle">谷地公告</h2>
         </div>
-        <p class="journal-panel-hint">2026 年 12 月 7 日更新 · 数据版本 {dataVersion.id}</p>
+        <p class="journal-panel-hint">2026 年 12 月 8 日更新 · 数据版本 {dataVersion.id}</p>
       </div>
       <button class="icon-btn" type="button" data-announce-close aria-label="关闭公告">✕</button>
     </header>
@@ -19,31 +18,23 @@ const { dataVersion } = load("meta");
     <div class="announce-body">
       <ul class="announce-list">
         <li>
-          <strong>{SITE_NAME}导航改版</strong>
-          <span>主菜单缩短为市场、商店、成就、友邻、旅行、图鉴和更多等入口。桌面窗口缩窄时，导航会更晚收起。</span>
+          <strong>友邻生日</strong>
+          <span>新增鹊可档案，首页和日程轴可查看本月生日。</span>
         </li>
         <li>
-          <strong>新增星海旅行</strong>
-          <span>禾夏H83和塔法T31地图可点击岛屿筛选资源表。收录85座岛屿，支持按岛名、区域、主题或资源查找，特产标签单独高亮。</span>
+          <strong>格连商店</strong>
+          <span>补齐每日刷新商品，发布时可标记商品在店内还是店外。</span>
         </li>
         <li>
-          <strong>图鉴扩充与收藏标记</strong>
-          <span>新增络米购物、街市商店、创想卡、动作、礼包、星球装饰、头像、称号、建筑图纸和路面与印花。创想卡、动作和称号可标记并筛选，标记会随手账备份保存。</span>
-        </li>
-        <li>
-          <strong>种植培育集中查看</strong>
-          <span>作物排布、花卉杂交摆位和培育路线集中到「更多 → 种植培育」。修正了部分菜肴的分类筛选。</span>
-        </li>
-        <li>
-          <strong>友邻档案补充</strong>
-          <span>可按邂逅区域筛选友邻，部分档案可直达初遇岛屿。新增礼物偏好词条，部分偏爱礼物的亲密度点数参考三测攻略。</span>
-        </li>
-        <li>
-          <strong>市场与商店互助优化</strong>
-          <span>统一搜索和发布界面，移除点赞与举报按钮。商店互助支持每日刷新货架，宽屏每行显示四张卡片。今日已购种子按作物、花卉、树木分组，同一花种集中在一行。</span>
+          <strong>图鉴与攻略</strong>
+          <span>更新游戏数据，补充星海旅行和图鉴条目。</span>
         </li>
       </ul>
 
+      <section class="announce-feedback" aria-labelledby="announceFeedbackTitle">
+        <h3 id="announceFeedbackTitle">问题反馈与共建</h3>
+        <p>遇到任何问题，或有建议想一起完善谷地手账，欢迎进群交流。群里的机器人还有更多方便快捷的功能。</p>
+      </section>
       <a
         class="announce-qq-btn"
         href="https://qm.qq.com/q/daa2LltuqQ"
@@ -243,6 +234,21 @@ const { dataVersion } = load("meta");
   .announce-list strong {
     color: var(--ink);
     font-size: 13.5px;
+  }
+  .announce-feedback {
+    margin-top: 14px;
+    padding: 0 4px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .announce-feedback h3 {
+    margin: 0 0 3px;
+    color: var(--ink);
+    font-size: 13.5px;
+  }
+  .announce-feedback p {
+    margin: 0;
   }
   .announce-qq-btn {
     display: flex;
