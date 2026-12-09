@@ -69,7 +69,7 @@ const filterCards = items.map((i) => ({ category: i.category, major: i.major, qu
         data-id={i.id}
         data-outside-codex={i.inCodex ? undefined : ""}
       >
-        <Actions slot="head-right" kind={i.inCodex ? "codex" : "gathering"} id={i.id} inline collectOnly showOnLoad />
+        <Actions slot="head-right" kind={i.inCodex ? "codex" : "gathering"} id={i.id} inline showOnLoad />
         <Fragment slot="sub">
           <span class="tag tag-xs tag-green">{i.category}</span>
         </Fragment>

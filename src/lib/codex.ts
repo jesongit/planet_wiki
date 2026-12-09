@@ -29,7 +29,6 @@ type Detail = {
   suiteLinks?: Record<string, { id: number; name: string; icon?: string }[]>;
   craftingMaterials?: { id?: number; name: string }[];
   recipeIngredients?: { id?: number; name: string }[];
-  recipeOptionsHref?: string;
   craftingUses?: { id: number; name: string }[];
   exhibitionImageReference?: { id: number; name: string };
   suiteRewards?: { id?: number; name: string }[];
@@ -315,12 +314,10 @@ export function loadCodexEntries(): CodexEntry[] {
   const ingredientOptions = load("recipe-ingredients");
   const ingredientUses = new Map<number, { id: number; name: string }[]>();
   for (const recipe of load("cooking")) {
-    let hasIngredientOptions = false;
     const candidateCounts = recipe.conds.flatMap(({ slot, itemId, cond }) => {
       if (itemId || !cond) return [];
       const options = ingredientOptions[cond];
       const count = Array.isArray(options) ? options.length : 0;
-      if (count) hasIngredientOptions = true;
       return [`槽 ${slot} · ${count ? `${count} 种候选` : "候选待核实"}`];
     });
     const recipeIngredients = recipe.exactConfig?.raw522 ? recipe.exact.map(({ itemId, name, qty }) => ({
@@ -338,9 +335,7 @@ export function loadCodexEntries(): CodexEntry[] {
     const pools = [...new Set(recipe.rewardGroups.map((row) => row["奖励组编号"]))];
     const sources = pools.flatMap((pool) => [...(rewardTasks.get(Number(pool)) ?? [])]
       .map((task) => `${task} · 奖励池 ${pool}`));
-    const recipeHref = `/cooking/${recipe.id}/`;
-    assign(recipe.productId, "cooking", { href: recipeHref, linkLabel: "查看菜谱与材料", recipeIngredients,
-      recipeOptionsHref: hasIngredientOptions ? `${recipeHref}#ingredient-options` : undefined, fields: [
+    assign(recipe.productId, "cooking", { href: `/cooking/#recipe-${recipe.id}`, linkLabel: "查看菜谱", recipeIngredients, fields: [
       ["菜谱食材候选（Wiki 索引）", candidateCounts.join("；")],
       ["菜谱食材标签槽（配置）", recipe.conds.flatMap(({ slot, itemId, cond, qty }) => !itemId && cond
         ? [`槽 ${slot} · ${cond.replaceAll("食材_", "").split("|").map((part) => part.split("&").join(" 且 ")).join(" 或 ")} ×${qty}`] : []).join("；")],

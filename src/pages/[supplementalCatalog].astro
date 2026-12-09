@@ -44,7 +44,7 @@ const rows = buildFilterRows(kind, entries.map(({ category, group }) => ({ categ
         data-set={category === "印花" ? group : undefined}
         data-search-ids={itemId ?? undefined}
       >
-        {kind === "titles" && <Actions slot="head-right" kind="titles" id={id} inline collectOnly showOnLoad />}
+        {kind === "titles" && <Actions slot="head-right" kind="titles" id={id} inline showOnLoad />}
         {(group || sourceText || showUnknownSource) && (
           <Fragment slot="sub">
             {group && <span class="tag tag-xs tag-purple">{group}</span>}

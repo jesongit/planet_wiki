@@ -93,7 +93,7 @@ const cropName = (seedName: string) => seedName.replace(/种子$/, "");
                 <span class:list={["tag", "tag-xs", tagTone("harvest")]}><Fragment>收获 {crop.codexGrowth.harvestRounds}茬</Fragment></span>
               </Fragment>
             )}
-            <Actions slot="head-right" kind="crop-variants" id={v.plantId} inline collectOnly showOnLoad />
+            <Actions slot="head-right" kind="crop-variants" id={v.plantId} inline showOnLoad />
           </Card>
         );
       })}

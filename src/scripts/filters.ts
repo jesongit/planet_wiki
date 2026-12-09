@@ -1,4 +1,5 @@
-import { all, collected, el } from "./journal";
+import { all, collected, el, state } from "./journal";
+import { effectiveCookingStar } from "../lib/journal-backup";
 import { searchQuery } from "./search-query";
 import { catalogPageSize, compareCatalogNames } from "../lib/catalog-page";
 import { catalogSearchQuery } from "../lib/catalog-search";
@@ -15,6 +16,8 @@ import {
   noQualityLabel,
   shopSortOptions,
   tvShoppingSortOptions,
+  cookingValueSortOptions,
+  cookingProficiencySort,
   compareFilterOptions,
 } from "../lib/filter-config";
 
@@ -77,7 +80,7 @@ function isCardCollected(kind: string, node: HTMLElement): boolean {
   if (kind === "achievements") return isAchievementFull(node);
   if (kind === "crops") return isCropFull(node);
   if (kind === "gathering" && !node.hasAttribute("data-outside-codex")) return collected("codex", node.dataset.id || "");
-  return collected(kind, node.dataset.id || "");
+  return collected(kind === "cooking-value" ? "cooking" : kind, node.dataset.id || "");
 }
 
 function extractNumericId(node: HTMLElement, fallbackIndex: number, dataId: string | undefined): number {
@@ -85,7 +88,12 @@ function extractNumericId(node: HTMLElement, fallbackIndex: number, dataId: stri
   return raw && /^\d+$/.test(raw) ? Number(raw) : fallbackIndex;
 }
 
-type SortField = "id" | "name" | "quality" | "missing" | "days" | "stamina" | "price";
+type SortField = "id" | "name" | "quality" | "missing" | "days" | "stamina" | "price" | "proficiency" | "profit" | "value";
+
+function cookingProficiency(node: HTMLElement) {
+  const id = node.dataset.id ?? "";
+  return effectiveCookingStar(collected("cooking", id), state.cookingStars[id]);
+}
 
 /** 解析卡片上的数值属性；缺失或非数值返回 NaN（排序时始终排在最后）。 */
 function numericAttr(value: string | undefined): number {
@@ -100,7 +108,8 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   const kind = root.dataset.filters!;
   const linkedQuery = catalogSearchQuery(location.search);
   const shop = kind === "shop";
-  const catalogSort = shop ? shopSortOptions : kind === "tv-shopping" ? tvShoppingSortOptions : undefined;
+  const catalogSort = shop ? shopSortOptions : kind === "tv-shopping" ? tvShoppingSortOptions
+    : kind === "cooking-value" ? cookingValueSortOptions : undefined;
   const defaultSort = catalogSort?.[0]?.field ?? "id";
   const shelfTabs: Record<string, string> = JSON.parse(root.dataset.catalogShelfTabs ?? "{}");
   const unrankedScore = kind === "furniture" || kind === "appearance" ? 0 : 10;
@@ -109,7 +118,8 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   // 独立分页图鉴只把当前结果页插入网格，其余卡片保留在内存中供全量筛选。
   const catalogGrid = root.closest("main")?.querySelector<HTMLElement>("[data-catalog-cards]");
   // 建索引只读属性、不触发布局：每张卡取一次 dataset 后在内存里解析，单次遍历同时得出各维度是否存在。
-  const cards = all("[data-name]", cardsSource ?? catalogGrid ?? document).map((node, index) => {
+  const scope = cardsSource ?? catalogGrid ?? (kind === "cooking-value" ? root.closest("main") : null) ?? document;
+  const cards = all("[data-name]", scope).map((node, index) => {
     const ds = node.dataset;
     const tier = ds.tier;
     const quality = ds.quality;
@@ -142,6 +152,9 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   const hasStamina = cards.some((c) => !Number.isNaN(c.stamina));
 
   const selectedPills = new Map<string, Set<string>>();
+  if (kind === "cooking-value" && cards.some(({ node }) => isCardCollected(kind, node))) {
+    selectedPills.set("collect", new Set(["done"]));
+  }
   let nowOnly = kind === "creatures" && new URLSearchParams(location.search).get("now") === "1";
   let sortField: SortField = defaultSort;
   let sortDir: "asc" | "desc" = "asc";
@@ -431,6 +444,11 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
       sortOptions.push({ field: "missing", label: "标记", defaultDir: "asc", toggleable: true });
     }
 
+    if (kind === "cooking") {
+      const { dir, ...option } = cookingProficiencySort;
+      sortOptions.push({ ...option, defaultDir: dir });
+    }
+
     const sortBtns: Array<{ opt: (typeof sortOptions)[number]; btn: HTMLButtonElement }> = [];
     syncSortPills = () => {
       for (const { opt, btn } of sortBtns) {
@@ -600,7 +618,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     const parentDiff = (sectionOrder.get(a.parent) ?? 0) - (sectionOrder.get(b.parent) ?? 0);
     if (parentDiff !== 0) return parentDiff;
     if (sortField === "id" && (kind === "furniture" || kind === "creatures" || kind === "neighbors"
-      || kind === "crops" || kind === "flowers" || kind === "appearance" || kind === "cooking")) {
+      || kind === "crops" || kind === "flowers" || kind === "appearance" || kind === "cooking" || kind === "cooking-value")) {
       return a.index - b.index;
     }
 
@@ -616,6 +634,16 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
       const aDone = isCardCollected(kind, a.node) ? 1 : 0;
       const bDone = isCardCollected(kind, b.node) ? 1 : 0;
       diff = sortDir === "asc" ? aDone - bDone : bDone - aDone;
+    } else if (sortField === "proficiency") {
+      diff = cookingProficiency(a.node) - cookingProficiency(b.node);
+      return (sortDir === "asc" ? diff : -diff) || a.index - b.index;
+    } else if (sortField === "profit" || sortField === "value") {
+      // 试算结果会随熟练度及选材变化，比较时读取当前值。
+      const aValue = Number(a.node.dataset[sortField]);
+      const bValue = Number(b.node.dataset[sortField]);
+      if (Number.isNaN(aValue) !== Number.isNaN(bValue)) return Number.isNaN(aValue) ? 1 : -1;
+      diff = sortDir === "asc" ? aValue - bValue : bValue - aValue;
+      return diff || a.index - b.index;
     } else if (sortField === "days" || sortField === "stamina" || sortField === "price") {
       // 数值排序：没有该属性的卡片无论升降序都排在最后。
       const aNum = a[sortField];
@@ -766,6 +794,8 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
       }
     }
     const targetCard = target && target.closest<HTMLElement>("[data-name]");
+    if (kind === "cooking" && anchor.startsWith("recipe-") && targetCard
+      && !matched.some(({ node }) => node === targetCard)) resetBtn.click();
     const collect = selectedPills.get("collect");
     if (collect?.size === 1 && collect.has("missing") && targetCard && isCardCollected(kind, targetCard)) {
       selectedPills.delete("collect");
@@ -833,8 +863,13 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   };
   document.addEventListener("journalchange", () => {
     // pageshow reloads journal state after fragment navigation. Keep the selected page.
-    if (selectedPills.get("collect")?.size === 1 || nowOnly || sortField === "missing") update(true);
+    if (selectedPills.get("collect")?.size === 1 || nowOnly || sortField === "missing" || sortField === "proficiency") update(true);
   });
+  if (kind === "cooking-value") {
+    root.addEventListener("cookingvaluechange", () => {
+      if (sortField === "profit" || sortField === "value") update(true);
+    });
+  }
   pillGroupSyncers.forEach((sync) => sync());
   syncSortPills();
   update();

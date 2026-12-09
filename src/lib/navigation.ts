@@ -3,7 +3,7 @@ import { supplementalCatalogs } from "./supplemental-catalogs";
 const supplementalLinks = supplementalCatalogs.map(({ kind, title }) => [title, `/${kind}/`] as const);
 
 // sections：全站路径表，供 BaseLayout 面包屑（父级）与下方 navigation 取链接使用。
-// 菜单上已移除的条目仍需保留在此，以便子页（如 /cooking/xxx/）生成正确的面包屑。
+// 菜单上已移除的父级条目仍需保留在此，以便子页生成正确的面包屑。
 export const sections = [
   ["首页", "/"],
   ["捕捉", "/creatures/"],
@@ -22,6 +22,7 @@ export const sections = [
   ["星海奇季", "/world/"],
   ["络米购物", "/loomix-shopping/"],
   ["种植培育", "/gardening/cultivation/"],
+  ["菜价计算", "/guides/cooking-value/"],
   ["格连商店", "/shop/"],
   ["创想卡", "/design-cards/"],
   ["街市商店", "/bazaar-shop/"],
@@ -55,16 +56,19 @@ export const navigation = [
   { label: "市场", links: linksFor("/mutual/crops/") },
   { label: "商店", links: linksFor("/mutual/shop/") },
   { label: "成就", links: linksFor("/achievements/") },
-  { label: "友邻", links: linksFor("/neighbors/") },
   { label: CODEX_NAV_LABEL, links: codexLinks },
-  { label: "旅行", links: linksFor("/starsea-travel/") },
+  { label: "友邻", links: linksFor("/neighbors/") },
+  {
+    label: "攻略",
+    links: [...linksFor("/starsea-travel/"), ...linksFor("/gardening/cultivation/", "/guides/cooking-value/")],
+  },
   {
     label: "图鉴",
     links: [...linksFor("/loomix-shopping/", "/shop/", "/design-cards/", "/bazaar-shop/", "/actions/"), ...supplementalLinks],
   },
   {
     label: "更多",
-    links: linksFor("/gardening/cultivation/", "/gardening/chains/", "/world/", "/furniture/sets/", "/appearance/sets/"),
+    links: linksFor("/gardening/chains/", "/world/", "/furniture/sets/", "/appearance/sets/"),
   },
 ];
 

@@ -48,7 +48,7 @@ const filters = buildFilterRows("design-cards", entries.map(([, { category }]) =
         data-name={name}
         data-category={category}
       >
-        <Actions slot="head-right" kind="design-cards" id={id} inline collectOnly showOnLoad />
+        <Actions slot="head-right" kind="design-cards" id={id} inline showOnLoad />
         <Fragment slot="sub">
           <span class="tag tag-xs tag-blue">制作 {furnitureName}</span>
           {source && <CatalogSourceTag text={source} />}

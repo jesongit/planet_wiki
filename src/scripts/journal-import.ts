@@ -7,7 +7,8 @@ import { restoreWithPreview } from "./journal-import-preview";
 
 export function snapshot() {
   const dataVersion = document.documentElement.dataset.projectVersion;
-  return { version: JOURNAL_VERSION, dataVersion, ...state };
+  const { collected, creatureStars, cookingStars } = state;
+  return { version: JOURNAL_VERSION, dataVersion, collected, creatureStars, cookingStars };
 }
 
 async function shareRequest(query: string, options?: RequestInit) {

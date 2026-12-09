@@ -11,6 +11,8 @@ import {
   noSortKinds,
   shopSortOptions,
   tvShoppingSortOptions,
+  cookingValueSortOptions,
+  cookingProficiencySort,
 } from "./filter-config";
 
 export interface PillData {
@@ -116,7 +118,9 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
   if (hasCollectState) {
     sortOptions.push({ field: "missing", label: "标记", dir: "asc", toggleable: true });
   }
-  const options = kind === "shop" ? shopSortOptions : kind === "tv-shopping" ? tvShoppingSortOptions : sortOptions;
+  if (kind === "cooking") sortOptions.push(cookingProficiencySort);
+  const options = kind === "shop" ? shopSortOptions : kind === "tv-shopping" ? tvShoppingSortOptions
+    : kind === "cooking-value" ? cookingValueSortOptions : sortOptions;
   rows.push({
     dim: "sort",
     label: "排序",

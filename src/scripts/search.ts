@@ -70,7 +70,7 @@ async function build() {
     }
   }
   animals.forEach((r) => add("动物图鉴", r.name, "/creatures/" + r.id + "/", r, r.id, additions.creatureDisplayNumbers?.[r.id]));
-  recipes.forEach((r) => add("烹饪菜谱", r.name, "/cooking/" + r.id + "/", r, r.id, r.productId));
+  recipes.forEach((r) => add("烹饪菜谱", r.name, `/cooking/#recipe-${r.id}`, r, r.id, r.productId));
   additions.otherFoods?.forEach((r) => add("其他食物恢复力气", r.name, "/cooking/#food-" + r.id, r, r.id));
   for (const [catalog, group, path] of [
     [furniture, "家具与套组", "/furniture/"],

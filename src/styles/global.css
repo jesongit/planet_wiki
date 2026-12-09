@@ -4639,7 +4639,7 @@ a.card-title-row:hover .card-title {
   transform: translateY(-1px);
 }
 
-/* 收集 / 心愿单 / 材料清单操作胶囊（零硬边框） */
+/* 收集与材料清单操作胶囊 */
 .entry-actions {
   display: flex;
   align-items: center;
@@ -4678,11 +4678,6 @@ a.card-title-row:hover .card-title {
 .entry-pill-btn.is-collect[aria-pressed="true"] {
   background: var(--green-soft);
   color: var(--green-dark);
-}
-
-.entry-pill-btn.is-wish[aria-pressed="true"] {
-  background: var(--yellow);
-  color: #493c2e;
 }
 
 .entry-pill-btn.is-craft {
@@ -5663,7 +5658,7 @@ a.card-title-row:hover .card-title {
   margin-top: 6px;
 }
 
-/* 全局手账弹窗（搜索 / 心愿单 / 材料清单 / 备份） */
+/* 全局手账弹窗（搜索 / 材料清单 / 备份） */
 dialog[data-panel] {
   background: var(--paper-card);
   color: var(--ink);
@@ -5812,10 +5807,6 @@ body:has(dialog[open]) {
   gap: 4px 6px;
 }
 
-.journal-row-link .tag {
-  flex: none;
-}
-
 .journal-icon {
   width: 40px;
   height: 40px;
@@ -5824,11 +5815,6 @@ body:has(dialog[open]) {
   flex-shrink: 0;
   background: var(--card, rgba(255, 255, 255, 0.55));
   padding: 3px;
-}
-
-.journal-row-link .tag {
-  flex: none;
-  box-shadow: inset 0 0 0 1px rgba(73, 60, 46, 0.1);
 }
 
 .journal-row-link:hover {
@@ -6374,51 +6360,6 @@ body {
   min-width: 220px;
 }
 
-.builder-btn-group {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-
-.builder-slot-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
-}
-
-.builder-slot-card {
-  gap: 9px;
-}
-
-.builder-select {
-  width: 100%;
-  border-radius: 12px;
-  background: var(--paper-card);
-  border: 1px solid var(--line-soft);
-}
-
-.builder-select:disabled {
-  opacity: 0.78;
-  cursor: default;
-}
-
-.builder-summary-box {
-  margin-top: 14px;
-  padding: 13px 16px;
-  border-radius: 16px;
-  background: var(--yellow-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.builder-summary-label {
-  font-size: 12px;
-  font-weight: 900;
-  color: var(--ink-2);
-}
-
 @media (max-width: 1140px) {
   .compact-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -6597,7 +6538,7 @@ body {
   }
 }
 
-/* 3. 手机友好图标按钮（收集 / 心愿单 / 添加材料清单） */
+/* 3. 手机友好图标按钮（收集与材料清单） */
 .entry-actions {
   display: flex;
   align-items: center;
@@ -6670,15 +6611,6 @@ body {
 [data-outside-codex] .entry-icon-btn.is-collect[aria-pressed="true"] {
   background: #ecaa6d;
   color: #4a2a12;
-}
-
-.entry-icon-btn.is-wish[aria-pressed="true"] {
-  background: var(--yellow);
-  color: #493c2e;
-}
-
-.entry-icon-btn.is-wish[aria-pressed="true"] svg {
-  fill: currentColor;
 }
 
 .entry-icon-btn.is-craft {

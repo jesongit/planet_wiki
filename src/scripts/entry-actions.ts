@@ -1,4 +1,4 @@
-import { CREATURE_STAR_LEVELS, effectiveCreatureStar, type CreatureStar } from "../lib/journal-backup";
+import { COOKING_STAR_LEVELS, CREATURE_STAR_LEVELS, effectiveCookingStar, effectiveCreatureStar } from "../lib/journal-backup";
 import { all, collected, quantity, save, state, toast } from "./journal";
 
 export function pressed(button: HTMLElement | undefined, value: boolean, label: string, text?: string) {
@@ -35,22 +35,21 @@ export function refreshEntryActions(root: ParentNode = document, skipHidden = fa
       continue;
     }
 
-    const wished = state.wishlist.some((w) => w.kind === kind && w.id === id);
     const collect = entry.querySelector<HTMLButtonElement>('[data-action="collect"]') || undefined;
-    const wish = entry.querySelector<HTMLButtonElement>('[data-action="wishlist"]') || undefined;
     const craft = entry.querySelector<HTMLButtonElement>('[data-action="materials"]') || undefined;
+    const stars = entry.querySelector<HTMLElement>("[data-star-group]");
 
     pressed(collect, has, has ? "已标记（点击取消）" : "标记");
-    if (kind === "creatures") {
-      const level = effectiveCreatureStar(has, state.creatureStars[id!]);
-      entry.querySelector(".creature-stars")?.setAttribute("aria-label", level ? `生物标记星级 · 当前 ${level} 星` : "生物标记星级 · 未标记");
-      for (const star of all<HTMLButtonElement>("[data-creature-star]", entry)) {
-        const value = Number(star.dataset.creatureStar);
+    if (stars) {
+      const level = kind === "cooking" ? effectiveCookingStar(has, state.cookingStars[id!])
+        : effectiveCreatureStar(has, state.creatureStars[id!]);
+      stars.setAttribute("aria-label", `${stars.dataset.starGroup} · ${level ? `当前 ${level} 星` : "未标记"}`);
+      for (const star of all<HTMLButtonElement>("[data-entry-star]", stars)) {
+        const value = Number(star.dataset.entryStar);
         const label = level === value ? `${star.dataset.starLabel} · 当前星级，再点取消标记` : star.dataset.starLabel!;
         pressed(star, level >= value, label);
       }
     }
-    pressed(wish, wished, wished ? "已在心愿单（点击移出）" : "加入心愿单");
     if (craft) {
       const qty = state.craftBag[id!] || 0;
       const qtyEl = craft.querySelector<HTMLElement>("[data-craft-qty]");
@@ -136,20 +135,26 @@ export function toggleCollection(kind: string, id: string, countsTowardProgress 
   );
 }
 
-function toggleCreatureStar(id: string, selected: CreatureStar, countsTowardProgress: boolean) {
-  const ids = state.collected.creatures || [];
+function toggleEntryStar<Level extends number>(
+  kind: "creatures" | "cooking",
+  field: "creatureStars" | "cookingStars",
+  stars: Record<string, Level | 0>,
+  id: string,
+  selected: Level,
+  countsTowardProgress: boolean,
+) {
+  const ids = state.collected[kind] || [];
   const marked = ids.includes(id);
-  const current = effectiveCreatureStar(marked, state.creatureStars[id]);
-  const clearing = current === selected;
+  const clearing = marked && (stars[id] || 1) === selected;
   if (clearing) {
-    state.collected.creatures = ids.filter((item) => item !== id);
-    delete state.creatureStars[id];
+    state.collected[kind] = ids.filter((item) => item !== id);
+    delete stars[id];
   } else {
-    if (!marked) state.collected.creatures = [...ids, id];
-    state.creatureStars[id] = selected;
+    if (!marked) state.collected[kind] = [...ids, id];
+    stars[id] = selected;
   }
-  const saved = save("collected", "creatureStars");
-  const label = clearing ? "已取消标记" : `已标记为 ${selected} 星`;
+  const saved = save("collected", field);
+  const label = clearing ? "已取消标记" : `${kind === "cooking" ? "熟练度" : ""}已标记为 ${selected} 星`;
   toast(saved ? label + progressNote(countsTowardProgress) : "本次星级已更新，浏览器无法保存");
 }
 
@@ -198,16 +203,22 @@ function toggleAchievementTier(entry: HTMLElement, id: string) {
 }
 
 export function entryAction(entry: HTMLElement, button: HTMLButtonElement) {
-  const { action, creatureStar } = button.dataset;
+  const { action, entryStar } = button.dataset;
   const { kind, id } = entry.dataset as { kind: string; id: string };
-  if (action === "creature-star" && kind === "creatures") {
-    const selected = CREATURE_STAR_LEVELS.find((level) => level === Number(creatureStar));
-    if (selected) toggleCreatureStar(id, selected, !entry.closest("[data-outside-codex]"));
+  const countsTowardProgress = !entry.closest("[data-outside-codex]");
+  if (action === "entry-star") {
+    if (kind === "creatures") {
+      const selected = CREATURE_STAR_LEVELS.find((level) => level === Number(entryStar));
+      if (selected) toggleEntryStar(kind, "creatureStars", state.creatureStars, id, selected, countsTowardProgress);
+    } else if (kind === "cooking") {
+      const selected = COOKING_STAR_LEVELS.find((level) => level === Number(entryStar));
+      if (selected) toggleEntryStar(kind, "cookingStars", state.cookingStars, id, selected, countsTowardProgress);
+    }
     return;
   }
   if (action === "collect") {
     if (kind === "achievement-tiers") return toggleAchievementTier(entry, id);
-    return toggleCollection(kind, id, !entry.closest("[data-outside-codex]"));
+    return toggleCollection(kind, id, countsTowardProgress);
   }
   if (action === "materials") {
     toast(
@@ -217,51 +228,6 @@ export function entryAction(entry: HTMLElement, button: HTMLButtonElement) {
     );
     return;
   }
-  if (action !== "wishlist") return;
-  const index = state.wishlist.findIndex((w) => w.kind === kind && w.id === id);
-  if (index >= 0) state.wishlist.splice(index, 1);
-  else {
-    const card = entry.closest("article");
-    const name =
-      entry.closest<HTMLElement>("[data-entry-name]")?.dataset.entryName ||
-      card?.querySelector(".card-heading strong")?.textContent ||
-      document.querySelector("h1")?.textContent ||
-      "";
-    const sub = card?.querySelector(".tag, .card-sub, p")?.textContent?.trim() || "";
-    const icon = card?.querySelector("img")?.getAttribute("src") || "";
-    // 只保留对获取有帮助的信息：地点、天气、季节、时段、捕捉方式、来源等
-    const SKIP = /^(全天|全年|任意|任意天气|任意时段|全年四季|—|周期未明文|获取方式待确认)$/;
-    // 分类/难度类标签对获取没帮助，不收
-    const CATEGORY = /^(常规|稀有|传说|普通|简单|一般|饮品|汤品|菜品|小吃|饮品与汤品|主食|菜品与主食|工具台|工具|装饰|座椅|表面装饰|地面装饰|墙面装饰)$/;
-    const tags = [...new Set(
-      [...card?.querySelectorAll<HTMLElement>(".card-meta .tag") ?? []]
-        .filter((t) => !(t instanceof HTMLAnchorElement) || t.classList.contains("source-pill"))
-        .map((t, i) => ({
-          text: t.textContent?.trim() || "",
-          isSpan: t.tagName === "SPAN",
-          i,
-          // 还原卡片标签的配色（tag-gold / tag-green / tag-blue / tag-purple / tag-red 等）
-          color: [...t.classList].find((c) => /^tag-(gold|yellow|green|blue|purple|pink|red|gray)$/.test(c)) || "",
-        }))
-        .filter((t) => t.text && !SKIP.test(t.text) && !(t.isSpan && t.i === 0 && CATEGORY.test(t.text)))
-        .map((t) => t.text + (t.color ? "\u0000" + t.color : "")),
-    )].slice(0, 4);
-    const tagTexts = tags.map((s) => s.split("\u0000")[0]);
-    const tagColors = tags.map((s) => s.split("\u0000")[1] || "");
-    const href =
-      card?.querySelector("a.card-heading")?.getAttribute("href") ||
-      location.pathname +
-        "#" +
-        (card?.id && !entry.closest("[data-entry-name]") ? card.id : entry.id);
-    state.wishlist.push({ kind, id, name, sub, href, icon, tags: tagTexts, tagColors });
-  }
-  toast(
-    save("wishlist")
-      ? index >= 0
-        ? "已移出心愿单"
-        : "已加入心愿单"
-      : "本次心愿单已更新，浏览器无法保存",
-  );
 }
 
 export const catalogCards = document.querySelector<HTMLElement>("[data-catalog-cards]");

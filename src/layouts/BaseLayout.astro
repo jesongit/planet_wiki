@@ -65,10 +65,9 @@ const mobileNavigation = [
 
 const panels = [
   { id: "search", name: "全站极速搜索", hint: "动物、菜谱、家具、外观、友邻、兑换码与攻略问答" },
-  { id: "wishlist", name: "我的心愿单", hint: "在图鉴条目中点亮星标，集中追踪想要收集的目标" },
   { id: "materials", name: "制作材料清单", hint: "自动汇总 DIY 家具所需基础材料与总数量" },
-  { id: "backup", name: "手账备份", hint: "在浏览器之间转移手账进度、心愿单和材料清单" },
-  { id: "backup-confirm", name: "确认导入手账", hint: "导入会替换当前手账，请先核对下方的变化。" },
+  { id: "backup", name: "手账备份", hint: "在浏览器之间同步图鉴标记和星级" },
+  { id: "backup-confirm", name: "确认导入手账", hint: "请核对标记和星级的变化。制作材料清单保留在当前设备。" },
 ] as const;
 ---
 
@@ -147,27 +146,6 @@ const panels = [
             </div>
             <div class="mobile-drawer-scroll">
               <div class="mobile-drawer-tools" role="group" aria-label="快捷工具">
-                <button
-                  class="icon-btn"
-                  type="button"
-                  data-action="wishlist"
-                  title="心愿单"
-                  aria-label="心愿单"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="18"
-                    height="18"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />
-                  </svg>
-                  <span class="badge-dot badge-gold" data-wishlist-count hidden>0</span>
-                </button>
                 <button
                   class="icon-btn"
                   type="button"

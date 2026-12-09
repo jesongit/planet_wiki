@@ -2,12 +2,12 @@ import type { load } from "@/lib/wiki";
 import type { SupplementalCatalogKind } from "../lib/supplemental-catalogs";
 import { BackupError, validJournalField, type Journal, type JournalBackup } from "../lib/journal-backup";
 
-export { labels, type Wish } from "../lib/journal-backup";
+export { labels } from "../lib/journal-backup";
 const keys = {
-  collected: "pp_wiki_collected", wishlist: "pp_wiki_wishlist", craftBag: "pp_wiki_craft_bag",
-  creatureStars: "pp_wiki_creature_stars",
-};
-export const state: Journal = { collected: {}, wishlist: [], craftBag: {}, creatureStars: {} };
+  collected: "pp_wiki_collected", craftBag: "pp_wiki_craft_bag",
+  creatureStars: "pp_wiki_creature_stars", cookingStars: "pp_wiki_cooking_stars",
+} satisfies Record<keyof Journal, string>;
+export const state: Journal = { collected: {}, craftBag: {}, creatureStars: {}, cookingStars: {} };
 export const all = <T extends HTMLElement = HTMLElement>(selector: string, root: ParentNode = document) =>
   Array.from(root.querySelectorAll<T>(selector));
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
@@ -49,7 +49,7 @@ export function reload() {
   for (const field of fields) {
     try {
       const raw = localStorage.getItem(keys[field]);
-      const value = raw === null ? (field === "wishlist" ? [] : {}) : JSON.parse(raw);
+      const value = raw === null ? {} : JSON.parse(raw);
       if (validJournalField(field, value)) Object.assign(state, { [field]: value });
     } catch { /* A disabled store still permits an in-memory journal. */ }
   }
@@ -92,9 +92,9 @@ function commitJournal(changes: Partial<Journal>) {
   document.dispatchEvent(new Event("journalchange"));
 }
 
-export function restore({ collected, wishlist, craftBag, creatureStars }: JournalBackup) {
+export function restore({ collected, creatureStars, cookingStars }: JournalBackup) {
   try {
-    commitJournal({ collected, wishlist, craftBag, creatureStars });
+    commitJournal({ collected, creatureStars, cookingStars });
   } catch {
     throw new BackupError("无法写入手账，请检查浏览器存储权限和剩余空间");
   }

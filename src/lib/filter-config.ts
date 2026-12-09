@@ -1,9 +1,13 @@
 import { supplementalCatalogs } from "./supplemental-catalogs";
 
+const cookingDimensions = ["quality", "appliance", "dishTags", "stamina", "effects", "clientTierCn"];
+const cookingCollection = { label: "标记", missing: "未标记", done: "已标记" };
+
 // 筛选相关纯配置与标签逻辑（无 DOM 依赖，可同时在 Astro 服务端与客户端脚本中使用）
 export const pillDimensions: Record<string, string[]> = {
   creatures: ["category", "quality", "region", "time", "weather", "season"],
-  cooking: ["quality", "appliance", "dishTags", "stamina", "effects", "clientTierCn"],
+  cooking: cookingDimensions,
+  "cooking-value": cookingDimensions,
   // 「来源」（craftable）不再是家具图鉴的筛选维度；卡片仍输出 data-craftable 供操作按钮使用
   furniture: ["category", "quality", "group"],
   appearance: ["category", "quality"],
@@ -44,9 +48,10 @@ const categoryOrders: Record<string, readonly string[]> = {
 
 export function compareFilterOptions(kind: string, key: string, a: string, b: string) {
   if (key === "quality") return (qualityOrder[a] ?? 99) - (qualityOrder[b] ?? 99);
-  if (kind === "cooking" && key === "stamina") return Number(a) - Number(b);
+  const cooking = kind === "cooking" || kind === "cooking-value";
+  if (cooking && key === "stamina") return Number(a) - Number(b);
   const order = key === "category" ? categoryOrders[kind]
-    : key === "dishTags" && kind === "cooking" ? cookingCategoryOrder : undefined;
+    : key === "dishTags" && cooking ? cookingCategoryOrder : undefined;
   if (!order) return 0;
   const first = order.indexOf(a);
   const second = order.indexOf(b);
@@ -60,6 +65,12 @@ export const shopSortOptions = [
   { field: "price", label: "价格", dir: "asc", toggleable: true },
 ] as const;
 export const tvShoppingSortOptions = shopSortOptions.filter(({ field }) => field !== "quality");
+export const cookingValueSortOptions = [
+  { field: "id", label: "默认", dir: "asc", toggleable: false },
+  { field: "profit", label: "利润", dir: "desc", toggleable: true },
+  { field: "value", label: "性价比", dir: "desc", toggleable: true },
+] as const;
+export const cookingProficiencySort = { field: "proficiency", label: "熟练度", dir: "desc", toggleable: true } as const;
 export const noQualityLabel = "无品质";
 
 export const names: Record<string, string> = {
@@ -94,6 +105,7 @@ export const names: Record<string, string> = {
 export const placeholders: Record<string, string> = {
   creatures: "搜索生物名称、图鉴编号、生境或捕捉方式...",
   cooking: "搜索菜谱名、英文名、厨具或食材...",
+  "cooking-value": "搜索菜谱名、英文名、厨具或食材...",
   furniture: "搜索家具名称、图纸名、材料或套组...",
   appearance: "搜索外观名称、标签、来源或套组...",
   shop: "搜索商品名称或编号...",
@@ -113,7 +125,8 @@ export const placeholders: Record<string, string> = {
 
 export const collectLabels: Record<string, { label: string; missing: string; done: string }> = {
   creatures: { label: "标记", missing: "未标记", done: "已标记" },
-  cooking: { label: "标记", missing: "未标记", done: "已标记" },
+  cooking: cookingCollection,
+  "cooking-value": cookingCollection,
   furniture: { label: "标记", missing: "未标记", done: "已标记" },
   appearance: { label: "标记", missing: "未标记", done: "已标记" },
   crops: { label: "标记", missing: "未标记", done: "已标记" },

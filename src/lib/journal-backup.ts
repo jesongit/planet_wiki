@@ -1,9 +1,16 @@
-export const JOURNAL_VERSION = 4;
+export const JOURNAL_VERSION = 5;
 const LEGACY_JOURNAL_VERSION = 3;
+const CREATURE_STARS_JOURNAL_VERSION = 4;
 export const CREATURE_STAR_LEVELS = [1, 2, 3] as const;
 export type CreatureStar = (typeof CREATURE_STAR_LEVELS)[number];
+export const COOKING_STAR_LEVELS = [1, 2, 3, 4] as const;
+export type CookingStar = (typeof COOKING_STAR_LEVELS)[number];
 
 export function effectiveCreatureStar(marked: boolean, stored: CreatureStar | 0 | undefined): CreatureStar | 0 {
+  return marked ? stored || 1 : 0;
+}
+
+export function effectiveCookingStar(marked: boolean, stored: CookingStar | 0 | undefined): CookingStar | 0 {
   return marked ? stored || 1 : 0;
 }
 export const IMPORT_ORIGIN = "https://xbgd.pid.im";
@@ -25,14 +32,23 @@ export const labels: Record<string, string> = {
   "design-cards": "创想卡", actions: "动作", titles: "称号",
 };
 
-export interface Wish { kind: string; id: string; name: string; sub: string; href: string; icon: string; tags?: string[]; tagColors?: string[] }
 export type Journal = {
   collected: Record<string, string[]>;
-  wishlist: Wish[];
   craftBag: Record<string, number>;
   creatureStars: Record<string, CreatureStar | 0>;
+  cookingStars: Record<string, CookingStar | 0>;
 };
-export type JournalBackup = Journal & { version: number; dataVersion?: string };
+export type JournalBackup = Omit<Journal, "craftBag"> & { version: number; dataVersion?: string };
+
+function mergeStars<Level extends number>(ids: string[], incomingIds: string[], current: Record<string, Level>, incoming: Record<string, Level>) {
+  const incomingMarked = new Set(incomingIds);
+  const merged: Record<string, Level> = {};
+  for (const id of ids) {
+    const stars = incomingMarked.has(id) ? incoming : current;
+    if (Object.hasOwn(stars, id)) merged[id] = stars[id];
+  }
+  return merged;
+}
 
 export function mergeJournalBackup(current: Journal, backup: JournalBackup): JournalBackup {
   const kinds = new Set([...Object.keys(current.collected), ...Object.keys(backup.collected)]);
@@ -40,42 +56,28 @@ export function mergeJournalBackup(current: Journal, backup: JournalBackup): Jou
     ...(current.collected[kind] ?? []),
     ...(backup.collected[kind] ?? []),
   ])]]));
-  const wishes = new Map<string, Wish>();
-  for (const entries of [current.wishlist, backup.wishlist]) {
-    for (const wish of entries) wishes.set(JSON.stringify([wish.kind, wish.id]), wish);
-  }
-
-  const incomingCreatures = new Set(backup.collected.creatures);
-  const creatureStars: Journal["creatureStars"] = {};
-  for (const id of collected.creatures ?? []) {
-    const stars = incomingCreatures.has(id) ? backup.creatureStars : current.creatureStars;
-    if (Object.hasOwn(stars, id)) creatureStars[id] = stars[id];
-  }
 
   return {
-    ...backup,
+    version: backup.version,
+    dataVersion: backup.dataVersion,
     collected,
-    wishlist: [...wishes.values()],
-    craftBag: { ...current.craftBag, ...backup.craftBag },
-    creatureStars,
+    creatureStars: mergeStars(collected.creatures ?? [], backup.collected.creatures ?? [], current.creatureStars, backup.creatureStars),
+    cookingStars: mergeStars(collected.cooking ?? [], backup.collected.cooking ?? [], current.cookingStars, backup.cookingStars),
   };
 }
 
 const record = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
-export function validJournalField(field: keyof Journal, value: unknown) {
-  if (field === "wishlist") return Array.isArray(value) && value.every(w => record(w)
-    && ["id", "kind", "name", "sub", "href", "icon"].every(k => typeof w[k] === "string")
-    && (w.tags === undefined || (Array.isArray(w.tags) && w.tags.every(t => typeof t === "string")))
-    && (w.tagColors === undefined || (Array.isArray(w.tagColors) && w.tagColors.every(t => typeof t === "string")))
-    && Object.hasOwn(labels, String(w.kind)) && /^\/[\w/-]*(?:#[\w%-]+)?$/.test(String(w.href))
-    && !String(w.href).startsWith("//"));
+export function validJournalField<K extends keyof Journal>(field: K, value: unknown): value is Journal[K] {
   if (!record(value)) return false;
   if (field === "craftBag") return Object.entries(value).every(([id, qty]) =>
     /^\d+$/.test(id) && typeof qty === "number" && Number.isSafeInteger(qty) && qty > 0);
-  if (field === "creatureStars") return Object.entries(value).every(([id, level]) =>
-    /^[1-9]\d*$/.test(id) && (level === 0 || CREATURE_STAR_LEVELS.some(star => star === level)));
+  if (field === "creatureStars" || field === "cookingStars") {
+    const levels = field === "creatureStars" ? CREATURE_STAR_LEVELS : COOKING_STAR_LEVELS;
+    return Object.entries(value).every(([id, level]) =>
+      /^[1-9]\d*$/.test(id) && (level === 0 || levels.some(star => star === level)));
+  }
   return Object.entries(value).every(([k, ids]) => Object.hasOwn(labels, k) && Array.isArray(ids)
     && ids.every(id => typeof id === "string") && new Set(ids).size === ids.length);
 }
@@ -92,16 +94,18 @@ export function parseBackup(raw: string): JournalBackup {
 function validateBackup(data: unknown): JournalBackup {
   if (!record(data) || typeof data.version !== "number") throw new BackupError("备份缺少格式版本");
   // 在这里统一迁移旧备份。图鉴数据版本仅标记来源，条目始终按原始 ID 恢复。
-  if (data.version !== JOURNAL_VERSION && data.version !== LEGACY_JOURNAL_VERSION) {
-    throw new BackupError(`当前站点暂不支持 v${data.version} 手账备份`);
+  const { version, dataVersion, collected } = data;
+  if (version !== JOURNAL_VERSION && version !== CREATURE_STARS_JOURNAL_VERSION && version !== LEGACY_JOURNAL_VERSION) {
+    throw new BackupError(`当前站点暂不支持 v${version} 手账备份`);
   }
-  const creatureStars = data.version === LEGACY_JOURNAL_VERSION ? {} : data.creatureStars;
-  if (!validJournalField("collected", data.collected) || !validJournalField("wishlist", data.wishlist)
-    || !validJournalField("craftBag", data.craftBag) || !validJournalField("creatureStars", creatureStars)
-    || (data.dataVersion !== undefined && typeof data.dataVersion !== "string")) {
+  const creatureStars = version === LEGACY_JOURNAL_VERSION ? {} : data.creatureStars;
+  const cookingStars = version === JOURNAL_VERSION ? data.cookingStars : {};
+  if (!validJournalField("collected", collected) || !validJournalField("creatureStars", creatureStars)
+    || !validJournalField("cookingStars", cookingStars)
+    || (dataVersion !== undefined && typeof dataVersion !== "string")) {
     throw new BackupError("备份格式有误或内容不完整");
   }
-  return { ...data, version: JOURNAL_VERSION, creatureStars } as JournalBackup;
+  return { version: JOURNAL_VERSION, dataVersion, collected, creatureStars, cookingStars };
 }
 
 const IMPORT_PREFIX = `${IMPORT_ORIGIN}?import=`;
@@ -171,18 +175,16 @@ function unpackIds(packed: string, invalid: () => BackupError) {
 
 function compactBackup(backup: JournalBackup) {
   const groups = Object.entries(backup.collected).map(([kind, ids]) => [kind, packIds(ids)]);
-  const wishes = backup.wishlist.map(({ kind, id, name, sub, href, icon, tags, tagColors }) => {
-    const fields = [kind, id, name, sub, href, icon];
-    return tagColors !== undefined ? [...fields, tags ?? null, tagColors] : tags !== undefined ? [...fields, tags] : fields;
-  });
-  return [backup.version, backup.dataVersion ?? null, groups, wishes, backup.craftBag, backup.creatureStars];
+  return [backup.version, backup.dataVersion ?? null, groups, backup.creatureStars, backup.cookingStars];
 }
 
 function expandBackup(data: unknown): JournalBackup {
   const invalid = () => new BackupError("压缩备份格式有误或内容不完整");
-  if (!Array.isArray(data) || data.length !== (data[0] === LEGACY_JOURNAL_VERSION ? 5 : 6)) throw invalid();
-  const [version, dataVersion, groups, wishes, craftBag, creatureStars] = data;
-  if (!Array.isArray(groups) || !Array.isArray(wishes)) throw invalid();
+  if (!Array.isArray(data) || data.length !== (data[0] === CREATURE_STARS_JOURNAL_VERSION ? 6 : 5)) throw invalid();
+  const [version, dataVersion, groups] = data;
+  if (!Array.isArray(groups)) throw invalid();
+  // v3/v4 的心愿单和材料清单不再导入，v4 的生物星级在第 6 项。
+  const [creatureStars, cookingStars] = version === JOURNAL_VERSION ? data.slice(3) : [data[5]];
   const collected = Object.fromEntries(groups.map(group => {
     if (!Array.isArray(group) || group.length !== 2 || typeof group[0] !== "string") throw invalid();
     const [packed, ...other] = Array.isArray(group[1]) ? group[1] : [group[1]];
@@ -190,12 +192,7 @@ function expandBackup(data: unknown): JournalBackup {
     return [group[0], unpackIds(packed, invalid).concat(other)];
   }));
   if (Object.keys(collected).length !== groups.length) throw invalid();
-  const wishlist = wishes.map(wish => {
-    if (!Array.isArray(wish) || wish.length < 6 || wish.length > 8) throw invalid();
-    const [kind, id, name, sub, href, icon, tags, tagColors] = wish;
-    return { kind, id, name, sub, href, icon, tags: tags === null ? undefined : tags, tagColors };
-  });
-  return validateBackup({ version, dataVersion: dataVersion === null ? undefined : dataVersion, collected, wishlist, craftBag, creatureStars });
+  return validateBackup({ version, dataVersion: dataVersion === null ? undefined : dataVersion, collected, creatureStars, cookingStars });
 }
 
 export async function readBackupBytes(stream: ReadableStream<Uint8Array>, limit: number) {

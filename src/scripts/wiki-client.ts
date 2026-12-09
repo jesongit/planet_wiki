@@ -1,7 +1,7 @@
 import "./images";
 import { all, collected, state, toast, copy, reload } from "./journal";
 import { getLocalTimeContext } from "./filters";
-import { wishlist, materials, backup } from "./panels";
+import { materials, backup } from "./panels";
 import { catalogCards, entryAction, pressed, refreshEntryActions, toggleCollection } from "./entry-actions";
 import { search } from "./search";
 import { sortCodes } from "../lib/redeem-codes";
@@ -128,7 +128,6 @@ function refresh() {
     node.hidden = !n;
     node.parentElement?.setAttribute("aria-label", `${node.parentElement.title} · ${n}`);
   }
-  badge("wishlistCount", state.wishlist.length);
   badge(
     "craftBagCount",
     Object.values(state.craftBag).reduce((a, b) => a + b, 0),
@@ -139,7 +138,6 @@ function refresh() {
       node.hidden = !n;
     }
   };
-  sync("[data-wishlist-count]", state.wishlist.length);
   sync(
     "[data-craftbag-count]",
     Object.values(state.craftBag).reduce((a, b) => a + b, 0),
@@ -191,7 +189,7 @@ function refresh() {
   }
 
   const open = document.querySelector<HTMLDialogElement>("dialog[data-panel][open]");
-  if (open?.dataset.panel === "materials" || open?.dataset.panel === "wishlist") draw(open);
+  if (open?.dataset.panel === "materials") draw(open);
 }
 
 function draw(dialog: HTMLDialogElement, initialQuery = "") {
@@ -199,9 +197,6 @@ function draw(dialog: HTMLDialogElement, initialQuery = "") {
   switch (dialog.dataset.panel) {
     case "search":
       search(root, initialQuery);
-      break;
-    case "wishlist":
-      wishlist(root);
       break;
     case "materials":
       if (!root.childElementCount) root.textContent = "正在读取材料…";
@@ -301,7 +296,7 @@ document.addEventListener("click", (event) => {
     }
   } else if (action === "copy-code") void copy(btn.dataset.code!);
   else if (action === "redeem") toggleCollection("codes", btn.dataset.code!);
-  else if (["search", "wishlist", "materials", "backup"].includes(action)) openPanel(action);
+  else if (["search", "materials", "backup"].includes(action)) openPanel(action);
 });
 
 document.addEventListener("keydown", (e) => {
@@ -627,86 +622,6 @@ if (guideControls) {
     const btn = (e.target as Element).closest<HTMLButtonElement>("[data-view]");
     if (btn) view(btn.dataset.view!);
   };
-}
-
-// Interactive custom ingredient combination builder on cooking detail pages
-for (const builder of all("[data-recipe-builder]")) {
-  const cards = all("[data-slot-card]", builder);
-  const pillsWrap = builder.querySelector<HTMLElement>("[data-builder-pills]");
-
-  const paintBuilder = () => {
-    if (pillsWrap) pillsWrap.replaceChildren();
-    for (const card of cards) {
-      const qty = card.dataset.qty;
-      const select = card.querySelector<HTMLSelectElement>("[data-slot-select]");
-      const opt = select?.selectedOptions[0];
-      const preview = card.querySelector<HTMLElement>("[data-slot-preview]");
-      if (preview) preview.hidden = !opt?.value;
-      if (!opt?.value) continue;
-      const name = opt.dataset.name || opt.textContent || "";
-      const icon = opt.dataset.icon || "";
-      const src = opt.dataset.source || "";
-
-      const iconEl = card.querySelector<HTMLImageElement>("[data-preview-icon]");
-      const nameEl = card.querySelector<HTMLElement>("[data-preview-name]");
-      const srcEl = card.querySelector<HTMLElement>("[data-preview-source]");
-      if (iconEl) {
-        if (icon) {
-          iconEl.src = icon;
-          iconEl.hidden = false;
-        } else {
-          iconEl.hidden = true;
-        }
-      }
-      if (nameEl) nameEl.textContent = `${name} ×${qty}`;
-      if (srcEl) srcEl.textContent = src;
-      const candidateBadge = card.querySelector<HTMLElement>("[data-preview-candidate]");
-      if (candidateBadge) candidateBadge.hidden = !opt.dataset.candidate;
-
-      if (pillsWrap) {
-        const pill = document.createElement("span");
-        pill.className = "mat-pill";
-        if (icon) {
-          const img = document.createElement("img");
-          img.className = "pill-icon";
-          img.src = icon;
-          img.alt = "";
-          pill.append(img);
-        }
-        const txt = document.createElement("span");
-        txt.textContent = name + " ";
-        const strong = document.createElement("strong");
-        strong.textContent = `×${qty}`;
-        pill.append(txt, strong);
-        pillsWrap.append(pill);
-      }
-    }
-  };
-
-  for (const card of cards) {
-    card.querySelector<HTMLSelectElement>("[data-slot-select]")?.addEventListener("change", paintBuilder);
-  }
-
-  builder.querySelector("[data-builder-random]")?.addEventListener("click", () => {
-    for (const card of cards) {
-      const select = card.querySelector<HTMLSelectElement>("[data-slot-select]");
-      if (select && !select.disabled && select.options.length > 1) {
-        const choices = Array.from(select.options).filter((option) => !option.disabled);
-        select.value = choices[Math.floor(Math.random() * choices.length)].value;
-      }
-    }
-    paintBuilder();
-  });
-
-  builder.querySelector("[data-builder-reset]")?.addEventListener("click", () => {
-    for (const card of cards) {
-      const select = card.querySelector<HTMLSelectElement>("[data-slot-select]");
-      if (select) select.value = select.dataset.defaultId ?? "";
-    }
-    paintBuilder();
-  });
-
-  paintBuilder();
 }
 
 document.addEventListener("journalchange", refresh);
