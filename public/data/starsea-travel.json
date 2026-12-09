@@ -151,6 +151,7 @@
     "region": "共用",
     "plants": [
       {"id": 50134, "name": "银杏树", "icon": "assets/standalone/90428.png", "href": "/gathering/all/#gather-50134", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30226, "name": "银杏树种子", "icon": "assets/standalone/62973.png", "href": "/gardening/chains/#chain-30226", "detail": "岛屿来源见 v2.2 星海参考图"},
       {"id": 50235, "name": "栀子花丛", "icon": "assets/standalone/68666.png", "href": "/gathering/all/#gather-50235", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
     ],
     "creatures": [
@@ -632,7 +633,8 @@
       {"id": 52040, "name": "紫大花马齿苋", "icon": "assets/standalone/66732.png", "href": "/gardening/flowers/#flower-52039", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
     ],
     "plants": [
-      {"id": 50345, "name": "龙血树", "icon": "assets/standalone/36145.png", "href": "/gathering/all/#gather-50345", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+      {"id": 50345, "name": "龙血树", "icon": "assets/standalone/36145.png", "href": "/gathering/all/#gather-50345", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50357, "name": "龙血树种子", "icon": "assets/standalone/54178.png", "href": "/gardening/chains/#chain-50357", "detail": "岛屿来源见 v2.2 星海参考图"}
     ],
     "creatures": [
       {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
@@ -861,6 +863,7 @@
     "region": "禾夏",
     "plants": [
       {"id": 50270, "name": "竹子", "icon": "assets/standalone/2033.png", "href": "/gathering/all/#gather-50270", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30231, "name": "竹子种子", "icon": "assets/standalone/6139.png", "href": "/gardening/chains/#chain-30231", "detail": "岛屿来源见 v2.2 星海参考图"},
       {"id": 50274, "name": "杜鹃花丛", "icon": "assets/standalone/34439.png", "href": "/gathering/all/#gather-50274", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
     ],
     "creatures": [
@@ -1278,6 +1281,7 @@
     ],
     "plants": [
       {"id": 120166, "name": "大蒜", "icon": "assets/standalone/47955.png", "href": "/gardening/crops/#fruit-120166", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 120164, "name": "大蒜种子", "icon": "assets/standalone/34151.png", "href": "/gardening/crops/#fruit-120166", "detail": "岛屿来源见 v2.2 星海参考图"},
       {"id": 120167, "name": "奇异大蒜", "icon": "assets/standalone/40220.png", "href": "/gardening/crops/#fruit-120167", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
       {"id": 120168, "name": "丰硕大蒜", "icon": "assets/standalone/52624.png", "href": "/gardening/crops/#fruit-120168", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
     ],
@@ -1318,7 +1322,8 @@
       {"id": 52034, "name": "红美人蕉", "icon": "assets/standalone/29888.png", "href": "/gardening/flowers/#flower-52033", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
     ],
     "plants": [
-      {"id": 50362, "name": "仙人掌", "icon": "assets/standalone/16437.png", "href": "/gathering/all/#gather-50362", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+      {"id": 50362, "name": "仙人掌", "icon": "assets/standalone/16437.png", "href": "/gathering/all/#gather-50362", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50363, "name": "仙人掌种子", "icon": "assets/standalone/61942.png", "href": "/gardening/chains/#chain-50363", "detail": "岛屿来源见 v2.2 星海参考图"}
     ],
     "creatures": [
       {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
