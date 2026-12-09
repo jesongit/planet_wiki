@@ -1,4 +1,4 @@
-import { BackupError, effectiveCreatureStar, labels, type JournalBackup } from "../lib/journal-backup";
+import { BackupError, effectiveCreatureStar, labels, mergeJournalBackup, type JournalBackup } from "../lib/journal-backup";
 import { button, dataset, el, reload, restore, state } from "./journal";
 
 function membership<T>(current: Map<T, unknown>, incoming: Map<T, unknown>) {
@@ -146,7 +146,7 @@ function comparison(backup: JournalBackup) {
   return content;
 }
 
-export async function restoreWithPreview(backup: JournalBackup, autoWhenEmpty = false) {
+export async function restoreWithPreview(backup: JournalBackup, { autoWhenEmpty = false, merge = false } = {}) {
   reload();
   const hasData = state.wishlist.length || Object.keys(state.craftBag).length
     || Object.keys(state.creatureStars).length || Object.values(state.collected).some(ids => ids.length > 0);
@@ -158,10 +158,14 @@ export async function restoreWithPreview(backup: JournalBackup, autoWhenEmpty = 
   }
 
   const root = dialog.querySelector<HTMLElement>("[data-panel-content]")!;
+  dialog.querySelector<HTMLElement>(".journal-panel-hint")!.textContent = merge
+    ? "合并会保留两端各自独有的条目，冲突时以分享码为准。"
+    : "导入会替换当前手账，请先核对下方的变化。";
   const version = el("p", `项目数据版本　${document.documentElement.dataset.projectVersion ?? "未知"} → ${backup.dataVersion ?? "旧备份未记录"}`);
   version.className = "journal-panel-hint backup-compare-version";
   const summary = el("div");
-  const draw = () => summary.replaceChildren(...comparison(backup));
+  const result = () => merge ? mergeJournalBackup(state, backup) : backup;
+  const draw = () => summary.replaceChildren(...comparison(result()));
   draw();
   const status = el("p");
   status.className = "backup-compare-removed";
@@ -170,9 +174,9 @@ export async function restoreWithPreview(backup: JournalBackup, autoWhenEmpty = 
   const cancel = button("取消", () => dialog.close());
   cancel.className = "btn btn-secondary btn-sm";
   cancel.autofocus = true;
-  const apply = button("确认导入", () => {
+  const apply = button(merge ? "确认合并" : "确认导入", () => {
     try {
-      restore(backup);
+      restore(result());
       dialog.close("imported");
     } catch (error) {
       status.textContent = error instanceof BackupError ? error.message : "暂时无法导入备份";

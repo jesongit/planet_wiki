@@ -5866,6 +5866,11 @@ body:has(dialog[open]) {
   margin-top: 20px;
 }
 
+.backup-code-form > .journal-controls {
+  justify-content: center;
+  margin-top: 0;
+}
+
 .backup-code-field {
   position: relative;
   width: min(100%, 23rem);

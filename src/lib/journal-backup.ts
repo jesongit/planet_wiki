@@ -34,6 +34,33 @@ export type Journal = {
 };
 export type JournalBackup = Journal & { version: number; dataVersion?: string };
 
+export function mergeJournalBackup(current: Journal, backup: JournalBackup): JournalBackup {
+  const kinds = new Set([...Object.keys(current.collected), ...Object.keys(backup.collected)]);
+  const collected = Object.fromEntries([...kinds].map(kind => [kind, [...new Set([
+    ...(current.collected[kind] ?? []),
+    ...(backup.collected[kind] ?? []),
+  ])]]));
+  const wishes = new Map<string, Wish>();
+  for (const entries of [current.wishlist, backup.wishlist]) {
+    for (const wish of entries) wishes.set(JSON.stringify([wish.kind, wish.id]), wish);
+  }
+
+  const incomingCreatures = new Set(backup.collected.creatures);
+  const creatureStars: Journal["creatureStars"] = {};
+  for (const id of collected.creatures ?? []) {
+    const stars = incomingCreatures.has(id) ? backup.creatureStars : current.creatureStars;
+    if (Object.hasOwn(stars, id)) creatureStars[id] = stars[id];
+  }
+
+  return {
+    ...backup,
+    collected,
+    wishlist: [...wishes.values()],
+    craftBag: { ...current.craftBag, ...backup.craftBag },
+    creatureStars,
+  };
+}
+
 const record = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
 

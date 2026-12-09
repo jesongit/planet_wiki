@@ -257,7 +257,7 @@ export async function materials(root: HTMLElement) {
   );
 }
 
-function shareCodeForm() {
+function shareCodeForm(importFile: HTMLButtonElement) {
   const input = el("input");
   input.type = "text";
   input.maxLength = SHARE_CODE_LENGTH;
@@ -276,7 +276,8 @@ function shareCodeForm() {
   cells.append(...slots);
   field.append(input, cells);
 
-  const submit = el("button", "导入");
+  const merge = styledBtn("合并分享码", "secondary", () => void importCode(true));
+  const submit = el("button", "导入分享码");
   submit.type = "submit";
   submit.className = "btn btn-primary btn-sm";
   let importing = false;
@@ -291,6 +292,7 @@ function shareCodeForm() {
     });
     cells.toggleAttribute("data-long-code", code.length > SHARE_CODE_LENGTH);
     submit.disabled = importing || (!pastedCode && code.length < SHARE_CODE_LENGTH) || !CODE_PATTERN.test(code);
+    merge.disabled = submit.disabled;
   }
   input.oninput = () => {
     pastedCode = false;
@@ -312,26 +314,29 @@ function shareCodeForm() {
 
   const form = el("form");
   form.className = "backup-code-form";
-  form.append(field, submit);
-  form.onsubmit = async event => {
+  form.append(field, controls(importFile, merge, submit));
+  form.onsubmit = event => {
     event.preventDefault();
+    void importCode(false);
+  };
+  async function importCode(merge: boolean) {
     if (submit.disabled) return;
     importing = true;
     sync();
     try {
-      if (await importShareCode(input.value)) toast("已恢复手账备份");
+      if (await importShareCode(input.value, merge)) toast(merge ? "已合并手账备份" : "已恢复手账备份");
     } catch (error) {
       showImportError(error);
     } finally {
       importing = false;
       sync();
     }
-  };
+  }
   return form;
 }
 
 export function backup(root: HTMLElement) {
-  const download = styledBtn("下载备份", "primary", () => {
+  const download = styledBtn("下载备份", "secondary", () => {
     const link = el("a");
     const json = JSON.stringify(snapshot(), null, 2);
     link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
@@ -340,7 +345,7 @@ export function backup(root: HTMLElement) {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
   const generateLink = styledBtn("生成导入链接", "secondary", () => copyGenerated(generateLink, makeImportLink));
-  const generateCode = styledBtn("生成分享码", "secondary", () => copyGenerated(generateCode, createShareCode));
+  const generateCode = styledBtn("生成分享码", "primary", () => copyGenerated(generateCode, createShareCode));
   async function copyGenerated(trigger: HTMLButtonElement, generate: () => Promise<string>) {
     trigger.disabled = true;
     try {
@@ -372,5 +377,5 @@ export function backup(root: HTMLElement) {
       importFile.disabled = false;
     }
   };
-  root.replaceChildren(exportButtons, shareCodeForm(), controls(importFile), fileInput);
+  root.replaceChildren(exportButtons, shareCodeForm(importFile), fileInput);
 }

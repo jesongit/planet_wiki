@@ -47,10 +47,10 @@ async function backupFromToken(value: string) {
   return decodeBackup(token);
 }
 
-export async function importShareCode(code: string) {
+export async function importShareCode(code: string, merge = false) {
   const { token } = await shareRequest(`?code=${encodeURIComponent(code)}`);
   if (typeof token !== "string") throw new BackupError("没有找到分享码对应的备份");
-  return restoreWithPreview(await backupFromToken(token));
+  return restoreWithPreview(await backupFromToken(token), { merge });
 }
 
 export function showImportError(error: unknown) {
@@ -63,7 +63,7 @@ export async function importFromAddress() {
   const samePage = new URL(url.pathname + url.search + url.hash, IMPORT_ORIGIN);
   try {
     const backup = await backupFromToken(importValue(samePage) ?? "");
-    if (await restoreWithPreview(backup, true)) toast("已恢复手账备份");
+    if (await restoreWithPreview(backup, { autoWhenEmpty: true })) toast("已恢复手账备份");
     if (url.searchParams.get("import") === "z") url.hash = "";
     url.searchParams.delete("import");
     window.history.replaceState(window.history.state, "", url);
