@@ -637,7 +637,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     } else if (sortField === "proficiency") {
       diff = cookingProficiency(a.node) - cookingProficiency(b.node);
       return (sortDir === "asc" ? diff : -diff) || a.index - b.index;
-    } else if (sortField === "profit" || sortField === "value") {
+    } else if (sortField === "profit" || sortField === "value" || (kind === "cooking-value" && sortField === "price")) {
       // 试算结果会随熟练度及选材变化，比较时读取当前值。
       const aValue = Number(a.node.dataset[sortField]);
       const bValue = Number(b.node.dataset[sortField]);
@@ -669,9 +669,11 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
       }
       list.push(c.node);
     }
+    const matchedNodes = kind === "cooking-value" ? new Set<Element>(ordered.map(({ node }) => node)) : undefined;
     for (const [parent, nodes] of byParent) {
       // 仅当该容器的现有子顺序与目标顺序不同才移动 DOM（默认排序、SSR 顺序一致时零写入）。
-      const current = parent.children;
+      const current = matchedNodes && parent.children.length !== nodes.length
+        ? Array.from(parent.children).filter((node) => matchedNodes.has(node)) : parent.children;
       if (current.length === nodes.length) {
         let same = true;
         for (let i = 0; i < nodes.length; i++) {
@@ -826,7 +828,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     for (const card of cards) {
       const { node } = card;
       const hideByQuery = q.length > 0 && !matches(card.name,
-        card.text ??= [node.dataset.en, node.textContent].join(" ").toLowerCase(), card.ids);
+        card.text ??= [node.dataset.en, node.dataset.searchText, node.textContent].join(" ").toLowerCase(), card.ids);
 
       if (hideByQuery) continue;
 
@@ -867,7 +869,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   });
   if (kind === "cooking-value") {
     root.addEventListener("cookingvaluechange", () => {
-      if (sortField === "profit" || sortField === "value") update(true);
+      if (sortField === "price" || sortField === "profit" || sortField === "value") update(true);
     });
   }
   pillGroupSyncers.forEach((sync) => sync());

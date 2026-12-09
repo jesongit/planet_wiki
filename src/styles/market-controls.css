@@ -1,0 +1,112 @@
+/* 输入条：沿用 /shop/ 搜索框的柔纸写法 */
+.market-input {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--paper-soft);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--line-soft);
+  transition: box-shadow 0.16s ease, background-color 0.16s ease;
+}
+.market-input::placeholder {
+  color: var(--ink-muted);
+}
+.market-input:focus {
+  background: var(--paper-card);
+  box-shadow: inset 0 0 0 2px var(--yellow-hover);
+}
+
+.market-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* 价格片段（§6.4）：图标 + n + 碎钱 */
+.market-price-frag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.market-price-icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+
+/* 可搜索下拉 */
+.market-combo {
+  position: relative;
+  min-width: 0;
+}
+.market-combo-input {
+  padding-right: 14px;
+  cursor: text;
+}
+/* 顶层浮层绝对定位，位置和宽度对齐输入框，列表自身滚动 */
+.market-combo-list {
+  position: absolute;
+  inset: auto;
+  margin: 0;
+  z-index: 60;
+  max-height: 240px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--paper-card);
+  color: var(--ink);
+  box-shadow: var(--shadow-hover);
+}
+.market-combo-list:popover-open {
+  display: block;
+}
+.market-combo-group {
+  padding: 7px 10px 3px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+.market-combo-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.market-combo-option:hover,
+.market-combo-option.is-active {
+  background: var(--yellow-soft);
+  color: var(--ink);
+}
+.market-combo-empty {
+  padding: 10px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+.market-icon {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}

@@ -6,9 +6,11 @@ import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import { orderCookingRecipes } from "@/lib/cooking-order";
 import { cookingInfo } from "@/lib/cooking-info";
-import { estimateCookingValue, formatCookingProfit } from "@/lib/cooking-value";
+import { estimateCookingValue, formatCookingPrice, formatCookingProfit } from "@/lib/cooking-value";
 import { load } from "@/lib/wiki";
 import priceData from "@/data/cooking-prices.json";
+import { PRICE_ICON_SRC } from "@/scripts/market-shared";
+import "@/styles/market-controls.css";
 
 const ingredients = load("recipe-ingredients");
 const prices: Readonly<Record<number, number | undefined>> = priceData.ingredientPrices;
@@ -21,12 +23,13 @@ const recipes = entries.map((recipe) => {
   const assignment = recipe.exactConfig.assignmentBySlot as Record<string, number> | null;
   const slots = recipe.conds.map((slot) => {
     const indexed = ingredients[slot.cond];
-    const candidates = slot.itemId ? [{ itemId: slot.itemId, name: slot.itemName }]
+    const candidates = slot.itemId ? [{ itemId: slot.itemId, name: slot.itemName, icon: slot.icon }]
       : Array.isArray(indexed) ? indexed : [];
     const options = candidates.filter(({ itemId }) => !duplicateCreatureIds.has(itemId))
-      .map(({ itemId, name }) => ({
+      .map(({ itemId, name, icon }) => ({
         itemId,
         name,
+        icon,
         price: prices[itemId],
         cost: prices[itemId] === undefined ? undefined : prices[itemId] * slot.qty,
       }))
@@ -44,7 +47,7 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
 ---
 
 <BaseLayout title="菜价计算" description="选择菜品熟练度和食材，比较预计卖出收益与每点恢复力气的价值。">
-  <FilterBarSkeleton kind="cooking-value" count={recipes.length} unpaginated rows={filterRows} />
+  <FilterBarSkeleton kind="cooking-value" count={recipes.length} clientPager={recipes.length} rows={filterRows} />
   <section class="cooking-calculator" data-cooking-calculator data-proficiency-bonuses={JSON.stringify(bonuses)} aria-label="菜价计算器">
     <div class="calculator-table-scroll" tabindex="0" role="region" aria-label="菜谱性价比表">
       <table class="calculator-table">
@@ -52,6 +55,7 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
           <tr>
             <th scope="col">菜品</th>
             <th scope="col">熟练度等级</th>
+            <th scope="col">菜品价格</th>
             <th scope="col">卖出利润</th>
             <th scope="col">食用性价比</th>
             <th scope="col">菜谱信息</th>
@@ -61,7 +65,8 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
         <tbody>
           {recipes.map(({ recipe, slots, stamina, effects, quality, attributes, estimate }) => (
             <tr data-recipe-row={recipe.id} {...attributes} data-tier={quality?.tier}
-              data-profit={estimate?.profit} data-value={estimate?.coinsPerStamina}>
+              data-search-text={[...new Set(slots.flatMap(({ options }) => options.map(({ name }) => name)))].join(" ")}
+              data-price={estimate?.price} data-profit={estimate?.profit} data-value={estimate?.coinsPerStamina}>
               <th scope="row">
                 <a class="dish-link" href={`/cooking/#recipe-${recipe.id}`}>
                   <Pic path={recipe.icon} alt="" />
@@ -70,6 +75,12 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
               </th>
               <td>
                 <Actions kind="cooking" id={recipe.id} inline showOnLoad outsideCodex={!codexIds.has(recipe.id)} />
+              </td>
+              <td class="dish-metric">
+                <output class="dish-value market-price-frag" data-dish-price aria-label={`${recipe.name}预计售价（碎钱）`}>
+                  <img class="market-price-icon" src={PRICE_ICON_SRC} alt="" hidden={!estimate} />
+                  <span>{estimate ? formatCookingPrice(estimate.price) : "—"}</span>
+                </output>
               </td>
               <td class="dish-metric">
                 <output class="dish-value" data-sale-value aria-label={`${recipe.name}卖出利润（碎钱）`}>
@@ -83,8 +94,15 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
               </td>
               <td class="recipe-requirements">
                 <div>厨具：{recipe.appliance || "未知"}</div>
-                <div>食用效果：{[stamina === undefined ? "" : `${stamina} 力气`, ...effects].filter(Boolean).join("；") || "待确认"}</div>
-                <div class="recipe-formula">
+                <div class="recipe-info-lines">
+                  <span>效果：</span>
+                  <div>
+                    {stamina !== undefined && <div>{stamina} 力气</div>}
+                    {effects.map((effect) => <div>{effect}</div>)}
+                    {stamina === undefined && !effects.length && "待确认"}
+                  </div>
+                </div>
+                <div class="recipe-info-lines">
                   <span>配方：</span>
                   <div>
                     {slots.length ? slots.map(({ rule }) => <div>{rule}</div>) : "暂无固定配方"}
@@ -94,14 +112,12 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
               <td>
                 {slots.length ? (
                   <div class="ingredient-list">
-                    {slots.map(({ slot, rule, options, itemId }) => (
-                      <select data-ingredient aria-label={`${recipe.name}食材${slot}，${rule}`} disabled={Boolean(itemId) || !options.length}>
-                        {options.length ? options.map(({ itemId: id, name, price, cost }) => (
-                          <option value={id} data-cost={cost}>
-                            {name}（{price === undefined ? "基价待确认" : `${price} 碎钱／份`}）
-                          </option>
-                        )) : <option>候选食材待确认</option>}
-                      </select>
+                    {slots.map(({ slot, rule, options, itemId, qty }) => (
+                      <div data-ingredient aria-label={`${recipe.name}食材${slot}，${rule}`}
+                        data-choices={JSON.stringify(options.map(({ itemId: id, name, price, icon }) => [id, name, price, icon]))}
+                        data-qty={qty} data-cost={options[0]?.cost} data-fixed={itemId ? "" : undefined}>
+                        {options[0]?.name ?? "候选食材待确认"}
+                      </div>
                     ))}
                   </div>
                 ) : "—"}
@@ -115,9 +131,10 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
 </BaseLayout>
 
 <script>
-  import { estimateCookingValue, formatCookingProfit } from "@/lib/cooking-value";
+  import { estimateCookingValue, formatCookingPrice, formatCookingProfit } from "@/lib/cooking-value";
   import { effectiveCookingStar } from "@/lib/journal-backup";
   import { collected, state } from "@/scripts/journal";
+  import { createCombobox, createMarketItemIcon, priceFragment } from "@/scripts/market-shared";
 
   const calculator = document.querySelector<HTMLElement>("[data-cooking-calculator]");
   if (calculator) {
@@ -135,12 +152,14 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
       const recipeId = row.dataset.recipeRow!;
       const proficiency = effectiveCookingStar(collected("cooking", recipeId), state.cookingStars[recipeId]) || 1;
       const stamina = row.dataset.stamina === undefined ? undefined : Number(row.dataset.stamina);
-      const costs = Array.from(row.querySelectorAll<HTMLSelectElement>("[data-ingredient]"), (select) => {
-        const option = select.selectedOptions[0];
-        return option?.dataset.cost === undefined ? undefined : Number(option.dataset.cost);
-      });
+      const costs = Array.from(row.querySelectorAll<HTMLElement>("[data-ingredient]"), (slot) =>
+        slot.dataset.cost === undefined ? undefined : Number(slot.dataset.cost));
       const estimate = estimateCookingValue(stamina, costs, bonuses[proficiency - 1]);
+      const dishPrice = row.querySelector<HTMLOutputElement>("[data-dish-price]")!;
       const saleValue = row.querySelector<HTMLOutputElement>("[data-sale-value]")!;
+      dishPrice.querySelector("img")!.hidden = !estimate;
+      dishPrice.querySelector("span")!.textContent = estimate ? formatCookingPrice(estimate.price) : "—";
+      row.dataset.price = String(estimate?.price ?? NaN);
       const eatingValue = row.querySelector<HTMLOutputElement>("[data-eating-value]")!;
       saleValue.value = estimate ? formatCookingProfit(estimate.profit) : "—";
       eatingValue.value = estimate?.coinsPerStamina?.toFixed(2) ?? "—";
@@ -148,25 +167,63 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
       row.dataset.value = String(estimate?.coinsPerStamina ?? NaN);
     }
 
-    calculator.addEventListener("change", ({ target }) => {
-      if (!(target instanceof HTMLSelectElement)) return;
-      const row = target.closest<HTMLTableRowElement>("[data-recipe-row]");
-      if (!row) return;
-      recalculate(row);
-      const hadFocus = document.activeElement === target;
-      updateOrder();
-      if (hadFocus && document.activeElement !== target) target.focus({ preventScroll: true });
-    });
+    for (const slot of calculator.querySelectorAll<HTMLElement>("[data-ingredient]")) {
+      const choices: [id: number, name: string, price: number | null, icon: string | null][] = JSON.parse(slot.dataset.choices!);
+      const choicesById = new Map(choices.map((choice) => [choice[0], choice]));
+      const quantity = Number(slot.dataset.qty);
+      const row = slot.closest<HTMLTableRowElement>("[data-recipe-row]")!;
+      let selected = choices[0]?.[0];
+      const priceOf = (value: number) => {
+        const price = priceFragment(choicesById.get(value)?.[2], undefined, false);
+        if (price) return price;
+        const unknown = document.createElement("span");
+        unknown.textContent = "基价待确认";
+        return unknown;
+      };
+      const combo = createCombobox({
+        label: slot.getAttribute("aria-label")!,
+        placeholder: "候选食材待确认",
+        items: choices.map(([value, label, , icon]) => ({ value, label, icon })),
+        renderOptionDetail: ({ value }) => priceOf(value),
+        onSelect(value) {
+          if (value === undefined || value === selected) return;
+          selected = value;
+          const amount = choicesById.get(value)?.[2];
+          if (amount == null) delete slot.dataset.cost;
+          else slot.dataset.cost = String(amount * quantity);
+          showSelection();
+          recalculate(row);
+          updateOrder();
+        },
+      });
+      const icon = document.createElement("span");
+      icon.className = "cooking-ingredient-icon";
+      const price = document.createElement("span");
+      price.className = "cooking-ingredient-price";
+      combo.root.classList.add("cooking-ingredient");
+      combo.root.prepend(icon);
+      combo.root.append(price);
+      combo.input.disabled = slot.hasAttribute("data-fixed") || !choices.length;
+      combo.input.addEventListener("focus", () => combo.input.select());
+      function showSelection() {
+        combo.set(selected);
+        const thumb = selected === undefined ? undefined : createMarketItemIcon(choicesById.get(selected)?.[3]);
+        icon.replaceChildren(...(thumb ? [thumb] : []));
+        price.replaceChildren(...(selected === undefined ? [] : [priceOf(selected)]));
+      }
+      combo.input.addEventListener("blur", () => combo.set(selected));
+      combo.input.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") combo.set(selected);
+      });
+      showSelection();
+      slot.replaceChildren(combo.root);
+    }
     document.addEventListener("journalchange", syncProficiency);
     syncProficiency();
   }
 </script>
 
 <style>
-  .calculator-table select {
-    min-height: 34px; border: 1px solid var(--line-soft); border-radius: 8px;
-    padding: 4px 8px; background: var(--paper-card); color: var(--ink); font: inherit;
-  }
   .calculator-table-scroll { overflow-x: auto; border: 1px solid var(--line-soft); border-radius: 12px; }
   .calculator-table { width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; font-size: .83rem; }
   .calculator-table th, .calculator-table td { padding: 8px 10px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--line-soft); }
@@ -190,10 +247,40 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
   .dish-link :global(img) { width: 48px; height: 48px; object-fit: contain; flex: none; }
   .dish-value { font-size: 1.16rem; font-weight: 800; font-variant-numeric: tabular-nums; }
   .recipe-requirements { min-width: 150px; }
-  .recipe-formula { display: grid; grid-template-columns: max-content minmax(0, 1fr); }
+  .recipe-info-lines { display: grid; grid-template-columns: max-content minmax(0, 1fr); }
   .ingredient-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 300px; }
-  .ingredient-list select { width: 100%; text-overflow: ellipsis; }
-  .calculator-table select:disabled { opacity: 1; color: var(--ink-muted); }
+  .ingredient-list > div { min-width: 0; }
+  .cooking-calculator :global(.cooking-ingredient) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    border-radius: var(--radius-pill);
+    background: var(--paper-soft);
+    box-shadow: inset 0 0 0 1.5px var(--line-soft);
+  }
+  .cooking-calculator :global(.cooking-ingredient:focus-within) {
+    background: var(--paper-card);
+    box-shadow: inset 0 0 0 2px var(--yellow-hover);
+  }
+  .cooking-calculator :global(.cooking-ingredient .market-input) {
+    height: 34px;
+    padding: 0 8px 0 12px;
+    background: transparent;
+    box-shadow: none;
+    text-overflow: ellipsis;
+    font-size: inherit;
+  }
+  .cooking-calculator :global(.cooking-ingredient-price) {
+    padding-inline-end: 10px;
+    font-size: .75rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+  }
+  .cooking-calculator :global(.cooking-ingredient-icon:not(:empty)) { padding-inline-start: 8px; }
+  .cooking-calculator :global(.cooking-ingredient-icon .market-quality-icon) { width: 20px; height: 20px; }
+  .cooking-calculator :global(.cooking-ingredient-icon:not(:empty) + .market-input) { padding-inline-start: 6px; }
+  .cooking-calculator :global(.cooking-ingredient .market-combo-option > :nth-last-child(2)) { margin-inline-end: auto; }
   @media (max-width: 560px) {
     .calculator-table tbody th { white-space: normal; max-width: 100px; }
     .calculator-table .dish-link { flex-direction: column; align-items: flex-start; gap: 3px; min-width: 82px; }

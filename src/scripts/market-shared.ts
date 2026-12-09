@@ -802,12 +802,14 @@ export function createCombobox(params: {
   placeholder: string;
   items: ComboOption[];
   maxResults?: number;
+  renderOptionDetail?: (item: ComboOption) => HTMLElement | null;
   onSelect?: (value: number | undefined) => void;
 }): Combobox {
   const { label, placeholder, maxResults = 60, onSelect } = params;
   let items = params.items;
   let current: number | undefined;
   let visible: ComboOption[] = [];
+  let renderedQuery: string | undefined;
   let active = -1;
 
   const root = el("div", "market-combo");
@@ -828,30 +830,39 @@ export function createCombobox(params: {
   const labelOf = (value: number) => items.find((item) => item.value === value)?.label ?? "";
   const close = () => {
     cancelAnimationFrame(frame);
+    frame = 0;
     document.removeEventListener("pointerdown", closeOnOutsidePress);
+    window.removeEventListener("scroll", schedulePlacement, true);
+    window.removeEventListener("resize", schedulePlacement);
+    window.visualViewport?.removeEventListener("resize", schedulePlacement);
+    window.visualViewport?.removeEventListener("scroll", schedulePlacement);
     if (list.matches(":popover-open")) list.hidePopover();
     list.hidden = true;
     input.setAttribute("aria-expanded", "false");
+    list.querySelector(".is-active")?.classList.remove("is-active");
     active = -1;
   };
   const render = () => {
     // 输入框里就是已选项的名字时，展开显示完整列表
     const { text: query, matches } = searchQuery(current !== undefined && input.value === labelOf(current) ? "" : input.value);
-    const matched = query
-      ? items.filter((item) => matches(item.label, item.keywords?.toLowerCase(), item.value))
-      : items;
-    list.replaceChildren();
-    visible = matched.slice(0, maxResults);
+    if (query === renderedQuery) return;
+    renderedQuery = query;
+    visible = [];
+    for (const item of items) {
+      if (visible.length >= maxResults) break;
+      if (!query || matches(item.label, item.keywords?.toLowerCase(), item.value)) visible.push(item);
+    }
+    const results = document.createDocumentFragment();
     active = -1;
     if (!visible.length) {
-      list.append(el("div", "market-combo-empty", "没有匹配的结果"));
+      list.replaceChildren(el("div", "market-combo-empty", "没有匹配的结果"));
       return;
     }
     let lastGroup: string | undefined;
     for (const item of visible) {
       if (item.group && !query && item.group !== lastGroup) {
         lastGroup = item.group;
-        list.append(el("div", "market-combo-group", item.group));
+        results.append(el("div", "market-combo-group", item.group));
       }
       const option = el("button", "market-combo-option");
       option.type = "button";
@@ -860,18 +871,18 @@ export function createCombobox(params: {
       const icon = createMarketItemIcon(item.icon, item.iconTier ?? item.qualityRank, "market-icon");
       if (icon) option.append(icon);
       option.append(el("span", undefined, item.label));
-      // 阻止按下时输入框失焦，点击才能正常触发
-      option.addEventListener("mousedown", (event) => event.preventDefault());
-      option.addEventListener("click", () => choose(item.value));
-      list.append(option);
+      const detail = params.renderOptionDetail?.(item);
+      if (detail) option.append(detail);
+      results.append(option);
     }
+    list.replaceChildren(results);
   };
   /**
    * 顶层浮层以文档为绝对定位基准，按输入框位置对齐。
    * 下方不足时可向上展开，手机软键盘弹出后按可视视口重新计算可用高度。
    */
   const place = () => {
-    const rect = input.getBoundingClientRect();
+    const rect = root.getBoundingClientRect();
     const viewport = window.visualViewport;
     const top = viewport?.offsetTop ?? 0;
     const bottom = top + (viewport?.height ?? window.innerHeight);
@@ -889,15 +900,13 @@ export function createCombobox(params: {
   const closeOnOutsidePress = (event: PointerEvent) => {
     if (event.target instanceof Node && !root.contains(event.target)) close();
   };
-  /** 浮层开着时每帧对齐一次，跟随弹窗滚动、软键盘和布局变化。 */
   let frame = 0;
-  const track = () => {
-    if (!list.matches(":popover-open")) {
-      close();
-      return;
-    }
-    place();
-    frame = requestAnimationFrame(track);
+  const schedulePlacement = (event: Event) => {
+    if (event.target === list || frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      if (list.matches(":popover-open")) place();
+    });
   };
   const open = () => {
     render();
@@ -905,12 +914,16 @@ export function createCombobox(params: {
     const opening = !list.matches(":popover-open");
     if (opening) place();
     list.hidden = false;
-    if (opening) list.showPopover?.();
-    input.setAttribute("aria-expanded", "true");
-    document.addEventListener("pointerdown", closeOnOutsidePress);
+    if (opening) {
+      list.showPopover?.();
+      input.setAttribute("aria-expanded", "true");
+      document.addEventListener("pointerdown", closeOnOutsidePress);
+      window.addEventListener("scroll", schedulePlacement, { capture: true, passive: true });
+      window.addEventListener("resize", schedulePlacement);
+      window.visualViewport?.addEventListener("resize", schedulePlacement);
+      window.visualViewport?.addEventListener("scroll", schedulePlacement);
+    }
     place();
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(track);
   };
   const choose = (value: number | undefined) => {
     current = value;
@@ -970,6 +983,13 @@ export function createCombobox(params: {
   });
   // 按在浮层的空白或滚动条上时别让输入框失焦（失焦会收起浮层）
   list.addEventListener("mousedown", (event) => event.preventDefault());
+  list.addEventListener("click", ({ target }) => {
+    const option = target instanceof Element ? target.closest<HTMLButtonElement>("[data-value]") : null;
+    if (option) choose(Number(option.dataset.value));
+  });
+  list.addEventListener("toggle", () => {
+    if (!list.matches(":popover-open") && !list.hidden) close();
+  });
 
   return {
     root,
@@ -985,6 +1005,7 @@ export function createCombobox(params: {
     },
     setOptions(next) {
       items = next;
+      renderedQuery = undefined;
       if (current !== undefined && labelOf(current) === "") clear();
     },
   };
