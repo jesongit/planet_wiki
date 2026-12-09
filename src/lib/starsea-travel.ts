@@ -4,6 +4,7 @@ export interface IslandResource {
   icon?: string;
   href?: string;
   detail?: string;
+  quantity?: number;
 }
 
 export const islandResourceGroups = [
@@ -11,6 +12,7 @@ export const islandResourceGroups = [
   ["plants", "树木与作物"],
   ["creatures", "生物"],
   ["other", "其他资源"],
+  ["abundanceChest", "丰饶宝箱"],
 ] as const;
 
 export type IslandResources = {

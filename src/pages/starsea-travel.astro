@@ -17,7 +17,8 @@ const maps = load("starsea-map").maps.flatMap(({ name, background, islands }) =>
   });
   return [{ name, background, points }];
 });
-const resourceColors = { flowers: "pink", plants: "green", creatures: "blue", other: "purple" };
+const resourceColors = { flowers: "pink", plants: "green", creatures: "blue", other: "purple", abundanceChest: "gold" };
+const mappedIslandCount = new Set(maps.flatMap(({ points }) => points.map(({ id }) => id))).size;
 const entries = islands.map((island) => ({
   ...island,
   region: island.region === "NPC" ? "友邻相关" : island.region,
@@ -54,6 +55,9 @@ const rows = buildFilterRows("starsea-travel", entries.map(({ region, themeRaw }
     </details>
   )}
 
+  {mappedIslandCount > 0 && (
+    <p class="travel-note">地图标出禾夏 H83 与塔法 T31 的 {mappedIslandCount} 座岛屿，资源表共收录 {entries.length} 座。</p>
+  )}
   <div class="travel-legend" role="group" aria-label="资源标签颜色说明">
     <span class="tag tag-xs travel-specialty">特产</span>
     {islandResourceGroups.map(([key, label]) => <span class={`tag tag-xs tag-${resourceColors[key]}`}>{label}</span>)}
@@ -74,16 +78,17 @@ const rows = buildFilterRows("starsea-travel", entries.map(({ region, themeRaw }
             <th scope="row">{name}</th>
             <td>{region}</td>
             <td>{themeRaw || "—"}</td>
-            {islandResourceGroups.map(([key]) => {
+            {islandResourceGroups.map(([key, label]) => {
               const items = resource?.[key];
               const specialty = key === "plants" ? themeRaw?.replace(/^覆雪\./, "") : undefined;
               return <td>{items?.length ? (
                 <div class="travel-resources">
-                  {items.map(({ href, name, detail }) => {
+                  {key === "abundanceChest" && <span class="sr-only">{label}</span>}
+                  {items.map(({ href, name, detail, quantity }) => {
                     const Tag = href ? "a" : "span";
                     const isSpecialty = specialty && name.includes(specialty);
                     return <Tag class:list={["tag tag-xs", isSpecialty ? "travel-specialty" : `tag-${resourceColors[key]}`]}
-                      href={href} title={detail}>{name}</Tag>;
+                      href={href} title={detail}>{name}{quantity !== undefined && ` ×${quantity}`}</Tag>;
                   })}
                 </div>
               ) : "—"}</td>;
@@ -93,6 +98,7 @@ const rows = buildFilterRows("starsea-travel", entries.map(({ region, themeRaw }
       </tbody>
     </table>
   </div>
+  <p class="travel-note travel-chest-note">丰饶宝箱的岛屿对应关系及「每箱仅能开启一次」来自阿城整理的参考图，奖励数量来自客户端配置。</p>
 </BaseLayout>
 
 <style>
@@ -121,6 +127,8 @@ const rows = buildFilterRows("starsea-travel", entries.map(({ region, themeRaw }
   .travel-resources { display: flex; flex-wrap: wrap; gap: 4px; }
   .travel-resources .tag { white-space: nowrap; text-decoration: none; }
   .travel-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .travel-note { margin: 0 0 8px; font-size: .83rem; }
+  .travel-chest-note { margin: 8px 0 0; }
   .travel-specialty.tag { background: #a63812; color: #fff8ef; font-weight: 800; }
   :global([data-theme="night"]) .travel-specialty.tag { background: #ffad70; color: #451c0d; }
   .travel-resources a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .14em; }

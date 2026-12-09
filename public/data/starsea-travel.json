@@ -167,6 +167,13 @@
       {"id": 44109, "name": "霸王叶春蜓", "icon": "assets/standalone/3698.png", "href": "/creatures/44109/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 44110, "name": "两点赤锯锹", "icon": "assets/standalone/48544.png", "href": "/creatures/44110/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 44111, "name": "网丝蛱蝶", "icon": "assets/standalone/6058.png", "href": "/creatures/44111/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111757, "name": "创想卡：拾穗麦草地板", "quantity": 1, "href": "/design-cards/#design-card-111757", "detail": "丰饶宝箱奖励组 1191（客户端表 575）"},
+      {"id": 30246, "name": "黄小丽花种子", "quantity": 5, "href": "/gardening/chains/#chain-30246", "detail": "丰饶宝箱奖励组 1191（客户端表 575）"},
+      {"id": 30247, "name": "橙小丽花种子", "quantity": 5, "href": "/gardening/chains/#chain-30247", "detail": "丰饶宝箱奖励组 1191（客户端表 575）"},
+      {"id": 52056, "name": "青小丽花种子", "quantity": 5, "href": "/gardening/chains/#chain-52056", "detail": "丰饶宝箱奖励组 1191（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1191（客户端表 575）"}
     ]
   },
   {
@@ -245,6 +252,11 @@
       {"id": 41288, "name": "双带狐狸鱼", "icon": "assets/standalone/17739.png", "href": "/creatures/41288/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 41289, "name": "蓝鳍金枪鱼", "icon": "assets/standalone/51457.png", "href": "/creatures/41289/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 41290, "name": "香拟花鮨", "icon": "assets/standalone/23006.png", "href": "/creatures/41290/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111584, "name": "创想卡：拾穗麦草垛", "quantity": 1, "href": "/design-cards/#design-card-111584", "detail": "丰饶宝箱奖励组 1173（客户端表 575）"},
+      {"id": 30246, "name": "黄小丽花种子", "quantity": 20, "href": "/gardening/chains/#chain-30246", "detail": "丰饶宝箱奖励组 1173（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1173（客户端表 575）"}
     ]
   },
   {
@@ -329,6 +341,11 @@
       {"id": 30129, "name": "石英", "icon": "assets/standalone/15682.png", "href": "/gathering/all/#gather-30129", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
       {"id": 30130, "name": "铁矿石", "icon": "assets/standalone/44870.png", "href": "/gathering/all/#gather-30130", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
       {"id": 30131, "name": "流金石", "icon": "assets/standalone/41905.png", "href": "/gathering/all/#gather-30131", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "abundanceChest": [
+      {"id": 111590, "name": "创想卡：拾穗方桌", "quantity": 1, "href": "/design-cards/#design-card-111590", "detail": "丰饶宝箱奖励组 1178（客户端表 575）"},
+      {"id": 52059, "name": "青紫罗兰种子", "quantity": 20, "href": "/gardening/chains/#chain-52059", "detail": "丰饶宝箱奖励组 1178（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1178（客户端表 575）"}
     ]
   },
   {
@@ -611,6 +628,11 @@
       {"id": 41287, "name": "小丑鱼", "icon": "assets/standalone/38100.png", "href": "/creatures/41287/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 41288, "name": "双带狐狸鱼", "icon": "assets/standalone/17739.png", "href": "/creatures/41288/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 41297, "name": "角鳎", "icon": "assets/standalone/92520.png", "href": "/creatures/41297/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111859, "name": "创想卡：向日葵路灯", "quantity": 1, "href": "/design-cards/#design-card-111859", "detail": "丰饶宝箱奖励组 1187（客户端表 575）"},
+      {"id": 52044, "name": "黄大花马齿苋种子", "quantity": 20, "href": "/gardening/chains/#chain-52044", "detail": "丰饶宝箱奖励组 1187（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1187（客户端表 575）"}
     ]
   },
   {
@@ -659,6 +681,13 @@
       {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 44116, "name": "蓝大角花金龟", "icon": "assets/standalone/8952.png", "href": "/creatures/44116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 44117, "name": "幽灵蛾", "icon": "assets/standalone/25592.png", "href": "/creatures/44117/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111921, "name": "创想卡：向日葵躺椅", "quantity": 1, "href": "/design-cards/#design-card-111921", "detail": "丰饶宝箱奖励组 1195（客户端表 575）"},
+      {"id": 52044, "name": "黄大花马齿苋种子", "quantity": 5, "href": "/gardening/chains/#chain-52044", "detail": "丰饶宝箱奖励组 1195（客户端表 575）"},
+      {"id": 52041, "name": "紫大花马齿苋种子", "quantity": 5, "href": "/gardening/chains/#chain-52041", "detail": "丰饶宝箱奖励组 1195（客户端表 575）"},
+      {"id": 52038, "name": "白大花马齿苋种子", "quantity": 5, "href": "/gardening/chains/#chain-52038", "detail": "丰饶宝箱奖励组 1195（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1195（客户端表 575）"}
     ]
   },
   {
@@ -794,6 +823,13 @@
       {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 41072, "name": "七彩水晶旗", "icon": "assets/standalone/18581.png", "href": "/creatures/41072/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 41073, "name": "电光毒药灯", "icon": "assets/standalone/57595.png", "href": "/creatures/41073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111922, "name": "创想卡：向日葵彩绘陶罐", "quantity": 1, "href": "/design-cards/#design-card-111922", "detail": "丰饶宝箱奖励组 1196（客户端表 575）"},
+      {"id": 52053, "name": "白百子莲种子", "quantity": 5, "href": "/gardening/chains/#chain-52053", "detail": "丰饶宝箱奖励组 1196（客户端表 575）"},
+      {"id": 52050, "name": "紫百子莲种子", "quantity": 5, "href": "/gardening/chains/#chain-52050", "detail": "丰饶宝箱奖励组 1196（客户端表 575）"},
+      {"id": 52047, "name": "蓝百子莲种子", "quantity": 5, "href": "/gardening/chains/#chain-52047", "detail": "丰饶宝箱奖励组 1196（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1196（客户端表 575）"}
     ]
   },
   {
@@ -1007,6 +1043,13 @@
       {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 44116, "name": "蓝大角花金龟", "icon": "assets/standalone/8952.png", "href": "/creatures/44116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111920, "name": "创想卡：向日葵花砖水池", "quantity": 1, "href": "/design-cards/#design-card-111920", "detail": "丰饶宝箱奖励组 1194（客户端表 575）"},
+      {"id": 52029, "name": "橙美人蕉种子", "quantity": 5, "href": "/gardening/chains/#chain-52029", "detail": "丰饶宝箱奖励组 1194（客户端表 575）"},
+      {"id": 52032, "name": "黄美人蕉种子", "quantity": 5, "href": "/gardening/chains/#chain-52032", "detail": "丰饶宝箱奖励组 1194（客户端表 575）"},
+      {"id": 52035, "name": "红美人蕉种子", "quantity": 5, "href": "/gardening/chains/#chain-52035", "detail": "丰饶宝箱奖励组 1194（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1194（客户端表 575）"}
     ]
   },
   {
@@ -1186,6 +1229,13 @@
       {"id": 44109, "name": "霸王叶春蜓", "icon": "assets/standalone/3698.png", "href": "/creatures/44109/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 44110, "name": "两点赤锯锹", "icon": "assets/standalone/48544.png", "href": "/creatures/44110/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 44111, "name": "网丝蛱蝶", "icon": "assets/standalone/6058.png", "href": "/creatures/44111/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111845, "name": "创想卡：拾穗麦草围栏", "quantity": 1, "href": "/design-cards/#design-card-111845", "detail": "丰饶宝箱奖励组 1192（客户端表 575）"},
+      {"id": 52059, "name": "青紫罗兰种子", "quantity": 5, "href": "/gardening/chains/#chain-52059", "detail": "丰饶宝箱奖励组 1192（客户端表 575）"},
+      {"id": 30249, "name": "粉紫罗兰种子", "quantity": 5, "href": "/gardening/chains/#chain-30249", "detail": "丰饶宝箱奖励组 1192（客户端表 575）"},
+      {"id": 30248, "name": "紫罗兰种子", "quantity": 5, "href": "/gardening/chains/#chain-30248", "detail": "丰饶宝箱奖励组 1192（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1192（客户端表 575）"}
     ]
   },
   {
@@ -1295,6 +1345,13 @@
       {"id": 41023, "name": "小盾鳢", "icon": "assets/standalone/24897.png", "href": "/creatures/41023/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 41066, "name": "彩虹雷龙", "icon": "assets/standalone/68770.png", "href": "/creatures/41066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 112115, "name": "创想卡：拾穗麦草桶", "quantity": 1, "href": "/design-cards/#design-card-112115", "detail": "丰饶宝箱奖励组 1193（客户端表 575）"},
+      {"id": 30250, "name": "白风铃草种子", "quantity": 5, "href": "/gardening/chains/#chain-30250", "detail": "丰饶宝箱奖励组 1193（客户端表 575）"},
+      {"id": 30251, "name": "青风铃草种子", "quantity": 5, "href": "/gardening/chains/#chain-30251", "detail": "丰饶宝箱奖励组 1193（客户端表 575）"},
+      {"id": 52062, "name": "黄风铃草种子", "quantity": 5, "href": "/gardening/chains/#chain-52062", "detail": "丰饶宝箱奖励组 1193（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1193（客户端表 575）"}
     ]
   },
   {
@@ -1346,6 +1403,11 @@
       {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
       {"id": 44116, "name": "蓝大角花金龟", "icon": "assets/standalone/8952.png", "href": "/creatures/44116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111856, "name": "创想卡：向日葵遮阳伞", "quantity": 1, "href": "/design-cards/#design-card-111856", "detail": "丰饶宝箱奖励组 1184（客户端表 575）"},
+      {"id": 52035, "name": "红美人蕉种子", "quantity": 20, "href": "/gardening/chains/#chain-52035", "detail": "丰饶宝箱奖励组 1184（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1184（客户端表 575）"}
     ]
   },
   {
