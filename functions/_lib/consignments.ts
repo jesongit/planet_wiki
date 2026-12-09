@@ -189,8 +189,10 @@ export async function deleteSoldOutConsignments(
   ids: ReadonlySet<string>,
   threshold: number,
 ): Promise<void> {
+  // 同步行保留到换日，防止来源仍在售时再次导入已标记售罄的报价。
   const matching = `SELECT id FROM market_consignments
-    WHERE period = ? AND id IN (SELECT value FROM json_each(?)) AND ${CURRENT_PERIOD}`;
+    WHERE period = ? AND id IN (SELECT value FROM json_each(?))
+    AND edit_key_hash <> 'sync' AND ${CURRENT_PERIOD}`;
   const params = [period, JSON.stringify([...ids]), Date.parse(resetAt)];
   try {
     // 保留 KV 标记时，前置读取可以跳过只有旧标记的批次，无需发删除请求。
