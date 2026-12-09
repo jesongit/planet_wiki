@@ -257,7 +257,7 @@ export async function materials(root: HTMLElement) {
   );
 }
 
-function shareCodeForm(importFile: HTMLButtonElement) {
+function shareCodeForm(...fileActions: HTMLButtonElement[]) {
   const input = el("input");
   input.type = "text";
   input.maxLength = SHARE_CODE_LENGTH;
@@ -314,7 +314,7 @@ function shareCodeForm(importFile: HTMLButtonElement) {
 
   const form = el("form");
   form.className = "backup-code-form";
-  form.append(field, controls(importFile, merge, submit));
+  form.append(field, controls(...fileActions, merge, submit));
   form.onsubmit = event => {
     event.preventDefault();
     void importCode(false);
@@ -362,20 +362,28 @@ export function backup(root: HTMLElement) {
   fileInput.type = "file";
   fileInput.accept = ".json,application/json";
   fileInput.hidden = true;
-  const importFile = styledBtn("导入备份文件", "secondary", () => fileInput.click());
+  let mergeFileOnSelect = false;
+  function pickBackup(merge: boolean) {
+    mergeFileOnSelect = merge;
+    fileInput.click();
+  }
+  const mergeFile = styledBtn("合并备份", "secondary", () => pickBackup(true));
+  const importFile = styledBtn("导入备份", "secondary", () => pickBackup(false));
   fileInput.onchange = async () => {
     const file = fileInput.files?.[0];
+    const merge = mergeFileOnSelect;
     fileInput.value = "";
     if (!file) return;
-    importFile.disabled = true;
+    mergeFile.disabled = importFile.disabled = true;
     try {
       if (file.size > MAX_BACKUP_BYTES) throw new BackupError("备份文件太大，无法导入");
-      if (await restoreWithPreview(parseBackup(await file.text()))) toast("已恢复手账备份");
+      const backup = parseBackup(await file.text());
+      if (await restoreWithPreview(backup, { merge })) toast(merge ? "已合并手账备份" : "已恢复手账备份");
     } catch (error) {
       showImportError(error);
     } finally {
-      importFile.disabled = false;
+      mergeFile.disabled = importFile.disabled = false;
     }
   };
-  root.replaceChildren(exportButtons, shareCodeForm(importFile), fileInput);
+  root.replaceChildren(exportButtons, shareCodeForm(mergeFile, importFile), fileInput);
 }
