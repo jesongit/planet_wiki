@@ -128,113 +128,14 @@ const panels = [
           <Nav activeNav={activeNav} />
         </nav>
         <Tools />
-        <details class="mobile-journal" data-mobile-menu>
-          <summary class="icon-btn" aria-label="展开导航菜单">☰</summary>
-          <div class="mobile-drawer-backdrop" data-drawer-close aria-hidden="true"></div>
-          <nav class="mobile-drawer-panel" aria-label="移动端导航">
-            <div class="mobile-nav-brand">
-              <img src="/assets/official/star-brown.png" alt="" />
-              <strong>{SITE_NAME}导航</strong>
-              <button
-                class="icon-btn mobile-drawer-close"
-                type="button"
-                data-drawer-close
-                aria-label="关闭菜单"
-              >
-                ✕
-              </button>
-            </div>
-            <div class="mobile-drawer-scroll">
-              <div class="mobile-drawer-tools" role="group" aria-label="快捷工具">
-                <button
-                  class="icon-btn"
-                  type="button"
-                  data-action="materials"
-                  title="制作材料清单"
-                  aria-label="制作材料清单"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="18"
-                    height="18"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M3 10h18l-2.2 8a2 2 0 0 1-1.9 1.5H7.1A2 2 0 0 1 5.2 18L3 10Zm4 0 3-5m7 5-3-5m-5 8 .6 3m5.4-3-.6 3" />
-                  </svg>
-                  <span class="badge-dot badge-gold" data-craftbag-count hidden>0</span>
-                </button>
-                <button
-                  class="icon-btn"
-                  type="button"
-                  data-action="backup"
-                  title="手账备份"
-                  aria-label="手账备份"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    width="18"
-                    height="18"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 3v12m-4-4 4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-                  </svg>
-                </button>
-                <button
-                  class="icon-btn"
-                  type="button"
-                  data-action="theme"
-                  title="切换白昼谷地 / 星空夜航"
-                  aria-label="切换主题"
-                >
-                  <span class="theme-icon">☀</span>
-                </button>
-              </div>
-              <div class="drawer-nav">
-                {mobileNavigation.map(({ label, links }) => (
-                  <div class="drawer-nav-group">
-                    {label && <p class="drawer-nav-title">{label}</p>}
-                    <div class="drawer-nav-grid">
-                      {links.map(([name, href]) => {
-                        const isCurrent = isNavLinkCurrent(href, activeNav);
-                        return (
-                          <a
-                            class:list={["drawer-nav-chip", { active: isCurrent }]}
-                            href={href}
-                            aria-current={isCurrent ? "page" : undefined}
-                          >
-                            {name}
-                          </a>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </nav>
-        </details>
-        <script>
-          document.addEventListener("click", (e) => {
-            if (!(e.target instanceof Element)) return;
-            const drawer = e.target.closest("details[data-mobile-menu]");
-            if (!drawer) return;
-            const close =
-              e.target.closest("[data-drawer-close]") ||
-              (e.target.closest(".mobile-drawer-panel button[data-action]")?.getAttribute("data-action") !== "theme" &&
-                e.target.closest('.mobile-drawer-panel button[data-action]'));
-            if (close) drawer.removeAttribute("open");
-          });
-        </script>
+        <button
+          class="icon-btn mobile-journal"
+          type="button"
+          aria-label="展开导航菜单"
+          aria-haspopup="dialog"
+          aria-controls="mobile-drawer"
+          data-mobile-menu-trigger
+        >☰</button>
       </div>
     </header>
 
@@ -246,6 +147,111 @@ const panels = [
 
     <ProgressBoot />
     <Footer />
+
+    <dialog id="mobile-drawer" class="mobile-drawer-panel" aria-labelledby="mobile-drawer-title">
+      <nav aria-label="移动端导航">
+        <div class="mobile-nav-brand">
+          <img src="/assets/official/star-brown.png" alt="" />
+          <strong id="mobile-drawer-title">{SITE_NAME}导航</strong>
+          <button
+            class="icon-btn mobile-drawer-close"
+            type="button"
+            data-close
+            autofocus
+            aria-label="关闭菜单"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="mobile-drawer-scroll">
+          <div class="mobile-drawer-tools" role="group" aria-label="快捷工具">
+            <button
+              class="icon-btn"
+              type="button"
+              data-action="materials"
+              title="制作材料清单"
+              aria-label="制作材料清单"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 10h18l-2.2 8a2 2 0 0 1-1.9 1.5H7.1A2 2 0 0 1 5.2 18L3 10Zm4 0 3-5m7 5-3-5m-5 8 .6 3m5.4-3-.6 3" />
+              </svg>
+              <span class="badge-dot badge-gold" data-craftbag-count hidden>0</span>
+            </button>
+            <button
+              class="icon-btn"
+              type="button"
+              data-action="backup"
+              title="手账备份"
+              aria-label="手账备份"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12m-4-4 4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+              </svg>
+            </button>
+            <button
+              class="icon-btn"
+              type="button"
+              data-action="theme"
+              title="切换白昼谷地 / 星空夜航"
+              aria-label="切换主题"
+            >
+              <span class="theme-icon">☀</span>
+            </button>
+          </div>
+          <div class="drawer-nav">
+            {mobileNavigation.map(({ label, links }) => (
+              <div class="drawer-nav-group">
+                {label && <p class="drawer-nav-title">{label}</p>}
+                <div class="drawer-nav-grid">
+                  {links.map(([name, href]) => {
+                    const isCurrent = isNavLinkCurrent(href, activeNav);
+                    return (
+                      <a
+                        class:list={["drawer-nav-chip", { active: isCurrent }]}
+                        href={href}
+                        aria-current={isCurrent ? "page" : undefined}
+                      >
+                        {name}
+                      </a>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </nav>
+    </dialog>
+    <script>
+      const trigger = document.querySelector<HTMLButtonElement>("[data-mobile-menu-trigger]");
+      const drawer = document.querySelector<HTMLDialogElement>("#mobile-drawer");
+      if (trigger && drawer) {
+        trigger.addEventListener("click", () => drawer.showModal());
+        matchMedia("(max-width: 900px)").addEventListener("change", ({ matches }) => {
+          if (!matches) drawer.close();
+        });
+      }
+    </script>
 
     {panels.map(({ id, name, hint }) => (
       <dialog data-panel={id} aria-labelledby={"panel-" + id}>

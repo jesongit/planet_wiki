@@ -234,7 +234,7 @@ function openLightbox(src: string, alt: string) {
   lightboxDialog.showModal();
 }
 
-const menus = all<HTMLDetailsElement>(".nav-drop-wrap, [data-mobile-menu]");
+const menus = all<HTMLDetailsElement>(".nav-drop-wrap");
 
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;

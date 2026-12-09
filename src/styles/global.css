@@ -4127,7 +4127,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 }
 
 .nav-drop-trigger::-webkit-details-marker,
-.mobile-journal > summary::-webkit-details-marker,
 .staples-drawer > summary::-webkit-details-marker,
 .accordion-item > summary::-webkit-details-marker {
   display: none;
@@ -4169,47 +4168,44 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 /* 移动端导航抽屉 */
 .mobile-journal {
   display: none;
-  position: relative;
-}
-
-.mobile-journal > summary {
-  list-style: none;
-}
-
-.mobile-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-  background: rgba(52, 42, 30, 0.42);
-  backdrop-filter: blur(3px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.22s ease;
-}
-
-.mobile-journal[open] .mobile-drawer-backdrop {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 .mobile-drawer-panel {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 120;
+  inset: 0 0 0 auto;
   width: min(86vw, 340px);
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   background: var(--paper-card);
+  color: var(--ink);
+  border: 0;
   border-left: 1px solid var(--line-soft);
   box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  transform: translateX(105%);
-  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0.28, 1);
 }
 
-.mobile-journal[open] .mobile-drawer-panel {
-  transform: translateX(0);
+.mobile-drawer-panel::backdrop {
+  background: rgba(52, 42, 30, 0.42);
+}
+
+.mobile-drawer-panel > nav {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-drawer-panel[open] {
+    animation: mobile-drawer-slide-in 0.28s cubic-bezier(0.32, 0.72, 0.28, 1);
+  }
+}
+
+@keyframes mobile-drawer-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
 }
 
 .mobile-nav-brand {
@@ -4225,11 +4221,14 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 
 .mobile-nav-brand strong {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .mobile-nav-brand img {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
   object-fit: contain;
 }
 
@@ -4239,7 +4238,9 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 
 .mobile-drawer-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px 14px 20px;
   display: flex;
   flex-direction: column;
@@ -4249,6 +4250,7 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 /* 抽屉顶部快捷工具：沿用头部圆形图标样式 */
 .mobile-drawer-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 2px 2px 12px;
@@ -4294,7 +4296,7 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 
 .drawer-nav-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(5em, calc((100% - 14px) / 3))), 1fr));
   gap: 7px;
 }
 
@@ -4310,6 +4312,7 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   font-weight: 800;
   font-size: 13px;
   text-align: center;
+  overflow-wrap: anywhere;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
@@ -4323,19 +4326,12 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   color: #493c2e;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .mobile-drawer-backdrop,
-  .mobile-drawer-panel {
-    transition: none;
-  }
-}
-
 @media (max-width: 900px) {
   .main-nav {
     display: none;
   }
   .mobile-journal {
-    display: block;
+    display: grid;
   }
   .header-actions {
     margin-left: auto;
