@@ -1,121 +1,18 @@
-import { all, dataset, el, button } from "./journal";
+import { all, el, button } from "./journal";
 import { searchQuery } from "./search-query";
-import { catalogSearchHref } from "../lib/catalog-search";
-import { neighborGiftTags } from "../lib/neighbor-gift-tags";
-import { neighborEncounters } from "../lib/neighbor-encounters";
-import { starseaIslandHref } from "../lib/starsea-travel";
-import { supplementalCatalogs, supplementalEntryId } from "../lib/supplemental-catalogs";
+import type { SearchRow, SiteSearchIndex } from "../lib/site-search-index";
 
-interface Result {
-  group: string;
-  name: string;
-  href: string;
-  text: string;
-  ids: string;
+let index: Promise<SiteSearchIndex> | undefined;
+
+function loadIndex() {
+  return index ??= fetch("/data/search-index.json", { cache: "no-cache" }).then(response => {
+    if (!response.ok) throw Error("search-index");
+    return response.json() as Promise<SiteSearchIndex>;
+  }).catch(error => {
+    index = undefined;
+    throw error;
+  });
 }
-
-function words(value: unknown): string {
-  if (typeof value === "string") return /^(assets\/|https?:\/\/)/.test(value) ? "" : value;
-  return value && typeof value === "object"
-    ? Object.entries(value).filter(([key]) => !/^(?:id|.*Id|.*Ids)$/.test(key)).map(([, child]) => words(child)).filter(Boolean).join(" ")
-    : "";
-}
-
-async function build() {
-  const [
-    animals,
-    recipes,
-    furniture,
-    appearance,
-    plants,
-    neighbors,
-    events,
-    world,
-    islandResources,
-    achievements,
-    bazaar,
-    actions,
-    additions,
-    supplemental,
-  ] = await Promise.all([
-    dataset("creatures"),
-    dataset("cooking"),
-    dataset("furniture"),
-    dataset("appearance"),
-    dataset("gardening"),
-    dataset("neighbors"),
-    dataset("events"),
-    dataset("world"),
-    dataset("starsea-travel"),
-    dataset("achievements"),
-    dataset("bazaar-shop"),
-    dataset("actions"),
-    fetch("/data/search-additions.json").then(response => {
-      if (!response.ok) throw Error("search-additions");
-      return response.json() as Promise<{
-        creatureDisplayNumbers?: Record<number, number>;
-        otherFoods?: { id: number; name: string }[];
-        shop: { rowId: number; itemId: number; name?: string }[];
-      }>;
-    }),
-    Promise.all(supplementalCatalogs.map(async ({ kind, title }) => ({ kind, title, entries: await dataset(kind) }))),
-  ]);
-  const rows: Result[] = [];
-  function add(group: string, name: string, href: string, data: unknown, ...ids: (string | number | null | undefined)[]) {
-    rows.push({ group, name, href, text: words(data).toLowerCase(), ids: ids.join(" ") });
-  }
-  for (const { kind, title, entries } of supplemental) {
-    for (const entry of entries) {
-      add(title, entry.name, `/${kind}/#${supplementalEntryId(entry.id)}`, entry, entry.id, entry.itemId);
-    }
-  }
-  animals.forEach((r) => add("动物图鉴", r.name, "/creatures/" + r.id + "/", r, r.id, additions.creatureDisplayNumbers?.[r.id]));
-  recipes.forEach((r) => add("烹饪菜谱", r.name, `/cooking/#recipe-${r.id}`, r, r.id, r.productId));
-  additions.otherFoods?.forEach((r) => add("其他食物恢复力气", r.name, "/cooking/#food-" + r.id, r, r.id));
-  for (const [catalog, group, path] of [
-    [furniture, "家具与套组", "/furniture/"],
-    [appearance, "外观与套组", "/appearance/"],
-  ] as const) {
-    catalog.items.forEach((r) => add(group, r.name, catalogSearchHref(path, r.name), r, r.id));
-    catalog.sets.forEach((r) => add(group, r.name, path + "sets/" + r.id + "/", r, r.id));
-  }
-  furniture.items.forEach(({ cardId, cardName, cardSource, name }) => {
-    if (cardId != null && cardName) add("创想卡", cardName, `/design-cards/#design-card-${cardId}`, [name, cardSource], cardId);
-  });
-  bazaar.forEach((r) => add("街市商店", r.name, `/bazaar-shop/#bazaar-${r.id}`, r, r.id, r.offerId));
-  const bazaarActionIds = new Set(bazaar.filter(({ action }) => action).map(({ id }) => id));
-  actions.forEach((r) => add("动作", r.name, `/actions/#action-${r.id}`, [r, bazaarActionIds.has(r.id) ? "街市商店兑换" : ""], r.id));
-  plants.crops.forEach((r) => {
-    add("种田 · 农作物", r.seedName, catalogSearchHref("/gardening/crops/", String(r.seedId)), r, r.seedId, ...r.stageIds);
-    r.variants.forEach((v) => {
-      const name = v.fruitName || v.plantName;
-      add("种田 · 农作物", name, catalogSearchHref("/gardening/crops/", name), v, v.plantId, v.fruitId);
-    });
-  });
-  plants.flowers.forEach((r) => add("养花", r.plantName, catalogSearchHref("/gardening/flowers/", r.plantName), r, r.plantId, r.budId, r.materialId));
-  plants.gathering.forEach((r) => add("野外采集", r.name, catalogSearchHref("/gathering/", r.name), r, r.id));
-  plants.chains.forEach((r) => add("种田 · 生长链", r.seedName, catalogSearchHref("/gardening/chains/", r.seedName), r, ...r.stages.map(({ id }) => id), r.flowerMaterialId));
-  neighbors.forEach((r) => {
-    add("友邻档案", r.name, `/neighbors/${r.npcId}/`, [r, neighborGiftTags[r.npcId], neighborEncounters[r.npcId]?.area], r.npcId);
-  });
-  events.codes.forEach((r) => add("兑换码与活动", r.code, "/#home-code-" + r.id, r, r.id));
-  events.activities.forEach((r) => add("兑换码与活动", r.title, "/#" + r.id, r, r.id));
-  achievements.forEach((r) => add("成就与星海奇季", r.name, "/achievements/#achievement-" + r.id, r, r.id));
-  const season = (name: string, anchor: string, data: unknown, ...ids: (string | number)[]) =>
-    add("成就与星海奇季", name, "/world/" + anchor, data, ...ids);
-  season(world.season.name, "", world.season);
-  world.season.chapters.forEach((r) => season(r.title, "#chapter-" + r.id, r, r.id));
-  const resourcesByIsland = new Map(islandResources.map((island) => [island.id, island]));
-  world.islands.forEach((r) => add("星海旅行", r.name, starseaIslandHref(r.id), [r.region, r.theme, r.nameEn, resourcesByIsland.get(r.id)], r.id));
-  world.activities.forEach((r) => season(r.name, "#activity-" + r.id, r, r.id));
-  world.tvShopping.forEach(s => {
-    s.items.forEach(item => add("络米购物", item.name, "/loomix-shopping/#" + item.anchor, [s.channel, item], item.id));
-  });
-  additions.shop.forEach(r => add("格连商店", r.name || "#" + r.itemId, r.name ? catalogSearchHref("/shop/", r.name) : "/shop/#" + r.rowId, r, r.itemId, r.rowId));
-  return rows;
-}
-
-let index: Promise<Result[]> | undefined;
 
 export function search(root: HTMLElement, initialQuery = "") {
   const inputWrap = el("div");
@@ -130,19 +27,28 @@ export function search(root: HTMLElement, initialQuery = "") {
 
   const results = el("div");
   results.className = "journal-results";
-  const loading = el("div", "正在建立全站搜索索引…");
-  loading.className = "search-empty-hint";
-  results.append(loading);
-
   root.replaceChildren(inputWrap, results);
   input.focus();
   if (initialQuery) input.select();
 
-  let rows: Result[] | undefined;
+  let loaded: SiteSearchIndex | undefined;
+  let loading = false;
+  let failed = false;
   let limit = 12;
 
+  async function load() {
+    loading = true;
+    try {
+      loaded = await loadIndex();
+    } catch {
+      failed = true;
+    } finally {
+      loading = false;
+    }
+    if (inputWrap.parentElement === root) render();
+  }
+
   function render() {
-    if (!rows) return;
     const { text: q, rank } = searchQuery(input.value);
     results.replaceChildren();
     if (!q) {
@@ -153,27 +59,45 @@ export function search(root: HTMLElement, initialQuery = "") {
       results.append(hint);
       return;
     }
-    const groups = new Map<string, { result: Result; score: number }[]>();
-    for (const result of rows) {
-      const score = rank(result.name, result.text, result.ids);
+    if (!loaded) {
+      const hint = el("div", failed ? "图鉴加载失败，请稍后重试" : "正在加载全站搜索索引…");
+      hint.className = "search-empty-hint";
+      results.append(hint);
+      if (failed) {
+        const retry = button("重试", () => {
+          failed = false;
+          render();
+        });
+        retry.className = "btn btn-primary btn-sm";
+        results.append(retry);
+      } else if (!loading) {
+        void load();
+      }
+      return;
+    }
+    const groups = new Map<number, { result: SearchRow; score: number }[]>();
+    for (const result of loaded.rows) {
+      const [group, name, , text, ids] = result;
+      const score = rank(name, text, ids);
       if (score < 0) continue;
-      if (!groups.has(result.group)) groups.set(result.group, []);
-      groups.get(result.group)!.push({ result, score });
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group)!.push({ result, score });
     }
     const rankedGroups = [...groups];
     for (const [, matches] of rankedGroups) matches.sort((a, b) => b.score - a.score);
     rankedGroups.sort(([, a], [, b]) => b[0].score - a[0].score);
 
     let more = false;
-    for (const [group, matches] of rankedGroups) {
+    for (const [groupIndex, matches] of rankedGroups) {
+      const group = loaded.groups[groupIndex];
       const heading = el("h3", `${group} · ${matches.length}`);
       heading.className = "search-group-title";
       results.append(heading);
-      matches.slice(0, limit).forEach(({ result: r }) => {
+      matches.slice(0, limit).forEach(({ result: [, name, href] }) => {
         const link = el("a");
-        link.href = r.href;
+        link.href = href;
         link.className = "search-item";
-        const nameSpan = el("strong", r.name);
+        const nameSpan = el("strong", name);
         const badge = el("span", group);
         badge.className = "tag tag-xs";
         link.append(nameSpan, badge);
@@ -216,20 +140,5 @@ export function search(root: HTMLElement, initialQuery = "") {
     links[next % links.length].focus();
   };
 
-  index ??= build().catch((error) => {
-    index = undefined;
-    throw error;
-  });
-  index
-    .then((data) => {
-      rows = data;
-      render();
-    })
-    .catch(() => {
-      const err = el("div", "图鉴加载失败，请稍后重试");
-      err.className = "search-empty-hint";
-      const retry = button("重试", () => search(root, input.value));
-      retry.className = "btn btn-primary btn-sm";
-      results.replaceChildren(err, retry);
-    });
+  render();
 }
