@@ -1,0 +1,167 @@
+<script setup lang="ts">
+import { computed, getCurrentInstance, ref } from "vue";
+import { onLoad } from "@dcloudio/uni-app";
+import WikiLink from "../../components/WikiLink.vue";
+import WikiShell from "../../components/WikiShell.vue";
+import { asset } from "../../shared/assets";
+import { loadVersionedData } from "../../shared/data";
+import { scrollToAnchor } from "../../shared/links";
+import { creatureDetailUrl, pageOptions } from "../../shared/routes";
+import { matchesTerms, searchTerms } from "../../shared/search";
+
+interface World {
+  season: {
+    name: string; subtitle: string; passName: string; passDesc: string;
+    volumes: { id: number; name: string; summary: string; nameEn: string; summaryEn: string }[];
+    chapters: {
+      id: number; title: string; titleEn: string; summary: string; volume: string; taskCount: number;
+      cardImage: string | null; photoImage: string | null; questTitles: { id: number; title: string }[];
+    }[];
+  };
+  islands: {
+    id: number; name: string; nameEn: string; region: string; theme: string; images: { url: string }[];
+    creatures: { creatureId: number; name: string; en: string }[];
+  }[];
+  activities: { id: number; name: string; titleEn: string; desc: string; ctaText: string | null; images: { url: string }[] }[];
+  tvShopping: { channel: string; items: { id: number; name: string; anchor: string; icon?: string }[] }[];
+}
+
+const owner = getCurrentInstance()?.proxy;
+const world = ref<World>();
+const failed = ref(false);
+const keyword = ref("");
+const terms = computed(() => searchTerms(keyword.value));
+const sections = [
+  { id: "season", label: "奇季章节" }, { id: "islands", label: "星海岛屿" },
+  { id: "activities", label: "奇季活动" }, { id: "tv", label: "电视购物" },
+];
+const chapters = computed(() => world.value?.season.chapters.filter(chapter => matchesTerms(terms.value,
+  world.value?.season.name, chapter.title, chapter.titleEn, chapter.summary, chapter.volume, chapter.id,
+  ...chapter.questTitles.map(task => task.title))) ?? []);
+const volumes = computed(() => world.value?.season.volumes.filter(volume =>
+  chapters.value.some(chapter => chapter.volume === volume.name) ||
+  matchesTerms(terms.value, volume.name, volume.nameEn, volume.summary, volume.summaryEn)) ?? []);
+const islands = computed(() => world.value?.islands.filter(island => matchesTerms(terms.value,
+  island.name, island.nameEn, island.region, island.theme, island.id,
+  ...island.creatures.flatMap(creature => [creature.name, creature.en]))) ?? []);
+const activities = computed(() => world.value?.activities.filter(activity => matchesTerms(terms.value,
+  activity.name, activity.titleEn, activity.desc, activity.id)) ?? []);
+const tvAnchor = (group: number, item: number) => `tv-item-${group}-${item}`;
+const tv = computed(() => world.value?.tvShopping.flatMap((group, groupIndex) => {
+  const items = group.items.map((item, index) => ({ ...item, target: tvAnchor(groupIndex, index) })).filter(item =>
+    matchesTerms(terms.value, group.channel, item.name, item.id));
+  return items.length ? [{ channel: group.channel, items }] : [];
+}) ?? []);
+
+function jump(id: string) {
+  // #ifdef H5
+  window.history.replaceState(window.history.state, "", "#" + id);
+  // #endif
+  scrollToAnchor(id, owner);
+}
+
+onLoad(options => {
+  const { q, anchor } = pageOptions(options);
+  keyword.value = q ?? "";
+  loadVersionedData<World>("world").then(data => {
+    world.value = data;
+    if (!anchor) return;
+    const group = data.tvShopping.findIndex(entry => entry.items.some(item => item.anchor === anchor));
+    const target = group < 0 ? anchor : tvAnchor(group, data.tvShopping[group].items.findIndex(item => item.anchor === anchor));
+    scrollToAnchor(target, owner);
+  }, () => { failed.value = true; });
+});
+</script>
+
+<template>
+  <WikiShell active="/world/">
+    <view class="wiki-stack">
+      <view class="filter-bar wiki-stack">
+        <text class="wiki-title" role="heading" aria-level="1">星海奇季</text>
+        <input v-model="keyword" class="wiki-input" placeholder="搜索章节、任务、岛屿、活动或电视商品" aria-label="搜索星海奇季" />
+        <view class="events-anchor-pills" aria-label="星海奇季栏目">
+          <WikiLink v-for="section in sections" :key="section.id" :href="'#' + section.id" inline class="events-anchor-pill"
+            @follow="jump(section.id)">{{ section.label }}</WikiLink>
+        </view>
+      </view>
+      <text v-if="!world" role="status">{{ failed ? "星海奇季加载失败" : "正在读取星海奇季…" }}</text>
+      <template v-else>
+        <view id="season" class="wiki-section wiki-stack">
+          <view class="season-journal wiki-stack">
+            <text class="wiki-heading" role="heading" aria-level="2">{{ world.season.name }} · {{ world.season.subtitle }}</text>
+            <text>{{ chapters.length }} / {{ world.season.chapters.length }} 章 · {{ volumes.length }} / {{ world.season.volumes.length }} 卷</text>
+            <text class="wiki-muted">{{ world.season.passName }} · {{ world.season.passDesc }}</text>
+            <view class="chapter-album">
+              <WikiLink v-for="chapter in chapters" :key="chapter.id" :href="'#chapter-' + chapter.id"
+                inline class="chapter-print" @follow="jump('chapter-' + chapter.id)">{{ chapter.title }}</WikiLink>
+            </view>
+          </view>
+          <view class="grid grid-2">
+            <view v-for="volume in volumes" :key="volume.id" class="detail-sheet">
+              <text class="wiki-heading" role="heading" aria-level="3">{{ volume.name }}</text>
+              <text class="wiki-copy">{{ volume.summary }}</text>
+            </view>
+          </view>
+          <view class="grid grid-2">
+            <view v-for="chapter in chapters" :id="'chapter-' + chapter.id" :key="chapter.id" class="card season-chapter-card wiki-stack">
+              <image v-if="chapter.photoImage" class="world-photo" :src="asset(chapter.photoImage)" mode="aspectFit" lazy-load />
+              <image v-if="chapter.cardImage" class="world-photo" :src="asset(chapter.cardImage)" mode="aspectFit" lazy-load />
+              <view>
+                <text class="wiki-heading" role="heading" aria-level="3">{{ chapter.title }}</text>
+                <text class="tag tag-purple">{{ chapter.volume }} · {{ chapter.taskCount }} 项任务</text>
+              </view>
+              <text class="wiki-copy">{{ chapter.summary }}</text>
+              <view v-if="chapter.questTitles.length">
+                <text class="wiki-bold">章节任务</text>
+                <view v-for="task in chapter.questTitles" :key="task.id">{{ task.title }}</view>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view id="islands" class="wiki-section wiki-stack">
+          <text class="wiki-heading" role="heading" aria-level="2">星海岛屿 {{ islands.length }} / {{ world.islands.length }}</text>
+          <view class="grid compact-grid">
+            <view v-for="island in islands" :id="'island-' + island.id" :key="island.id" class="card island-mini-card wiki-stack">
+              <image v-if="island.images[0]?.url" class="world-photo" :src="asset(island.images[0].url)" mode="aspectFit" lazy-load />
+              <view>
+                <text class="wiki-heading" role="heading" aria-level="3">{{ island.name }}</text>
+                <text class="wiki-muted">{{ island.nameEn }}</text>
+                <view class="wiki-muted">{{ island.region }} · {{ island.theme }}</view>
+              </view>
+              <view v-if="island.creatures.length" class="wiki-row">
+                <WikiLink v-for="creature in island.creatures" :key="creature.creatureId"
+                  :href="creatureDetailUrl(creature.creatureId)" class="wiki-link">{{ creature.name }}</WikiLink>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view id="activities" class="wiki-section wiki-stack">
+          <text class="wiki-heading" role="heading" aria-level="2">奇季活动 {{ activities.length }} / {{ world.activities.length }}</text>
+          <view class="grid grid-3">
+            <view v-for="activity in activities" :id="'activity-' + activity.id" :key="activity.id" class="card wiki-stack">
+              <text class="wiki-heading" role="heading" aria-level="3">{{ activity.name }}</text>
+              <text class="wiki-copy">{{ activity.desc }}</text>
+              <image v-for="image in activity.images" :key="image.url" class="world-photo" :src="asset(image.url)" mode="aspectFit" lazy-load />
+            </view>
+          </view>
+        </view>
+        <view id="tv" class="wiki-section wiki-stack">
+          <text class="wiki-heading" role="heading" aria-level="2">电视购物 {{ tv.length }} / {{ world.tvShopping.length }}</text>
+          <view class="grid grid-2">
+            <view v-for="channel in tv" :key="channel.channel" class="card tv-channel-card">
+              <text class="wiki-heading" role="heading" aria-level="3">{{ channel.channel }}</text>
+              <view v-for="item in channel.items" :id="item.target" :key="item.target" class="wiki-list-row">
+                <image v-if="item.icon" class="wiki-thumb" :src="asset(item.icon)" mode="aspectFit" lazy-load />
+                <text>{{ item.name }}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </template>
+    </view>
+  </WikiShell>
+</template>
+
+<style scoped>
+.world-photo { width: 100%; height: 160px; }
+</style>

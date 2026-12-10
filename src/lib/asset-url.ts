@@ -1,7 +1,7 @@
-import { covers, images } from "./optimized-assets.json";
+import optimizedAssets from "./optimized-assets.json" with { type: "json" };
 
-const optimizedImages: Record<string, string | undefined> = images;
-const seasonCovers: Record<string, { full: string; small: string } | undefined> = covers;
+const optimizedImages: Record<string, string | undefined> = optimizedAssets.images;
+const seasonCovers: Record<string, { full: string; small: string } | undefined> = optimizedAssets.covers;
 
 export function originalAsset(path?: string | null) {
   return path ? "/assets/" + path.replace(/^\/?(?:assets\/)?/, "") : undefined;

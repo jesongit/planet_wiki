@@ -1,0 +1,143 @@
+﻿{
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "星布谷星笺"
+      }
+    },
+    {
+      "path": "pages/errors/not-found",
+      "style": {
+        "navigationBarTitleText": "找不到页面"
+      }
+    },
+    {
+      "path": "pages/creatures/index",
+      "style": {
+        "navigationBarTitleText": "动物图鉴"
+      }
+    },
+    {
+      "path": "pages/creatures/detail",
+      "style": {
+        "navigationBarTitleText": "动物详情"
+      }
+    },
+    {
+      "path": "pages/cooking/index",
+      "style": {
+        "navigationBarTitleText": "烹饪图鉴"
+      }
+    },
+    {
+      "path": "pages/cooking/detail",
+      "style": {
+        "navigationBarTitleText": "菜谱详情"
+      }
+    },
+    {
+      "path": "pages/neighbors/index",
+      "style": {
+        "navigationBarTitleText": "友邻档案"
+      }
+    },
+    {
+      "path": "pages/neighbors/detail",
+      "style": {
+        "navigationBarTitleText": "友邻详情"
+      }
+    },
+    {
+      "path": "pages/furniture/index",
+      "style": {
+        "navigationBarTitleText": "家具图鉴"
+      }
+    },
+    {
+      "path": "pages/furniture/sets",
+      "style": {
+        "navigationBarTitleText": "家具套装"
+      }
+    },
+    {
+      "path": "pages/furniture/set-detail",
+      "style": {
+        "navigationBarTitleText": "家具套装详情"
+      }
+    },
+    {
+      "path": "pages/appearance/index",
+      "style": {
+        "navigationBarTitleText": "服饰图鉴"
+      }
+    },
+    {
+      "path": "pages/appearance/sets",
+      "style": {
+        "navigationBarTitleText": "服饰套装"
+      }
+    },
+    {
+      "path": "pages/appearance/set-detail",
+      "style": {
+        "navigationBarTitleText": "服饰套装详情"
+      }
+    },
+    {
+      "path": "pages/gardening/index",
+      "style": { "navigationBarTitleText": "种植专题" }
+    },
+    {
+      "path": "pages/gardening/crops",
+      "style": { "navigationBarTitleText": "作物图鉴" }
+    },
+    {
+      "path": "pages/gardening/chains",
+      "style": { "navigationBarTitleText": "植物生长链" }
+    },
+    {
+      "path": "pages/gardening/flowers",
+      "style": { "navigationBarTitleText": "花卉图鉴" }
+    },
+    {
+      "path": "pages/gardening/crossbreeding",
+      "style": { "navigationBarTitleText": "花卉杂交路线" }
+    },
+    {
+      "path": "pages/gathering/index",
+      "style": { "navigationBarTitleText": "其他图鉴" }
+    },
+    {
+      "path": "pages/achievements/index",
+      "style": { "navigationBarTitleText": "成就" }
+    },
+    {
+      "path": "pages/world/index",
+      "style": { "navigationBarTitleText": "星海奇季" }
+    },
+    {
+      "path": "pages/shop/index",
+      "style": { "navigationBarTitleText": "格连商店图鉴" }
+    },
+    {
+      "path": "pages/mutual/crops",
+      "style": { "navigationBarTitleText": "今日菜价" }
+    },
+    {
+      "path": "pages/mutual/shop",
+      "style": { "navigationBarTitleText": "格连商店互助" }
+    },
+    {
+      "path": "pages/web/index",
+      "style": {
+        "navigationBarTitleText": "星布谷星笺"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#f6f1e2",
+    "backgroundColor": "#f6f1e2"
+  }
+}

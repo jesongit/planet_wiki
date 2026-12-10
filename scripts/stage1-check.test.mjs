@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readCreatures } from "./build-web-static.mjs";
+import {
+  CREATURE_STAR_LEVELS, creatureQuality, creatureScoreLabel, creatureSizeLabel,
+  filterCreatures, nextCreatureStar, sortCreatures,
+} from "../apps/uni/src/shared/creatures.ts";
+import { resolveLegacyPath, toLegacyUrl } from "../apps/uni/src/shared/routes.ts";
+
+const creatures = readCreatures();
+const koi = creatures.find(({ id }) => id === 41001);
+
+test("旧数据得到首页范围标记和配置展示编号", () => {
+  assert.equal(creatures.length, 322);
+  assert.equal(creatures.filter(animal => animal.inHomepageCodex).length, 269);
+  assert.equal(koi.creatureDisplayNumber.number, 1);
+  assert.equal(koi.codexStarScores.rank, 2);
+});
+
+test("按名称、英文名、ID 和展示编号检索，可叠加筛选", () => {
+  for (const keyword of ["三色锦鲤", "calico KOI", "41001", "001"]) {
+    assert.ok(filterCreatures(creatures, { keyword }).includes(koi));
+  }
+  const filters = {
+    keyword: "calico 41001", category: "河鱼", quality: "紫色", region: "禾夏H83区星屿特产",
+    time: "全天", weather: "任意天气", season: "春季", collect: "done",
+  };
+  const marked = id => id === koi.id;
+  assert.deepEqual(filterCreatures(creatures, filters, marked), [koi]);
+  for (const [key, value] of Object.entries({
+    keyword: "饱饱鲈", category: "海鱼", quality: "金色", region: "全地区",
+    time: "白天", weather: "雪天", season: "未知", collect: "missing",
+  })) {
+    assert.deepEqual(filterCreatures(creatures, { ...filters, [key]: value }, marked), [], key);
+  }
+  const seasonal = creatures.find(animal => animal.season === "春季、夏季");
+  assert.deepEqual(filterCreatures([seasonal], { season: "夏季" }), [seasonal]);
+  assert.deepEqual(filterCreatures([seasonal], { season: "冬季" }), []);
+});
+
+test("默认排序优先显示首页图鉴范围，支持名称、品质和收集状态排序", () => {
+  const records = [
+    { ...koi, id: 1, name: "丙", inHomepageCodex: false, codexStarScores: undefined },
+    { ...koi, id: 2, name: "乙", codexStarScores: { ...koi.codexStarScores, rank: 0 } },
+    { ...koi, id: 3, name: "甲", codexStarScores: { ...koi.codexStarScores, rank: 3 } },
+    { ...koi, id: 4, name: "丁" },
+  ];
+  const ids = animals => animals.map(({ id }) => id);
+  assert.deepEqual(ids(sortCreatures(records)), [2, 3, 4, 1]);
+  assert.deepEqual(ids(sortCreatures(records, "quality")), [3, 4, 2, 1]);
+  assert.deepEqual(ids(sortCreatures(records, "quality", "asc")), [1, 2, 4, 3]);
+  assert.deepEqual(ids(sortCreatures(records, "missing", "asc", id => id === 1)), [2, 3, 4, 1]);
+  const names = records.map(animal => animal.name).sort((a, b) => a.localeCompare(b, "zh-CN"));
+  assert.deepEqual(sortCreatures(records, "name").map(animal => animal.name), names);
+  assert.deepEqual(ids(records), [1, 2, 3, 4]);
+});
+
+test("品质、体长、积分与旧站一致，星级最低为 1", () => {
+  assert.deepEqual([0, 2, 3, 1].map(rank => creatureQuality({ dataRevision: 1, rank })?.label),
+    ["白色", "紫色", "金色", undefined]);
+  assert.equal(creatureSizeLabel(koi.codexSizeRange), "36.00–72.00 厘米");
+  assert.equal(creatureScoreLabel(koi.codexStarScores), "1 星 10 分 / 2 星 26 分 / 3 星 46 分");
+  assert.deepEqual([0, ...CREATURE_STAR_LEVELS].map(current => CREATURE_STAR_LEVELS.map(clicked =>
+    nextCreatureStar(current, clicked))), [[1, 2, 3], [1, 2, 3], [1, 1, 3], [1, 1, 2]]);
+});
+
+test("动物列表及详情的旧 URL 与 uni 页面互转", () => {
+  for (const [web, uni] of [
+    ["/creatures/", "/pages/creatures/index"],
+    ["/creatures/41001/", "/pages/creatures/detail?id=41001"],
+  ]) {
+    assert.equal(resolveLegacyPath(web), uni);
+    assert.equal(resolveLegacyPath(web.slice(0, -1)), uni);
+    assert.equal(toLegacyUrl(uni), web);
+  }
+  assert.equal(resolveLegacyPath("/creatures/not-an-id/"), undefined);
+  assert.equal(resolveLegacyPath("/creatures/41001/other"), undefined);
+  assert.equal(toLegacyUrl("/pages/creatures/detail"), undefined);
+  assert.equal(toLegacyUrl("/pages/creatures/detail?id=x"), undefined);
+});

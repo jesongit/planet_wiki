@@ -5,6 +5,7 @@ import type { CatalogIndex } from "./catalog.ts";
 import { getCatalog, CatalogError } from "./catalog.ts";
 import { ensureSchema } from "./schema.ts";
 import { HttpError, assertSameOrigin, assertRateLimit, checkRateLimit, clientIp, cleanupRateLimits, isMarketDev } from "./http.ts";
+import { verifyMpSession } from "./mp-session.ts";
 
 /** 环境自检：缺 D1 绑定或 ASSETS 绑定时给出明确的 503，而不是 500 */
 export function requireDb(ctx: MarketContext): D1Database {
@@ -41,14 +42,16 @@ export async function requireCatalog(ctx: MarketContext): Promise<CatalogIndex> 
   }
 }
 
-/** 写接口的公共前置：同源校验 → 建表 → 限流。顺序原则：越便宜的检查越先做，匿名请求在触碰数据库前就被挡掉。 */
-export async function prepareWriteNoCatalog(ctx: MarketContext): Promise<{ db: D1Database }> {
-  assertSameOrigin(ctx.request);
+/** 写接口的公共前置：验证微信会话或浏览器来源，再建表和限流。 */
+export async function prepareWriteNoCatalog(ctx: MarketContext) {
+  const session = await verifyMpSession(ctx.request, ctx.env);
+  if (!session) assertSameOrigin(ctx.request);
   const db = requireDb(ctx);
   await ensureSchema(db);
-  const limit = await checkRateLimit(db, clientIp(ctx.request), undefined, ctx.env);
+  const ip = clientIp(ctx.request);
+  const limit = await checkRateLimit(db, session?.subject ?? ip, undefined, session ? undefined : ctx.env);
   assertRateLimit(limit);
-  return { db };
+  return { db, actor: session?.subject ?? `ip:${ip}` };
 }
 
 /** 能用 waitUntil 就后台跑，否则直接等待并吞掉异常 */

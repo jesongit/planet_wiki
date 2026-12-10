@@ -3,10 +3,22 @@
 /data_src/
 /market-sync-extension/
 /docs/
+/.codex-tasks/
+/星布谷星笺-uni-app迁移开发计划.md
 /README.md
 /.dev.vars.example
 /scripts/*
 !/scripts/pages-assets.mjs
+!/scripts/build-web-static.mjs
+!/scripts/stage1-check.test.mjs
+!/scripts/build-wiki-data.mjs
+!/scripts/wiki-data-model.mjs
+!/scripts/wiki-search-index.mjs
+!/scripts/verify-pages-output.mjs
+!/scripts/stage2-data.test.mjs
+!/scripts/stage3a-routes.test.mjs
+!/scripts/stage3-routes.test.mjs
+!/scripts/stage4-journal-market.test.mjs
 /functions/_lib/*.test.ts
 /functions/_lib/sqlite-test-db.ts
 /functions/_lib/migrate-drop-legacy.sql
@@ -34,6 +46,10 @@ desktop.ini
 .idea/
 
 dist/
+dist-h5/
+dist-mp-weixin/
+/apps/uni/dist/
+/apps/uni/node_modules/
 # wrangler 的本地产物（Functions 打包结果、本地密钥）
 _worker.bundle
 .dev.vars

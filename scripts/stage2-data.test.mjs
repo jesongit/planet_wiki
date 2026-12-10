@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { execFileSync, execSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { outputFiles, publishedDataFiles, sourceOnlyFiles } from "./pages-assets.mjs";
+import { auditDataImages, privateOutputFiles } from "./verify-pages-output.mjs";
+
+const legacy = "dist/data";
+const data = "dist-h5/data";
+const read = (directory, file) => JSON.parse(readFileSync(join(directory, file), "utf8"));
+const manifest = () => read(data, "manifest.json");
+const versionDir = ({ hash }) => join(data, "v", hash);
+
+test("Astro、H5、微信小程序构建产物齐全并通过发布校验", () => {
+  for (const file of ["dist/index.html", "dist-h5/index.html", "dist-mp-weixin/app.json"]) {
+    assert.ok(existsSync(file), `缺少构建产物 ${file}`);
+  }
+  execSync("pnpm verify:output", { stdio: "pipe" });
+});
+
+test("搜索补充词表与 Astro 对账", () => {
+  assert.deepEqual(read(data, "search-additions.json"), read(legacy, "search-additions.json"));
+});
+
+test("市场词表与 Astro 对账", () => {
+  assert.deepEqual(read(data, "market/catalog.json"), read(legacy, "market/catalog.json"));
+});
+
+test("九份公开数据继续使用原有内容与路径", () => {
+  for (const file of publishedDataFiles) assert.deepEqual(read(data, file), read(legacy, file), file);
+  assert.ok(!("inHomepageCodex" in read(data, "creatures.json")[0]));
+});
+
+test("manifest 清单与分块完整，目录 ID 唯一", () => {
+  const current = manifest();
+  const { schemaVersion, dataVersion, hash, basePath, files } = current;
+  assert.equal(schemaVersion, 1);
+  assert.match(dataVersion, /^\S+$/);
+  assert.match(hash, /^[a-f0-9]{10}$/);
+  assert.equal(basePath, `/data/v/${hash}`);
+  assert.deepEqual(Object.keys(files).sort(), [
+    "home", "searchIndex", "creatures", "cooking", "neighbors", "gardening", "achievements", "events", "world", "shop",
+    "furnitureSets", "furnitureIndex", "furnitureChunks", "appearanceSets", "appearanceIndex", "appearanceChunks",
+  ].sort());
+
+  const directory = versionDir(current);
+  const names = Object.values(files).flat();
+  assert.equal(new Set(names).size, names.length);
+  assert.deepEqual(readdirSync(directory).sort(), [...names].sort());
+  const contents = new Map(names.map(name => {
+    assert.match(name, /^[\w-]+\.json$/);
+    return [name, read(directory, name)];
+  }));
+  const uniqueIds = (rows, name, field = "id") => {
+    assert.ok(rows.length > 0, name);
+    assert.ok(rows.every(row => Number.isInteger(row[field])), name);
+    assert.equal(new Set(rows.map(row => row[field])).size, rows.length, name);
+  };
+  uniqueIds(contents.get(files.creatures), "creatures");
+  uniqueIds(contents.get(files.cooking).recipes, "recipes");
+  uniqueIds(contents.get(files.cooking).otherFoods, "otherFoods");
+  uniqueIds(contents.get(files.neighbors), "neighbors", "npcId");
+  uniqueIds(contents.get(files.achievements), "achievements");
+
+  for (const kind of ["furniture", "appearance"]) {
+    const source = read(legacy, kind + ".json");
+    const index = contents.get(files[kind + "Index"]);
+    const sets = contents.get(files[kind + "Sets"]);
+    const chunks = files[kind + "Chunks"].map((name, i) => {
+      assert.equal(name, `${kind}-chunk-${i}.json`);
+      return contents.get(name);
+    });
+    const items = chunks.flat();
+    uniqueIds(sets, kind + " sets");
+    uniqueIds(items, kind + " items");
+    uniqueIds(index, kind + " index");
+    assert.equal(sets.length, source.sets.length);
+    assert.equal(items.length, source.items.length);
+    assert.deepEqual(index.map(({ id, chunk }) => [id, chunk]),
+      chunks.flatMap((rows, i) => rows.map(({ id }) => [id, i])));
+    for (const chunk of chunks.slice(0, -1)) assert.equal(chunk.length, 120);
+    assert.ok(chunks.at(-1).length > 0 && chunks.at(-1).length <= 120);
+  }
+});
+
+test("页面所需的跨数据关联在构建期完成", () => {
+  const current = manifest();
+  const { files } = current;
+  const version = versionDir(current);
+  const readVersion = key => read(version, files[key]);
+  const koi = readVersion("creatures").find(({ id }) => id === 41001);
+  assert.equal(koi.creatureDisplayNumber.number, 1);
+  assert.ok(koi.inHomepageCodex && koi.codexFacts.specs.length);
+  assert.ok(readVersion("home").codexHubEntries.length);
+  assert.ok(readVersion("cooking").recipes.some(recipe => recipe.ingredients
+    .some(slot => slot.options.some(item => item.icon && item.source))));
+  assert.ok(readVersion("neighbors").some(neighbor => neighbor.avatar && neighbor.prefs.like.some(gift => gift.href)));
+  const garden = readVersion("gardening");
+  assert.ok(garden.flowers.some(flower => flower.flowerInHomepageCodex));
+  const flowerIds = new Set(garden.flowers.map(({ plantId }) => plantId));
+  assert.ok(garden.flowerRecipes.length && garden.flowerRecipes.every(({ recipes }) =>
+    recipes.every(({ parentA, parentB, result }) => [parentA, parentB, result].every(id => flowerIds.has(id)))));
+  assert.ok(readVersion("world").season.chapters.some(chapter => chapter.questTitles.length));
+  const furniture = files.furnitureChunks.flatMap(name => read(version, name));
+  assert.ok(furniture.some(item => item.questTitles.length));
+  assert.ok(furniture.some(item => item.neighborSources.some(source => source.href)));
+  assert.ok(furniture.some(item => item.codexFacts));
+});
+
+test("发布数据边界与格连商店视图模型", async () => {
+  const files = await outputFiles("dist-h5");
+  assert.deepEqual(privateOutputFiles(files), []);
+  for (const path of sourceOnlyFiles) assert.ok(!existsSync(join("dist-h5", path)), path);
+  const current = manifest();
+  const shop = read(versionDir(current), current.files.shop);
+  assert.deepEqual(Object.keys(shop).sort(), ["groups", "products", "shelves"]);
+  assert.ok(shop.products.some(product => product.offers.some(offer => offer.conditions.length)));
+  assert.doesNotMatch(JSON.stringify(shop), /"(?:evidence|rawField10|itemFallbacks|cond17|cond23|parameterRaw|conditionTree)"\s*:/);
+});
+
+test("图片引用有资源可用，原包纹理标识与旧站一致", async t => {
+  const [h5, astro] = await Promise.all([auditDataImages("dist-h5"), auditDataImages("dist")]);
+  assert.ok(h5.checked > 0);
+  assert.deepEqual(h5.clientPaths, astro.clientPaths);
+  t.diagnostic(`H5 检查 ${h5.checked} 个发布图片路径，${h5.missing.length} 断图；` +
+    `${h5.clientPaths.size} 个原包纹理标识同 Astro，旧站有 ${astro.missing.length} 个缺失的发布图片路径。`);
+  assert.deepEqual(h5.missing, []);
+});
+
+test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索", () => {
+  const current = manifest();
+  const index = read(versionDir(current), current.files.searchIndex);
+  const kinds = new Set(index.map(({ kind }) => kind));
+  for (const kind of ["creature", "recipe", "other-food", "furniture", "furniture-set", "appearance", "appearance-set",
+    "crop", "crop-variant", "flower", "growth-chain", "gathering", "neighbor", "achievement", "event", "redeem-code",
+    "world-activity", "world-island", "shop"]) assert.ok(kinds.has(kind), kind);
+  assert.equal(new Set(index.map(({ id, kind }) => `${kind}/${id}`)).size, index.length);
+  for (const { id, name, py, href, uniPath } of index) {
+    assert.ok(id && name && typeof py === "string");
+    assert.ok(href.startsWith("/") && uniPath.startsWith("/pages/"));
+  }
+  const koi = index.find(({ kind, id }) => kind === "creature" && id === 41001);
+  assert.equal(koi.name, "三色锦鲤");
+  assert.equal(koi.displayNumber, 1);
+  assert.equal(koi.href, "/creatures/41001/");
+  assert.equal(koi.uniPath, "/pages/creatures/detail?id=41001");
+  for (const query of ["sj", "jinli", "ssjl", "sansejinli"]) {
+    assert.ok(index.filter(({ py }) => py.includes(query)).includes(koi), query);
+  }
+});
+
+test("独立构建支持自定义输出、稳定哈希和旧版本保留窗口", t => {
+  const output = mkdtempSync(join("apps/uni/dist", "stage2-"));
+  t.after(() => rmSync(output, { recursive: true }));
+  const build = (...args) => execFileSync(process.execPath, ["scripts/build-wiki-data.mjs", "--out", output, ...args]);
+  build();
+  const first = read(output, "manifest.json");
+  assert.deepEqual(first, manifest());
+  for (const file of publishedDataFiles) assert.deepEqual(readFileSync(join(output, file)), readFileSync(join("public/data", file)));
+  for (const [hash, time] of [["1111111111", 1000], ["2222222222", 2000]]) {
+    const directory = join(output, "v", hash);
+    mkdirSync(directory);
+    utimesSync(directory, time, time);
+  }
+  build();
+  assert.deepEqual(read(output, "manifest.json"), first);
+  assert.deepEqual(readdirSync(join(output, "v")).sort(), ["2222222222", first.hash].sort());
+  build("--keep-previous", "0");
+  assert.deepEqual(readdirSync(join(output, "v")), [first.hash]);
+});
