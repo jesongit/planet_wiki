@@ -1,6 +1,5 @@
 ---
 import Card from "./Card.astro";
-import MarketShareNote from "./MarketShareNote.astro";
 
 interface Props {
   kind: "crops" | "shop" | "consignments";
@@ -11,10 +10,11 @@ const columns = kind === "consignments" ? ["数量", "价格", "昵称", "星空
 if (kind === "crops") columns.unshift("价格");
 ---
 
-<div class="market-list-intro">
-  <MarketShareNote />
-  <slot name="legend" />
-</div>
+{Astro.slots.has("legend") && (
+  <div class="market-list-intro">
+    <slot name="legend" />
+  </div>
+)}
 <div class="grid compact-grid market-listings" data-list></div>
 <template data-market-card>
   <Card title="" class={`market-listing market-listing-${kind}`} showPlaceholder={false}>
@@ -34,9 +34,7 @@ if (kind === "crops") columns.unshift("价格");
 <style is:global>
   .market-list-intro {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 4px 12px;
+    justify-content: flex-end;
     margin-bottom: 6px;
   }
   [data-market-page] .market-listings {

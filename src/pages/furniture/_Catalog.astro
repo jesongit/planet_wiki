@@ -41,6 +41,9 @@ const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).jo
       })),
     )}
   >
+    <a slot="quick-tools" class="filter-quick-link" href="/guides/decoration/">
+      家装设计 <span aria-hidden="true">→</span>
+    </a>
     <Fragment slot="pagination">
       {page !== "all" && <CatalogPagination kind="furniture" page={page} total={cards.length} />}
     </Fragment>

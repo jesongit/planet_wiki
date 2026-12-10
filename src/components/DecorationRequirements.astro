@@ -1,0 +1,126 @@
+---
+import Pic from "@/components/Pic.astro";
+import { asset } from "@/lib/asset-url";
+import type { loadDecorationGuide } from "@/lib/decoration";
+
+type Guide = ReturnType<typeof loadDecorationGuide>;
+interface Props {
+  title: string;
+  wide?: boolean;
+  requirements: Guide["plans"][number]["requirements"];
+  items: Guide["items"];
+  candidates: Guide["candidates"];
+}
+const { title, wide = false, requirements, items, candidates } = Astro.props;
+const categoryIcons: Record<string, string | undefined> = {
+  多人椅: "seat", 座椅: "seat", 床: "bed", 置物桌: "table", 置物柜: "cabinet", 置物架: "shelf",
+  照明: "light", 照明家具: "light", 厨房电器: "kitchen", 卫浴家具: "bath", 浴缸: "bath",
+  娱乐家具: "entertainment", 游乐装饰: "entertainment", 电脑: "entertainment", 窗户: "window",
+  地毯: "rug", 日用装饰: "decor", 家居用品: "household", 玩偶: "household", 绿植: "plant", 盆栽: "plant",
+  栅栏: "fence", 树: "tree", 灌木: "shrub", 花株: "flower",
+  炖菜: "meal", 烧烤: "meal", 生日蛋糕: "meal", 甜点: "meal", 食物: "meal", 饮品: "meal",
+  水果: "crop", 作物果实: "crop", 奇特果实: "crop", 作物株膳食分类: "crop", 蔬菜株: "crop",
+};
+---
+
+{requirements.length === 0 ? <span class="design-no-requirements">—</span> : (
+  <ul class:list={["design-requirements", { "design-requirements-wide": wide }]}>
+    {requirements.map((rule) => {
+      const item = rule.itemId === undefined ? undefined : items[rule.itemId];
+      const hasChoices = Boolean(rule.candidateKey && candidates[rule.candidateKey]?.length);
+      const notes = [
+        rule.on && `放在${rule.on}上`,
+        rule.size && `${rule.size} · 布景示例`,
+        rule.previewQty !== undefined && `布景预览 ×${rule.previewQty}，以游戏内为准`,
+      ].filter(Boolean).join(" · ");
+      const tooltip = [rule.label, notes].filter(Boolean).join(" · ");
+      const categoryIcon = categoryIcons[rule.category?.split("&").at(-1) ?? rule.label];
+      const icon = rule.itemId === undefined && categoryIcon ? `assets/wiki/decoration/${categoryIcon}.png` : item?.icon;
+      return (
+        <li class="design-requirement" data-design-row data-design-item={rule.itemId} data-qty={rule.qty}
+          data-required={rule.required ? "" : undefined}>
+          <div class="design-choice">
+            {icon && (
+              <span class="market-quality-icon design-thumb" data-design-category-icon={hasChoices ? "" : undefined}
+                style={hasChoices ? `--design-category-image: url("${asset(icon)}")` : undefined}>
+                <Pic path={icon} alt="" />
+              </span>
+            )}
+            <div class="design-select" data-design-select={hasChoices ? rule.candidateKey : undefined}
+              data-choice-label={hasChoices ? `${title} · ${rule.label} ×${rule.qty}` : undefined}
+              data-choice-placeholder={hasChoices ? rule.label : undefined} data-design-note={notes || undefined}>
+              <span class="design-item-name" title={tooltip}>{rule.label}</span>
+            </div>
+            <span class="design-qty">×{rule.qty}</span>
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+)}
+
+<style>
+  .design-requirements {
+    display: grid;
+    --design-control-height: 38px;
+    --design-column-share: calc((100% - 2 * var(--design-column-gap)) / 3);
+    --design-column-gap: .4rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(14rem, var(--design-column-share))), 1fr));
+    gap: .35rem var(--design-column-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .design-requirements-wide {
+    --design-column-share: calc((100% - 3 * var(--design-column-gap)) / 4);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(12rem, var(--design-column-share))), 1fr));
+  }
+  .design-requirement { min-width: 0; }
+  .design-choice {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    block-size: var(--design-control-height);
+    box-sizing: border-box;
+    padding-inline: .55rem;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-pill);
+    background: var(--paper-card);
+    color: var(--ink);
+  }
+  .design-choice:focus-within { border-color: var(--yellow-hover); }
+  .design-thumb { width: 1.35rem; height: 1.35rem; flex: none; position: relative; }
+  .design-thumb[data-design-category-icon]:not([data-item-icon]) :global(img) { visibility: hidden; }
+  .design-thumb[data-design-category-icon]:not([data-item-icon])::before {
+    content: ""; position: absolute; inset: 0; background: var(--ink-muted);
+    mask: var(--design-category-image) center / contain no-repeat;
+  }
+  .design-qty { flex: none; width: 3ch; text-align: right; color: var(--ink-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .design-select {
+    flex: 1; position: relative; min-width: 0; align-self: stretch;
+    display: flex; flex-direction: column; justify-content: center; font-size: .95rem;
+  }
+  .design-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .design-select :global(.market-combo) { display: block; }
+  .design-select :global(.market-combo-input) {
+    display: block; width: 100%; height: calc(var(--design-control-height) - 2px); padding: 0 1.6rem 0 0;
+    background: transparent; box-shadow: none; text-overflow: ellipsis; font-size: inherit;
+  }
+  .design-select :global(.market-combo-input::placeholder) { color: var(--ink); opacity: 1; }
+  .design-select:has(:global(.design-clear:not([hidden]))) :global(.market-combo-input) { padding-right: 3.1rem; }
+  .design-select :global(.design-expand) {
+    position: absolute; inset: 0 0 0 auto; width: 1.5rem;
+    background: transparent; border: 0; color: var(--ink-muted); font-size: 1rem; cursor: pointer;
+  }
+  .design-select :global(.design-clear) { right: 1.5rem; }
+  .design-select :global(.market-combo-option) { min-height: 34px; font-size: .95rem; }
+  .design-select :global(.market-combo-option > span:last-child) {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  @media (max-width: 640px) {
+    .design-requirements { --design-control-height: 42px; }
+    .design-select { font-size: 16px; }
+    .design-select :global(.market-combo-option) { min-height: 40px; }
+  }
+  .design-no-requirements { color: var(--ink-muted); }
+</style>

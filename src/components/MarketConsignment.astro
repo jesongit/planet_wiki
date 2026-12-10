@@ -5,7 +5,7 @@ import MarketProfile from "./MarketProfile.astro";
 import MarketPublish from "./MarketPublish.astro";
 ---
 
-<section id="consignments" data-market-page="consignments" aria-labelledby="market-consignment-title">
+<section data-market-page="consignments" aria-labelledby="market-consignment-title">
   <header class="detail-sheet market-hero">
     <div class="section-head">
       <div class="section-title-group">
@@ -13,10 +13,7 @@ import MarketPublish from "./MarketPublish.astro";
         <h2 class="section-title" id="market-consignment-title">物品寄售</h2>
         <span class="portal-count-pill" data-consignment-count>加载中…</span>
       </div>
-      <p class="detail-text">
-        谷民分享的寄售信息 · 每日 06:00 清空，剩余
-        <span class="tag tag-blue" data-consignment-countdown>加载中…</span>
-      </p>
+      <p class="detail-text"><span class="tag tag-blue" data-consignment-countdown>加载中…</span></p>
       <div class="market-hero-actions">
         <button class="btn-storybook" type="button" data-my-consignments hidden>我的寄售</button>
         <button class="btn-storybook btn-storybook-yellow" type="button" data-open-consignment hidden>发布寄售</button>
@@ -67,14 +64,7 @@ import MarketPublish from "./MarketPublish.astro";
   </div>
 </section>
 
-<script>
-  import "@/scripts/market-consignments";
-</script>
-
 <style is:global>
-  [data-market-page="consignments"] {
-    margin-top: 20px;
-  }
   .market-consignment-empty {
     margin: 0;
     padding: 20px;

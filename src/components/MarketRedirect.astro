@@ -1,0 +1,28 @@
+---
+interface Props {
+  kind: "crops" | "shop";
+}
+const { kind } = Astro.props;
+const fallback = kind === "shop" ? "/mutual/#shop" : "/mutual/";
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>市场</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL("/mutual/", Astro.site)} />
+    <script define:vars={{ kind }}>
+      const hash = location.hash;
+      let search = location.search;
+      if (kind === "shop" && hash && hash !== "#shop") {
+        // 原锚点继续指向页面内容，地址参数保留商店来源。
+        search += (search ? "&" : "?") + "market-tab=shop";
+      }
+      location.replace("/mutual/" + search + (hash || (kind === "shop" ? "#shop" : "")));
+    </script>
+    <noscript><meta http-equiv="refresh" content={`0; url=${fallback}`} /></noscript>
+  </head>
+  <body><a href={fallback}>前往市场</a></body>
+</html>

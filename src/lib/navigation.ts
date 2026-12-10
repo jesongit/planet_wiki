@@ -23,14 +23,13 @@ export const sections = [
   ["络米购物", "/loomix-shopping/"],
   ["种植培育", "/gardening/cultivation/"],
   ["菜价计算", "/guides/cooking-value/"],
+  ["家装设计", "/guides/decoration/"],
   ["格连商店", "/shop/"],
   ["创想卡", "/design-cards/"],
   ["街市商店", "/bazaar-shop/"],
   ["动作", "/actions/"],
   ...supplementalLinks,
-  ["互助", "/mutual/"],
-  ["今日菜价", "/mutual/crops/"],
-  ["格连商店", "/mutual/shop/"],
+  ["市场", "/mutual/"],
 ] as const;
 
 type SectionPath = (typeof sections)[number][1];
@@ -53,14 +52,13 @@ export const CODEX_NAV_LABEL = "万象收藏";
 
 export const navigation = [
   { label: "首页", links: linksFor("/") },
-  { label: "市场", links: linksFor("/mutual/crops/") },
-  { label: "商店", links: linksFor("/mutual/shop/") },
+  { label: "市场", links: linksFor("/mutual/") },
   { label: "成就", links: linksFor("/achievements/") },
   { label: CODEX_NAV_LABEL, links: codexLinks },
   { label: "友邻", links: linksFor("/neighbors/") },
   {
     label: "攻略",
-    links: [...linksFor("/starsea-travel/"), ...linksFor("/gardening/cultivation/", "/guides/cooking-value/")],
+    links: [...linksFor("/starsea-travel/"), ...linksFor("/gardening/cultivation/", "/guides/cooking-value/", "/guides/decoration/")],
   },
   {
     label: "图鉴",

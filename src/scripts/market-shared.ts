@@ -217,6 +217,9 @@ export function initProfile(root: HTMLElement | null, onChange?: (profile: Publi
   const hint = root?.querySelector<HTMLElement>("[data-profile-hint]");
 
   const get = (): Publisher => normalizeProfile({ nick: nick?.value ?? "", starCode: starCode?.value ?? "", uid: uid?.value ?? "" });
+  const sameProfile = (left: Publisher, right: Publisher) =>
+    left.nick === right.nick && left.starCode === right.starCode && left.uid === right.uid;
+  let lastSaved: Publisher | undefined;
   const show = (text: string, field?: "nick" | "starCode" | "uid") => {
     if (hint) {
       hint.textContent = text;
@@ -251,6 +254,17 @@ export function initProfile(root: HTMLElement | null, onChange?: (profile: Publi
   return {
     get,
     fill,
+    /** 在市场分类间同步已保存的身份，保留当前表单中未保存的修改。 */
+    refreshSaved() {
+      const saved = readProfile();
+      if (lastSaved && (!sameProfile(get(), lastSaved) || sameProfile(saved, lastSaved))) return;
+      fill(saved);
+      lastSaved = saved;
+    },
+    save(profile: Publisher) {
+      writeProfile(profile);
+      lastSaved = profile;
+    },
     /** 重新读取 localStorage 并渲染「历史填写」行（弹窗每次打开时调用） */
     refreshHistory,
     /** 预检：有错时在行内显示并聚焦到对应输入框 */
@@ -344,14 +358,14 @@ export const fetchShop = (fresh = false) => request<MarketResponse<ShopPost>>(`/
 export const fetchState = () => request<MarketState>("/api/market/state");
 
 // ---------- 时间格式化 ----------
-/** 「X 小时 Y 分后清空」；不足 1 分钟显示「即将清空」，已过点显示「已到清空时间」。 */
+/** 「剩余X 小时 Y 分后清空」；不足 1 分钟显示「即将清空」，已过点显示「已到清空时间」。 */
 export function formatCountdown(remainMs: number) {
   if (remainMs <= 0) return "已到清空时间";
   if (remainMs < 60_000) return "即将清空";
   const minutes = Math.floor(remainMs / 60_000);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return hours > 0 ? `${hours} 小时 ${rest} 分后清空` : `${rest} 分后清空`;
+  return hours > 0 ? `剩余${hours} 小时 ${rest} 分后清空` : `剩余${rest} 分后清空`;
 }
 
 /** 相对时间：「刚刚」「X 分钟前」「X 小时前」「X 天前」。pastMs 为已过去的毫秒数。 */
@@ -802,6 +816,7 @@ export function createCombobox(params: {
   placeholder: string;
   items: ComboOption[];
   maxResults?: number;
+  minPopupWidth?: number;
   renderOptionDetail?: (item: ComboOption) => HTMLElement | null;
   onSelect?: (value: number | undefined) => void;
 }): Combobox {
@@ -893,8 +908,16 @@ export function createCombobox(params: {
     const room = Math.max(0, Math.min(COMBO_MAX_HEIGHT, up ? above : below));
     list.classList.toggle("is-up", up);
     list.style.maxHeight = `${room}px`;
-    list.style.width = `${rect.width}px`;
-    list.style.left = `${rect.left + window.scrollX}px`;
+    let width = rect.width;
+    let left = rect.left;
+    if (params.minPopupWidth !== undefined) {
+      const viewportLeft = viewport?.offsetLeft ?? 0;
+      const viewportWidth = viewport?.width ?? window.innerWidth;
+      width = Math.min(Math.max(rect.width, params.minPopupWidth), viewportWidth - 16);
+      left = Math.max(viewportLeft + 8, Math.min(rect.left, viewportLeft + viewportWidth - width - 8));
+    }
+    list.style.width = `${width}px`;
+    list.style.left = `${left + window.scrollX}px`;
     list.style.top = `${(up ? rect.top - gap - list.offsetHeight : rect.bottom + gap) + window.scrollY}px`;
   };
   const closeOnOutsidePress = (event: PointerEvent) => {

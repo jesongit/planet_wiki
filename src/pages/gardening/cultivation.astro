@@ -3,6 +3,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import Card from "@/components/Card.astro";
 import CropGrowingGuide from "@/components/CropGrowingGuide.astro";
 import FlowerGrowingGuide from "@/components/FlowerGrowingGuide.astro";
+import GuideSwitcher from "@/components/GuideSwitcher.astro";
 import Pic from "@/components/Pic.astro";
 import { flowerRouteGroups, type FlowerCard } from "@/lib/flower-catalog";
 
@@ -51,11 +52,14 @@ const speciesOptions = [...new Set(routes.map(({ goal }) => goal.species))];
   title="种植培育"
   description="查看丰硕、奇异和梦幻果王的作物排布，以及花卉杂交摆位和目标花色路线。"
 >
-  <section class="cultivation-section" id="crops" aria-labelledby="grow-crops-title">
+  <div class="cultivation-switcher" data-cultivation-switcher>
+    <GuideSwitcher name="cultivation-kind" label="培育指南" options={[["crops", "培育作物"], ["flowers", "培育花卉"]]} />
+  </div>
+  <section class="cultivation-section" id="crops" aria-labelledby="grow-crops-title" data-cultivation-panel>
     <CropGrowingGuide />
   </section>
 
-  <section class="cultivation-section" id="flowers" aria-labelledby="grow-flowers-title">
+  <section class="cultivation-section" id="flowers" aria-labelledby="grow-flowers-title" data-cultivation-panel>
     <header class="detail-sheet cultivation-title">
       <div class="section-title-group">
         <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
@@ -101,6 +105,29 @@ const speciesOptions = [...new Set(routes.map(({ goal }) => goal.species))];
 </BaseLayout>
 
 <script>
+  const choices = document.querySelectorAll<HTMLInputElement>("[data-cultivation-switcher] input");
+  const panels = document.querySelectorAll<HTMLElement>("[data-cultivation-panel]");
+  function showPanel(id: string) {
+    for (const panel of panels) panel.hidden = panel.id !== id;
+    for (const choice of choices) choice.checked = choice.value === id;
+  }
+  function syncHash() {
+    let hash = location.hash.slice(1);
+    try { hash = decodeURIComponent(hash); } catch { /* Preserve the raw fragment if decoding fails. */ }
+    const target = document.getElementById(hash);
+    const panel = target?.closest<HTMLElement>("[data-cultivation-panel]");
+    showPanel(panel?.id ?? "crops");
+    if (target && panel && target !== panel) target.scrollIntoView();
+  }
+  for (const choice of choices) {
+    choice.addEventListener("change", () => {
+      history.pushState(null, "", `#${choice.value}`);
+      showPanel(choice.value);
+    });
+  }
+  window.addEventListener("hashchange", syncHash);
+  syncHash();
+
   const buttons = document.querySelectorAll<HTMLButtonElement>("[data-route-filter]");
   const cards = document.querySelectorAll<HTMLElement>("[data-route-species]");
   for (const button of buttons) {
@@ -116,7 +143,8 @@ const speciesOptions = [...new Set(routes.map(({ goal }) => goal.species))];
 </script>
 
 <style>
-  .cultivation-section + .cultivation-section { margin-top: 24px; }
+  .cultivation-switcher { margin-bottom: .8rem; }
+  .cultivation-section[hidden] { display: none; }
   .cultivation-section :global(.cultivation-title) {
     padding: 6px clamp(10px, 2vw, 18px);
     margin-bottom: 10px;

@@ -23,11 +23,9 @@ import {
   publish,
   priceFragment,
   readMarketSnapshot,
-  readProfile,
   requestMarketSnapshot,
   toast,
   writeMarketSnapshot,
-  writeProfile,
   type CropPost,
   type MarketCatalog,
   type MarketResponse,
@@ -129,8 +127,7 @@ async function boot() {
   catalogError.hidden = crops.length > 0;
   for (const crop of crops) cropById.set(crop.cropId, crop);
   const profile = initProfile(root!.querySelector("[data-market-profile]"), () => syncPublishState());
-  const saved = readProfile();
-  if (saved.nick || saved.starCode || saved.uid) profile.fill(saved);
+  profile.refreshSaved();
 
   const rows = new Map<number, { crop: Crop; price: HTMLInputElement }>();
   const cropOptions = crops.map(({ cropId, name, icon, iconTier }) => ({ value: cropId, label: name, icon, iconTier }));
@@ -201,9 +198,7 @@ async function boot() {
       rows.delete(crop.cropId);
       syncComboOptions();
     });
-    const ref = el("span", "market-price-ref");
-    ref.append(document.createTextNode("参考区间 "), priceFragment(null, range)!);
-    row.append(name, price, remove, ref);
+    row.append(name, price, remove);
     rowsBox.append(row);
     rows.set(crop.cropId, { crop, price });
     return price;
@@ -239,7 +234,9 @@ async function boot() {
     dialog,
     openButton,
     onOpen: () => {
+      profile.refreshSaved();
       profile.refreshHistory();
+      syncPublishState();
       clearSelection();
       const myPost = posts?.find(mine);
       for (const { cropId, price } of myPost?.entries ?? []) {
@@ -352,7 +349,7 @@ async function boot() {
       // 统一走 POST：没有冲突时服务端直接发布或合并；价格冲突返回 409，由 publish() 弹确认框
       const data = await publish<{ post: CropPost }>("/api/market/crops", { profile: who, entries });
       if (!data) return; // 玩家取消了覆盖确认，不做任何修改
-      writeProfile(who);
+      profile.save(who);
       myCrops.record(data.post, data.post.entries.flatMap(({ cropId, price, updatedAt }) => {
         const crop = cropById.get(cropId);
         return crop ? [{ itemId: cropId, name: crop.name, icon: crop.icon, price, updatedAt }] : [];

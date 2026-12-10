@@ -1,4 +1,7 @@
-<p class="market-share-note"><strong>您的每一次分享，都能帮助本站获取更多的发布数据，互利互惠，感谢共建的每一位用户！</strong></p>
+<p class="market-share-note">
+  <strong class="market-share-note-full">您的每一次分享，都能帮助本站获取更多的发布数据，互利互惠，感谢共建的每一位用户！</strong>
+  <strong class="market-share-note-short">感谢分享与共建！</strong>
+</p>
 
 <style>
   .market-share-note {
@@ -6,5 +9,13 @@
     color: var(--ink-2);
     font-size: 12px;
     line-height: 1.4;
+    text-align: right;
+  }
+  .market-share-note-short { display: none; }
+
+  @media (max-width: 760px) {
+    .market-share-note { text-wrap: balance; }
+    .market-share-note-full { display: none; }
+    .market-share-note-short { display: inline; }
   }
 </style>

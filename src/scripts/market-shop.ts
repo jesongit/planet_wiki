@@ -21,12 +21,10 @@ import {
   onMarketSnapshot,
   priceFragment,
   readMarketSnapshot,
-  readProfile,
   request,
   requestMarketSnapshot,
   toast,
   writeMarketSnapshot,
-  writeProfile,
   type MarketCatalog,
   type MarketResponse,
   type MarketTotals,
@@ -156,8 +154,7 @@ async function boot() {
   for (const item of items) for (const tab of item.tabs) if (!tabOrder.includes(tab)) tabOrder.push(tab);
 
   const profile = initProfile(root!.querySelector("[data-market-profile]"));
-  const saved = readProfile();
-  if (saved.nick || saved.starCode || saved.uid) profile.fill(saved);
+  profile.refreshSaved();
 
   const chips = new Map<number, { node: HTMLElement; inside: boolean }>();
   const productOptions = items.map(({ itemId, name, icon, qualityRank }) => ({ value: itemId, label: name, icon, qualityRank }));
@@ -255,6 +252,7 @@ async function boot() {
     dialog,
     openButton,
     onOpen: () => {
+      profile.refreshSaved();
       profile.refreshHistory();
       clearSelection();
     },
@@ -443,7 +441,7 @@ async function boot() {
         method: "POST",
         body: JSON.stringify({ profile: who, items: selected }),
       });
-      writeProfile(who);
+      profile.save(who);
       myShop.record(post, itemById, new Set(selected.map(({ itemId }) => itemId)));
       marketDialog.close();
       toast("商店已发布，谢谢谷民分享 ✦");
