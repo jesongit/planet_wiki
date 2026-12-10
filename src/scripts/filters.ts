@@ -3,6 +3,7 @@ import { effectiveCookingStar } from "../lib/journal-backup";
 import { searchQuery } from "./search-query";
 import { catalogPageSize, compareCatalogNames } from "../lib/catalog-page";
 import { catalogSearchQuery } from "../lib/catalog-search";
+import type { FurnitureFilterSource } from "./furniture-filter-source";
 import {
   pillDimensions,
   names,
@@ -104,7 +105,7 @@ function numericAttr(value: string | undefined): number {
   return first === undefined ? NaN : Number(first);
 }
 
-export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HTMLElement) {
+export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HTMLElement, furniture?: FurnitureFilterSource) {
   const kind = root.dataset.filters!;
   const linkedQuery = catalogSearchQuery(location.search);
   const shop = kind === "shop";
@@ -119,27 +120,39 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   const catalogGrid = root.closest("main")?.querySelector<HTMLElement>("[data-catalog-cards]");
   // 建索引只读属性、不触发布局：每张卡取一次 dataset 后在内存里解析，单次遍历同时得出各维度是否存在。
   const scope = cardsSource ?? catalogGrid ?? (kind === "cooking-value" ? root.closest("main") : null) ?? document;
-  const cards = all("[data-name]", scope).map((node, index) => {
-    const ds = node.dataset;
-    const tier = ds.tier;
-    const quality = ds.quality;
+  function cardData(
+    index: number, ds: DOMStringMap, node?: HTMLElement, outside = 0, text?: string,
+  ) {
+    const { tier, quality } = ds;
     return {
       node,
-      parent: node.parentElement,
-      section: node.closest("section"),
+      ds,
+      parent: node?.parentElement ?? null,
+      section: node?.closest("section") ?? null,
       index,
-      outside: node.hasAttribute("data-outside-codex") ? 1 : 0,
-      numId: extractNumericId(node, index, ds.id),
+      outside,
+      numId: node ? extractNumericId(node, index, ds.id) : Number(ds.id),
       name: (ds.name || "").trim(),
-      ids: [ds.id, ds.searchIds, ds.rowIds, node.id.match(/\d+$/)?.[0]].join(" "),
+      ids: node ? [ds.id, ds.searchIds, ds.rowIds, node.id.match(/\d+$/)?.[0]].join(" ") : ds.id ?? "",
       qualityRank: qualityScore(tier, quality, unrankedScore),
       days: numericAttr(ds.days),
       stamina: numericAttr(ds.stamina),
       price: numericAttr(ds.price),
       hasQuality: Boolean(tier || (quality && quality !== noQualityLabel)),
-      text: undefined as string | undefined,
+      text,
     };
-  });
+  }
+
+  const cards = furniture
+    ? furniture.rows.map(([id, name, category, quality, tier, group, craftable, outside, text], index) =>
+        cardData(index, { id: String(id), name, category, quality, tier, group, craftable: String(Boolean(craftable)) },
+          undefined, outside, text))
+    : all("[data-name]", scope).map((node, index) =>
+        cardData(index, node.dataset, node, node.hasAttribute("data-outside-codex") ? 1 : 0));
+  let markedFurniture = new Set<string>();
+  function isCollected({ node, ds }: (typeof cards)[number]) {
+    return node ? isCardCollected(kind, node) : markedFurniture.has(ds.id ?? "");
+  }
 
   const sections = new Set(cards.map((c) => c.section).filter((s): s is HTMLElement => s !== null));
   const sectionOrder = new Map<HTMLElement | null, number>();
@@ -152,7 +165,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   const hasStamina = cards.some((c) => !Number.isNaN(c.stamina));
 
   const selectedPills = new Map<string, Set<string>>();
-  if (kind === "cooking-value" && cards.some(({ node }) => isCardCollected(kind, node))) {
+  if (kind === "cooking-value" && cards.some(isCollected)) {
     selectedPills.set("collect", new Set(["done"]));
   }
   let nowOnly = kind === "creatures" && new URLSearchParams(location.search).get("now") === "1";
@@ -333,7 +346,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   for (const key of pillDimensions[kind] || []) {
     if (adoptedDims.has(key)) continue;
     const rawValues = key === "season" ? [...SEASONS]
-      : [...new Set(cards.flatMap((c) => (c.node.dataset[key] || "").split("、")).filter(Boolean))];
+      : [...new Set(cards.flatMap((c) => (c.ds[key] || "").split("、")).filter(Boolean))];
     const creatureWeather = kind === "creatures" && key === "weather";
     if (rawValues.length <= 1 && !creatureWeather) continue;
     rawValues.sort((a, b) => compareFilterOptions(kind, key, a, b));
@@ -590,7 +603,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
         if (i === 0) root.append(nav);
         else {
           // 分页器放在整组结果之后，避免随最后一个内层分组隐藏或夹到其他分组之前。
-          const last = cards.at(-1)!.node;
+          const last = (furniture ? catalogGrid : cards.at(-1)?.node)!;
           let results = last.closest("section") ?? last.parentElement ?? last;
           if (main?.contains(last)) {
             results = last;
@@ -631,16 +644,16 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
       if (shop && a.hasQuality !== b.hasQuality) return a.hasQuality ? -1 : 1;
       diff = sortDir === "desc" ? b.qualityRank - a.qualityRank : a.qualityRank - b.qualityRank;
     } else if (sortField === "missing") {
-      const aDone = isCardCollected(kind, a.node) ? 1 : 0;
-      const bDone = isCardCollected(kind, b.node) ? 1 : 0;
+      const aDone = isCollected(a) ? 1 : 0;
+      const bDone = isCollected(b) ? 1 : 0;
       diff = sortDir === "asc" ? aDone - bDone : bDone - aDone;
     } else if (sortField === "proficiency") {
-      diff = cookingProficiency(a.node) - cookingProficiency(b.node);
+      diff = cookingProficiency(a.node!) - cookingProficiency(b.node!);
       return (sortDir === "asc" ? diff : -diff) || a.index - b.index;
     } else if (sortField === "profit" || sortField === "value" || (kind === "cooking-value" && sortField === "price")) {
       // 试算结果会随熟练度及选材变化，比较时读取当前值。
-      const aValue = Number(a.node.dataset[sortField]);
-      const bValue = Number(b.node.dataset[sortField]);
+      const aValue = Number(a.ds[sortField]);
+      const bValue = Number(b.ds[sortField]);
       if (Number.isNaN(aValue) !== Number.isNaN(bValue)) return Number.isNaN(aValue) ? 1 : -1;
       diff = sortDir === "asc" ? aValue - bValue : bValue - aValue;
       return diff || a.index - b.index;
@@ -661,7 +674,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   function applyDomOrder(ordered: typeof cards) {
     const byParent = new Map<HTMLElement, HTMLElement[]>();
     for (const c of ordered) {
-      if (!c.parent) continue;
+      if (!c.parent || !c.node) continue;
       let list = byParent.get(c.parent);
       if (!list) {
         list = [];
@@ -669,7 +682,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
       }
       list.push(c.node);
     }
-    const matchedNodes = kind === "cooking-value" ? new Set<Element>(ordered.map(({ node }) => node)) : undefined;
+    const matchedNodes = kind === "cooking-value" ? new Set<Element | undefined>(ordered.map(({ node }) => node)) : undefined;
     for (const [parent, nodes] of byParent) {
       // 仅当该容器的现有子顺序与目标顺序不同才移动 DOM（默认排序、SSR 顺序一致时零写入）。
       const current = matchedNodes && parent.children.length !== nodes.length
@@ -687,12 +700,14 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     }
   }
 
-  function paintPage() {
+  function paintPage(anchor?: string) {
     const pages = Math.max(1, Math.ceil(matched.length / pageSize));
     page = Math.max(0, Math.min(page, pages - 1));
     const visible = paginated ? matched.slice(page * pageSize, (page + 1) * pageSize) : matched;
-    if (catalogGrid) {
-      const nodes = visible.map(({ node }) => node);
+    if (furniture) {
+      furniture.paint(visible.map(({ index }) => index), anchor);
+    } else if (catalogGrid) {
+      const nodes = visible.map(({ node }) => node!);
       const current = catalogGrid.children;
       if (current.length !== nodes.length || nodes.some((node, index) => current[index] !== node)) {
         catalogGrid.replaceChildren(...nodes);
@@ -702,7 +717,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
       const shown = new Set<HTMLElement | null>();
       for (const card of cards) {
         const hidden = !visibleSet.has(card);
-        if (card.node.hidden !== hidden) card.node.hidden = hidden;
+        if (card.node && card.node.hidden !== hidden) card.node.hidden = hidden;
         if (!hidden) shown.add(card.section);
       }
       sections.forEach((s) => {
@@ -710,7 +725,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
         if (s.hidden !== hide) s.hidden = hide;
       });
     }
-    if (catalogGrid) {
+    if (catalogGrid && !furniture) {
       document.dispatchEvent(new Event("catalogpagechange"));
     }
 
@@ -771,11 +786,26 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     } catch {
       return;
     }
+    if (furniture) {
+      const id = /^(?:item-|entry-furniture-)(\d+)$/.exec(anchor)?.[1];
+      if (!id) return;
+      const collect = selectedPills.get("collect");
+      if (collect?.size === 1 && collect.has("missing") && markedFurniture.has(id)) {
+        selectedPills.delete("collect");
+        pillGroupSyncers.forEach((sync) => sync());
+        update();
+      }
+      const index = matched.findIndex(({ ds }) => ds.id === id);
+      if (index < 0) return;
+      page = Math.floor(index / pageSize);
+      paintPage(anchor);
+      return;
+    }
     let target = document.getElementById(anchor);
     if (!target && catalogGrid) {
       const entryPrefix = `entry-${kind}-`;
       const cardAnchor = anchor.startsWith(entryPrefix) ? `item-${anchor.slice(entryPrefix.length)}` : anchor;
-      target = cards.find(({ node }) => node.id === cardAnchor)?.node ?? null;
+      target = cards.find(({ node }) => node?.id === cardAnchor)?.node ?? null;
     }
     if (shop) {
       const shelfId = anchor.match(/^tab-(\d+)$/)?.[1];
@@ -788,7 +818,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
       }
       if (!/^\d+$/.test(anchor)) return;
       // 合并行的片段也指向同一张商品卡，必要时清除筛选以便定位。
-      target ??= cards.find(({ node }) => node.dataset.rowIds?.split(" ").includes(anchor))?.node ?? null;
+      target ??= cards.find(({ ds }) => ds.rowIds?.split(" ").includes(anchor))?.node ?? null;
       if (target && !matched.some(({ node }) => node === target)) resetBtn.click();
       if (target) {
         root.closest("main")?.querySelector(".shop-card.is-highlight")?.classList.remove("is-highlight");
@@ -804,7 +834,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
       pillGroupSyncers.forEach((sync) => sync());
       update();
     }
-    const index = matched.findIndex(({ node }) => node === target || (target !== null && node.contains(target)));
+    const index = matched.findIndex(({ node }) => node === target || (target !== null && node?.contains(target)));
     if (index < 0) return;
     page = Math.floor(index / pageSize);
     paintPage();
@@ -824,24 +854,25 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     nowBtn?.setAttribute("aria-pressed", String(nowOnly));
 
     matched = [];
+    if (furniture) markedFurniture = new Set(state.collected.furniture);
 
     for (const card of cards) {
-      const { node } = card;
+      const { ds, node } = card;
       const hideByQuery = q.length > 0 && !matches(card.name,
-        card.text ??= [node.dataset.en, node.dataset.searchText, node.textContent].join(" ").toLowerCase(), card.ids);
+        card.text ??= [ds.en, ds.searchText, node?.textContent].join(" ").toLowerCase(), card.ids);
 
       if (hideByQuery) continue;
 
       if (collect || ctx) {
-        const done = isCardCollected(kind, node);
+        const done = isCollected(card);
         if (collect && !collect.has(done ? "done" : "missing")) continue;
-        if (ctx && (done || !matchesNow(node, ctx))) continue;
+        if (ctx && (done || !matchesNow(node!, ctx))) continue;
       }
 
       let matchesPills = true;
       for (const [key, values] of selectedPills) {
         if (key === "collect") continue;
-        const raw = node.dataset[key] || "";
+        const raw = ds[key] || "";
         if (key === "season" && (!raw || raw.includes("全年") || raw.includes("任意"))) continue;
         if (!raw.split("、").some((value) => values.has(value))) {
           matchesPills = false;
