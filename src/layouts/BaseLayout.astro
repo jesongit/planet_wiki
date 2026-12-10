@@ -80,11 +80,13 @@ const panels = [
     <meta name="description" content={description} />
     {Astro.props.noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/assets/official/hyg-favicon.ico?v=547a2319" />
-    <link rel="preconnect" href="https://cn.windfonts.com" crossorigin />
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/official/hyg-favicon-48.png" />
     <link
       rel="stylesheet"
       href="https://cn.windfonts.com/api/css?family=wenfeng-zyytrhr&weight=regular&subset=zh"
+      media="print"
+      fetchpriority="low"
+      onload="this.media='all'"
     />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
