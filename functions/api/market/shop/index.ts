@@ -5,9 +5,12 @@ import { normalizeProfile, validateShopItems } from "../../../_lib/validate.ts";
 import { writeSubmissions } from "../../../_lib/db.ts";
 import { prepareWrite } from "../../../_lib/pipeline.ts";
 import { clearRankedCache, readRankedMarket } from "../../../_lib/list-cache.ts";
+import { readShopPage } from "../../../_lib/shop-page.ts";
 
-export const onRequestGet = (ctx: MarketContext): Promise<Response> =>
-  handle(async () => json(await readRankedMarket(ctx, "shop")));
+export const onRequestGet = (ctx: MarketContext): Promise<Response> => handle(async () => {
+  const params = new URL(ctx.request.url).searchParams;
+  return json(await (params.get("view") === "page" ? readShopPage(ctx, params) : readRankedMarket(ctx, "shop")));
+});
 
 export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(async () => {
   const at = Date.now();

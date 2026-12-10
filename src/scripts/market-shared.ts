@@ -5,8 +5,9 @@ import type { ConsignmentInput } from "../lib/consignment";
 import { searchQuery } from "./search-query";
 import { openShareImage } from "./share-image";
 import { cropPeriod, shopPeriod } from "../../functions/_lib/period.ts";
+import type { ShopPage } from "../../functions/_lib/types.ts";
 
-export type { MarketCatalog };
+export type { MarketCatalog, ShopPage };
 
 // ---------- 接口契约（docs/mutual-market-sync-design.md §4.4） ----------
 export interface Publisher {
@@ -354,7 +355,21 @@ export async function publish<T>(path: string, body: Record<string, unknown>): P
 }
 
 export const fetchCrops = (fresh = false) => request<MarketResponse<CropPost>>(`/api/market/crops${fresh ? "?fresh=1" : ""}`);
-export const fetchShop = (fresh = false) => request<MarketResponse<ShopPost>>(`/api/market/shop${fresh ? "?fresh=1" : ""}`);
+export function fetchShopPage({ page = 1, shelf = "", q = "", seed, fresh = false, signal }: {
+  page?: number;
+  shelf?: string;
+  q?: string;
+  seed?: number;
+  fresh?: boolean;
+  signal?: AbortSignal;
+} = {}) {
+  const params = new URLSearchParams({ view: "page", page: String(page) });
+  if (shelf) params.set("shelf", shelf);
+  if (seed !== undefined) params.set("seed", String(seed));
+  else if (q) params.set("q", q);
+  if (fresh) params.set("fresh", "1");
+  return request<ShopPage>(`/api/market/shop?${params}`, { signal });
+}
 export const fetchState = () => request<MarketState>("/api/market/state");
 
 // ---------- 时间格式化 ----------
@@ -413,6 +428,16 @@ export function createMarketCountdown(element: HTMLElement, kind: "crops" | "sho
 
 // ---------- 首屏快照 ----------
 const SNAPSHOT_PREFIX = "pp_wiki_market_snapshot_v1:";
+const snapshotKey = (kind: MarketKind) => SNAPSHOT_PREFIX + (kind === "shop" ? "shop-page" : kind);
+
+export function clearShopSnapshot(legacyOnly = false) {
+  try {
+    localStorage.removeItem(SNAPSHOT_PREFIX + "shop");
+    if (!legacyOnly) localStorage.removeItem(snapshotKey("shop"));
+  } catch {
+    /* 存储不可用时，列表仍可直接刷新 */
+  }
+}
 
 export type ConsignmentListing = {
   id: string;
@@ -445,7 +470,7 @@ export function fetchConsignmentQuotes(period: string, groups: string[], cursor?
 
 type MarketSnapshotByKind = {
   crops: MarketResponse<CropPost>;
-  shop: MarketResponse<ShopPost>;
+  shop: ShopPage;
   consignments: ConsignmentIndex;
 };
 type MarketKind = keyof MarketSnapshotByKind;
@@ -453,7 +478,7 @@ type MarketKind = keyof MarketSnapshotByKind;
 export function readMarketSnapshot<K extends MarketKind>(kind: K): MarketSnapshotByKind[K] | undefined {
   const now = Date.now();
   const current = kind === "crops" ? cropPeriod(now) : shopPeriod(now);
-  const cached = readJson<Partial<MarketSnapshotByKind[MarketKind]> & { groups?: unknown; posts?: unknown }>(SNAPSHOT_PREFIX + kind, {});
+  const cached = readJson<Partial<MarketSnapshotByKind[MarketKind]> & { groups?: unknown; posts?: unknown }>(snapshotKey(kind), {});
   const key = kind === "consignments" ? "groups" : "posts";
   if (cached?.period === current.period && cached.resetAt === current.resetAt && Array.isArray(cached[key])) {
     return cached as MarketSnapshotByKind[K];
@@ -469,7 +494,7 @@ const SNAPSHOT_EVENT = "market-snapshot";
 export function writeMarketSnapshot<K extends MarketKind>(kind: K, data: MarketSnapshotByKind[K]) {
   const cached = readMarketSnapshot(kind);
   if (cached && Date.parse(cached.now) >= Date.parse(data.now)) return;
-  writeJson(SNAPSHOT_PREFIX + kind, data);
+  writeJson(snapshotKey(kind), data);
   window.dispatchEvent(new CustomEvent(SNAPSHOT_EVENT, { detail: { kind, data } }));
 }
 
@@ -479,7 +504,7 @@ export function requestMarketSnapshot<K extends MarketKind>(kind: K): Promise<Ma
 
   const pending = marketRequests.get(kind);
   if (pending) return pending as Promise<MarketSnapshotByKind[K]>;
-  const request = { crops: fetchCrops, shop: fetchShop, consignments: () => fetchConsignments(true) }[kind]();
+  const request = { crops: fetchCrops, shop: fetchShopPage, consignments: () => fetchConsignments(true) }[kind]();
   marketRequests.set(kind, request);
   const clear = () => { marketRequests.delete(kind); };
   void request.then(clear, clear);
@@ -492,7 +517,7 @@ export function onMarketSnapshot<K extends MarketKind>(kind: K, update: (data: M
     if (updatedKind === kind) update(data);
   });
   window.addEventListener("storage", (event) => {
-    if (event.key !== SNAPSHOT_PREFIX + kind) return;
+    if (event.key !== snapshotKey(kind)) return;
     const data = readMarketSnapshot(kind);
     if (data) update(data);
   });

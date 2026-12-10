@@ -2,19 +2,18 @@
 import { isShareableShopItem, PERSONAL_SHOP_SHELF } from "../../functions/_lib/catalog";
 import { shopPeriod } from "../../functions/_lib/period";
 import { catalogPageNumbers } from "../lib/catalog-page";
-import { searchQuery } from "./search-query";
 import { initMyShop, type ShopChipItem } from "./market-my-shop";
 import {
   LIMITS,
-  PUBLIC_LIST_LIMITS,
   ApiError,
+  clearShopSnapshot,
   createCombobox,
   createMarketCard,
   createMarketItemIcon,
   createMarketRow,
   createMarketCountdown,
   el,
-  fetchShop,
+  fetchShopPage,
   initDialog,
   initProfile,
   loadCatalog,
@@ -26,8 +25,7 @@ import {
   toast,
   writeMarketSnapshot,
   type MarketCatalog,
-  type MarketResponse,
-  type MarketTotals,
+  type ShopPage,
   type ShopPost,
 } from "./market-shared";
 
@@ -35,7 +33,7 @@ type Item = MarketCatalog["shop"]["items"][number];
 type Entry = ShopPost["items"][number];
 type Owner = { post: ShopPost; entry: Entry };
 
-const PAGE_SIZE = 24;
+const SEARCH_DELAY_MS = 180;
 const SEED_CHECKLIST_KEY = "planet:market:shop:seed-checklist";
 
 function initSeedChecklist(checklist: HTMLElement) {
@@ -130,9 +128,10 @@ async function boot() {
     myShop.syncPeriod();
   };
   const catalogRequest = loadCatalog(document.body.dataset.marketCatalogVersion!);
-  const initialPosts = requestMarketSnapshot("shop");
+  clearShopSnapshot(true);
+  const initialPage = requestMarketSnapshot("shop");
   // 目录加载期间也接住请求失败，refresh 会显示原来的错误。
-  void initialPosts.catch(() => {});
+  void initialPage.catch(() => {});
 
   let catalog: MarketCatalog;
   try {
@@ -237,9 +236,6 @@ async function boot() {
 
   // ---------- 状态 ----------
   let period = "";
-  let posts: ShopPost[] | undefined;
-  let totals: MarketTotals | undefined;
-  const ownersByItem = new Map<number, Owner[]>();
   let activeTab = "";
   let selectedSeed: number | undefined;
   const seedFilters = root!.querySelectorAll<HTMLButtonElement>("[data-seed-filter]");
@@ -265,9 +261,7 @@ async function boot() {
     button.type = "button";
     button.addEventListener("click", () => {
       activeTab = tab;
-      page = 1;
-      syncFilters();
-      render();
+      filterChanged();
     });
     return { tab, button };
   });
@@ -286,18 +280,19 @@ async function boot() {
   function changePage(number: number) {
     if (number === page) return;
     page = number;
-    render();
-    pageNumbers.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus({ preventScroll: true });
+    void refresh({ focusPage: true });
   }
 
-  function renderPager(count: number, pages: number, start: number) {
+  function renderPager(count: number, pageSize: number) {
+    const pages = Math.ceil(count / pageSize);
+    const start = (page - 1) * pageSize;
     pager.hidden = count === 0;
     prevPage.disabled = page === 1;
     nextPage.disabled = page >= pages;
     pageNumbers.replaceChildren();
     if (!count) return;
 
-    pageLabel.textContent = `${start + 1}–${Math.min(start + PAGE_SIZE, count)} / ${count} 件 · 第 ${page}/${pages} 页`;
+    pageLabel.textContent = `${start + 1}–${Math.min(start + pageSize, count)} / ${count} 件 · 第 ${page}/${pages} 页`;
     let previous = 0;
     for (const number of catalogPageNumbers(page, pages)) {
       if (number - previous > 1) {
@@ -317,27 +312,22 @@ async function boot() {
     }
   }
 
-  function render() {
-    if (!posts) return;
-    const { text: term, matches: matchesQuery } = searchQuery(searchInput.value);
-    const matches: { item: Item; ranked: Owner[] }[] = [];
-    let total = 0;
-    for (const item of items) {
-      const ranked = ownersByItem.get(item.itemId);
-      if (!ranked) continue;
-      total += 1;
-      if (selectedSeed !== undefined && item.itemId !== selectedSeed) continue;
-      if (activeTab && !item.tabs.includes(activeTab)) continue;
-      if (selectedSeed === undefined && term && !matchesQuery(item.name, "", item.itemId)
-        && !ranked.some(({ post }) => matchesQuery(post.profile.nick, "", [post.id, post.profile.uid, post.profile.starCode].join(" ")))) continue;
-      matches.push({ item, ranked });
+  function render(data: ShopPage) {
+    const ownersByItem = new Map<number, Owner[]>();
+    for (const post of data.posts) {
+      for (const entry of post.items) {
+        let owners = ownersByItem.get(entry.itemId);
+        if (!owners) ownersByItem.set(entry.itemId, owners = []);
+        owners.push({ post, entry });
+      }
     }
 
-    const pages = Math.ceil(matches.length / PAGE_SIZE);
-    page = Math.max(1, Math.min(page, pages));
-    const start = (page - 1) * PAGE_SIZE;
     const cards = document.createDocumentFragment();
-    for (const { item, ranked } of matches.slice(start, start + PAGE_SIZE)) {
+    for (const id of data.itemIds) {
+      const item = itemById.get(id);
+      const ranked = ownersByItem.get(id);
+      if (!item || !ranked) continue;
+      ranked.sort((a, b) => b.entry.updatedAt - a.entry.updatedAt);
       const { card, list } = createMarketCard(cardTemplate, item, ranked, item.price);
       for (const { post, entry } of ranked) {
         const shopPosition = entry.inside === true ? "inside" : "outside";
@@ -346,32 +336,39 @@ async function boot() {
       cards.append(card);
     }
     listBox.replaceChildren(cards);
-    renderPager(matches.length, pages, start);
-    filterCount.textContent = `共 ${matches.length} / ${total}`;
+    renderPager(data.matchedItems, data.pageSize);
+    filterCount.textContent = `共 ${data.matchedItems} / ${data.totals.items}`;
     filterCount.hidden = false;
-    countPill.textContent = `${totals?.items ?? total} 件商品 · ${totals?.posts ?? posts.length} 家商店`;
-    emptyEl.hidden = items.length === 0 || total > 0;
-    noMatchEl.hidden = total === 0 || matches.length > 0;
+    countPill.textContent = `${data.totals.items} 件商品 · ${data.totals.posts} 家商店`;
+    emptyEl.hidden = items.length === 0 || data.totals.items > 0;
+    noMatchEl.hidden = data.totals.items === 0 || data.matchedItems > 0;
   }
 
-  prevPage.addEventListener("click", () => changePage(page - 1));
-  nextPage.addEventListener("click", () => changePage(page + 1));
+  function filterChanged(delay = 0) {
+    page = 1;
+    syncFilters();
+    pager.hidden = true;
+    filterCount.hidden = true;
+    noMatchEl.hidden = true;
+    listBox.replaceChildren();
+    void refresh({ delay });
+  }
+
+  prevPage.addEventListener("click", () => changePage(shownPage - 1));
+  nextPage.addEventListener("click", () => changePage(shownPage + 1));
   for (const button of seedFilters) {
     button.addEventListener("click", () => {
       const id = Number(button.dataset.seedFilter);
       selectedSeed = selectedSeed === id ? undefined : id;
       searchInput.value = selectedSeed === undefined ? "" : button.dataset.seedName!;
       activeTab = "";
-      page = 1;
-      syncFilters();
-      render();
+      filterChanged();
     });
   }
-  searchInput.addEventListener("input", () => {
+  searchInput.addEventListener("input", (event) => {
+    if (event instanceof InputEvent && event.isComposing) return;
     selectedSeed = undefined;
-    page = 1;
-    syncFilters();
-    render();
+    filterChanged(SEARCH_DELAY_MS);
   });
   resetFilters.addEventListener("click", () => {
     activeTab = "";
@@ -380,47 +377,55 @@ async function boot() {
     searchInput.focus();
   });
 
+  const isFirstPage = () => page === 1 && !activeTab && selectedSeed === undefined && !searchInput.value.trim();
   let shownAt = -Infinity;
-  function showList(data: MarketResponse<ShopPost>) {
-    const at = Date.parse(data.now);
-    if (at <= shownAt) return;
-    shownAt = at;
+  let shownPage = 1;
+  function showList(data: ShopPage) {
+    shownAt = Date.parse(data.now);
     if (period && period !== data.period) clearSelection();
     period = data.period;
-    posts = data.posts;
-    totals = data.totals;
-    ownersByItem.clear();
-    for (const post of posts) {
-      for (const entry of post.items) {
-        let owners = ownersByItem.get(entry.itemId);
-        if (!owners) ownersByItem.set(entry.itemId, owners = []);
-        owners.push({ post, entry });
-      }
-    }
-    for (const owners of ownersByItem.values()) {
-      owners.sort((a, b) => b.entry.updatedAt - a.entry.updatedAt);
-      if (owners.length > PUBLIC_LIST_LIMITS.shop) owners.length = PUBLIC_LIST_LIMITS.shop;
-    }
-    render();
+    page = shownPage = data.page;
+    render(data);
   }
 
   let refreshId = 0;
-  async function refresh(request = requestMarketSnapshot("shop")) {
+  let pendingFetch: AbortController | undefined;
+  async function refresh({ initial, fresh = false, delay = 0, focusPage = false }: {
+    initial?: Promise<ShopPage>;
+    fresh?: boolean;
+    delay?: number;
+    focusPage?: boolean;
+  } = {}) {
     const id = ++refreshId;
+    pendingFetch?.abort();
+    pendingFetch = new AbortController();
+    const { signal } = pendingFetch;
+    listBox.setAttribute("aria-busy", "true");
+    loadError.hidden = true;
+    if (delay) await new Promise((resolve) => window.setTimeout(resolve, delay));
+    if (signal.aborted) return;
+    const cacheable = isFirstPage();
     try {
-      const data = await request;
-      if (id !== refreshId || Date.parse(data.now) <= shownAt) return;
-      countdown.sync(data.now, data.resetAt);
-      syncSeedPeriod();
-      myShop.syncPeriod();
+      const data = await (initial ?? fetchShopPage({
+        page, shelf: activeTab, q: searchInput.value.trim(), seed: selectedSeed, fresh, signal,
+      }));
       if (id !== refreshId) return;
-      showList(data);
-      loadError.hidden = true;
-      writeMarketSnapshot("shop", data);
+      if (!initial || Date.parse(data.now) > shownAt) {
+        countdown.sync(data.now, data.resetAt);
+        syncSeedPeriod();
+        myShop.syncPeriod();
+        if (id !== refreshId) return;
+        showList(data);
+      }
+      if (cacheable) writeMarketSnapshot("shop", data);
+      if (focusPage) pageNumbers.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus({ preventScroll: true });
     } catch (error) {
       if (id !== refreshId) return;
+      if (!pager.hidden) page = shownPage;
       loadError.hidden = false;
       loadError.textContent = error instanceof Error ? error.message : "商店信息加载失败，请稍后再试";
+    } finally {
+      if (id === refreshId) listBox.removeAttribute("aria-busy");
     }
   }
 
@@ -445,7 +450,8 @@ async function boot() {
       myShop.record(post, itemById, new Set(selected.map(({ itemId }) => itemId)));
       marketDialog.close();
       toast("商店已发布，谢谢谷民分享 ✦");
-      await refresh(fetchShop(true));
+      clearShopSnapshot();
+      await refresh({ fresh: true });
     } catch (error) {
       handleError(error);
     } finally {
@@ -469,18 +475,21 @@ async function boot() {
     syncSeedPeriod();
     myShop.syncPeriod();
     clearSelection();
-    posts = [];
-    totals = undefined;
-    ownersByItem.clear();
-    page = 1;
-    render();
+    page = shownPage = 1;
+    listBox.replaceChildren();
+    pager.hidden = true;
+    filterCount.hidden = true;
+    noMatchEl.hidden = true;
+    emptyEl.hidden = true;
+    countPill.textContent = "加载中…";
     void refresh();
   };
-  const cached = readMarketSnapshot("shop");
+  const cached = isFirstPage() ? readMarketSnapshot("shop") : undefined;
   if (cached) showList(cached);
   onMarketSnapshot("shop", (data) => {
+    if (!isFirstPage() || listBox.hasAttribute("aria-busy") || Date.parse(data.now) <= shownAt) return;
     showList(data);
     loadError.hidden = true;
   });
-  await refresh(initialPosts);
+  await refresh({ initial: isFirstPage() ? initialPage : undefined });
 }
