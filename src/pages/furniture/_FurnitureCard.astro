@@ -1,0 +1,54 @@
+---
+import { asset } from "@/lib/wiki";
+import Card from "@/components/Card.astro";
+import Actions from "@/components/Actions.astro";
+import { furniturePropertyTags } from "@/lib/furniture-properties";
+import { itemQuality } from "@/lib/catalog-quality";
+import { tagTone } from "@/lib/tag-tones";
+import type { furnitureCatalogCards } from "@/lib/catalog-order";
+import ItemSources from "./_ItemSources.astro";
+
+interface Props {
+  card: ReturnType<typeof furnitureCatalogCards>[number];
+}
+const { card: { item, category, inCodex } } = Astro.props;
+const quality = itemQuality(item.decorQualityRank);
+---
+
+<Card
+  title={item.name}
+  path={item.icon}
+  thumbSize="md"
+  tier={quality?.tier}
+  tierLabel={item.group}
+  id={"item-" + item.id}
+  data-id={item.id}
+  data-en={item.en}
+  data-name={item.name}
+  data-tag={item.tag}
+  data-set={item.setName}
+  data-craftable={String(item.craftable)}
+  data-group={item.group}
+  data-category={category}
+  data-quality={quality?.label}
+  data-outside-codex={inCodex ? undefined : ""}
+>
+  <Actions slot="head-right" kind="furniture" id={item.id} craft={item.craftable} inline showOnLoad />
+  <Fragment slot="sub">
+    {item.setId && item.setName && (
+      <a class:list={["tag", "tag-xs", "tag-link", tagTone("set")]} href={"/furniture/sets/" + item.setId + "/"}>{item.setName}</a>
+    )}
+    {furniturePropertyTags(item).map((property) => <span class:list={["tag", "tag-xs", property.tone]}>{property.text}</span>)}
+  </Fragment>
+  {item.craftable && item.mats && item.mats.length > 0 && (
+    <div class="mat-list">
+      {item.mats.map((material) => (
+        <span class="mat-pill mat-pill-sm">
+          {material.icon && <img class="pill-icon" loading="lazy" decoding="async" src={asset(material.icon)} alt="" />}
+          {material.name} <strong>×{material.qty}</strong>
+        </span>
+      ))}
+    </div>
+  )}
+  <ItemSources item={item} acquireTag />
+</Card>

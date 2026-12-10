@@ -55,7 +55,8 @@
   --radius-lg: 26px;
   --radius-pill: 999px;
 
-  --font-sans: "WF-Ziyyt", "Resource Han Rounded CN", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --font-heading: "WF-Ziyyt", var(--font-sans);
 
   /* 兼容别名（保障 app.js 内联样式与旧组件变量无缝映射） */
   --bg: var(--paper-bg);
@@ -214,6 +215,10 @@ body {
   font-size: 14.5px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+:where(h1:not(.sr-only), h2, .spread-title, .right-page-title, .page-title, .detail-entry-title) {
+  font-family: var(--font-heading);
 }
 
 [data-theme="night"] body,

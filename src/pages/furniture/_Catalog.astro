@@ -1,23 +1,18 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { asset } from "@/lib/wiki";
-import Card from "@/components/Card.astro";
-import Actions from "@/components/Actions.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
-import { catalogPageHref, catalogPageRows, type CatalogPage } from "@/lib/catalog-page";
+import { catalogPageRows, type CatalogPage } from "@/lib/catalog-page";
 import { furnitureCatalogCards } from "@/lib/catalog-order";
-import { furniturePropertyTags } from "@/lib/furniture-properties";
 import CatalogPagination from "@/components/CatalogPagination.astro";
-import ItemSources from "./_ItemSources.astro";
 import { itemQuality } from "@/lib/catalog-quality";
-import { tagTone } from "@/lib/tag-tones";
+import { furnitureSearchIndexHref } from "@/lib/furniture-search";
+import FurnitureCard from "./_FurnitureCard.astro";
 
 const { page } = Astro.props as { page: CatalogPage };
 const cards = furnitureCatalogCards();
 const visibleCards = catalogPageRows(cards, page);
 const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).join(",");
-
 ---
 
 <BaseLayout
@@ -28,10 +23,8 @@ const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).jo
 >
   <FilterBarSkeleton count={cards.length}
     kind="furniture"
-    catalogFullHref={page === "all" ? undefined : catalogPageHref("furniture", "all")}
     catalogPage={page === "all" ? undefined : page}
     catalogItemIds={itemIds}
-    catalogItemNames={page === 1 ? cards.map(({ item }) => item.name) : undefined}
     rows={buildFilterRows(
       "furniture",
       cards.map(({ item, category }) => ({
@@ -49,51 +42,9 @@ const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).jo
     </Fragment>
   </FilterBarSkeleton>
 
-  <div class="grid compact-grid furniture-grid" data-catalog-cards>
-    {visibleCards.map(({ item: i, category, inCodex }) => {
-      const quality = itemQuality(i.decorQualityRank);
-      return (
-        <Card
-          title={i.name}
-          path={i.icon}
-          thumbSize="md"
-          tier={quality?.tier}
-          tierLabel={i.group}
-          id={"item-" + i.id}
-          data-id={i.id}
-          data-en={i.en}
-          data-name={i.name}
-          data-tag={i.tag}
-          data-set={i.setName}
-          data-craftable={String(i.craftable)}
-          data-group={i.group}
-          data-category={category}
-          data-quality={quality?.label}
-          data-outside-codex={inCodex ? undefined : ""}
-        >
-          <Actions slot="head-right" kind="furniture" id={i.id} craft={i.craftable} inline showOnLoad />
-
-          <Fragment slot="sub">
-            {i.setId && i.setName && (
-              <a class:list={["tag", "tag-xs", "tag-link", tagTone("set")]} href={"/furniture/sets/" + i.setId + "/"}>{i.setName}</a>
-            )}
-            {furniturePropertyTags(i).map((p) => <span class:list={["tag", "tag-xs", p.tone]}>{p.text}</span>)}
-          </Fragment>
-          {/* 正文顺序：副标签（sub 插槽）→ 材料列表 → 获取标签（含任务/友邻关联） */}
-          {i.craftable && i.mats && i.mats.length > 0 && (
-            <div class="mat-list">
-              {i.mats.map((m) => (
-                <span class="mat-pill mat-pill-sm">
-                  {m.icon && <img class="pill-icon" loading="lazy" decoding="async" src={asset(m.icon)} alt="" />}
-                  {m.name} <strong>×{m.qty}</strong>
-                </span>
-              ))}
-            </div>
-          )}
-          <ItemSources item={i} acquireTag />
-        </Card>
-      );
-    })}
+  <div class="grid compact-grid furniture-grid" data-catalog-cards
+    data-furniture-search-index={page === "all" ? undefined : furnitureSearchIndexHref}>
+    {visibleCards.map((card) => <FurnitureCard card={card} />)}
   </div>
   {page !== "all" && <CatalogPagination kind="furniture" page={page} total={cards.length} bottom />}
 </BaseLayout>

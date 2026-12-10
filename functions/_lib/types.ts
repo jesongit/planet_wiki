@@ -89,6 +89,16 @@ export interface ShopPost {
   items: ShopItemWithReports[];
 }
 
+export interface ShopPage extends PeriodInfo {
+  now: string;
+  page: number;
+  pageSize: number;
+  matchedItems: number;
+  itemIds: number[];
+  posts: ShopPost[];
+  totals: { posts: number; items: number };
+}
+
 /** 周期信息：period 为周期键，resetAt 为周期结束时间（ISO 字符串） */
 export interface PeriodInfo {
   period: string;

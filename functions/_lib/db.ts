@@ -2,7 +2,7 @@ import type { D1Database, D1PreparedStatement } from "@cloudflare/workers-types"
 import { randomId } from "./crypto.ts";
 import { HttpError } from "./http.ts";
 import { identityKey, planSubmissions, type CropConflict, type ExistingPost, type MarketSubmission } from "./merge.ts";
-import type { CropPost, MarketChannel, ShopPost } from "./types.ts";
+import type { CropPost, MarketChannel, PeriodInfo, ShopPage, ShopPost } from "./types.ts";
 
 interface ItemRow {
   id: string;
@@ -19,10 +19,11 @@ interface ItemRow {
   likes: number;
 }
 
-const ITEM_ROW_COLUMNS = `p.id, p.nick, p.star_code, p.uid, p.created_at, p.updated_at,
-  i.catalog_id, i.price, i.inside, i.updated_at AS item_at,
+const ITEM_STATS = `i.updated_at AS item_at,
   (SELECT COUNT(*) FROM market_reports r WHERE r.post_id = p.id AND r.catalog_id = i.catalog_id) AS reports,
   (SELECT COUNT(*) FROM market_likes l WHERE l.post_id = p.id AND l.catalog_id = i.catalog_id) AS likes`;
+const ITEM_ROW_COLUMNS = `p.id, p.nick, p.star_code, p.uid, p.created_at, p.updated_at,
+  i.catalog_id, i.price, i.inside, ${ITEM_STATS}`;
 const PERIOD_ITEMS = `FROM market_posts p JOIN market_items i ON i.post_id = p.id
   WHERE p.channel = ? AND p.period = ?`;
 
@@ -39,8 +40,12 @@ interface ListTotals {
   items: number;
 }
 
+const SHOP_PUBLIC_LIMIT = 10;
+const SHOP_PAGE_SIZE = 24;
+const SHOP_RANK_ORDER = "likes DESC, reports ASC, item_at DESC, identity ASC";
+
 export async function listRankedPosts(db: D1Database, channel: MarketChannel, period: string, allowedIds?: ReadonlySet<number>) {
-  const limit = channel === "crops" ? 20 : 10;
+  const limit = channel === "crops" ? 20 : SHOP_PUBLIC_LIMIT;
   // 商店白名单覆盖大部分商品。先找当期帖子，再按帖子主键读取条目，避免跨周期逐个商品查找。
   const where = allowedIds ? `FROM market_posts p CROSS JOIN market_items i ON i.post_id = p.id
     WHERE p.channel = ? AND p.period = ? AND +i.catalog_id IN (SELECT value FROM json_each(?))` : PERIOD_ITEMS;
@@ -53,7 +58,7 @@ export async function listRankedPosts(db: D1Database, channel: MarketChannel, pe
       ), ranked AS (
         SELECT *, ROW_NUMBER() OVER (
           PARTITION BY catalog_id
-          ORDER BY ${channel === "crops" ? "price DESC," : ""} likes DESC, reports ASC, item_at DESC, identity ASC
+          ORDER BY ${channel === "crops" ? "price DESC, " : ""}${SHOP_RANK_ORDER}
         ) AS position
         FROM entries
       )
@@ -70,6 +75,118 @@ export async function listRankedPosts(db: D1Database, channel: MarketChannel, pe
   return { posts: groupPosts(channel, period, ranked.results as ItemRow[]), totals };
 }
 
+type SellerSearchRow = { id: string; nick: string; star_code: string; uid: string; profile_at: number };
+type ShopSellerVersion = [id: string, profileAt: number];
+
+/** 先匹配卖家搜索字段。命中的卖家还须进入对应商品的公开榜单。 */
+export async function findShopSellers(db: D1Database, period: string, itemIds: number[],
+  matches: (nick: string, extra: string, ids: string) => boolean,
+): Promise<ShopSellerVersion[]> {
+  if (itemIds.length === 0) return [];
+  const { results } = await db.prepare(`
+    WITH targets AS MATERIALIZED (SELECT value FROM json_each(?))
+    SELECT id, nick, star_code, uid, profile_at FROM market_posts p
+    WHERE channel = 'shop' AND period = ? AND EXISTS (
+      SELECT 1 FROM market_items i WHERE i.post_id = p.id AND +i.catalog_id IN (SELECT value FROM targets)
+    )
+  `).bind(JSON.stringify(itemIds), period).all<SellerSearchRow>();
+  return results.flatMap(({ id, nick, star_code, uid, profile_at }) =>
+    matches(nick, "", `${id} ${uid} ${star_code}`) ? [[id, profile_at]] : [],
+  );
+}
+
+type ShopPageRow = {
+  page: number;
+  matched_items: number;
+  total_items: number;
+  total_posts: number;
+} & ((ItemRow & { ordinal: number }) | { id: null });
+
+export async function listShopPage(db: D1Database, period: string, page: number, allowedIds: ReadonlySet<number>,
+  candidates: [itemId: number, productMatches: boolean][], sellers: ShopSellerVersion[],
+): Promise<Omit<ShopPage, keyof PeriodInfo | "now">> {
+  // 搜索卖家时，仅对可能命中的商品计算榜单。先排名再检查卖家，避免前十之外的记录影响筛选。
+  const sellerSearch = sellers.length > 0 ? `
+    matched_sellers AS MATERIALIZED (
+      SELECT value ->> 0 AS id, value ->> 1 AS profile_at FROM json_each(?)
+    ),
+    seller_products AS MATERIALIZED (
+      SELECT DISTINCT i.catalog_id FROM matched_sellers seller
+      CROSS JOIN market_items i ON i.post_id = seller.id
+      WHERE i.catalog_id IN (SELECT catalog_id FROM candidates WHERE product_matches = 0)
+    ),
+    seller_scores AS MATERIALIZED (
+      SELECT p.id, p.identity, p.profile_at, i.catalog_id, ${ITEM_STATS}
+      FROM seller_products targets CROSS JOIN market_items i ON i.catalog_id = targets.catalog_id
+      CROSS JOIN market_posts p ON p.id = i.post_id
+      WHERE p.channel = 'shop' AND p.period = ?
+    ),
+    seller_ranked AS (
+      SELECT id, profile_at, catalog_id,
+        ROW_NUMBER() OVER (PARTITION BY catalog_id ORDER BY ${SHOP_RANK_ORDER}) AS position
+      FROM seller_scores
+    ),
+    seller_matches AS (
+      SELECT DISTINCT catalog_id FROM seller_ranked r
+      JOIN matched_sellers seller ON seller.id = r.id AND seller.profile_at = r.profile_at
+      WHERE position <= ${SHOP_PUBLIC_LIMIT}
+    ),` : "";
+
+  // 目录顺序先确定商品页，详情查询只从当页商品的索引键读入记录。计数与详情使用同一个 SQLite 快照。
+  const { results } = await db.prepare(`
+    WITH candidates AS MATERIALIZED (
+      SELECT key AS ordinal, value ->> 0 AS catalog_id, value ->> 1 AS product_matches FROM json_each(?)
+    ),
+    ${sellerSearch}
+    totals AS MATERIALIZED (
+      SELECT COUNT(DISTINCT p.id) AS total_posts, COUNT(DISTINCT i.catalog_id) AS total_items,
+        json_group_array(DISTINCT i.catalog_id) AS available
+      FROM market_posts p CROSS JOIN market_items i ON i.post_id = p.id
+      WHERE p.channel = 'shop' AND p.period = ? AND +i.catalog_id IN (SELECT value FROM json_each(?))
+    ),
+    matches AS MATERIALIZED (
+      SELECT ordinal, catalog_id FROM candidates
+      WHERE catalog_id IN (SELECT value FROM totals, json_each(totals.available))
+        AND (product_matches = 1 ${sellerSearch ? "OR catalog_id IN (SELECT catalog_id FROM seller_matches)" : ""})
+    ),
+    meta AS MATERIALIZED (
+      SELECT matched_items, total_items, total_posts,
+        MAX(1, MIN(?, (matched_items + ${SHOP_PAGE_SIZE - 1}) / ${SHOP_PAGE_SIZE})) AS page
+      FROM totals CROSS JOIN (SELECT COUNT(*) AS matched_items FROM matches)
+    ),
+    selected AS MATERIALIZED (
+      SELECT ordinal, catalog_id FROM matches ORDER BY ordinal
+      LIMIT ${SHOP_PAGE_SIZE} OFFSET (SELECT (page - 1) * ${SHOP_PAGE_SIZE} FROM meta)
+    ),
+    entries AS MATERIALIZED (
+      SELECT ${ITEM_ROW_COLUMNS}, p.identity, s.ordinal
+      FROM selected s CROSS JOIN market_items i ON i.catalog_id = s.catalog_id
+      CROSS JOIN market_posts p ON p.id = i.post_id
+      WHERE p.channel = 'shop' AND p.period = ?
+    ),
+    ranked AS (
+      SELECT *, ROW_NUMBER() OVER (PARTITION BY catalog_id ORDER BY ${SHOP_RANK_ORDER}) AS position FROM entries
+    )
+    SELECT meta.*, ranked.* FROM meta LEFT JOIN ranked ON position <= ${SHOP_PUBLIC_LIMIT}
+    ORDER BY updated_at DESC, id DESC, catalog_id
+  `).bind(
+    JSON.stringify(candidates),
+    ...(sellerSearch ? [JSON.stringify(sellers), period] : []),
+    period, JSON.stringify([...allowedIds]), page, period,
+  ).all<ShopPageRow>();
+  const [meta] = results;
+  const rows = results.filter((row) => row.id !== null);
+  const ordinals = new Map(rows.map(({ ordinal, catalog_id }) => [ordinal, catalog_id]));
+  return {
+    page: meta.page,
+    pageSize: SHOP_PAGE_SIZE,
+    matchedItems: meta.matched_items,
+    itemIds: [...ordinals.keys()].sort((a, b) => a - b).map((ordinal) => ordinals.get(ordinal)!),
+    posts: groupPosts("shop", period, rows),
+    totals: { posts: meta.total_posts, items: meta.total_items },
+  };
+}
+
 export function listPosts(db: D1Database, channel: "crops", period: string, id?: string): Promise<CropPost[]>;
 export function listPosts(db: D1Database, channel: "shop", period: string, id?: string): Promise<ShopPost[]>;
 export async function listPosts(db: D1Database, channel: MarketChannel, period: string, id?: string): Promise<(CropPost | ShopPost)[]> {
@@ -77,6 +194,8 @@ export async function listPosts(db: D1Database, channel: MarketChannel, period: 
   return groupPosts(channel, period, results);
 }
 
+function groupPosts(channel: "shop", period: string, rows: ItemRow[]): ShopPost[];
+function groupPosts(channel: MarketChannel, period: string, rows: ItemRow[]): (CropPost | ShopPost)[];
 function groupPosts(channel: MarketChannel, period: string, rows: ItemRow[]): (CropPost | ShopPost)[] {
   const posts = new Map<string, CropPost | ShopPost>();
   for (const row of rows) {

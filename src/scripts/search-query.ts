@@ -1,8 +1,8 @@
 import Pinyin from "tiny-pinyin";
 
-const initialsByName = new Map<string, string>();
+const cachedInitials = new Map<string, string>();
 
-function pinyinInitials(name: string) {
+function pinyinInitials(name: string, initialsByName: Map<string, string>) {
   let initials = initialsByName.get(name);
   if (initials === undefined) {
     initials = Pinyin.parse(name)
@@ -15,7 +15,7 @@ function pinyinInitials(name: string) {
   return initials;
 }
 
-export function searchQuery(value: string) {
+export function searchQuery(value: string, initialsByName = cachedInitials) {
   const text = value.trim().toLowerCase();
   const explicitId = /^(?:id\s*[:：]|[#＃])\s*/.exec(text);
   const id = explicitId ? text.slice(explicitId[0].length) : text;
@@ -30,7 +30,7 @@ export function searchQuery(value: string) {
     )) return 2;
     if (idOnly) return -1;
     if (name.toLowerCase().includes(text)) return 1;
-    if (extra.includes(text) || (byInitials && pinyinInitials(name).includes(initials))) return 0;
+    if (extra.includes(text) || (byInitials && pinyinInitials(name, initialsByName).includes(initials))) return 0;
     return -1;
   }
 

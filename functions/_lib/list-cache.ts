@@ -12,14 +12,21 @@ function cacheKey(channel: MarketChannel, period: string) {
   return `market:v${version}:${channel}:${period}`;
 }
 
+export const shopPageCacheKey = (period: string) => `market:shop:page:v1:${period}`;
+
 export async function clearRankedCache(ctx: MarketContext, channel: MarketChannel, period: string) {
-  await ctx.env.KV?.delete(cacheKey(channel, period)).catch((error) => {
+  const kv = ctx.env.KV;
+  if (!kv) return;
+  const keys = [cacheKey(channel, period)];
+  if (channel === "shop") keys.push(shopPageCacheKey(period));
+  await Promise.all(keys.map((key) => kv.delete(key).catch((error) => {
     console.warn("[market] KV delete failed", error);
-  });
+  })));
 }
 
 async function rankedPosts(ctx: MarketContext, channel: MarketChannel, { period, resetAt }: PeriodInfo, now: number) {
-  const cache = new URL(ctx.request.url).searchParams.get("fresh") === "1" ? undefined : ctx.env.KV;
+  // 商店旧接口仍供旧页面调用，整批结果只直接返回。商店缓存改由分页接口负责。
+  const cache = channel === "crops" && new URL(ctx.request.url).searchParams.get("fresh") !== "1" ? ctx.env.KV : undefined;
   const key = cacheKey(channel, period);
   if (cache) {
     const hit = await cache.get<CachedPosts>(key, "json").catch((error) => {

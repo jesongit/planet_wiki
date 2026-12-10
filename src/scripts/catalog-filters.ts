@@ -1,5 +1,6 @@
 import { catalogPageHref, catalogPageSize, type CatalogKind } from "../lib/catalog-page";
 import { catalogSearchQuery } from "../lib/catalog-search";
+import { FurnitureCatalogChanged } from "../lib/furniture-search";
 import { catalogCards } from "./entry-actions";
 import { filters } from "./filters";
 
@@ -11,12 +12,12 @@ export function initCatalogFilters(root: HTMLElement) {
   const grid = catalogCards;
   const kind = root.dataset.filters as CatalogKind;
   const currentPage = Number(root.dataset.catalogPage);
-  const href = root.dataset.catalogFullHref;
-  if (!href) {
+  const fullHref = root.dataset.catalogFullHref;
+  const furnitureIndex = kind === "furniture" ? grid.dataset.furnitureSearchIndex : undefined;
+  if (!fullHref && !furnitureIndex) {
     filters(root);
     return;
   }
-  const fullHref = href;
   const input = root.querySelector<HTMLInputElement>('input[type="search"]')!;
   input.value = catalogSearchQuery(location.search) || input.value;
   const clear = root.querySelector<HTMLButtonElement>(".filter-clear-btn")!;
@@ -34,8 +35,14 @@ export function initCatalogFilters(root: HTMLElement) {
   searchAll.textContent = "搜索完整图鉴";
   searchAll.hidden = true;
   searchAll.addEventListener("click", loadAll);
-  output.after(searchAll);
+  const retry = document.createElement("button");
+  retry.className = "filter-reset-btn";
+  retry.type = "button";
+  retry.textContent = "重试载入";
+  retry.hidden = true;
+  if (!furnitureIndex) output.after(searchAll);
   root.append(status);
+  if (furnitureIndex) root.append(retry);
 
   let loading = false;
   let exactRequest: AbortController | undefined;
@@ -139,6 +146,10 @@ export function initCatalogFilters(root: HTMLElement) {
   }
 
   function clearSearch() {
+    if (furnitureIndex) {
+      pendingClicks.length = 0;
+      retry.hidden = true;
+    }
     exactRequest?.abort();
     exactRequest = undefined;
     status.hidden = true;
@@ -153,8 +164,44 @@ export function initCatalogFilters(root: HTMLElement) {
     document.dispatchEvent(new Event("catalogpagechange"));
   }
 
+  async function loadFurniture(indexHref: string) {
+    loading = true;
+    retry.hidden = true;
+    status.textContent = "正在载入家具筛选索引…";
+    status.hidden = false;
+    grid.setAttribute("aria-busy", "true");
+    try {
+      const { furnitureFilterSource } = await import("./furniture-filter-source");
+      const source = await furnitureFilterSource(indexHref, itemIds, grid, status, retry);
+      status.hidden = true;
+      if (!input.value.trim() && !pendingClicks.length) return;
+      const wasCollapsed = collapsible.hidden;
+      root.removeEventListener("click", onClick);
+      input.removeEventListener("input", onInput);
+      window.removeEventListener("hashchange", followHash);
+      filters(root, input.value, undefined, source);
+      if (wasCollapsed !== collapsible.hidden) collapse.click();
+      pendingClicks.splice(0).forEach((button) => button.click());
+    } catch (error) {
+      const reloadPage = error instanceof FurnitureCatalogChanged;
+      status.textContent = reloadPage ? "家具图鉴已更新，请重新载入页面。" : "家具筛选索引载入失败。";
+      status.hidden = false;
+      retry.textContent = reloadPage ? "重新载入页面" : "重试载入";
+      retry.onclick = reloadPage ? () => location.reload() : loadAll;
+      retry.hidden = false;
+    } finally {
+      loading = false;
+      grid.removeAttribute("aria-busy");
+    }
+  }
+
   function loadAll() {
     if (loading) return;
+    if (furnitureIndex) {
+      void loadFurniture(furnitureIndex);
+      return;
+    }
+    if (!fullHref) return;
     exactRequest?.abort();
     exactRequest = undefined;
     status.textContent = "正在载入完整图鉴…";
@@ -212,6 +259,10 @@ export function initCatalogFilters(root: HTMLElement) {
   if (loading || (kind === "creatures" && new URLSearchParams(location.search).get("now") === "1")) {
     loadAll();
   } else if (query) {
+    if (furnitureIndex) {
+      loadAll();
+      return;
+    }
     const indexes = exactItemIndexes(query);
     const pages = new Set(indexes.map(pageFor));
     if (pages.size > 0 && pages.size <= 3) void loadExact(indexes, pages);
