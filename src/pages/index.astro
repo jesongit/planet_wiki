@@ -30,11 +30,6 @@ const cover = chapters[0];
 
 const cnCodes = codes.filter((c) => c.region === "国服");
 const intlCodes = codes.filter((c) => c.region !== "国服");
-const codeShareText = [
-  "星布谷地 兑换码",
-  ...codes.map((c) => `${c.code}  ${c.reward || ""}`.trimEnd()),
-  `更多攻略、图鉴和活动，见${SITE_NAME} https://xbgd.pid.im`,
-].join("\n");
 
 const dashMetrics = [
   ...homepageMetrics(),
@@ -92,11 +87,10 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
             </span>
             <div class="home-code-actions">
               {codes.length > 0 && (
-                <button class="home-code-region-tab home-code-share" type="button"                 data-action="copy-code"
+                <button class="home-code-region-tab home-code-share" type="button"
                 data-code-share
-                data-code={codeShareText}
-                title="复制当前页签（国服）的全部兑换码"
-                aria-label="复制当前页签（国服）的全部兑换码"
+                title="生成当前页签（国服）的全部兑换码分享图"
+                aria-label="生成当前页签（国服）的全部兑换码分享图"
               >
                 分享所有兑换码
                 <span aria-hidden="true" data-code-share-region>（国服）</span>

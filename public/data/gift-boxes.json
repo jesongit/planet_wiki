@@ -1,0 +1,759 @@
+[
+  {
+    "id": 22009,
+    "name": "络米心选服饰:一",
+    "en": "Loomix Curated Apparel: I",
+    "icon": "assets/standalone/10181.png",
+    "category": "礼包",
+    "desc": "为每一位络米会员精心挑选的服饰礼盒，打开盒子时的姿势并不会产生任何影响。",
+    "source": "络米电视购 · 潮星好物",
+    "rewards": [
+      {"id": 60457, "name": "盗火恐龙睡衣", "qty": 1, "icon": "assets/standalone/73726.png"},
+      {"id": 60479, "name": "摩咖帆布鞋", "qty": 1, "icon": "assets/standalone/45731.png"},
+      {"id": 60407, "name": "歪小喵魔女裙", "qty": 1, "icon": "assets/standalone/21608.png"},
+      {"id": 60327, "name": "粉咖学院发箍", "qty": 1, "icon": "assets/standalone/27847.png"},
+      {"id": 60328, "name": "粉咖学院连衣裙", "qty": 1, "icon": "assets/standalone/75286.png"},
+      {"id": 60329, "name": "雪咖中筒袜", "qty": 1, "icon": "assets/standalone/48714.png"},
+      {"id": 60330, "name": "深咖学院鞋", "qty": 1, "icon": "assets/standalone/16800.png"},
+      {"id": 60406, "name": "歪小喵魔女帽", "qty": 1, "icon": "assets/standalone/33708.png"},
+      {"id": 60478, "name": "摩咖贝雷帽", "qty": 1, "icon": "assets/standalone/24855.png"},
+      {"id": 60408, "name": "歪小喵魔女袜", "qty": 1, "icon": "assets/standalone/78490.png"},
+      {"id": 60480, "name": "摩咖背带裙", "qty": 1, "icon": "assets/standalone/64949.png"},
+      {"id": 60519, "name": "星罗睡袍", "qty": 1, "icon": "assets/standalone/66118.png"},
+      {"id": 60520, "name": "星罗睡袜", "qty": 1, "icon": "assets/standalone/93404.png"},
+      {"id": 60521, "name": "星罗拖鞋", "qty": 1, "icon": "assets/standalone/92545.png"},
+      {"id": 60409, "name": "歪小喵坏笑鞋", "qty": 1, "icon": "assets/standalone/1301.png"},
+      {"id": 60518, "name": "星罗睡帽", "qty": 1, "icon": "assets/standalone/73923.png"}
+    ]
+  },
+  {
+    "id": 22015,
+    "name": "DIY套组礼盒",
+    "en": "DIY Gift Box",
+    "icon": "assets/standalone/10181.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 111610, "name": "创想卡：听丰年小轩窗", "qty": 1, "icon": "assets/standalone/78784.png"}
+    ]
+  },
+  {
+    "id": 22016,
+    "name": "种植礼盒",
+    "en": "Farming Gift Box",
+    "icon": "assets/standalone/10181.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 20014, "name": "洒水桶", "qty": 1, "icon": "assets/standalone/93838.png"},
+      {"id": 120025, "name": "水稻种子", "qty": 10, "icon": "assets/standalone/88640.png"}
+    ]
+  },
+  {
+    "id": 22017,
+    "name": "礼帽魔术金礼包",
+    "en": "Hat-Trick Magic Gold Bundle",
+    "icon": "assets/standalone/11055.png",
+    "category": "礼包",
+    "desc": "恭喜！在西薇的礼帽魔术大转盘转出金奖，打开吧！",
+    "rewards": [
+      {"id": 90053, "name": "优美比波", "qty": 1, "icon": "assets/standalone/1652.png"},
+      {"id": 22052, "name": "惊喜绣球礼盒", "qty": 4, "icon": "assets/standalone/37722.png"},
+      {"id": 90089, "name": "新春流苏特饮", "qty": 1, "icon": "assets/standalone/74816.png"},
+      {"id": 90043, "name": "街乐果冻特饮", "qty": 1, "icon": "assets/standalone/37799.png"},
+      {"id": 90052, "name": "诙谐比波", "qty": 1, "icon": "assets/standalone/26936.png"},
+      {"id": 90088, "name": "新春红火比波", "qty": 1, "icon": "assets/standalone/24185.png"},
+      {"id": 90051, "name": "悲伤比波", "qty": 1, "icon": "assets/standalone/6726.png"},
+      {"id": 90049, "name": "宁静比波", "qty": 1, "icon": "assets/standalone/651.png"},
+      {"id": 90091, "name": "新春迎财比波", "qty": 1, "icon": "assets/standalone/61406.png"},
+      {"id": 90050, "name": "戏剧比波", "qty": 1, "icon": "assets/standalone/5842.png"}
+    ]
+  },
+  {
+    "id": 22018,
+    "name": "礼帽魔术银礼包",
+    "en": "Hat-Trick Magic Silver Bundle",
+    "icon": "assets/standalone/86306.png",
+    "category": "礼包",
+    "desc": "恭喜！在西薇的礼帽魔术大转盘转出银奖，打开吧！",
+    "rewards": [
+      {"id": 22052, "name": "惊喜绣球礼盒", "qty": 2, "icon": "assets/standalone/37722.png"},
+      {"id": 1891, "name": "音乐地砖发", "qty": 3, "icon": "assets/standalone/85269.png"},
+      {"id": 1889, "name": "音乐地砖唻", "qty": 3, "icon": "assets/standalone/30318.png"},
+      {"id": 1892, "name": "音乐地砖嗦", "qty": 3, "icon": "assets/standalone/14924.png"},
+      {"id": 1893, "name": "音乐地砖啦", "qty": 3, "icon": "assets/standalone/14845.png"},
+      {"id": 1895, "name": "音乐地砖高音哆", "qty": 3, "icon": "assets/standalone/89150.png"},
+      {"id": 1894, "name": "音乐地砖西", "qty": 3, "icon": "assets/standalone/93270.png"},
+      {"id": 90041, "name": "臭臭特饮", "qty": 1, "icon": "assets/standalone/22074.png"},
+      {"id": 1890, "name": "音乐地砖咪", "qty": 3, "icon": "assets/standalone/75321.png"},
+      {"id": 90039, "name": "甜蜜特饮", "qty": 1, "icon": "assets/standalone/38469.png"},
+      {"id": 90044, "name": "幻形特饮", "qty": 1, "icon": "assets/standalone/85570.png"},
+      {"id": 90042, "name": "满满闪电特饮", "qty": 1, "icon": "assets/standalone/73131.png"},
+      {"id": 1888, "name": "音乐地砖哆", "qty": 3, "icon": "assets/standalone/88346.png"},
+      {"id": 90040, "name": "热辣特饮", "qty": 1, "icon": "assets/standalone/9069.png"}
+    ]
+  },
+  {
+    "id": 22019,
+    "name": "礼帽魔术铜礼包",
+    "en": "Hat-Trick Magic Bronze Bundle",
+    "icon": "assets/standalone/93200.png",
+    "category": "礼包",
+    "desc": "恭喜！在西薇的礼帽魔术大转盘转出铜奖，打开吧！",
+    "rewards": [
+      {"id": 1894, "name": "音乐地砖西", "qty": 2, "icon": "assets/standalone/93270.png"},
+      {"id": 90028, "name": "黄色烟火棒", "qty": 1, "icon": "assets/standalone/48941.png"},
+      {"id": 90009, "name": "游园会烟花", "qty": 1, "icon": "assets/standalone/4984.png"},
+      {"id": 1888, "name": "音乐地砖哆", "qty": 2, "icon": "assets/standalone/88346.png"},
+      {"id": 1891, "name": "音乐地砖发", "qty": 2, "icon": "assets/standalone/85269.png"},
+      {"id": 1893, "name": "音乐地砖啦", "qty": 2, "icon": "assets/standalone/14845.png"},
+      {"id": 1889, "name": "音乐地砖唻", "qty": 2, "icon": "assets/standalone/30318.png"},
+      {"id": 90027, "name": "绿色烟火棒", "qty": 1, "icon": "assets/standalone/56730.png"},
+      {"id": 1895, "name": "音乐地砖高音哆", "qty": 2, "icon": "assets/standalone/89150.png"},
+      {"id": 90011, "name": "星绿烟花", "qty": 1, "icon": "assets/standalone/52871.png"},
+      {"id": 1890, "name": "音乐地砖咪", "qty": 2, "icon": "assets/standalone/75321.png"},
+      {"id": 90075, "name": "喜乐烟花棒", "qty": 1, "icon": "assets/standalone/22018.png"},
+      {"id": 1892, "name": "音乐地砖嗦", "qty": 2, "icon": "assets/standalone/14924.png"},
+      {"id": 90026, "name": "红色烟火棒", "qty": 1, "icon": "assets/standalone/53258.png"},
+      {"id": 90025, "name": "蓝色烟火棒", "qty": 1, "icon": "assets/standalone/46117.png"},
+      {"id": 90010, "name": "星红烟花", "qty": 1, "icon": "assets/standalone/52871.png"},
+      {"id": 90024, "name": "怪味糖豆", "qty": 1, "icon": "assets/standalone/58357.png"},
+      {"id": 90072, "name": "好运噼啪", "qty": 1, "icon": "assets/standalone/41777.png"},
+      {"id": 90012, "name": "星蓝烟花", "qty": 1, "icon": "assets/standalone/52871.png"},
+      {"id": 90029, "name": "童趣泡泡瓶", "qty": 1, "icon": "assets/standalone/81506.png"}
+    ]
+  },
+  {
+    "id": 22020,
+    "name": "鱼获酬劳",
+    "en": "Fishing Rewards",
+    "icon": "assets/standalone/95033.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 200002, "name": "碎钱", "qty": 85, "icon": "assets/standalone/58952.png"}
+    ]
+  },
+  {
+    "id": 22022,
+    "name": "种星奇遇礼盒·一",
+    "en": "Serendipity Gift Box I",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 60596, "name": "寻梦星河披风", "qty": 1, "icon": "assets/standalone/13290.png"},
+      {"id": 60595, "name": "寻梦群星手杖", "qty": 1, "icon": "assets/standalone/75350.png"},
+      {"id": 60597, "name": "寻梦星河花边帽", "qty": 1, "icon": "assets/standalone/89893.png"},
+      {"id": 1160594, "name": "发型：寻梦星团长发", "qty": 1, "icon": "assets/standalone/19304.png"},
+      {"id": 84514, "name": "瞳型：寻梦星耀曈", "qty": 1, "icon": "assets/standalone/22026.png"},
+      {"id": 60598, "name": "寻梦星河连衣裙", "qty": 1, "icon": "assets/standalone/27584.png"},
+      {"id": 60601, "name": "寻梦星河手套", "qty": 1, "icon": "assets/standalone/61938.png"},
+      {"id": 60602, "name": "寻梦星河耳饰", "qty": 1, "icon": "assets/standalone/14976.png"},
+      {"id": 60599, "name": "寻梦星河靴", "qty": 1, "icon": "assets/standalone/40896.png"},
+      {"id": 60600, "name": "寻梦星河袜", "qty": 1, "icon": "assets/standalone/12545.png"}
+    ]
+  },
+  {
+    "id": 22023,
+    "name": "种星奇遇礼盒·二",
+    "en": "Serendipity Gift Box II",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 60596, "name": "寻梦星河披风", "qty": 1, "icon": "assets/standalone/13290.png"},
+      {"id": 60595, "name": "寻梦群星手杖", "qty": 1, "icon": "assets/standalone/75350.png"},
+      {"id": 60597, "name": "寻梦星河花边帽", "qty": 1, "icon": "assets/standalone/89893.png"},
+      {"id": 1160594, "name": "发型：寻梦星团长发", "qty": 1, "icon": "assets/standalone/19304.png"},
+      {"id": 84514, "name": "瞳型：寻梦星耀曈", "qty": 1, "icon": "assets/standalone/22026.png"},
+      {"id": 60598, "name": "寻梦星河连衣裙", "qty": 1, "icon": "assets/standalone/27584.png"},
+      {"id": 60601, "name": "寻梦星河手套", "qty": 1, "icon": "assets/standalone/61938.png"},
+      {"id": 60602, "name": "寻梦星河耳饰", "qty": 1, "icon": "assets/standalone/14976.png"},
+      {"id": 60599, "name": "寻梦星河靴", "qty": 1, "icon": "assets/standalone/40896.png"},
+      {"id": 60600, "name": "寻梦星河袜", "qty": 1, "icon": "assets/standalone/12545.png"}
+    ]
+  },
+  {
+    "id": 22024,
+    "name": "种星奇遇礼盒·三",
+    "en": "Serendipity Gift Box III",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 60596, "name": "寻梦星河披风", "qty": 1, "icon": "assets/standalone/13290.png"},
+      {"id": 60595, "name": "寻梦群星手杖", "qty": 1, "icon": "assets/standalone/75350.png"},
+      {"id": 60597, "name": "寻梦星河花边帽", "qty": 1, "icon": "assets/standalone/89893.png"},
+      {"id": 1160594, "name": "发型：寻梦星团长发", "qty": 1, "icon": "assets/standalone/19304.png"},
+      {"id": 84514, "name": "瞳型：寻梦星耀曈", "qty": 1, "icon": "assets/standalone/22026.png"},
+      {"id": 60598, "name": "寻梦星河连衣裙", "qty": 1, "icon": "assets/standalone/27584.png"},
+      {"id": 60601, "name": "寻梦星河手套", "qty": 1, "icon": "assets/standalone/61938.png"},
+      {"id": 60602, "name": "寻梦星河耳饰", "qty": 1, "icon": "assets/standalone/14976.png"},
+      {"id": 60599, "name": "寻梦星河靴", "qty": 1, "icon": "assets/standalone/40896.png"},
+      {"id": 60600, "name": "寻梦星河袜", "qty": 1, "icon": "assets/standalone/12545.png"}
+    ]
+  },
+  {
+    "id": 22025,
+    "name": "种星奇遇礼盒·四",
+    "en": "Serendipity Gift Box IV",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 27547, "name": "动作：寻梦星河", "qty": 1, "icon": "assets/standalone/55934.png"}
+    ]
+  },
+  {
+    "id": 22035,
+    "name": "家具礼盒",
+    "en": "Furniture Gift Box",
+    "icon": "assets/standalone/37287.png",
+    "category": "礼包",
+    "desc": "星海偶遇友邻时，与友邻玩游戏可能获得。",
+    "source": "星海偶遇友邻时，与友邻玩游戏可能获得",
+    "rewards": [
+      {"id": 1403, "name": "白色田野风车", "qty": 1, "icon": "assets/standalone/16097.png"},
+      {"id": 1492, "name": "樱桃木落地镜", "qty": 1, "icon": "assets/standalone/27875.png"},
+      {"id": 1408, "name": "金属灯箱立牌", "qty": 1, "icon": "assets/standalone/92990.png"},
+      {"id": 1409, "name": "电视购广告牌", "qty": 1, "icon": "assets/standalone/48886.png"},
+      {"id": 1413, "name": "野趣犬屋", "qty": 1, "icon": "assets/standalone/37389.png"},
+      {"id": 1416, "name": "花蜜新酿蜂箱", "qty": 1, "icon": "assets/standalone/89847.png"},
+      {"id": 1422, "name": "竹涧流水台", "qty": 1, "icon": "assets/standalone/68227.png"},
+      {"id": 1494, "name": "栩栩蝶影挂饰", "qty": 1, "icon": "assets/standalone/24617.png"},
+      {"id": 1495, "name": "博物学家书架", "qty": 1, "icon": "assets/standalone/12035.png"},
+      {"id": 1497, "name": "彩绘玻璃落地灯", "qty": 1, "icon": "assets/standalone/1276.png"},
+      {"id": 1404, "name": "街区蓝集装箱", "qty": 1, "icon": "assets/standalone/54497.png"}
+    ]
+  },
+  {
+    "id": 22036,
+    "name": "络米心选服饰:二",
+    "en": "Loomix Curated Apparel: II",
+    "icon": "assets/standalone/10181.png",
+    "category": "礼包",
+    "source": "络米电视购 · 潮星好物",
+    "rewards": [
+      {"id": 60509, "name": "潮绘黑口罩", "qty": 1, "icon": "assets/standalone/52777.png"},
+      {"id": 60523, "name": "糖梦乐园手杖", "qty": 1, "icon": "assets/standalone/42562.png"},
+      {"id": 60457, "name": "盗火恐龙睡衣", "qty": 1, "icon": "assets/standalone/73726.png"},
+      {"id": 60524, "name": "糖梦乐园连裤袜", "qty": 1, "icon": "assets/standalone/5132.png"},
+      {"id": 60497, "name": "淬火潮绘裤", "qty": 1, "icon": "assets/standalone/64308.png"},
+      {"id": 60522, "name": "糖梦乐园蓬蓬裙", "qty": 1, "icon": "assets/standalone/23274.png"},
+      {"id": 60525, "name": "糖梦乐园靴", "qty": 1, "icon": "assets/standalone/47542.png"},
+      {"id": 60496, "name": "淬火潮绘服", "qty": 1, "icon": "assets/standalone/55481.png"},
+      {"id": 60367, "name": "星空漫步服", "qty": 1, "icon": "assets/standalone/59136.png"},
+      {"id": 60495, "name": "淬火潮绘帽", "qty": 1, "icon": "assets/standalone/63521.png"},
+      {"id": 60528, "name": "糖梦乐园泡泡", "qty": 1, "icon": "assets/standalone/53963.png"},
+      {"id": 60527, "name": "糖梦乐园手套", "qty": 1, "icon": "assets/standalone/49087.png"},
+      {"id": 60366, "name": "星空漫步头盔", "qty": 1, "icon": "assets/standalone/72631.png"},
+      {"id": 60526, "name": "糖梦乐园发箍", "qty": 1, "icon": "assets/standalone/22252.png"},
+      {"id": 60498, "name": "淬火潮绘鞋", "qty": 1, "icon": "assets/standalone/52695.png"}
+    ]
+  },
+  {
+    "id": 22050,
+    "name": "街市头饰礼盒",
+    "en": "Bazaar Headwear Gift Box",
+    "icon": "assets/standalone/8103.png",
+    "category": "街市礼盒",
+    "desc": "街市的头饰礼盒，打开后会获得街市旅人的同款头饰。",
+    "source": "街市兑换 · 街市风尚",
+    "rewards": [
+      {"id": 60622, "name": "礼貌发箍", "qty": 1, "icon": "assets/standalone/94248.png"},
+      {"id": 60621, "name": "节奏发箍", "qty": 1, "icon": "assets/standalone/34486.png"},
+      {"id": 60639, "name": "不等式发箍", "qty": 1, "icon": "assets/standalone/33687.png"},
+      {"id": 60638, "name": "箴言发箍", "qty": 1, "icon": "assets/standalone/10712.png"},
+      {"id": 60620, "name": "一杯咖啡帽", "qty": 1, "icon": "assets/standalone/36283.png"},
+      {"id": 60623, "name": "好好发箍", "qty": 1, "icon": "assets/standalone/8746.png"}
+    ]
+  },
+  {
+    "id": 22051,
+    "name": "街市礼盒",
+    "en": "Bazaar Gift Box",
+    "icon": "assets/standalone/8103.png",
+    "category": "街市礼盒",
+    "rewards": [
+      {"id": 200006, "name": "街乐果冻", "qty": 10, "icon": "assets/standalone/76664.png"},
+      {"id": 22050, "name": "街市头饰礼盒", "qty": 1, "icon": "assets/standalone/8103.png"},
+      {"id": 200007, "name": "礼帽魔术券", "qty": 5, "icon": "assets/standalone/87538.png"},
+      {"id": 90046, "name": "街市互助牌", "qty": 1, "icon": "assets/standalone/65061.png"}
+    ]
+  },
+  {
+    "id": 22052,
+    "name": "惊喜绣球礼盒",
+    "en": "Surprise Xiuqiu Box",
+    "icon": "assets/standalone/37722.png",
+    "category": "礼包",
+    "desc": "打开可获得随机数量的新春小绣球。\n佳节喜乐，是时候来点惊喜了！",
+    "source": "新春节期间限定获得",
+    "rewards": [
+      {"id": 160000, "name": "吉祥小绣球", "qty": 1, "icon": "assets/standalone/12160.png"},
+      {"id": 160001, "name": "招财小绣球", "qty": 1, "icon": "assets/standalone/24580.png"},
+      {"id": 160003, "name": "同心小绣球", "qty": 1, "icon": "assets/standalone/48035.png"},
+      {"id": 160004, "name": "平安小绣球", "qty": 1, "icon": "assets/standalone/2093.png"},
+      {"id": 160002, "name": "如意小绣球", "qty": 1, "icon": "assets/standalone/36455.png"}
+    ]
+  },
+  {
+    "id": 22053,
+    "name": "新春围栏惊喜礼",
+    "en": "Festive Fence Gift",
+    "icon": "assets/standalone/37722.png",
+    "category": "礼包",
+    "desc": "新春惊喜礼盒，打开可能获得任意颜色的新春风格围栏。",
+    "source": "新春流苏好礼获得",
+    "rewards": [
+      {"id": 2523, "name": "事事如意围栏", "qty": 1, "icon": "assets/standalone/60686.png"},
+      {"id": 2524, "name": "平安和顺围栏", "qty": 1, "icon": "assets/standalone/19377.png"},
+      {"id": 2525, "name": "同心合意围栏", "qty": 1, "icon": "assets/standalone/42198.png"},
+      {"id": 2526, "name": "迎财纳福围栏", "qty": 1, "icon": "assets/standalone/9015.png"}
+    ]
+  },
+  {
+    "id": 22054,
+    "name": "新春花灯惊喜礼",
+    "en": "Festive Lantern Gift",
+    "icon": "assets/standalone/37722.png",
+    "category": "礼包",
+    "desc": "新春惊喜礼盒，打开可能获得任意颜色的新春风格花灯。",
+    "source": "新春流苏好礼获得",
+    "rewards": [
+      {"id": 2536, "name": "事事如意花灯", "qty": 1, "icon": "assets/standalone/81937.png"},
+      {"id": 2537, "name": "平安和顺花灯", "qty": 1, "icon": "assets/standalone/8209.png"},
+      {"id": 2538, "name": "同心合意花灯", "qty": 1, "icon": "assets/standalone/71493.png"},
+      {"id": 2539, "name": "迎财纳福花灯", "qty": 1, "icon": "assets/standalone/55935.png"}
+    ]
+  },
+  {
+    "id": 22055,
+    "name": "新春方凳惊喜礼",
+    "en": "Festive Stool Gift",
+    "icon": "assets/standalone/37722.png",
+    "category": "礼包",
+    "desc": "新春惊喜礼盒，打开可能获得任意颜色的新春风格方凳。",
+    "source": "新春流苏好礼获得",
+    "rewards": [
+      {"id": 2541, "name": "事事如意方凳", "qty": 1, "icon": "assets/standalone/81479.png"},
+      {"id": 2542, "name": "平安和顺方凳", "qty": 1, "icon": "assets/standalone/15591.png"},
+      {"id": 2544, "name": "迎财纳福方凳", "qty": 1, "icon": "assets/standalone/32209.png"},
+      {"id": 2543, "name": "同心合意方凳", "qty": 1, "icon": "assets/standalone/80418.png"}
+    ]
+  },
+  {
+    "id": 22056,
+    "name": "新春吉树惊喜礼",
+    "en": "Festive Lucky Tree Gift",
+    "icon": "assets/standalone/37722.png",
+    "category": "礼包",
+    "desc": "新春惊喜礼盒，打开可能获得任意颜色的新春风格迎财树。",
+    "source": "新春流苏好礼获得",
+    "rewards": [
+      {"id": 2546, "name": "事事如意迎财树", "qty": 1, "icon": "assets/standalone/1686.png"},
+      {"id": 2547, "name": "平安和顺迎财树", "qty": 1, "icon": "assets/standalone/4757.png"},
+      {"id": 2549, "name": "迎财纳福迎财树", "qty": 1, "icon": "assets/standalone/91443.png"},
+      {"id": 2548, "name": "同心合意迎财树", "qty": 1, "icon": "assets/standalone/44690.png"}
+    ]
+  },
+  {
+    "id": 22057,
+    "name": "新春羊偶惊喜礼",
+    "en": "Festive Sheep Figurine Gift",
+    "icon": "assets/standalone/37722.png",
+    "category": "礼包",
+    "desc": "新春惊喜礼盒，打开可能获得任意颜色的新春风格陶羊偶。",
+    "source": "新春流苏好礼获得",
+    "rewards": [
+      {"id": 2552, "name": "平安和顺陶羊偶", "qty": 1, "icon": "assets/standalone/3006.png"},
+      {"id": 2551, "name": "事事如意陶羊偶", "qty": 1, "icon": "assets/standalone/5774.png"},
+      {"id": 2553, "name": "同心合意陶羊偶", "qty": 1, "icon": "assets/standalone/33392.png"},
+      {"id": 2554, "name": "迎财纳福陶羊偶", "qty": 1, "icon": "assets/standalone/20076.png"}
+    ]
+  },
+  {
+    "id": 22058,
+    "name": "新春置景惊喜礼",
+    "en": "Festive Backdrop Gift",
+    "icon": "assets/standalone/37722.png",
+    "category": "礼包",
+    "desc": "新春惊喜礼盒，打开可能获得任意颜色的新春风格置景板。",
+    "source": "新春流苏好礼获得",
+    "rewards": [
+      {"id": 2559, "name": "迎财纳福置景板", "qty": 1, "icon": "assets/standalone/62511.png"},
+      {"id": 2558, "name": "同心合意置景板", "qty": 1, "icon": "assets/standalone/75401.png"},
+      {"id": 2556, "name": "事事如意置景板", "qty": 1, "icon": "assets/standalone/7439.png"},
+      {"id": 2557, "name": "平安和顺置景板", "qty": 1, "icon": "assets/standalone/74939.png"}
+    ]
+  },
+  {
+    "id": 22059,
+    "name": "瑞彩龙虾礼盒",
+    "en": "Auspicious Lobster Gift Box",
+    "icon": "assets/standalone/37722.png",
+    "category": "礼包",
+    "desc": "打开可获得瑞彩龙虾的随机一款部件。\n礼盒里……好像有什么动静？",
+    "source": "新春流苏好礼获得",
+    "rewards": [
+      {"id": 90071, "name": "贺贺彩贝壳服", "qty": 1, "icon": "assets/standalone/17614.png"},
+      {"id": 90070, "name": "瑞彩摆摆龙虾尾", "qty": 1, "icon": "assets/standalone/83214.png"},
+      {"id": 90068, "name": "瑞彩摇摇龙虾首", "qty": 1, "icon": "assets/standalone/95854.png"},
+      {"id": 90069, "name": "瑞彩晃晃龙虾身", "qty": 1, "icon": "assets/standalone/5973.png"}
+    ]
+  },
+  {
+    "id": 22060,
+    "name": "碎碎惊喜礼盒",
+    "en": "Doughlightful Surprise Box",
+    "icon": "assets/standalone/37722.png",
+    "category": "礼包",
+    "source": "新春希希碎钱铺获得",
+    "rewards": [
+      {"id": 2512, "name": "源源不断足迹堆", "qty": 1, "icon": "assets/standalone/69917.png"},
+      {"id": 2513, "name": "摇摇元宝盆栽", "qty": 1, "icon": "assets/standalone/27948.png"},
+      {"id": 2514, "name": "晃晃元宝盆栽", "qty": 1, "icon": "assets/standalone/29459.png"},
+      {"id": 2510, "name": "取之不尽果冻堆", "qty": 1, "icon": "assets/standalone/49327.png"},
+      {"id": 2517, "name": "如意灯笼塔", "qty": 1, "icon": "assets/standalone/62476.png"},
+      {"id": 2518, "name": "吉祥灯笼塔", "qty": 1, "icon": "assets/standalone/68043.png"},
+      {"id": 2501, "name": "平安小绣球挂饰", "qty": 1, "icon": "assets/standalone/80774.png"},
+      {"id": 2516, "name": "好运一箩筐", "qty": 1, "icon": "assets/standalone/33751.png"},
+      {"id": 2511, "name": "用之不竭碎钱堆", "qty": 1, "icon": "assets/standalone/50346.png"},
+      {"id": 2503, "name": "吉祥小绣球挂饰", "qty": 1, "icon": "assets/standalone/90114.png"},
+      {"id": 2505, "name": "乘风破浪新春挂", "qty": 1, "icon": "assets/standalone/62513.png"},
+      {"id": 2508, "name": "新春桔利花灯", "qty": 1, "icon": "assets/standalone/71891.png"},
+      {"id": 2504, "name": "朝气蓬勃新春挂", "qty": 1, "icon": "assets/standalone/80609.png"},
+      {"id": 2500, "name": "招财小绣球挂饰", "qty": 1, "icon": "assets/standalone/41551.png"},
+      {"id": 2499, "name": "同心小绣球挂饰", "qty": 1, "icon": "assets/standalone/52267.png"},
+      {"id": 2509, "name": "新春迎春花灯", "qty": 1, "icon": "assets/standalone/30510.png"},
+      {"id": 2506, "name": "耳聪目明新春挂", "qty": 1, "icon": "assets/standalone/631.png"},
+      {"id": 2507, "name": "新春红梅花灯", "qty": 1, "icon": "assets/standalone/44803.png"},
+      {"id": 2515, "name": "摆摆元宝盆栽", "qty": 1, "icon": "assets/standalone/37436.png"},
+      {"id": 2502, "name": "如意小绣球挂饰", "qty": 1, "icon": "assets/standalone/43137.png"}
+    ]
+  },
+  {
+    "id": 22061,
+    "name": "来自礼物星的星礼",
+    "en": "Gift Planet Surprise Box",
+    "icon": "assets/standalone/37287.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 200010, "name": "露芽", "qty": 160, "icon": "assets/standalone/21024.png"},
+      {"id": 70092, "name": "称号：叮铃！最大的星礼！", "qty": 1, "icon": "assets/standalone/4386.png"}
+    ]
+  },
+  {
+    "id": 22062,
+    "name": "来自牵星的约定",
+    "en": "Gravitybound Promise",
+    "icon": "assets/standalone/21024.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 70090, "name": "称号：牵星的约定", "qty": 1, "icon": "assets/standalone/4386.png"},
+      {"id": 200010, "name": "露芽", "qty": 20, "icon": "assets/standalone/21024.png"}
+    ]
+  },
+  {
+    "id": 22063,
+    "name": "新春露芽惊喜礼",
+    "en": "Festive Lucasprout Gift",
+    "icon": "assets/standalone/21024.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 200010, "name": "露芽", "qty": 80, "icon": "assets/standalone/21024.png"}
+    ]
+  },
+  {
+    "id": 25036,
+    "name": "飞流星",
+    "en": "Shooting Star",
+    "icon": "assets/standalone/2529.png",
+    "category": "纸飞机",
+    "desc": "从星空中未知的地方飞越而来的飞流星，\n打开后有意外惊喜。",
+    "rewards": [
+      {"id": 2110308, "name": "菜谱:美味海风披萨", "qty": 1, "icon": "assets/standalone/25723.png"},
+      {"id": 2110106, "name": "菜谱:珍蔬麦饮", "qty": 1, "icon": "assets/standalone/73896.png"},
+      {"id": 2110109, "name": "菜谱:多彩萃蔬汁", "qty": 1, "icon": "assets/standalone/11839.png"},
+      {"id": 2110301, "name": "菜谱:炙鱼烤虾贝", "qty": 1, "icon": "assets/standalone/75034.png"},
+      {"id": 2110303, "name": "菜谱:番茄炸鱼披萨", "qty": 1, "icon": "assets/standalone/59794.png"},
+      {"id": 2110033, "name": "菜谱:果蔬沙拉", "qty": 1, "icon": "assets/standalone/83590.png"},
+      {"id": 2110105, "name": "菜谱:禾夏米麦奶", "qty": 1, "icon": "assets/standalone/69535.png"},
+      {"id": 2110031, "name": "菜谱:鲜风龙虾锅", "qty": 1, "icon": "assets/standalone/76947.png"},
+      {"id": 30104, "name": "碎木", "qty": 5, "icon": "assets/standalone/27249.png"},
+      {"id": 200002, "name": "碎钱", "qty": 50, "icon": "assets/standalone/58952.png"},
+      {"id": 200002, "name": "碎钱", "qty": 100, "icon": "assets/standalone/58952.png"},
+      {"id": 30031, "name": "树胶", "qty": 2, "icon": "assets/standalone/42557.png"},
+      {"id": 30108, "name": "原木", "qty": 4, "icon": "assets/standalone/16707.png"},
+      {"id": 30111, "name": "热木", "qty": 4, "icon": "assets/standalone/85190.png"},
+      {"id": 30128, "name": "碎石", "qty": 5, "icon": "assets/standalone/79124.png"},
+      {"id": 30129, "name": "石英", "qty": 3, "icon": "assets/standalone/15682.png"},
+      {"id": 2110101, "name": "菜谱:漫香果麦奶", "qty": 1, "icon": "assets/standalone/82889.png"},
+      {"id": 2110038, "name": "菜谱:梦幻海岸虾鱼筵", "qty": 1, "icon": "assets/standalone/1882.png"},
+      {"id": 2110053, "name": "菜谱:裹裹虾炸鱼", "qty": 1, "icon": "assets/standalone/40474.png"},
+      {"id": 2110024, "name": "菜谱:和煦花果茶", "qty": 1, "icon": "assets/standalone/3909.png"},
+      {"id": 2110035, "name": "菜谱:握鱼大手卷", "qty": 1, "icon": "assets/standalone/19704.png"},
+      {"id": 2110045, "name": "菜谱:晶彩蒸鱼饭", "qty": 1, "icon": "assets/standalone/7469.png"},
+      {"id": 2110026, "name": "菜谱:馥郁瓜果茶", "qty": 1, "icon": "assets/standalone/90591.png"},
+      {"id": 2110065, "name": "菜谱:菌菇汤", "qty": 1, "icon": "assets/standalone/66930.png"},
+      {"id": 2110027, "name": "菜谱:时鱼汤", "qty": 1, "icon": "assets/standalone/42845.png"},
+      {"id": 2110036, "name": "菜谱:炒蟹贝", "qty": 1, "icon": "assets/standalone/68371.png"},
+      {"id": 2110037, "name": "菜谱:靓仔鱼虾汤", "qty": 1, "icon": "assets/standalone/734.png"},
+      {"id": 2110041, "name": "菜谱:菌菇鲜鱼羹", "qty": 1, "icon": "assets/standalone/33645.png"},
+      {"id": 2110042, "name": "菜谱:海鲜粥", "qty": 1, "icon": "assets/standalone/68492.png"},
+      {"id": 2110028, "name": "菜谱:蒸海鲜", "qty": 1, "icon": "assets/standalone/55341.png"},
+      {"id": 2110030, "name": "菜谱:谷物粥", "qty": 1, "icon": "assets/standalone/46288.png"},
+      {"id": 2110046, "name": "菜谱:汤汁番茄鱼", "qty": 1, "icon": "assets/standalone/73715.png"},
+      {"id": 2110029, "name": "菜谱:炒鲜蔬", "qty": 1, "icon": "assets/standalone/27502.png"},
+      {"id": 2110076, "name": "菜谱:海胆龙虾汤", "qty": 1, "icon": "assets/standalone/70635.png"},
+      {"id": 2110032, "name": "菜谱:番茄龙虾汤", "qty": 1, "icon": "assets/standalone/49362.png"},
+      {"id": 2110034, "name": "菜谱:乡野粥", "qty": 1, "icon": "assets/standalone/49694.png"},
+      {"id": 2110039, "name": "菜谱:拾贝粥", "qty": 1, "icon": "assets/standalone/95808.png"},
+      {"id": 2110049, "name": "菜谱:果香鱼壶", "qty": 1, "icon": "assets/standalone/57456.png"}
+    ]
+  },
+  {
+    "id": 25049,
+    "name": "塔法创想礼盒·一",
+    "en": "Taffeh Inspo Gift Box I",
+    "icon": "assets/standalone/10181.png",
+    "category": "礼包",
+    "desc": "一个普通的创想卡礼盒，\n打开可获得一张塔法风格家具的创想卡。",
+    "rewards": [
+      {"id": 111811, "name": "创想卡：凉草编织圆几", "qty": 1, "icon": "assets/standalone/56939.png"},
+      {"id": 111807, "name": "创想卡：凉草双人沙发", "qty": 1, "icon": "assets/standalone/44857.png"},
+      {"id": 111813, "name": "创想卡：凉草置物架", "qty": 1, "icon": "assets/standalone/27032.png"}
+    ]
+  },
+  {
+    "id": 25050,
+    "name": "塔法创想礼盒·二",
+    "en": "Taffeh Inspo Gift Box II",
+    "icon": "assets/standalone/10181.png",
+    "category": "礼包",
+    "desc": "一个普通的创想卡礼盒，\n打开可获得一张塔法风格家具的创想卡。",
+    "rewards": [
+      {"id": 111806, "name": "创想卡：凉草编织壁挂", "qty": 1, "icon": "assets/standalone/71839.png"},
+      {"id": 111808, "name": "创想卡：凉草编织挂镜", "qty": 1, "icon": "assets/standalone/44924.png"},
+      {"id": 111809, "name": "创想卡：凉草长矮柜", "qty": 1, "icon": "assets/standalone/55334.png"},
+      {"id": 111812, "name": "创想卡：凉草编织地毯", "qty": 1, "icon": "assets/standalone/3484.png"}
+    ]
+  },
+  {
+    "id": 25051,
+    "name": "塔法创想礼盒·三",
+    "en": "Taffeh Inspo Gift Box III",
+    "icon": "assets/standalone/10181.png",
+    "category": "礼包",
+    "desc": "一个普通的创想卡礼盒，\n打开可获得一张塔法风格家具的创想卡。",
+    "rewards": [
+      {"id": 111814, "name": "创想卡：凉草编织墙板", "qty": 1, "icon": "assets/standalone/75277.png"},
+      {"id": 111810, "name": "创想卡：凉草编织沙发", "qty": 1, "icon": "assets/standalone/57781.png"},
+      {"id": 111815, "name": "创想卡：凉草编织地板", "qty": 1, "icon": "assets/standalone/59837.png"},
+      {"id": 111917, "name": "创想卡：凉草编织罩灯", "qty": 1, "icon": "assets/standalone/54984.png"},
+      {"id": 111916, "name": "创想卡：凉草编织边几", "qty": 1, "icon": "assets/standalone/46663.png"}
+    ]
+  },
+  {
+    "id": 25052,
+    "name": "禾夏创想礼盒·一",
+    "en": "Hexia Inspo Gift Box I",
+    "icon": "assets/standalone/10181.png",
+    "category": "礼包",
+    "desc": "一个普通的创想卡礼盒，\n打开可获得一张禾夏风格家具的创想卡。",
+    "rewards": [
+      {"id": 111966, "name": "创想卡：裁荷挂画架", "qty": 1, "icon": "assets/standalone/5421.png"},
+      {"id": 111965, "name": "创想卡：裁荷长沙发", "qty": 1, "icon": "assets/standalone/19731.png"},
+      {"id": 111967, "name": "创想卡：裁荷置物架", "qty": 1, "icon": "assets/standalone/32865.png"}
+    ]
+  },
+  {
+    "id": 25053,
+    "name": "禾夏创想礼盒·二",
+    "en": "Hexia Inspo Gift Box II",
+    "icon": "assets/standalone/10181.png",
+    "category": "礼包",
+    "desc": "一个普通的创想卡礼盒，\n打开可获得一张禾夏风格家具的创想卡。",
+    "rewards": [
+      {"id": 111968, "name": "创想卡：裁荷圆桌", "qty": 1, "icon": "assets/standalone/38168.png"},
+      {"id": 111969, "name": "创想卡：裁荷长凳", "qty": 1, "icon": "assets/standalone/88336.png"},
+      {"id": 111970, "name": "创想卡：裁荷茶几", "qty": 1, "icon": "assets/standalone/36154.png"},
+      {"id": 111971, "name": "创想卡：裁荷屏风", "qty": 1, "icon": "assets/standalone/33453.png"}
+    ]
+  },
+  {
+    "id": 25054,
+    "name": "禾夏创想礼盒·三",
+    "en": "Hexia Inspo Gift Box III",
+    "icon": "assets/standalone/10181.png",
+    "category": "礼包",
+    "desc": "一个普通的创想卡礼盒，\n打开可获得一张禾夏风格家具的创想卡。",
+    "rewards": [
+      {"id": 111976, "name": "创想卡：裁荷地板", "qty": 1, "icon": "assets/standalone/23452.png"},
+      {"id": 111973, "name": "创想卡：裁荷地灯", "qty": 1, "icon": "assets/standalone/55336.png"},
+      {"id": 111975, "name": "创想卡：裁荷墙纸", "qty": 1, "icon": "assets/standalone/35714.png"},
+      {"id": 111974, "name": "创想卡：裁荷八角花窗", "qty": 1, "icon": "assets/standalone/7509.png"},
+      {"id": 111972, "name": "创想卡：裁荷地毯", "qty": 1, "icon": "assets/standalone/46281.png"}
+    ]
+  },
+  {
+    "id": 25055,
+    "name": "宜居家具礼包：一",
+    "en": "Cozy Furniture Gift Pack: I",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 1101, "name": "手工图桌", "qty": 1, "icon": "assets/standalone/49022.png"}
+    ]
+  },
+  {
+    "id": 25056,
+    "name": "宜居家具礼包：二",
+    "en": "Cozy Furniture Gift Pack: II",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 1549, "name": "朝芒岛台", "qty": 1, "icon": "assets/standalone/88923.png"}
+    ]
+  },
+  {
+    "id": 25057,
+    "name": "宜居家具礼包：三",
+    "en": "Cozy Furniture Gift Pack: III",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 1549, "name": "朝芒岛台", "qty": 1, "icon": "assets/standalone/88923.png"}
+    ]
+  },
+  {
+    "id": 25058,
+    "name": "宜居家具礼包：四",
+    "en": "Cozy Furniture Gift Pack: IV",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 1879, "name": "绿野花园拱门", "qty": 2, "icon": "assets/standalone/3560.png"}
+    ]
+  },
+  {
+    "id": 25059,
+    "name": "宜居种植礼包",
+    "en": "Cozy Farming Gift Pack",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 50194, "name": "白百合株", "qty": 20, "icon": "assets/standalone/10252.png"}
+    ]
+  },
+  {
+    "id": 25060,
+    "name": "宜居佳肴礼包",
+    "en": "Cozy Cuisine Gift Pack",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 2010024, "name": "和煦花果茶", "qty": 20, "icon": "assets/standalone/3909.png"}
+    ]
+  },
+  {
+    "id": 25061,
+    "name": "宜居家具礼包：五",
+    "en": "Cozy Furniture Gift Pack: V",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 1597, "name": "野风沙发", "qty": 1, "icon": "assets/standalone/74564.png"}
+    ]
+  },
+  {
+    "id": 25062,
+    "name": "访客的赠礼",
+    "en": "Visitor's Gift",
+    "icon": "assets/png/2383/-2628174777254467787.png",
+    "category": "可开启礼物",
+    "desc": "星球的访客准备的赠礼，拆开后有惊喜！无法转赠他人。",
+    "rewards": [
+      {"id": 1510, "name": "小雪棉花娃娃", "qty": 1, "icon": "assets/png/1464/1204699106440123236.png"},
+      {"id": 30129, "name": "石英", "qty": 1, "icon": "assets/standalone/15682.png"},
+      {"id": 1753, "name": "花香花箱2号", "qty": 1, "icon": "assets/standalone/22318.png"},
+      {"id": 1504, "name": "暖雪书柜", "qty": 1, "icon": "assets/standalone/51460.png"},
+      {"id": 1505, "name": "暖雪书箱", "qty": 1, "icon": "assets/standalone/64624.png"},
+      {"id": 1518, "name": "午后花园餐桌", "qty": 1, "icon": "assets/standalone/21434.png"},
+      {"id": 1506, "name": "暖雪伞架", "qty": 1, "icon": "assets/standalone/54832.png"},
+      {"id": 1754, "name": "花香花箱3号", "qty": 1, "icon": "assets/standalone/18539.png"},
+      {"id": 1522, "name": "麦田大风车", "qty": 1, "icon": "assets/standalone/58981.png"},
+      {"id": 1511, "name": "樱桃木星球盒", "qty": 1, "icon": "assets/standalone/94512.png"},
+      {"id": 30128, "name": "碎石", "qty": 1, "icon": "assets/standalone/79124.png"},
+      {"id": 30130, "name": "铁矿石", "qty": 1, "icon": "assets/standalone/44870.png"},
+      {"id": 30111, "name": "热木", "qty": 1, "icon": "assets/standalone/85190.png"},
+      {"id": 30031, "name": "树胶", "qty": 1, "icon": "assets/standalone/42557.png"},
+      {"id": 30108, "name": "原木", "qty": 1, "icon": "assets/standalone/16707.png"},
+      {"id": 30104, "name": "碎木", "qty": 1, "icon": "assets/standalone/27249.png"}
+    ]
+  },
+  {
+    "id": 29013,
+    "name": "阿奇宝上衣自选包",
+    "en": "Archiboo Top Choice Pack",
+    "icon": "assets/standalone/25085.png",
+    "category": "自选礼包",
+    "desc": "打开后可自选一件阿奇宝上衣",
+    "choiceCount": 1,
+    "rewards": [
+      {"id": 61414, "name": "下一站星海上衣", "qty": 1, "icon": "assets/standalone/13016.png"},
+      {"id": 61415, "name": "度假进行时上衣", "qty": 1, "icon": "assets/standalone/11029.png"},
+      {"id": 61416, "name": "一起出发上衣", "qty": 1, "icon": "assets/standalone/12238.png"}
+    ]
+  },
+  {
+    "id": 30061,
+    "name": "创想卡礼盒",
+    "en": "Inspo Card Gift Box",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 1128, "name": "布艺小方凳", "qty": 1, "icon": "assets/standalone/63575.png"},
+      {"id": 1257, "name": "随想折叠桌", "qty": 1, "icon": "assets/standalone/52271.png"},
+      {"id": 1451, "name": "新生活薄荷小床", "qty": 1, "icon": "assets/standalone/84957.png"}
+    ]
+  },
+  {
+    "id": 30062,
+    "name": "新航路安居礼物",
+    "en": "Neo Astralink Welcome Gift",
+    "icon": "assets/standalone/27728.png",
+    "category": "礼包",
+    "rewards": [
+      {"id": 1128, "name": "布艺小方凳", "qty": 1, "icon": "assets/standalone/63575.png"},
+      {"id": 1257, "name": "随想折叠桌", "qty": 1, "icon": "assets/standalone/52271.png"},
+      {"id": 1451, "name": "新生活薄荷小床", "qty": 1, "icon": "assets/standalone/84957.png"}
+    ]
+  },
+  {
+    "id": 160006,
+    "name": "魔发泡泡",
+    "en": "Spellbubble",
+    "icon": "assets/standalone/73084.png",
+    "category": "普通自动开启礼包",
+    "desc": "魔发师妮妙的独家特制染发泡泡。\n每一个关于绚烂花海的梦都会让她迸发新的染发灵感。",
+    "rewards": [
+      {"id": 60622, "name": "礼貌发箍", "qty": 1, "icon": "assets/standalone/94248.png"},
+      {"id": 60621, "name": "节奏发箍", "qty": 1, "icon": "assets/standalone/34486.png"},
+      {"id": 60639, "name": "不等式发箍", "qty": 1, "icon": "assets/standalone/33687.png"},
+      {"id": 60638, "name": "箴言发箍", "qty": 1, "icon": "assets/standalone/10712.png"},
+      {"id": 60620, "name": "一杯咖啡帽", "qty": 1, "icon": "assets/standalone/36283.png"},
+      {"id": 60623, "name": "好好发箍", "qty": 1, "icon": "assets/standalone/8746.png"}
+    ]
+  },
+  {
+    "id": 160007,
+    "name": "「嘭嘭杏鲍菇」套装",
+    "en": "Puffy Mushroom Outfit",
+    "icon": "assets/standalone/29781.png",
+    "category": "套装自动开启礼包",
+    "desc": "唔……你好，请不要看了……\n我只是一个平平无奇的杏鲍菇。\n谢绝光照，只想安静地待在角落里思考。\n\n诶？\n你刚刚说——\n“全身都看起来很好吃”……是什么意思？",
+    "rewards": [
+      {"id": 60622, "name": "礼貌发箍", "qty": 1, "icon": "assets/standalone/94248.png"},
+      {"id": 60621, "name": "节奏发箍", "qty": 1, "icon": "assets/standalone/34486.png"},
+      {"id": 60639, "name": "不等式发箍", "qty": 1, "icon": "assets/standalone/33687.png"},
+      {"id": 60638, "name": "箴言发箍", "qty": 1, "icon": "assets/standalone/10712.png"},
+      {"id": 60620, "name": "一杯咖啡帽", "qty": 1, "icon": "assets/standalone/36283.png"},
+      {"id": 60623, "name": "好好发箍", "qty": 1, "icon": "assets/standalone/8746.png"}
+    ]
+  }
+]

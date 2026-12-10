@@ -1,5 +1,5 @@
 export const catalogPageSize = 48;
-export type CatalogKind = "furniture" | "appearance";
+export type CatalogKind = "furniture" | "appearance" | "shop" | "creatures";
 export type CatalogPage = number | "all";
 
 const catalogNameCollator = new Intl.Collator("zh-CN");

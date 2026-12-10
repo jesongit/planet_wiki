@@ -4,13 +4,15 @@ import {
   pillDimensions,
   names,
   collectLabels,
-  defaultCollectMode,
   SEASONS,
   compareFilterOptions,
   qualityDotClass,
   formatOptionLabel,
   noSortKinds,
   shopSortOptions,
+  tvShoppingSortOptions,
+  cookingValueSortOptions,
+  cookingProficiencySort,
 } from "./filter-config";
 
 export interface PillData {
@@ -94,8 +96,8 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
       aria: `${meta.label}状态`,
       many: false,
       pills: [
-        { val: "all", label: "全部" },
-        { val: defaultCollectMode, label: meta.missing, active: true },
+        { val: "all", label: "全部", active: true },
+        { val: "missing", label: meta.missing },
         { val: "done", label: meta.done },
       ],
     });
@@ -116,12 +118,15 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
   if (hasCollectState) {
     sortOptions.push({ field: "missing", label: "标记", dir: "asc", toggleable: true });
   }
+  if (kind === "cooking") sortOptions.push(cookingProficiencySort);
+  const options = kind === "shop" ? shopSortOptions : kind === "tv-shopping" ? tvShoppingSortOptions
+    : kind === "cooking-value" ? cookingValueSortOptions : sortOptions;
   rows.push({
     dim: "sort",
     label: "排序",
     aria: "排序方式",
     many: false,
-    pills: (kind === "shop" ? shopSortOptions : sortOptions).map((o, i) => ({
+    pills: options.map((o, i) => ({
       val: o.field,
       label: o.label,
       active: i === 0,

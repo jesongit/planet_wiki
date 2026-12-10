@@ -1,6 +1,5 @@
 ---
 import { load } from "@/lib/wiki";
-import { SITE_NAME } from "@/lib/site";
 const { dataVersion } = load("meta");
 ---
 <dialog class="announce-dialog" id="announceDialog" aria-labelledby="announceTitle">
@@ -11,7 +10,7 @@ const { dataVersion } = load("meta");
           <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
           <h2 id="announceTitle">谷地公告</h2>
         </div>
-        <p class="journal-panel-hint">数据版本 {dataVersion.id} · 最近更新</p>
+        <p class="journal-panel-hint">2026 年 12 月 8 日更新 · 数据版本 {dataVersion.id}</p>
       </div>
       <button class="icon-btn" type="button" data-announce-close aria-label="关闭公告">✕</button>
     </header>
@@ -19,23 +18,23 @@ const { dataVersion } = load("meta");
     <div class="announce-body">
       <ul class="announce-list">
         <li>
-          <strong>网站更名为{SITE_NAME}</strong>
-          <span>手机菜单可直接进入各图鉴。任务章节、生活指南、机制速查和拾光收藏已下线。</span>
+          <strong>友邻生日</strong>
+          <span>新增鹊可档案，首页和日程轴可查看本月生日。</span>
         </li>
         <li>
-          <strong>图鉴和套装更新</strong>
-          <span>花卉可按颜色筛选，相关杂交配方直接显示在卡片上。图鉴内条目优先排列，套装成员卡片沿用图鉴样式。</span>
+          <strong>格连商店</strong>
+          <span>补齐每日刷新商品，发布时可标记商品在店内还是店外。</span>
         </li>
         <li>
-          <strong>首页体验优化</strong>
-          <span>标记进度更快显示，修复了标记兑换码后列表显示行数变化的问题。</span>
-        </li>
-        <li>
-          <strong>💬 加入玩家交流群</strong>
-          <span>遇到数据缺漏、想找搭子交换心得？欢迎加入 QQ 交流群 <b>164102240</b>，一起打理星布谷地～</span>
+          <strong>图鉴与攻略</strong>
+          <span>更新游戏数据，补充星海旅行和图鉴条目。</span>
         </li>
       </ul>
 
+      <section class="announce-feedback" aria-labelledby="announceFeedbackTitle">
+        <h3 id="announceFeedbackTitle">问题反馈与共建</h3>
+        <p>遇到任何问题，或有建议想一起完善谷地手账，欢迎进群交流。群里的机器人还有更多方便快捷的功能。</p>
+      </section>
       <a
         class="announce-qq-btn"
         href="https://qm.qq.com/q/daa2LltuqQ"
@@ -48,11 +47,6 @@ const { dataVersion } = load("meta");
         一键加入 Q 群：164102240
       </a>
     </div>
-
-    <footer class="announce-footer">
-      <button class="announce-today-btn" type="button" data-announce-today>今日不再弹出</button>
-      <button class="announce-later-btn" type="button" data-announce-close>下次再说</button>
-    </footer>
   </div>
 </dialog>
 
@@ -103,13 +97,6 @@ const { dataVersion } = load("meta");
 </div>
 
 <script>
-  const KEY = "pp_announce_skip_date";
-  const today = () => new Date().toISOString().slice(0, 10);
-  let skipToday = false;
-  try {
-    skipToday = localStorage.getItem(KEY) === today();
-  } catch {}
-
   const dialog = document.getElementById("announceDialog") as HTMLDialogElement | null;
 
   // 右下角悬浮按钮：公告 / 置顶
@@ -126,38 +113,10 @@ const { dataVersion } = load("meta");
     });
   }
 
-  if (dialog && !skipToday) {
-    // 首次弹出延后到首帧之后：showModal() 会让整页进入 modal 状态并强制全量布局，
-    // 若在此同步执行会抢在首屏渲染与筛选脚本之前。双 rAF 保证首帧已提交；
-    // rAF 在后台标签页不触发，另用定时器兜底，确保一定会弹出（只执行一次）。
-    const show = () => {
-      if (!dialog || dialog.open) return;
-      try {
-        dialog.showModal();
-      } catch {}
-    };
-    let shown = false;
-    const once = () => {
-      if (shown) return;
-      shown = true;
-      clearTimeout(fallback);
-      show();
-    };
-    const fallback = window.setTimeout(once, 1500);
-    requestAnimationFrame(() => requestAnimationFrame(once));
-  }
-
   if (dialog) {
     dialog.addEventListener("click", (e) => {
       const target = e.target as HTMLElement;
       if (target.closest("[data-announce-close]") || e.target === dialog) dialog.close();
-      const todayBtn = target.closest("[data-announce-today]");
-      if (todayBtn) {
-        try {
-          localStorage.setItem(KEY, today());
-        } catch {}
-        dialog.close();
-      }
     });
   }
 </script>
@@ -196,8 +155,12 @@ const { dataVersion } = load("meta");
     margin: auto;
     border-radius: 26px;
     box-shadow: var(--shadow-lg);
-    overflow: auto;
-    overscroll-behavior: contain;
+    overflow: hidden;
+  }
+  .announce-panel {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    max-height: 86dvh;
   }
   .announce-dialog::backdrop {
     background: rgba(34, 28, 22, 0.46);
@@ -205,6 +168,9 @@ const { dataVersion } = load("meta");
   }
   .announce-body {
     margin-top: 14px;
+    padding-inline-end: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .announce-list {
     list-style: none;
@@ -229,8 +195,20 @@ const { dataVersion } = load("meta");
     color: var(--ink);
     font-size: 13.5px;
   }
-  .announce-list b {
+  .announce-feedback {
+    margin-top: 14px;
+    padding: 0 4px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .announce-feedback h3 {
+    margin: 0 0 3px;
     color: var(--ink);
+    font-size: 13.5px;
+  }
+  .announce-feedback p {
+    margin: 0;
   }
   .announce-qq-btn {
     display: flex;
@@ -251,39 +229,5 @@ const { dataVersion } = load("meta");
   .announce-qq-btn:hover {
     background: var(--yellow-soft);
     transform: translateY(-1px);
-  }
-  .announce-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: 1.5px dashed var(--line-soft);
-  }
-  .announce-today-btn,
-  .announce-later-btn {
-    padding: 8px 14px;
-    border-radius: 12px;
-    border: none;
-    cursor: pointer;
-    font-size: 12.5px;
-    font-weight: 700;
-    transition: background-color 0.14s ease;
-  }
-  .announce-today-btn {
-    background: var(--paper-soft);
-    color: var(--ink-2);
-  }
-  .announce-today-btn:hover {
-    background: var(--paper-warm);
-    color: var(--ink);
-  }
-  .announce-later-btn {
-    background: var(--paper-warm);
-    color: var(--ink);
-  }
-  .announce-later-btn:hover {
-    background: var(--yellow-soft);
   }
 </style>

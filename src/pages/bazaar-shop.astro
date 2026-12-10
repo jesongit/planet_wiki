@@ -1,0 +1,56 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { itemQuality } from "@/lib/catalog-quality";
+import { buildFilterRows } from "@/lib/filter-options";
+import { asset, load } from "@/lib/wiki";
+
+const items = load("bazaar-shop").toSorted((a, b) => a.id - b.id);
+const filters = buildFilterRows("bazaar-shop", items.map(({ category }) => ({ category })));
+const jelly = load("currencies").find(({ id }) => id === 200006)!;
+const priceFormat = new Intl.NumberFormat("zh-CN");
+---
+
+<BaseLayout title="街市商店" description="按实用好物、街市风尚和家具装饰查阅星空街市商品及街乐果冻兑换价。">
+  <FilterBarSkeleton kind="bazaar-shop" count={items.length} clientPager={items.length} rows={filters} />
+
+  <div class="grid compact-grid">
+    {items.map(({ id, offerId, name, en, icon, category, tag, rank, price, action }) => (
+      <Card
+        id={`bazaar-${id}`}
+        title={name}
+        path={icon}
+        href={action ? `/actions/#action-${id}` : undefined}
+        tier={itemQuality(rank)?.tier}
+        tierLabel={tag || category}
+        data-id={id}
+        data-search-ids={offerId}
+        data-name={name}
+        data-en={en}
+        data-category={category}
+      >
+        <Fragment slot="sub">
+          <span class="bazaar-price">
+            <img src={asset(jelly.icon)} alt={jelly.name} width="14" height="14" loading="lazy" decoding="async" />
+            {priceFormat.format(price)}
+          </span>
+          <span class="tag tag-xs tag-purple">{category}</span>
+        </Fragment>
+      </Card>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .bazaar-price {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+</style>

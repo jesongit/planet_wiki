@@ -1,0 +1,227 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Card from "@/components/Card.astro";
+import CropGrowingGuide from "@/components/CropGrowingGuide.astro";
+import FlowerGrowingGuide from "@/components/FlowerGrowingGuide.astro";
+import GuideSwitcher from "@/components/GuideSwitcher.astro";
+import Pic from "@/components/Pic.astro";
+import { flowerRouteGroups, type FlowerCard } from "@/lib/flower-catalog";
+
+const routeGroups = [...flowerRouteGroups].sort((a, b) => Number(b.species === "百子莲") - Number(a.species === "百子莲"));
+const routes = routeGroups.flatMap(({ recipes }) => {
+  const byResult = new Map(recipes.map((recipe) => [recipe.result.plantId, recipe]));
+  const parentIds = new Set(recipes.flatMap(({ parentA, parentB }) => [parentA.plantId, parentB.plantId]));
+  return recipes.filter(({ result }) => !parentIds.has(result.plantId)).map((recipe, index) => {
+    const nodes: { flower: FlowerCard; column: number; depth: number; kind: "goal" | "hybrid" | "parent" }[] = [];
+    const joins: { left: number; right: number; depth: number }[] = [];
+    const steps = new Set<string>();
+    const ancestors = new Set<number>();
+    let columns = 0;
+    let maxDepth = 0;
+
+    const place = (flower: FlowerCard, depth: number): number => {
+      const { plantId } = flower;
+      const step = ancestors.has(plantId) ? undefined : byResult.get(plantId);
+      maxDepth = Math.max(maxDepth, depth);
+      if (!step) {
+        const column = columns++ + 0.5;
+        nodes.push({ flower, column, depth, kind: "parent" });
+        return column;
+      }
+
+      ancestors.add(plantId);
+      const left = place(step.parentA, depth + 1);
+      const right = place(step.parentB, depth + 1);
+      ancestors.delete(plantId);
+      const column = (left + right) / 2;
+      joins.push({ left, right, depth: depth + 1 });
+      nodes.push({ flower, column, depth, kind: depth === 0 ? "goal" : "hybrid" });
+      steps.add(`${step.parentA.color}与${step.parentB.color}可培育出${flower.color}`);
+      return column;
+    };
+
+    place(recipe.result, 0);
+    const goal = recipe.result;
+    return { goal, anchor: index === 0 ? goal.species : undefined, nodes, joins, columns, maxDepth, label: [...steps].join("。") };
+  });
+});
+const speciesOptions = [...new Set(routes.map(({ goal }) => goal.species))];
+---
+
+<BaseLayout
+  title="种植培育"
+  description="查看丰硕、奇异和梦幻果王的作物排布，以及花卉杂交摆位和目标花色路线。"
+>
+  <div class="cultivation-switcher" data-cultivation-switcher>
+    <GuideSwitcher name="cultivation-kind" label="培育指南" options={[["crops", "培育作物"], ["flowers", "培育花卉"]]} />
+  </div>
+  <section class="cultivation-section" id="crops" aria-labelledby="grow-crops-title" data-cultivation-panel>
+    <CropGrowingGuide />
+  </section>
+
+  <section class="cultivation-section" id="flowers" aria-labelledby="grow-flowers-title" data-cultivation-panel>
+    <header class="detail-sheet cultivation-title">
+      <div class="section-title-group">
+        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
+        <h2 class="section-title" id="grow-flowers-title">培育花卉</h2>
+        <span class="portal-count-pill">{speciesOptions.length} 种花卉 · {routes.length} 条杂交路线</span>
+      </div>
+    </header>
+    <FlowerGrowingGuide />
+    <div id="flower-routes" class="route-filter filter-group-pills" role="group" aria-label="按花种筛选杂交路线">
+      <button class="filter-pill active" type="button" data-route-filter="" aria-pressed="true">全部</button>
+      {speciesOptions.map((species) => (
+        <button class="filter-pill" type="button" data-route-filter={species} aria-pressed="false">{species}</button>
+      ))}
+    </div>
+    <div class="grid compact-grid route-cards">
+      {routes.map(({ goal, anchor, nodes, joins, columns, maxDepth, label }) => (
+        <Card id={anchor} data-route-species={goal.species} title={`${goal.color}${goal.species}`} path={goal.icon} tier={goal.quality?.code} thumbSize="sm">
+          <div class="route-viewport">
+            <div class="route-tree" style={`--columns:${columns};--levels:${maxDepth}`} role="img" aria-label={label}>
+              {joins.map(({ left, right, depth }) => (
+                <span
+                  class="tree-join"
+                  style={`--column:${left};--span:${right - left};--row:${maxDepth - depth}`}
+                  aria-hidden="true"
+                ><i></i></span>
+              ))}
+              {nodes.map(({ flower, column, depth, kind }) => (
+                <span
+                  class:list={["route-flower", `is-${kind}`]}
+                  style={`--column:${column};--row:${maxDepth - depth}`}
+                  aria-hidden="true"
+                >
+                  <span class="flower-orb"><Pic path={flower.icon} alt="" /></span>
+                  <span>{flower.color}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </Card>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const choices = document.querySelectorAll<HTMLInputElement>("[data-cultivation-switcher] input");
+  const panels = document.querySelectorAll<HTMLElement>("[data-cultivation-panel]");
+  function showPanel(id: string) {
+    for (const panel of panels) panel.hidden = panel.id !== id;
+    for (const choice of choices) choice.checked = choice.value === id;
+  }
+  function syncHash() {
+    let hash = location.hash.slice(1);
+    try { hash = decodeURIComponent(hash); } catch { /* Preserve the raw fragment if decoding fails. */ }
+    const target = document.getElementById(hash);
+    const panel = target?.closest<HTMLElement>("[data-cultivation-panel]");
+    showPanel(panel?.id ?? "crops");
+    if (target && panel && target !== panel) target.scrollIntoView();
+  }
+  for (const choice of choices) {
+    choice.addEventListener("change", () => {
+      history.pushState(null, "", `#${choice.value}`);
+      showPanel(choice.value);
+    });
+  }
+  window.addEventListener("hashchange", syncHash);
+  syncHash();
+
+  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-route-filter]");
+  const cards = document.querySelectorAll<HTMLElement>("[data-route-species]");
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const species = button.dataset.routeFilter;
+      for (const option of buttons) {
+        option.classList.toggle("active", option === button);
+        option.setAttribute("aria-pressed", String(option === button));
+      }
+      for (const card of cards) card.hidden = Boolean(species) && card.dataset.routeSpecies !== species;
+    });
+  }
+</script>
+
+<style>
+  .cultivation-switcher { margin-bottom: .8rem; }
+  .cultivation-section[hidden] { display: none; }
+  .cultivation-section :global(.cultivation-title) {
+    padding: 6px clamp(10px, 2vw, 18px);
+    margin-bottom: 10px;
+  }
+  .cultivation-section :global(.cultivation-title .section-title-group) {
+    gap: 3px 7px;
+  }
+  .route-filter { padding: 3px 3px 5px; scroll-margin-top: 84px; }
+  .route-filter .filter-pill { flex: none; cursor: pointer; }
+  .route-cards :global([data-route-species][hidden]) { display: none; }
+  .grid.route-cards {
+    margin-top: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  }
+  .route-cards :global(.wiki-card[id]) { scroll-margin-top: 84px; }
+  .route-viewport { container-type: inline-size; overflow-x: auto; padding: 4px 0 2px; }
+  .route-tree {
+    --slot: clamp(32px, calc(100cqi / var(--columns)), 46px);
+    --node: 48px;
+    --arm: 10px;
+    --row-height: calc(var(--node) + 2 * var(--arm));
+    --branch-ink: color-mix(in srgb, var(--purple-ink) 52%, var(--line-strong));
+    position: relative;
+    width: calc(var(--columns) * var(--slot));
+    height: calc(var(--levels) * var(--row-height) + var(--node));
+    margin: 0 auto;
+  }
+  .tree-join, .route-flower {
+    position: absolute;
+    left: calc(var(--column) * var(--slot));
+  }
+  .tree-join {
+    top: calc(var(--row) * var(--row-height) + var(--node));
+    width: calc(var(--span) * var(--slot));
+    height: var(--arm);
+    border: 1px solid var(--branch-ink);
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+  }
+  .tree-join i {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 1px;
+    height: var(--arm);
+    background: var(--branch-ink);
+  }
+  .tree-join i::after {
+    content: "";
+    position: absolute;
+    left: -2px;
+    bottom: 2px;
+    width: 5px;
+    height: 5px;
+    border-right: 1px solid var(--branch-ink);
+    border-bottom: 1px solid var(--branch-ink);
+    transform: rotate(45deg);
+  }
+  .route-flower {
+    top: calc(var(--row) * var(--row-height));
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 2px;
+    width: calc(var(--slot) - 3px);
+    height: var(--node);
+    transform: translateX(-50%);
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    background: var(--paper-soft);
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .flower-orb { display: grid; place-items: center; }
+  .flower-orb :global(img) { width: 27px; height: 27px; object-fit: contain; }
+  .route-flower.is-hybrid { background: color-mix(in srgb, var(--purple-soft) 55%, var(--paper-card)); }
+  .route-flower.is-goal { background: var(--purple-soft); color: var(--purple-ink); border-color: var(--branch-ink); }
+</style>

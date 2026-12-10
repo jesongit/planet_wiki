@@ -1,18 +1,22 @@
 import { load } from "@/lib/wiki";
 
-const items = new Map<number, { name: string; icon?: string }>();
-function add(id: number | null, name: string, icon?: string) {
+type Decor = { catalog: "furniture" | "appearance"; qualityRank?: number };
+const items = new Map<number, { name: string; icon?: string; decor?: Decor }>();
+function add(id: number | null, name: string, icon?: string, decor?: Decor) {
   if (id == null || !name?.trim()) return;
   const previous = items.get(id);
-  items.set(id, { name: previous?.name || name, icon: previous?.icon || icon });
+  items.set(id, { name: previous?.name || name, icon: previous?.icon || icon, decor: previous?.decor ?? decor });
 }
 
+// 在售商品以同 ID 的家具或服饰 decorQualityRank 为准；种子的收获品质不属于种子本身。
 for (const item of load("furniture").items) {
-  add(item.id, item.name, item.icon);
+  add(item.id, item.name, item.icon, { catalog: "furniture", qualityRank: item.decorQualityRank });
   add(item.cardId, item.cardName);
 }
 for (const [id, item] of Object.entries(load("materials"))) add(Number(id), item.name, item.icon);
-for (const item of load("appearance").items) add(item.id, item.name, item.icon);
+for (const item of load("appearance").items) {
+  add(item.id, item.name, item.icon, { catalog: "appearance", qualityRank: item.decorQualityRank });
+}
 for (const item of load("creatures")) add(item.id, item.name, item.icon);
 for (const recipe of load("cooking")) {
   add(recipe.id, recipe.recipeItem);

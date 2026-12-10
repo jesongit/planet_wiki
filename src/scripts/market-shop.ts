@@ -1,28 +1,32 @@
 // 格连商店 /mutual/shop/ ：贴纸 chips 式的发布编辑器 + 以物品为卡的展示区。规格见 docs/mutual-market-plan.md §3、§4。
+import { isShareableShopItem, PERSONAL_SHOP_SHELF } from "../../functions/_lib/catalog";
 import { shopPeriod } from "../../functions/_lib/period";
+import { catalogPageNumbers } from "../lib/catalog-page";
 import { searchQuery } from "./search-query";
+import { initMyShop, type ShopChipItem } from "./market-my-shop";
 import {
   LIMITS,
   PUBLIC_LIST_LIMITS,
   ApiError,
-  byVotes,
   createCombobox,
   createMarketCard,
+  createMarketItemIcon,
   createMarketRow,
   createMarketCountdown,
   el,
   fetchShop,
-  iconUrl,
-  identityKey,
   initDialog,
   initProfile,
   loadCatalog,
+  onMarketSnapshot,
   priceFragment,
-  readProfile,
+  readMarketSnapshot,
   request,
+  requestMarketSnapshot,
   toast,
-  writeProfile,
+  writeMarketSnapshot,
   type MarketCatalog,
+  type MarketResponse,
   type MarketTotals,
   type ShopPost,
 } from "./market-shared";
@@ -96,12 +100,15 @@ async function boot() {
   // 发布入口在页头，发布表单在 <dialog> 弹窗里；列表始终可见，不依赖 data-market-ui
   const openButton = root!.querySelector<HTMLButtonElement>("[data-open-publish]")!;
   const dialog = root!.querySelector<HTMLDialogElement>("[data-market-dialog]");
-  const shelvesBox = root!.querySelector<HTMLElement>("[data-shelves]")!;
+  const productSearch = root!.querySelector<HTMLElement>("[data-product-search]")!;
+  const chipsBox = root!.querySelector<HTMLElement>("[data-selected-products]")!;
   const publishButton = root!.querySelector<HTMLButtonElement>("[data-publish]")!;
   const listBox = root!.querySelector<HTMLElement>("[data-list]")!;
   const cardTemplate = root!.querySelector<HTMLTemplateElement>("[data-market-card]")!;
   const tabsBox = root!.querySelector<HTMLElement>("[data-tabs]")!;
   const searchInput = root!.querySelector<HTMLInputElement>("[data-search]")!;
+  const filterCount = root!.querySelector<HTMLOutputElement>("[data-filter-count]")!;
+  const resetFilters = root!.querySelector<HTMLButtonElement>("[data-reset-filters]")!;
   const catalogError = root!.querySelector<HTMLElement>("[data-catalog-error]")!;
   const emptyEl = root!.querySelector<HTMLElement>("[data-empty]")!;
   const noMatchEl = root!.querySelector<HTMLElement>("[data-no-match]")!;
@@ -116,9 +123,14 @@ async function boot() {
 
   const syncSeedPeriod = initSeedChecklist(root!.querySelector<HTMLElement>("[data-seed-checklist]")!);
   const countdown = createMarketCountdown(countdownEl, "shop");
-  countdown.onReset = syncSeedPeriod;
-  const catalogRequest = loadCatalog();
-  const initialPosts = fetchShop();
+  const itemById = new Map<number, Item>();
+  const myShop = initMyShop(root!, countdown.now, productChip);
+  countdown.onReset = () => {
+    syncSeedPeriod();
+    myShop.syncPeriod();
+  };
+  const catalogRequest = loadCatalog(document.body.dataset.marketCatalogVersion!);
+  const initialPosts = requestMarketSnapshot("shop");
   // 目录加载期间也接住请求失败，refresh 会显示原来的错误。
   void initialPosts.catch(() => {});
 
@@ -130,122 +142,96 @@ async function boot() {
     return;
   }
 
-  const items = catalog.shop.items;
+  const items = catalog.shop.items.filter(isShareableShopItem).map((item) => ({
+    ...item,
+    tabs: item.tabs.filter((tab) => tab !== PERSONAL_SHOP_SHELF),
+  }));
   catalogError.hidden = items.length > 0;
-  const itemById = new Map<number, Item>(items.map((item) => [item.itemId, item] as const));
+  for (const item of items) itemById.set(item.itemId, item);
+  myShop.syncPeriod();
   // 货架页签顺序：按目录里物品 tabs 的首次出现顺序
   const tabOrder: string[] = [];
   for (const item of items) for (const tab of item.tabs) if (!tabOrder.includes(tab)) tabOrder.push(tab);
 
   const profile = initProfile(root!.querySelector("[data-market-profile]"));
-  const saved = readProfile();
-  if (saved.nick || saved.starCode || saved.uid) profile.fill(saved);
+  profile.refreshSaved();
 
-  // ---------- 编辑器：每个货架各一个搜索下拉 + 已选 chips ----------
-  const SHELVES = ["服饰家居", "备忘所需", "杂货小物", "星球建设", "缤纷园艺"] as const;
-  const itemLimitMessage = `单次最多提交 ${LIMITS.shopItems} 件商品`;
+  const chips = new Map<number, { node: HTMLElement; inside: boolean }>();
+  const productOptions = items.map(({ itemId, name, icon, qualityRank }) => ({ value: itemId, label: name, icon, qualityRank }));
 
-  /** 一件商品只算一件：记录它在各所属货架下的 chip 节点，移除时一起去掉 */
-  const chips = new Map<number, { nodes: HTMLElement[] }>();
-
-  /** 每个货架一个下拉，只列 tabs 含该货架且还没选的商品 */
-  function createShelf(shelf: string) {
-    const section = el("section", "market-shelf");
-    section.setAttribute("aria-label", shelf);
-    const title = el("h3", "market-shelf-title");
-    const star = el("img", "official-star-bullet");
-    star.src = "/assets/official/star-brown.png";
-    star.alt = "";
-    title.append(star, el("span", undefined, shelf));
-    const comboBox = el("div", "market-shelf-combo");
-    const chipsBox = el("div", "market-chips market-shelf-chips");
-    chipsBox.dataset.shelfChips = shelf;
-    section.append(title, comboBox, chipsBox);
-    shelvesBox.append(section);
-
-    const combo = createCombobox({
-      label: `${shelf}：搜索并选择商品`,
-      placeholder: "商品名、ID 或拼音首字母…",
-      items: [],
-      onSelect: (itemId) => {
-        const item = itemId === undefined ? undefined : itemById.get(itemId);
-        if (!item) return;
-        if (chips.size >= LIMITS.shopItems) {
-          toast(itemLimitMessage);
-          return;
-        }
-        addChip(item);
-        syncComboOptions();
-      },
-    });
-    comboBox.append(combo.root);
-    return { combo, chipsBox };
-  }
-  const shelves = SHELVES.map((shelf) => ({ shelf, ...createShelf(shelf) }));
+  const combo = createCombobox({
+    label: "搜索并选择商品",
+    placeholder: "商品名、ID 或拼音首字母…",
+    items: productOptions,
+    onSelect: (itemId) => {
+      const item = itemId === undefined ? undefined : itemById.get(itemId);
+      if (!item || chips.has(item.itemId)) return;
+      combo.set(undefined);
+      if (chips.size >= LIMITS.shopItems) {
+        toast(`单次最多提交 ${LIMITS.shopItems} 件商品`);
+        return;
+      }
+      const chip = buildChip(item);
+      chips.set(item.itemId, chip);
+      chipsBox.append(chip.node);
+      syncComboOptions();
+    },
+  });
+  combo.root.querySelector("input")?.setAttribute("aria-describedby", "market-shop-position-help");
+  productSearch.append(combo.root);
 
   function syncComboOptions() {
-    for (const { shelf, combo } of shelves) {
-      combo.setOptions(
-        items
-          .filter((item) => item.tabs.includes(shelf) && !chips.has(item.itemId))
-          .map((item) => ({ value: item.itemId, label: item.name, icon: item.icon })),
-      );
-    }
+    combo.setOptions(productOptions.filter(({ value }) => !chips.has(value)));
   }
 
-  /** 在某个货架下渲染一件已选商品的 chip（§6.2）：图标 + 名称 + 参考价 + ✕，没有价格输入 */
-  function buildChip(item: Item) {
+  function productChip(item: ShopChipItem) {
     const node = el("div", "market-chip");
     node.dataset.itemId = String(item.itemId);
-    const url = iconUrl(item.icon);
-    if (url) {
-      const img = el("img", "market-icon");
-      img.src = url;
-      img.alt = "";
-      node.append(img);
-    }
+    const icon = createMarketItemIcon(item.icon, itemById.get(item.itemId)?.qualityRank, "market-icon");
+    if (icon) node.append(icon);
     node.append(el("span", "market-chip-name", item.name));
     if (item.price != null) {
       const ref = el("span", "market-chip-ref");
       ref.append(priceFragment(item.price)!);
       node.append(ref);
     }
+    return node;
+  }
+
+  function buildChip(item: Item) {
+    const node = productChip(item);
+    const chip = { node, inside: false };
+    const inside = el("button", "icon-btn market-chip-inside", "内");
+    inside.type = "button";
+    inside.title = "标记为商店内部";
+    inside.setAttribute("aria-label", `${item.name}：商店内部`);
+    inside.setAttribute("aria-pressed", "false");
+    inside.addEventListener("click", () => {
+      chip.inside = !chip.inside;
+      inside.setAttribute("aria-pressed", String(chip.inside));
+    });
+    node.append(inside);
     const remove = el("button", "icon-btn", "✕");
     remove.type = "button";
     remove.setAttribute("aria-label", `移除 ${item.name}`);
     remove.title = "移除";
     remove.addEventListener("click", () => removeChip(item.itemId));
     node.append(remove);
-    return node;
+    return chip;
   }
 
-  function addChip(item: Item) {
-    if (chips.has(item.itemId)) return;
-    const nodes: HTMLElement[] = [];
-    for (const { shelf, chipsBox } of shelves) {
-      if (!item.tabs.includes(shelf)) continue;
-      const node = buildChip(item);
-      nodes.push(node);
-      chipsBox.append(node);
-    }
-    if (nodes.length) chips.set(item.itemId, { nodes });
-  }
-
-  /** 移除一件商品：它在所有货架下的 chip 一起去掉 */
   function removeChip(itemId: number) {
-    const record = chips.get(itemId);
-    if (!record) return;
-    for (const node of record.nodes) node.remove();
+    const chip = chips.get(itemId);
+    if (!chip) return;
+    chip.node.remove();
     chips.delete(itemId);
     syncComboOptions();
   }
 
   function clearSelection() {
     chips.clear();
-    for (const { combo, chipsBox } of shelves) {
-      combo.set(undefined);
-      chipsBox.replaceChildren();
-    }
+    combo.set(undefined);
+    chipsBox.replaceChildren();
     syncComboOptions();
   }
 
@@ -253,11 +239,12 @@ async function boot() {
   let period = "";
   let posts: ShopPost[] | undefined;
   let totals: MarketTotals | undefined;
+  const ownersByItem = new Map<number, Owner[]>();
   let activeTab = "";
+  let selectedSeed: number | undefined;
+  const seedFilters = root!.querySelectorAll<HTMLButtonElement>("[data-seed-filter]");
   let page = 1;
   let busy = false;
-
-  const mine = (post: ShopPost) => identityKey(post.profile) === identityKey(profile.get());
 
   // ---------- 发布弹窗 ----------
   openButton.hidden = false;
@@ -265,6 +252,7 @@ async function boot() {
     dialog,
     openButton,
     onOpen: () => {
+      profile.refreshSaved();
       profile.refreshHistory();
       clearSelection();
     },
@@ -272,20 +260,27 @@ async function boot() {
   });
 
   // ---------- 渲染 ----------
-  function renderTabs() {
-    tabsBox.replaceChildren();
-    for (const tab of ["", ...tabOrder]) {
-      const button = el("button", `flat-tab${tab === activeTab ? " is-active" : ""}`, tab || "全部");
-      button.type = "button";
-      button.setAttribute("aria-current", tab === activeTab ? "true" : "false");
-      button.addEventListener("click", () => {
-        activeTab = tab;
-        page = 1;
-        renderTabs();
-        render();
-      });
-      tabsBox.append(button);
+  const shelfButtons = ["", ...tabOrder].map((tab) => {
+    const button = el("button", "filter-pill", tab || "全部");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      activeTab = tab;
+      page = 1;
+      syncFilters();
+      render();
+    });
+    return { tab, button };
+  });
+
+  function syncFilters() {
+    for (const { tab, button } of shelfButtons) {
+      button.classList.toggle("active", tab === activeTab);
+      button.setAttribute("aria-pressed", String(tab === activeTab));
     }
+    for (const button of seedFilters) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.seedFilter) === selectedSeed));
+    }
+    resetFilters.hidden = !activeTab && !searchInput.value;
   }
 
   function changePage(number: number) {
@@ -303,12 +298,8 @@ async function boot() {
     if (!count) return;
 
     pageLabel.textContent = `${start + 1}–${Math.min(start + PAGE_SIZE, count)} / ${count} 件 · 第 ${page}/${pages} 页`;
-    const numbers = new Set([1, pages]);
-    for (let number = Math.max(1, Math.min(page - 1, pages - 4)); number <= Math.min(pages, Math.max(page + 1, 4)); number++) {
-      numbers.add(number);
-    }
     let previous = 0;
-    for (const number of [...numbers].sort((a, b) => a - b)) {
+    for (const number of catalogPageNumbers(page, pages)) {
       if (number - previous > 1) {
         const gap = el("li", "catalog-pagination-gap", "…");
         gap.setAttribute("aria-hidden", "true");
@@ -331,22 +322,13 @@ async function boot() {
     const { text: term, matches: matchesQuery } = searchQuery(searchInput.value);
     const matches: { item: Item; ranked: Owner[] }[] = [];
     let total = 0;
-    const groups = new Map<number, Owner[]>();
-    for (const post of posts) {
-      for (const entry of post.items) {
-        let owners = groups.get(entry.itemId);
-        if (!owners) groups.set(entry.itemId, owners = []);
-        owners.push({ post, entry });
-      }
-    }
     for (const item of items) {
-      const owners = groups.get(item.itemId);
-      if (!owners) continue;
+      const ranked = ownersByItem.get(item.itemId);
+      if (!ranked) continue;
       total += 1;
+      if (selectedSeed !== undefined && item.itemId !== selectedSeed) continue;
       if (activeTab && !item.tabs.includes(activeTab)) continue;
-      owners.sort((a, b) => byVotes(a.entry, b.entry));
-      const ranked = owners.slice(0, PUBLIC_LIST_LIMITS.shop);
-      if (term && !matchesQuery(item.name, "", item.itemId)
+      if (selectedSeed === undefined && term && !matchesQuery(item.name, "", item.itemId)
         && !ranked.some(({ post }) => matchesQuery(post.profile.nick, "", [post.id, post.profile.uid, post.profile.starCode].join(" ")))) continue;
       matches.push({ item, ranked });
     }
@@ -358,12 +340,15 @@ async function boot() {
     for (const { item, ranked } of matches.slice(start, start + PAGE_SIZE)) {
       const { card, list } = createMarketCard(cardTemplate, item, ranked, item.price);
       for (const { post, entry } of ranked) {
-        list.append(createMarketRow({ post, entry, catalogId: item.itemId, isMine: mine(post), onChanged: () => refresh(fetchShop(true)) }));
+        const shopPosition = entry.inside === true ? "inside" : "outside";
+        list.append(createMarketRow({ post, shopPosition }));
       }
       cards.append(card);
     }
     listBox.replaceChildren(cards);
     renderPager(matches.length, pages, start);
+    filterCount.textContent = `共 ${matches.length} / ${total}`;
+    filterCount.hidden = false;
     countPill.textContent = `${totals?.items ?? total} 件商品 · ${totals?.posts ?? posts.length} 家商店`;
     emptyEl.hidden = items.length === 0 || total > 0;
     noMatchEl.hidden = total === 0 || matches.length > 0;
@@ -371,27 +356,67 @@ async function boot() {
 
   prevPage.addEventListener("click", () => changePage(page - 1));
   nextPage.addEventListener("click", () => changePage(page + 1));
+  for (const button of seedFilters) {
+    button.addEventListener("click", () => {
+      const id = Number(button.dataset.seedFilter);
+      selectedSeed = selectedSeed === id ? undefined : id;
+      searchInput.value = selectedSeed === undefined ? "" : button.dataset.seedName!;
+      activeTab = "";
+      page = 1;
+      syncFilters();
+      render();
+    });
+  }
   searchInput.addEventListener("input", () => {
+    selectedSeed = undefined;
     page = 1;
+    syncFilters();
     render();
   });
+  resetFilters.addEventListener("click", () => {
+    activeTab = "";
+    searchInput.value = "";
+    searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+    searchInput.focus();
+  });
+
+  let shownAt = -Infinity;
+  function showList(data: MarketResponse<ShopPost>) {
+    const at = Date.parse(data.now);
+    if (at <= shownAt) return;
+    shownAt = at;
+    if (period && period !== data.period) clearSelection();
+    period = data.period;
+    posts = data.posts;
+    totals = data.totals;
+    ownersByItem.clear();
+    for (const post of posts) {
+      for (const entry of post.items) {
+        let owners = ownersByItem.get(entry.itemId);
+        if (!owners) ownersByItem.set(entry.itemId, owners = []);
+        owners.push({ post, entry });
+      }
+    }
+    for (const owners of ownersByItem.values()) {
+      owners.sort((a, b) => b.entry.updatedAt - a.entry.updatedAt);
+      if (owners.length > PUBLIC_LIST_LIMITS.shop) owners.length = PUBLIC_LIST_LIMITS.shop;
+    }
+    render();
+  }
 
   let refreshId = 0;
-  async function refresh(request = fetchShop()) {
+  async function refresh(request = requestMarketSnapshot("shop")) {
     const id = ++refreshId;
     try {
       const data = await request;
-      if (id !== refreshId) return;
+      if (id !== refreshId || Date.parse(data.now) <= shownAt) return;
       countdown.sync(data.now, data.resetAt);
       syncSeedPeriod();
+      myShop.syncPeriod();
       if (id !== refreshId) return;
-      // 换了周期：昨天的商店已不可见，清空编辑器
-      if (period && period !== data.period) clearSelection();
-      period = data.period;
-      posts = data.posts;
-      totals = data.totals;
-      render();
+      showList(data);
       loadError.hidden = true;
+      writeMarketSnapshot("shop", data);
     } catch (error) {
       if (id !== refreshId) return;
       loadError.hidden = false;
@@ -404,19 +429,20 @@ async function boot() {
     if (busy) return;
     const who = profile.validate();
     if (!who) return;
-    const itemIds = [...chips.keys()];
-    if (!itemIds.length) {
+    const selected = Array.from(chips, ([itemId, { inside }]) => ({ itemId, inside }));
+    if (!selected.length) {
       toast("先添加至少一件商品");
       return;
     }
     busy = true;
     publishButton.disabled = true;
     try {
-      await request<{ post: ShopPost }>("/api/market/shop", {
+      const { post } = await request<{ post: ShopPost }>("/api/market/shop", {
         method: "POST",
-        body: JSON.stringify({ profile: who, items: itemIds.map((itemId) => ({ itemId })) }),
+        body: JSON.stringify({ profile: who, items: selected }),
       });
-      writeProfile(who);
+      profile.save(who);
+      myShop.record(post, itemById, new Set(selected.map(({ itemId }) => itemId)));
       marketDialog.close();
       toast("商店已发布，谢谢谷民分享 ✦");
       await refresh(fetchShop(true));
@@ -437,15 +463,24 @@ async function boot() {
     }
   }
 
-  renderTabs();
+  tabsBox.append(...shelfButtons.map(({ button }) => button));
+  syncFilters();
   countdown.onReset = () => {
     syncSeedPeriod();
+    myShop.syncPeriod();
     clearSelection();
     posts = [];
     totals = undefined;
+    ownersByItem.clear();
     page = 1;
     render();
     void refresh();
   };
+  const cached = readMarketSnapshot("shop");
+  if (cached) showList(cached);
+  onMarketSnapshot("shop", (data) => {
+    showList(data);
+    loadError.hidden = true;
+  });
   await refresh(initialPosts);
 }

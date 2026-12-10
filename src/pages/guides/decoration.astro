@@ -1,0 +1,162 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import DecorationRequirements from "@/components/DecorationRequirements.astro";
+import GuideSwitcher from "@/components/GuideSwitcher.astro";
+import Pic from "@/components/Pic.astro";
+import { loadDecorationGuide } from "@/lib/decoration";
+import { designAcquisitionList, designMaterialList } from "@/lib/decoration-materials";
+import "@/styles/market-controls.css";
+
+const { plans, items, candidates } = loadDecorationGuide();
+const groups = [["home", "友邻家装"], ["habitat", "小栖地"]] as const;
+const homeLabels = {
+  basic: { text: "基础家装", color: "tag-blue" },
+  wish: { text: "心愿家装", color: "tag-pink" },
+};
+const guideData = JSON.stringify({ items, candidates }).replace(/</g, "\\u003c");
+---
+
+<BaseLayout title="家装设计" description="查看友邻家装要求和小栖地布景清单，挑选家具并查询制作耗材和获取来源。">
+  <div class="decoration-guide" data-decoration-guide>
+    <div class="design-toolbar">
+      <GuideSwitcher name="design-kind" label="设计分类" options={groups} />
+      <input class="market-input design-search" type="search" data-design-search
+        aria-label="搜索设计名称或友邻" placeholder="搜索设计名称或友邻" />
+    </div>
+    <div class="design-table-scroll" tabindex="0" role="region" aria-label="家装设计清单">
+      <table class="design-table">
+        <colgroup>
+          <col class="design-title-column" />
+          <col />
+          <col class="design-material-column" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">设计</th>
+            <th scope="col" data-home-heading>家装清单</th>
+            <th scope="col" data-habitat-heading hidden>布景清单</th>
+            <th scope="col">材料清单</th>
+          </tr>
+        </thead>
+        <tbody>
+          {plans.map((plan) => {
+            const homeLabel = plan.kind === "basic" || plan.kind === "wish" ? homeLabels[plan.kind] : undefined;
+            const group = plan.kind === "habitat" ? "habitat" : "home";
+            const totals = group === "habitat" ? [{ label: "", requiredOnly: false }] : [
+              { label: "必装", requiredOnly: true }, { label: "全装", requiredOnly: false },
+            ];
+            return (
+              <tr data-design-kind={group} data-design-name={plan.title} data-design-type={homeLabel?.text}
+                data-design-neighbor={plan.neighbor ?? ""} id={`${plan.kind}-${plan.id}`} hidden={group === "habitat"}>
+                <th scope="row">
+                  <div>
+                    <strong class="design-name" title={plan.request || undefined}>{plan.title}</strong>
+                    {homeLabel && <div class="design-meta">
+                      <div class="design-meta-header">
+                        {plan.neighbor && <a href={`/neighbors/${plan.npcId}/`}>{plan.neighbor}</a>}
+                        <span class:list={["tag", "tag-xs", homeLabel.color]}>{homeLabel.text}</span>
+                      </div>
+                      {plan.theme.length > 0 && <div class="design-theme-tags">
+                        {plan.theme.map((theme) => <span class="tag tag-xs tag-purple">{theme}</span>)}
+                      </div>}
+                    </div>}
+                  </div>
+                </th>
+                {plan.kind === "habitat" ? (
+                  <td><DecorationRequirements title={plan.title} requirements={plan.requirements} {items} {candidates} wide /></td>
+                ) : (
+                  <td>
+                    {[true, false].map((required) => (
+                      <div class="design-checklist-group">
+                        <strong class="design-checklist-label">{required ? "必装" : "选装"}</strong>
+                        <DecorationRequirements title={plan.title} requirements={plan.requirements.filter((rule) => Boolean(rule.required) === required)} {items} {candidates} />
+                      </div>
+                    ))}
+                  </td>
+                )}
+                <td class="design-material-total">
+                  {totals.map(({ label, requiredOnly }) => {
+                    const selections = plan.requirements
+                      .filter((rule) => !requiredOnly || rule.required)
+                      .map(({ itemId, qty }) => ({ item: itemId === undefined ? undefined : items[itemId], qty }));
+                    const materials = designMaterialList(selections);
+                    const acquisitions = designAcquisitionList(selections);
+                    return (
+                      <div class="design-total-group">
+                        {label && <strong class="design-total-label">{label}</strong>}
+                        <output aria-label={`${plan.title} · ${label}材料清单`} title="统计固定物品和已选物品"
+                          data-design-material-total data-required-only={requiredOnly ? "" : undefined}>
+                          {materials.length ? materials.map(({ name, icon, qty }) => (
+                            <span class="design-material-entry"><Pic path={icon} alt="" />{`${name} ×${qty}`}</span>
+                          )) : acquisitions.length ? null : "—"}
+                          {acquisitions.map(({ name, qty, source }) => (
+                            <span class="design-acquisition-entry">{`${name} ×${qty} · ${source}`}</span>
+                          ))}
+                        </output>
+                      </div>
+                    );
+                  })}
+                </td>
+              </tr>
+            );
+          })}
+          <tr data-design-empty hidden><td colspan="3">没有匹配的设计。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <script is:inline type="application/json" data-design-data set:html={guideData}></script>
+  </div>
+</BaseLayout>
+
+<script>
+  import "@/scripts/decoration-guide";
+</script>
+
+<style>
+  .design-toolbar {
+    display: flex; align-items: center; gap: .65rem;
+    justify-content: space-between; flex-wrap: wrap; margin-bottom: 1rem;
+  }
+  .design-search { width: min(100%, 18rem); }
+  .design-table-scroll { overflow-x: auto; border: 1px solid var(--line-soft); border-radius: 12px; }
+  .design-table {
+    width: 100%; min-width: 720px; table-layout: fixed;
+    border-collapse: separate; border-spacing: 0; font-size: .83rem;
+  }
+  .design-table th, .design-table td {
+    padding: .42rem .55rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft);
+  }
+  .design-table thead th { background: var(--paper-warm); }
+  .design-table tbody tr { background: var(--paper-card); }
+  .design-table tbody tr:nth-child(even of :not([hidden])) { background: var(--paper-soft); }
+  .design-table tbody tr:nth-last-child(1 of :not([hidden])) > * { border-bottom: 0; }
+  .design-title-column { width: 11.5rem; }
+  .design-table th:first-child { position: sticky; left: 0; z-index: 1; }
+  .design-table:has([data-habitat-heading]:not([hidden])) { min-width: 540px; }
+  .design-table tbody th { background: inherit; }
+  .design-name { display: block; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .design-meta { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; margin-top: .3rem; font-weight: 400; }
+  .design-checklist-group { display: grid; grid-template-columns: 2.5em minmax(0, 1fr); gap: .4rem; }
+  .design-checklist-group + .design-checklist-group { margin-top: .45rem; }
+  .design-checklist-label { padding-top: .55rem; }
+  .design-meta-header { display: flex; align-items: center; gap: .3rem; white-space: nowrap; }
+  .design-theme-tags { display: flex; flex-wrap: wrap; gap: .25rem .35rem; }
+  .design-material-column { width: 23%; }
+  .design-table .design-material-total { padding-inline: .75rem; }
+  .design-material-total { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .design-total-label { display: block; margin-bottom: .15rem; }
+  .design-total-group output { display: flex; flex-wrap: wrap; gap: .25rem .65rem; line-height: 1.45; }
+  .design-total-group :global(.design-material-entry) {
+    display: inline-flex; align-items: center; gap: .2em; max-inline-size: 100%;
+  }
+  .design-total-group :global(.design-material-entry img) {
+    width: 1em; height: 1em; flex: none; object-fit: contain;
+  }
+  .design-total-group :global(.design-acquisition-entry) { flex: 0 0 100%; }
+  .design-total-group + .design-total-group { margin-top: .45rem; }
+  [hidden] { display: none !important; }
+  @media (max-width: 640px) {
+    .design-search { width: 100%; }
+    .design-material-column { width: 12rem; }
+  }
+</style>

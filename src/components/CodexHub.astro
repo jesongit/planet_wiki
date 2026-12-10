@@ -1,13 +1,11 @@
 ---
 import { codexHubEntries, type CatalogSection } from "@/lib/codex-homepage";
-import ProgressBoot from "@/components/ProgressBoot.astro";
 import CollectionScore from "@/components/CollectionScore.astro";
 
 interface Props {
   active?: CatalogSection;
 }
 const { active } = Astro.props;
-const entries = codexHubEntries();
 const iconSvg = { viewBox: "0 0 24 24", width: "22", height: "22", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" } as const;
 const icons = {
   creatures: `<ellipse cx="12" cy="15.5" rx="4" ry="3.2"/><ellipse cx="6.2" cy="10.2" rx="1.6" ry="2.1"/><ellipse cx="10.2" cy="6.6" rx="1.6" ry="2.1"/><ellipse cx="13.8" cy="6.6" rx="1.6" ry="2.1"/><ellipse cx="17.8" cy="10.2" rx="1.6" ry="2.1"/>`,
@@ -16,18 +14,17 @@ const icons = {
   cooking: `<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6v-3Z"/><path d="M2.5 11h19M8 8c0-1.5 2-1.5 2-3M12 8c0-1.5 2-1.5 2-3M16 8c0-1.5 2-1.5 2-3"/>`,
   furniture: `<path d="M7 11V4h10v7"/><path d="M5 11h14v4H5z"/><path d="M6 15v6m12-6v6"/>`,
   appearance: `<path d="M8.5 4 4 7l2 3.5 2.5-1.5V20h7V9l2.5 1.5L20 7l-4.5-3a3.5 3.5 0 0 1-7 0Z"/>`,
-  shop: `<path d="M4 10v10h16V10M3 10l2-5h14l2 5ZM9 20v-5h6v5M3 10v2a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0v-2"/>`,
   materials: `<path d="m3 9 4-5h10l4 5-9 11L3 9Zm0 0h18M7 4l5 16 5-16"/>`,
 } as const;
 ---
 
 <nav class="codex-hub" aria-label="万象收藏入口">
-  {entries.map((entry) => (
+  {codexHubEntries.map((entry) => (
     <a
-      class:list={["codex-hub-btn", { "is-active": entry.category === active, "no-progress": !entry.scores }]}
+      class:list={["codex-hub-btn", { "is-active": entry.category === active }]}
       href={entry.href}
       data-hub-category={entry.category}
-      data-hub-progress={entry.scores ? entry.key : undefined}
+      data-hub-progress={entry.key}
       data-total={entry.total}
       data-ids={entry.ids}
       data-progress-aliases={entry.aliases}
@@ -41,18 +38,13 @@ const icons = {
           <strong>{entry.shortLabel}</strong>
         </span>
         <span class="codex-hub-count">
-          <span data-hub-count>{entry.scores ? `0/${entry.total}` : entry.total}</span>
-          {entry.scores && <>{" "}<CollectionScore scores={entry.scores} /></>}
+          <span data-hub-count>0/{entry.total}</span>
+          {" "}<CollectionScore scores={entry.scores} />
         </span>
       </span>
-      {entry.scores && (
-        <span class="codex-hub-bar" aria-hidden="true">
-          <span class="codex-hub-fill" data-hub-fill style="width:0%"></span>
-        </span>
-      )}
+      <span class="codex-hub-bar" aria-hidden="true">
+        <span class="codex-hub-fill" data-hub-fill style="width:0%"></span>
+      </span>
     </a>
   ))}
 </nav>
-
-{/* 紧跟按钮区输出内联进度预填脚本：HTML 流式到达时，按钮区一解析完就写入真实进度，首帧即正确（BaseLayout 不再重复输出） */}
-<ProgressBoot />

@@ -1,0 +1,77 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Card from "@/components/Card.astro";
+import CatalogPagination from "@/components/CatalogPagination.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import Price from "@/components/Price.astro";
+import { catalogPageHref, catalogPageRows, type CatalogPage } from "@/lib/catalog-page";
+import { noQualityLabel } from "@/lib/filter-config";
+import { buildFilterRows } from "@/lib/filter-options";
+import { shopProducts, shopShelfTabs } from "@/lib/shop-catalog";
+
+const { page } = Astro.props as { page: CatalogPage };
+const visibleProducts = catalogPageRows(shopProducts, page);
+const itemIds = page === "all" ? undefined : shopProducts.map(({ rowIds }) => rowIds[0]).join(",");
+const lookupIds = page === "all" ? undefined : shopProducts.map(({ itemId }) => String(itemId));
+const itemAliases = page === "all" ? undefined : Object.fromEntries(
+  shopProducts.flatMap(({ rowIds: [canonicalId, ...secondaryIds] }) =>
+    secondaryIds.map((id) => [String(id), String(canonicalId)] as const),
+  ),
+);
+const filterRows = buildFilterRows("shop", shopProducts.map(({ shelf, quality }) => ({
+  shelf,
+  quality: quality?.label ?? noQualityLabel,
+})));
+---
+
+<BaseLayout
+  activeNav="/shop/"
+  noindex={page === "all"}
+  title="格连商店"
+  description="按名称、货架和品质查阅商店商品及配置参考单价。"
+>
+  <FilterBarSkeleton
+    count={shopProducts.length}
+    kind="shop"
+    catalogFullHref={page === "all" ? undefined : catalogPageHref("shop", "all")}
+    catalogPage={page === "all" ? undefined : page}
+    catalogItemIds={itemIds}
+    catalogItemNames={page === 1 ? shopProducts.map(({ name }) => name) : undefined}
+    catalogLookupIds={lookupIds}
+    catalogItemAliases={itemAliases}
+    catalogShelfTabs={shopShelfTabs}
+    rows={filterRows}
+  >
+    <Fragment slot="pagination">
+      {page !== "all" && <CatalogPagination kind="shop" page={page} total={shopProducts.length} />}
+    </Fragment>
+  </FilterBarSkeleton>
+
+  <div class="grid compact-grid" data-catalog-cards>
+    {visibleProducts.map(({ itemId, name, icon, href, quality, rowIds, shelf, price }) => (
+      <Card
+        class="shop-card"
+        id={String(rowIds[0])}
+        title={name}
+        path={icon}
+        href={href}
+        thumbSize="md"
+        tier={quality?.tier}
+        tierLabel={quality?.label ?? noQualityLabel}
+        data-catalog-item-id={String(rowIds[0])}
+        data-id={itemId}
+        data-name={name}
+        data-quality={quality?.label ?? noQualityLabel}
+        data-shelf={shelf}
+        data-price={price}
+        data-row-ids={rowIds.slice(1).join(" ") || undefined}
+      >
+        <Fragment slot="sub">
+          <span class="tag tag-xs">{shelf}</span>
+          <Price value={price} />
+        </Fragment>
+      </Card>
+    ))}
+  </div>
+  {page !== "all" && <CatalogPagination kind="shop" page={page} total={shopProducts.length} bottom />}
+</BaseLayout>

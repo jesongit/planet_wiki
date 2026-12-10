@@ -9,13 +9,14 @@ export function identityKey(profile: Pick<Publisher, "starCode" | "uid">): strin
 export interface MarketSubmission {
   profile: Publisher;
   at: number;
-  items: { catalogId: number; price?: number }[];
+  items: { catalogId: number; price?: number; inside?: boolean }[];
 }
 
 export interface MarketItem {
   catalogId: number;
   price: number | null;
   updatedAt: number;
+  inside?: boolean;
 }
 
 export interface PostMetadata {
@@ -62,7 +63,9 @@ export function mergePost(
     } else {
       counts.merged++;
     }
-    changes.push({ catalogId: item.catalogId, price, updatedAt: at });
+    const change: MarketItem = { catalogId: item.catalogId, price, updatedAt: at };
+    if (channel === "shop" && (item.inside ?? current?.inside)) change.inside = true;
+    changes.push(change);
   }
   if (conflicts.length) return { conflicts };
 

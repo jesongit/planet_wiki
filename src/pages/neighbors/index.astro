@@ -2,24 +2,30 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import NeighborGift from "@/components/NeighborGift.astro";
+import NeighborGiftTags from "@/components/NeighborGiftTags.astro";
 import { giftPreferences } from "@/lib/neighbor-gifts";
+import { neighborEncounters } from "@/lib/neighbor-encounters";
+import { buildFilterRows } from "@/lib/filter-options";
 import { load, asset, avatar } from "@/lib/wiki";
 
-const neighbors = load("neighbors");
+const neighbors = load("neighbors").toSorted((a, b) =>
+  Number(b.prefs.like.length > 0) - Number(a.prefs.like.length > 0) || a.npcId - b.npcId,
+).map((neighbor) => ({ ...neighbor, encounterArea: neighborEncounters[neighbor.npcId]?.area ?? "其他" }));
+const rows = buildFilterRows("neighbors", neighbors.map(({ encounterArea }) => ({ encounterArea })));
 ---
 
 <BaseLayout
   title="友邻档案"
   badge={`${neighbors.length} 位`}
-  description="查看友邻的偏爱和反感礼物，进入档案了解更多。"
+  description="查看友邻的生日、偏爱和反感礼物，进入档案了解更多。"
 >
-  <FilterBarSkeleton kind="neighbors" />
+  <FilterBarSkeleton kind="neighbors" count={neighbors.length} rows={rows} />
 
   <div class="grid grid-3">
     {neighbors.map((n) => {
       const av = asset(n.avatar || avatar(n.npcId));
       return (
-        <article class="card card-hover neighbor-card" data-name={n.name} data-id={n.npcId}>
+        <article class="card card-hover neighbor-card" data-name={n.name} data-id={n.npcId} data-encounter-area={n.encounterArea}>
           <a class="neighbor-card-head" href={"/neighbors/" + n.npcId + "/"}>
             <span class="neighbor-avatar-frame">
               {av ? (
@@ -28,7 +34,15 @@ const neighbors = load("neighbors");
                 <span class="neighbor-avatar-fallback" aria-hidden="true">{n.name.slice(0, 1)}</span>
               )}
             </span>
-            <strong class="card-title">{n.name}</strong>
+            <span class="neighbor-heading">
+              <span class="neighbor-name-row">
+                <strong class="card-title">{n.name}</strong>
+                {n.birthday && <span class="card-tier-pill neighbor-birthday">生日 · {n.birthday.month}月{n.birthday.day}日</span>}
+              </span>
+              <span class="neighbor-sub-tags">
+                <span class="tag tag-xs neighbor-area">邂逅区域 · {n.encounterArea}</span>
+              </span>
+            </span>
           </a>
 
           {giftPreferences.map(({ key, label, tone }) => (
@@ -36,11 +50,12 @@ const neighbors = load("neighbors");
               <span class:list={["tag", "tag-xs", "neighbor-pref-label", tone]}>{label}</span>
               <div class="mat-list">
                 {n.prefs[key].length ? n.prefs[key].map((item) => (
-                  <NeighborGift item={item} preference={key} compact />
-                )) : <span class="neighbor-pref-empty">暂无记录</span>}
+                  <NeighborGift item={item} npcId={n.npcId} preference={key} compact />
+                )) : <span class="neighbor-pref-empty">暂无具名礼物</span>}
               </div>
             </div>
           ))}
+          <NeighborGiftTags npcId={n.npcId} />
         </article>
       );
     })}

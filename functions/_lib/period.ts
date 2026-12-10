@@ -1,8 +1,8 @@
 /**
  * 周期计算（服务端按 Asia/Shanghai，运行时本身是 UTC）。
  *
- * - 今日菜价：`YYYY-MM-DD-1` = 当天 12:00–20:00；`YYYY-MM-DD-2` = 当天 20:00 – 次日 12:00。
- *   例：2026-12-06 03:27（上海）属于 `2026-12-05-2`。
+ * - 今日菜价：`YYYY-MM-DD-0` = 当天 06:00–12:00，`YYYY-MM-DD-1` = 当天 12:00–20:00，
+ *   `YYYY-MM-DD-2` = 当天 20:00–次日 06:00。
  * - 格连商店：`YYYY-MM-DD`，每天 06:00 换日（取「当前时间减 6 小时」的上海日期）。
  *
  * 全部通过 Intl.DateTimeFormat 取上海墙上时间，不硬编码 +08:00，
@@ -77,27 +77,18 @@ export function shanghaiToUtc(w: Pick<WallClock, "year" | "month" | "day" | "hou
   return utc;
 }
 
-/** 今日菜价：12:00 / 20:00 分界 */
+/** 今日菜价：06:00 / 12:00 / 20:00 分界 */
 export function cropPeriod(now: number = Date.now()): PeriodInfo {
   const w = shanghaiWall(now);
-  const date = dateKey(w);
-  if (w.hour >= 12 && w.hour < 20) {
-    // 当天 12:00–20:00
-    return { period: `${date}-1`, resetAt: new Date(shanghaiToUtc({ ...w, hour: 20, minute: 0, millisecond: 0 })).toISOString() };
+  if (w.hour < 6 || w.hour >= 20) {
+    const { period, resetAt } = shopPeriod(now);
+    return { period: `${period}-2`, resetAt };
   }
-  if (w.hour >= 20) {
-    // 当天 20:00 – 次日 12:00
-    const next = new Date(Date.UTC(w.year, w.month - 1, w.day + 1));
-    return {
-      period: `${date}-2`,
-      resetAt: new Date(shanghaiToUtc({ year: next.getUTCFullYear(), month: next.getUTCMonth() + 1, day: next.getUTCDate(), hour: 12, minute: 0, millisecond: 0 })).toISOString(),
-    };
-  }
-  // 次日 00:00–12:00，属于前一天的第二段
-  const prev = new Date(Date.UTC(w.year, w.month - 1, w.day - 1));
+
+  const afternoon = w.hour >= 12;
   return {
-    period: `${prev.getUTCFullYear()}-${pad(prev.getUTCMonth() + 1)}-${pad(prev.getUTCDate())}-2`,
-    resetAt: new Date(shanghaiToUtc({ ...w, hour: 12, minute: 0, millisecond: 0 })).toISOString(),
+    period: `${dateKey(w)}-${afternoon ? 1 : 0}`,
+    resetAt: new Date(shanghaiToUtc({ ...w, hour: afternoon ? 20 : 12, minute: 0, millisecond: 0 })).toISOString(),
   };
 }
 

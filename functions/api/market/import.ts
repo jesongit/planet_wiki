@@ -1,5 +1,5 @@
 import { HttpError, handle, json } from "../../_lib/http.ts";
-import { readImport, saveImport } from "../../_lib/market-import.ts";
+import { readImport, saveConsignmentImport, saveImport } from "../../_lib/market-import.ts";
 import { clearRankedCache } from "../../_lib/list-cache.ts";
 import { marketPeriods } from "../../_lib/period.ts";
 import { requireCatalog, requireDb } from "../../_lib/pipeline.ts";
@@ -38,6 +38,7 @@ export const onRequestPost = (ctx: MarketContext) => handle(async () => {
   const db = requireDb(ctx);
   const now = Date.now();
   const data = await readImport(ctx.request, now);
+  if (data.channel === "consignments") return json(await saveConsignmentImport(db, data, now));
   const catalog = await requireCatalog(ctx);
   await ensureSchema(db);
   const result = await saveImport(db, data, catalog, now);

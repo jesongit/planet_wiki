@@ -6,7 +6,7 @@ import { load, groups, asset, questTitles } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
 import Pic from "@/components/Pic.astro";
 
-const { season, islands, activities, tvShopping } = load("world");
+const { season, islands, activities } = load("world");
 // 章节任务标题来自留档的 quests 数据层；任务章节页已删除，这里只展示文字、不链接。
 const taskById = questTitles;
 const creatures = new Map(load("creatures").map((c) => [c.id, c] as const));
@@ -24,14 +24,14 @@ function worldImage(path: string | null | undefined, kind: "nav" | "chapter" | "
 <BaseLayout
   title="星海奇季"
   badge={`${season.name} · ${islands.length} 岛屿`}
-  subtitle="查看章节纪念照与剧情梗概、星海岛屿主题分布、奇季特色活动与络米电视购物目录。"
-  description={season.name + "章节、星海岛屿、季节活动与电视购物目录。"}
+  subtitle="查看章节纪念照与剧情梗概、星海岛屿主题分布和奇季特色活动。"
+  description={season.name + "章节、星海岛屿和季节活动。"}
 >
   <nav class="events-anchor-pills" aria-label="星海奇季栏目" style="margin-bottom:18px;">
     <a class="events-anchor-pill" href="#season">❄️ 奇季 ({season.chapters.length} 章)</a>
     <a class="events-anchor-pill" href="#islands">⛵ 星海岛屿 ({islands.length})</a>
     <a class="events-anchor-pill" href="#activities">🎪 奇季活动 ({activities.length})</a>
-    <a class="events-anchor-pill" href="#tv">📺 电视购物 ({tvShopping.length} 分组)</a>
+    <a class="events-anchor-pill" href="/loomix-shopping/">📺 络米购物</a>
   </nav>
 
   <!-- 1. 奇季 -->
@@ -123,6 +123,7 @@ function worldImage(path: string | null | undefined, kind: "nav" | "chapter" | "
         <h2 class="section-title">星海岛屿一览</h2>
         <span class="portal-count-pill">{islands.length} 座</span>
       </div>
+      <a class="today-block-link" href="/starsea-travel/">查看星海地图与岛屿资源 →</a>
     </div>
     {groups(islands, (i) => i.region).map(([region, rows]) => (
       <section class="wiki-subsection">
@@ -184,36 +185,18 @@ function worldImage(path: string | null | undefined, kind: "nav" | "chapter" | "
       ))}
     </div>
   </section>
-
-  <!-- 4. 电视购物 -->
-  <section class="wiki-section" id="tv">
-    <div class="section-head">
-      <div class="section-title-group">
-        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-        <h2 class="section-title">络米电视购物目录</h2>
-        <span class="portal-count-pill">{tvShopping.length} 分组</span>
-      </div>
-    </div>
-    <div class="grid grid-2">
-      {tvShopping.map((t) => (
-        <article class="card tv-channel-card">
-          <div class="card-head">
-            <h3 class="card-title">📺 {t.channel}</h3>
-            <span class="tag tag-blue">{new Set(t.items.map((item) => item.id)).size} 种商品</span>
-          </div>
-          <div class="mat-list">
-            {t.items.map((i) => (
-              <span class="mat-pill" id={i.anchor}>
-                {i.icon && <img class="pill-icon" loading="lazy" decoding="async" src={asset(i.icon)} alt="" />}
-                {i.name}
-              </span>
-            ))}
-          </div>
-        </article>
-      ))}
-    </div>
-  </section>
 </BaseLayout>
+
+<script>
+  function redirectShoppingLink() {
+    const anchor = location.hash;
+    if (anchor === "#tv" || anchor.startsWith("#tv-")) {
+      location.replace(`/loomix-shopping/${anchor === "#tv" ? "" : anchor}`);
+    }
+  }
+  window.addEventListener("hashchange", redirectShoppingLink);
+  redirectShoppingLink();
+</script>
 
 <style>
   .season-journal {

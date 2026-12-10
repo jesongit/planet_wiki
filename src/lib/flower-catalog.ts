@@ -10,7 +10,7 @@ const SPECIES = [
   "大花马齿苋", "百子莲", "百日菊", "矮牵牛", "冰凌花", "帝王花", "风铃草",
   "美人蕉", "小丽花", "朱顶红", "向日葵", "紫罗兰", "月季", "百合", "雏菊",
 ];
-const splitName = (plantName: string) => {
+export const splitFlowerName = (plantName: string) => {
   const bare = plantName.replace(/株$/, "");
   const species = SPECIES.find((s) => bare.endsWith(s));
   const color = species ? bare.slice(0, bare.length - species.length) : bare;
@@ -19,7 +19,7 @@ const splitName = (plantName: string) => {
 
 export const flowerCards = flowers.map((f) => ({
   ...f,
-  ...splitName(f.plantName),
+  ...splitFlowerName(f.plantName),
   quality: flowerQuality(f.flowerQualityRank),
 })).sort((a, b) => a.plantId - b.plantId);
 export const visibleFlowers = flowerCards.filter(flowerInHomepageCodex);

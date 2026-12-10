@@ -1,13 +1,15 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import Card from "@/components/Card.astro";
-import FlowerGrowingGuide from "@/components/FlowerGrowingGuide.astro";
 import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
 import { buildFilterRows } from "@/lib/filter-options";
 import Actions from "@/components/Actions.astro";
-import CodexHub from "@/components/CodexHub.astro";
-import { flowerCards, visibleFlowers, flowerRouteGroups, type CardRecipe } from "@/lib/flower-catalog";
+import { flowerCards, visibleFlowers } from "@/lib/flower-catalog";
 import { tagTone } from "@/lib/tag-tones";
+import { load } from "@/lib/wiki";
+import { compareCodexSuites } from "@/lib/codex-order";
+
+const materials = load("materials");
 
 // 来源：按「；」拆成独立获取方式（铲子挖取获得；种植获得 → 两项）
 const sourceList = (source?: string) =>
@@ -18,133 +20,86 @@ const shortSourceList = (source?: string) =>
   [...new Set(sourceList(source).map((s) => SOURCE_SHORT[s] ?? (s.replace(/获得$/, "") || s)))];
 const shortSource = (source?: string) => shortSourceList(source).join("；");
 const progressIds = new Set(visibleFlowers.map(({ plantId }) => plantId));
+const orderedFlowers = visibleFlowers.toSorted((a, b) =>
+  compareCodexSuites(a.materialId, b.materialId) || a.plantId - b.plantId);
 const flowerRows = flowerCards.map((f) => ({
   flower: f.species,
   color: f.color,
   quality: f.quality?.label,
   source: shortSourceList(f.source).join("、"),
 }));
-const recipesByPlantId = new Map<number, CardRecipe[]>();
-for (const { recipes } of flowerRouteGroups) {
-  for (const recipe of recipes) {
-    const { parentA, parentB, result } = recipe;
-    // 同一花株在同一配方中出现多次时，卡片只展示一条公式。
-    for (const plantId of new Set([parentA.plantId, parentB.plantId, result.plantId])) {
-      const cardRecipes = recipesByPlantId.get(plantId);
-      if (cardRecipes) cardRecipes.push(recipe);
-      else recipesByPlantId.set(plantId, [recipe]);
-    }
-  }
-}
 ---
 
 <BaseLayout
   title="花卉图鉴"
   heading="花卉图鉴"
   activeNav="/gardening/flowers/"
-  description="查询图鉴花株的花色、品质、花苞、花材与来源，并查看花卉培育图示和杂交配方。"
+  description="查询花卉的花色、品质与来源，查看目标花色的杂交路线。"
 >
-  <CodexHub active="flowers" />
-
-  <FilterBarSkeleton count={flowerCards.length} clientPager={flowerCards.length} kind="flowers" rows={buildFilterRows("flowers", flowerRows)} />
-
-  <FlowerGrowingGuide />
+  <FilterBarSkeleton count={flowerCards.length} clientPager={flowerCards.length} kind="flowers" rows={buildFilterRows("flowers", flowerRows)}>
+    <a slot="quick-tools" class="filter-quick-link flower-route-link" href="/gardening/cultivation/#flower-routes">
+      杂交路线 <span aria-hidden="true">→</span>
+    </a>
+  </FilterBarSkeleton>
 
   <div class="grid compact-grid">
-    {/* 图鉴内在前、图鉴外在后，各自按 ID 升序排列。 */}
-    {[...visibleFlowers, ...flowerCards.filter((f) => !progressIds.has(f.plantId))].map((f) => {
-      const recipes = recipesByPlantId.get(f.plantId);
-      return (
-        <Card
-          id={"flower-" + f.plantId}
-          title={f.plantName.replace(/株$/, "")}
-          path={f.icon}
-          thumbSize="md"
-          tier={f.quality?.code}
-          data-id={f.plantId}
-          data-outside-codex={progressIds.has(f.plantId) ? undefined : ""}
-          data-name={f.plantName}
-          data-search-ids={[f.budId, f.materialId].join(" ")}
-          data-flower={f.species}
-          data-color={f.color || undefined}
-          data-quality={f.quality?.label}
-          data-source={shortSourceList(f.source).join("、")}
-        >
-          {/* 无来源时不带 slot="sub"，避免 Card 渲染空的 card-sub-tags */}
-          <span slot={f.source ? "sub" : undefined} class={f.source ? `tag tag-xs ${tagTone("source")}` : undefined}>{f.source && <>来源 {shortSource(f.source)}</>}</span>
-          <Actions slot="head-right" kind="flowers" id={f.plantId} inline showOnLoad />
-
-          {recipes && (
-            <ul class="card-recipe-list" aria-label="杂交配方" role="list">
-              {recipes.map(({ parentA, parentB, result }) => (
-                <li class="card-recipe-row">
-                  {[parentA, parentB, result].map((flower, position) => (
-                    <>
-                      {position === 1 && <span class="recipe-op">+</span>}
-                      {position === 2 && <span class="recipe-op">=</span>}
-                      <span class:list={["card-recipe-color", flower.quality && `is-${flower.quality.code}`, position === 2 && "is-result"]}>
-                        {flower.color}
-                      </span>
-                    </>
-                  ))}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      );
-    })}
+    {/* 图鉴内按花卉套组排列，补充条目随后按花株 ID 排列。 */}
+    {[...orderedFlowers, ...flowerCards.filter((f) => !progressIds.has(f.plantId))].map((f) => (
+      <Card
+        id={"flower-" + f.plantId}
+        title={f.plantName.replace(/株$/, "")}
+        path={materials[f.materialId]?.icon || f.icon}
+        thumbSize="md"
+        tier={f.quality?.code}
+        data-id={f.plantId}
+        data-outside-codex={progressIds.has(f.plantId) ? undefined : ""}
+        data-name={f.plantName}
+        data-search-ids={[f.budId, f.materialId].join(" ")}
+        data-flower={f.species}
+        data-color={f.color || undefined}
+        data-quality={f.quality?.label}
+        data-source={shortSourceList(f.source).join("、")}
+      >
+        {/* 无来源时不带 slot="sub"，避免 Card 渲染空的 card-sub-tags */}
+        <span slot={f.source ? "sub" : undefined} class={f.source ? `tag tag-xs ${tagTone("source")}` : undefined}>{f.source && <>来源 {shortSource(f.source)}</>}</span>
+        <Actions slot="head-right" kind="flowers" id={f.plantId} inline showOnLoad />
+      </Card>
+    ))}
   </div>
 </BaseLayout>
 
-<style>
-  .card-recipe-list {
-    margin: 4px 0 0;
-    padding: 6px 0 0;
-    border-top: 1px dashed var(--line-soft);
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 6px;
+<script>
+  function redirectGuideLink() {
+    if (location.hash === "#layouts" || location.hash === "#crossbreeding") {
+      location.replace(`/gardening/cultivation/${location.hash === "#layouts" ? "#layouts" : "#flower-routes"}`);
+    }
   }
-  .card-recipe-row {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    font-size: 11.5px;
-    white-space: nowrap;
-  }
-  .card-recipe-color {
-    padding: 1px 3px;
-    border: 1px solid var(--line-soft);
-    border-radius: 999px;
-    background: var(--paper-card);
-    color: var(--ink);
-    font-weight: 700;
-    line-height: 1.45;
-  }
-  .card-recipe-color.is-white {
-    background: color-mix(in srgb, var(--tier-white) 16%, var(--paper-card));
-    border-color: var(--line-strong);
-  }
-  .card-recipe-color.is-blue {
-    background: var(--blue-soft);
-    color: var(--blue-ink);
-  }
-  .card-recipe-color.is-purple {
-    background: var(--purple-soft);
-    color: var(--purple-ink);
-  }
-  .card-recipe-color.is-gold {
-    background: var(--yellow-soft);
-  }
-  .card-recipe-color.is-result {
-    box-shadow: inset 0 0 0 1px var(--line-strong);
-  }
-  .recipe-op {
-    font-size: 11px;
-    font-weight: 800;
-    color: var(--ink-muted);
-  }
+  window.addEventListener("hashchange", redirectGuideLink);
+  redirectGuideLink();
+</script>
 
+<style>
+  .filter-quick-link.flower-route-link {
+    align-items: center;
+    border-color: #5933a1;
+    background: #6f42bb;
+    color: #fff;
+    box-shadow: 0 2px 6px rgb(76 38 143 / 25%);
+    text-decoration: none;
+  }
+  .filter-quick-link.flower-route-link:hover,
+  .filter-quick-link.flower-route-link:focus-visible {
+    border-color: #48227e;
+    background: #573096;
+    color: #fff;
+  }
+  .flower-route-link:focus-visible {
+    outline: 2px solid var(--purple-ink);
+    outline-offset: 2px;
+  }
+  @media (max-width: 460px) {
+    :global([data-filters="flowers"] .filter-search-row) {
+      flex-wrap: wrap;
+    }
+  }
 </style>

@@ -1,37 +1,57 @@
+import { supplementalCatalogs } from "./supplemental-catalogs";
+
+const cookingDimensions = ["quality", "appliance", "dishTags", "stamina", "effects", "clientTierCn"];
+const cookingCollection = { label: "标记", missing: "未标记", done: "已标记" };
+
 // 筛选相关纯配置与标签逻辑（无 DOM 依赖，可同时在 Astro 服务端与客户端脚本中使用）
 export const pillDimensions: Record<string, string[]> = {
   creatures: ["category", "quality", "region", "time", "weather", "season"],
-  cooking: ["quality", "appliance", "dishTags", "stamina", "effects", "clientTierCn"],
+  cooking: cookingDimensions,
+  "cooking-value": cookingDimensions,
   // 「来源」（craftable）不再是家具图鉴的筛选维度；卡片仍输出 data-craftable 供操作按钮使用
   furniture: ["category", "quality", "group"],
   appearance: ["category", "quality"],
   shop: ["shelf", "quality"],
+  "tv-shopping": ["category", "quality"],
+  "design-cards": ["category"],
+  "bazaar-shop": ["category"],
+  actions: ["category"],
+  "starsea-travel": ["area", "theme"],
   gathering: ["major", "category"],
   crops: ["quality", "crop", "mutation"],
   flowers: ["flower", "color", "quality", "source"],
   chains: [],
   achievements: ["category"],
-  neighbors: [],
+  neighbors: ["encounterArea"],
+  ...Object.fromEntries(supplementalCatalogs.map(({ kind, filters }) => [kind, [...filters]])),
 };
 
 /** 不提供排序的图鉴：筛选条不渲染「排序」行，客户端也不创建排序 UI，始终保持页面默认顺序。 */
-export const noSortKinds: ReadonlySet<string> = new Set(["neighbors", "achievements"]);
+export const noSortKinds: ReadonlySet<string> = new Set(["neighbors", "achievements", "starsea-travel"]);
 
 export const cookingCategoryOrder = [
-  "炒菜", "炖菜", "烧烤", "汤羹", "甜点", "饮品", "炸物", "主食", "未知分类（8个）", "未知分类（5个）",
+  "炒菜", "炖菜", "烧烤", "汤羹", "甜点", "饮品", "炸物", "主食", "奇迹盛宴", "暖冬沐雪",
 ] as const;
+
+export const furnitureCategoryOrder: readonly string[] = ["起居", "功能家具", "硬装", "装饰物", "绿植", "户外布设", "其他"];
 
 const categoryOrders: Record<string, readonly string[]> = {
   creatures: ["河鱼", "海鱼", "昆虫", "赶海生物"],
-  furniture: ["起居", "功能家具", "硬装", "装饰物", "绿植", "户外布设", "其他"],
+  furniture: furnitureCategoryOrder,
   appearance: ["连体装", "上装", "下装", "袜子", "鞋子", "饰品", "头发", "眉毛", "眼睛", "工具"],
+  "tv-shopping": ["每日上新", "星礼好物"],
+  "bazaar-shop": ["实用好物", "街市风尚", "家具装饰"],
+  actions: ["常规动作", "好友动作"],
+  "ground-designs": ["路面", "印花"],
+  "planet-decorations": ["草地纹路", "草地颜色"],
 };
 
 export function compareFilterOptions(kind: string, key: string, a: string, b: string) {
   if (key === "quality") return (qualityOrder[a] ?? 99) - (qualityOrder[b] ?? 99);
-  if (kind === "cooking" && key === "stamina") return Number(a) - Number(b);
+  const cooking = kind === "cooking" || kind === "cooking-value";
+  if (cooking && key === "stamina") return Number(a) - Number(b);
   const order = key === "category" ? categoryOrders[kind]
-    : key === "dishTags" && kind === "cooking" ? cookingCategoryOrder : undefined;
+    : key === "dishTags" && cooking ? cookingCategoryOrder : undefined;
   if (!order) return 0;
   const first = order.indexOf(a);
   const second = order.indexOf(b);
@@ -44,6 +64,14 @@ export const shopSortOptions = [
   { field: "quality", label: "品质", dir: "desc", toggleable: true },
   { field: "price", label: "价格", dir: "asc", toggleable: true },
 ] as const;
+export const tvShoppingSortOptions = shopSortOptions.filter(({ field }) => field !== "quality");
+export const cookingValueSortOptions = [
+  { field: "id", label: "默认", dir: "asc", toggleable: false },
+  { field: "price", label: "价格", dir: "desc", toggleable: true },
+  { field: "profit", label: "利润", dir: "desc", toggleable: true },
+  { field: "value", label: "性价比", dir: "desc", toggleable: true },
+] as const;
+export const cookingProficiencySort = { field: "proficiency", label: "熟练度", dir: "desc", toggleable: true } as const;
 export const noQualityLabel = "无品质";
 
 export const names: Record<string, string> = {
@@ -51,6 +79,9 @@ export const names: Record<string, string> = {
   category: "分类",
   quality: "品质",
   region: "地区",
+  area: "区域",
+  encounterArea: "邂逅区域",
+  theme: "主题",
   time: "时段",
   weather: "天气",
   season: "季节",
@@ -75,26 +106,35 @@ export const names: Record<string, string> = {
 export const placeholders: Record<string, string> = {
   creatures: "搜索生物名称、图鉴编号、生境或捕捉方式...",
   cooking: "搜索菜谱名、英文名、厨具或食材...",
+  "cooking-value": "搜索菜谱名、英文名、厨具或食材...",
   furniture: "搜索家具名称、图纸名、材料或套组...",
   appearance: "搜索外观名称、标签、来源或套组...",
   shop: "搜索商品名称或编号...",
+  "tv-shopping": "搜索商品、编号或标签...",
+  "design-cards": "搜索创想卡、家具、编号或来源...",
+  "bazaar-shop": "搜索街市商品、编号或类别...",
+  actions: "搜索动作名称、编号或来源...",
+  "starsea-travel": "搜索岛屿名称、编号或资源...",
+  titles: "搜索称号名称、编号或来源...",
   gathering: "搜索采集物名称、分类或来源...",
   crops: "搜索作物、产物形态或幼苗...",
   flowers: "搜索花株、花苞、花艺素材或来源...",
   chains: "搜索种子、树苗或生长阶段...",
   achievements: "搜索名称、大类或描述...",
-  neighbors: "搜索友邻名字、偏爱或反感礼物...",
+  neighbors: "搜索友邻名字、邂逅区域或礼物...",
 };
-
-export const defaultCollectMode = "missing";
 
 export const collectLabels: Record<string, { label: string; missing: string; done: string }> = {
   creatures: { label: "标记", missing: "未标记", done: "已标记" },
-  cooking: { label: "标记", missing: "未标记", done: "已标记" },
+  cooking: cookingCollection,
+  "cooking-value": cookingCollection,
   furniture: { label: "标记", missing: "未标记", done: "已标记" },
   appearance: { label: "标记", missing: "未标记", done: "已标记" },
   crops: { label: "标记", missing: "未标记", done: "已标记" },
   flowers: { label: "标记", missing: "未标记", done: "已标记" },
+  "design-cards": { label: "标记", missing: "未标记", done: "已标记" },
+  actions: { label: "标记", missing: "未标记", done: "已标记" },
+  titles: { label: "标记", missing: "未标记", done: "已标记" },
   gathering: { label: "标记", missing: "未标记", done: "已标记" },
   achievements: { label: "标记", missing: "未标记", done: "已标记" },
 };
@@ -103,6 +143,8 @@ export const SEASONS = ["春季", "夏季", "秋季", "冬季"] as const;
 
 // 数值越小越靠前（高品质在前）。同时保留带「品质」后缀的旧名，兼容尚未更新的调用方。
 export const qualityOrder: Record<string, number> = {
+  焕彩: 0,
+  焕彩品质: 0,
   幻彩: 0,
   幻彩品质: 0,
   星屿特产: 1,
@@ -117,7 +159,7 @@ export const qualityOrder: Record<string, number> = {
   白色: 5,
   白色品质: 5,
   果王: 1,
-  丰硕: 3,
+  丰硕: 2,
   奇异: 2,
   常规: 4,
   // 菜谱档位（clientTier：简单 1 → 招牌 2 → 宴客 3 → 秘制 4）
@@ -144,11 +186,11 @@ export const qualityOrder: Record<string, number> = {
 export function qualityDotClass(value: string): string {
   if (value === noQualityLabel) return "is-gray";
   // 与 qualityOrder 的键保持一致（新旧品质名都识别）。
-  if (value === "幻彩" || value === "幻彩品质") return "is-prismatic";
+  if (/^[幻焕]彩(?:品质)?$/.test(value)) return "is-prismatic";
   if (/金色|特产|DIY 套组|限定外观|果王|秘制/.test(value)) return "is-gold";
   if (value === "白色" || value === "白色品质" || value === "次品") return "is-white";
   if (value === "蓝色" || value === "蓝色品质") return "is-blue";
-  if (/紫色|限定出没|DIY 图纸|主题套组|套装单品|变异|宴客|奇异/.test(value)) return "is-purple";
+  if (/紫色|限定出没|DIY 图纸|主题套组|套装单品|变异|宴客|丰硕|奇异/.test(value)) return "is-purple";
   if (/常规作物|^常规$/.test(value)) return "is-green";
   if (/普通|简单/.test(value)) return "is-green";
   return "is-blue";

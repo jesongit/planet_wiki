@@ -1,11 +1,12 @@
 import "./images";
 import { all, collected, state, toast, copy, reload } from "./journal";
 import { getLocalTimeContext } from "./filters";
-import { wishlist, materials, backup } from "./panels";
+import { materials, backup } from "./panels";
 import { catalogCards, entryAction, pressed, refreshEntryActions, toggleCollection } from "./entry-actions";
 import { search } from "./search";
 import { sortCodes } from "../lib/redeem-codes";
-import { SITE_NAME } from "../lib/site";
+import { openShareImage } from "./share-image";
+import { effectiveCreatureStar } from "../lib/journal-backup";
 import { importFromAddress } from "./journal-import";
 
 function showTheme() {
@@ -42,7 +43,7 @@ function refreshScore(score: ReturnType<typeof collectionScore>, marked: string[
   if (!score) return;
   const points = marked.reduce((sum, id) => {
     const configured = score.points[id];
-    const level = state.creatureStars[id] ?? 0;
+    const level = effectiveCreatureStar(true, state.creatureStars[id]);
     return sum + (Array.isArray(configured) ? configured[level - 1] ?? 0 : configured ?? 0);
   }, 0);
   const text = points.toLocaleString("zh-CN");
@@ -127,7 +128,6 @@ function refresh() {
     node.hidden = !n;
     node.parentElement?.setAttribute("aria-label", `${node.parentElement.title} · ${n}`);
   }
-  badge("wishlistCount", state.wishlist.length);
   badge(
     "craftBagCount",
     Object.values(state.craftBag).reduce((a, b) => a + b, 0),
@@ -138,7 +138,6 @@ function refresh() {
       node.hidden = !n;
     }
   };
-  sync("[data-wishlist-count]", state.wishlist.length);
   sync(
     "[data-craftbag-count]",
     Object.values(state.craftBag).reduce((a, b) => a + b, 0),
@@ -189,23 +188,8 @@ function refresh() {
     }
   }
 
-  // Update per-crop card progress
-  for (const cropCard of all("[data-crop-card]")) {
-    const ids = (cropCard.dataset.cropIds || "").split(",").filter(Boolean);
-    const total = ids.length || Number(cropCard.dataset.cropTotal) || 1;
-    const done = ids.filter((id) => collected("crop-variants", id)).length;
-    const pct = total ? Math.round((done / total) * 100) : 0;
-    const countEl = cropCard.querySelector<HTMLElement>("[data-crop-count]");
-    const fillEl = cropCard.querySelector<HTMLElement>("[data-crop-fill]");
-    if (countEl) {
-      countEl.textContent = `已收 ${done} / ${total}`;
-      countEl.className = done >= total ? "tag tag-xs tag-green" : "tag tag-xs tag-gold";
-    }
-    if (fillEl) fillEl.style.width = `${pct}%`;
-  }
-
   const open = document.querySelector<HTMLDialogElement>("dialog[data-panel][open]");
-  if (open?.dataset.panel === "materials" || open?.dataset.panel === "wishlist") draw(open);
+  if (open?.dataset.panel === "materials") draw(open);
 }
 
 function draw(dialog: HTMLDialogElement, initialQuery = "") {
@@ -213,9 +197,6 @@ function draw(dialog: HTMLDialogElement, initialQuery = "") {
   switch (dialog.dataset.panel) {
     case "search":
       search(root, initialQuery);
-      break;
-    case "wishlist":
-      wishlist(root);
       break;
     case "materials":
       if (!root.childElementCount) root.textContent = "正在读取材料…";
@@ -253,7 +234,7 @@ function openLightbox(src: string, alt: string) {
   lightboxDialog.showModal();
 }
 
-const menus = all<HTMLDetailsElement>(".nav-drop-wrap, [data-mobile-menu]");
+const menus = all<HTMLDetailsElement>(".nav-drop-wrap");
 
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
@@ -300,7 +281,8 @@ document.addEventListener("click", (event) => {
   if (!action) return;
   const entry = btn.closest<HTMLElement>("[data-entry-actions]");
   if (entry) {
-    if (!catalogCards?.contains(entry)) entryAction(entry, action);
+    // 标记后筛选可能移除卡片，仍按点击发生时的事件路径判断归属。
+    if (!catalogCards || !event.composedPath().includes(catalogCards)) entryAction(entry, btn);
     return;
   }
   if (action === "theme") {
@@ -314,7 +296,7 @@ document.addEventListener("click", (event) => {
     }
   } else if (action === "copy-code") void copy(btn.dataset.code!);
   else if (action === "redeem") toggleCollection("codes", btn.dataset.code!);
-  else if (["search", "wishlist", "materials", "backup"].includes(action)) openPanel(action);
+  else if (["search", "materials", "backup"].includes(action)) openPanel(action);
 });
 
 document.addEventListener("keydown", (e) => {
@@ -438,37 +420,47 @@ function sortCodeTickets(grid: HTMLElement) {
 const homeCodesGrid = document.querySelector<HTMLElement>("[data-home-codes-grid]");
 if (homeCodesGrid) {
   const tabs = all<HTMLButtonElement>("[data-code-region-tabs] [data-region-tab]");
+  const publicTickets = all<HTMLElement>(":scope > [data-code-region]", homeCodesGrid);
   let tickets = sortCodeTickets(homeCodesGrid);
   const guides = all<HTMLElement>("[data-redeem-guide-region]");
   const shareBtn = document.querySelector<HTMLButtonElement>("button[data-code-share]");
   const GAME_NAME = "星布谷地";
 
-  // 「所有」= 当前页签（区服）下的全部兑换码；分享文本按页签动态生成
   const currentRegion = () =>
     tabs.find((t) => t.classList.contains("is-active"))?.dataset.regionTab || "国服";
-  // 分享文本与票的显示顺序（排序后）保持一致
   const syncShareBtn = () => {
     if (!shareBtn) return;
     const region = currentRegion();
-    const lines = tickets
-      .filter((el) => (tabs.length ? el.dataset.codeRegion === region : true))
-      .map((el) => {
-        const reward = el.querySelector(".home-cn-code-reward")?.textContent?.trim() || "";
-        return `${el.dataset.code || ""}  ${reward}`.trimEnd();
-      });
-    shareBtn.dataset.code = [
-      `${GAME_NAME} ${region} 兑换码`,
-      ...lines,
-      `更多攻略、图鉴和活动，见${SITE_NAME} https://xbgd.pid.im`,
-    ].join("\n");
-    const label = `复制当前页签（${region}）的全部兑换码`;
+    const label = `生成当前页签（${region}）的全部兑换码分享图`;
     const suffix = shareBtn.querySelector("[data-code-share-region]");
     if (suffix) suffix.textContent = `（${region}）`;
-    if (tabs.length) {
-      shareBtn.title = label;
-      shareBtn.setAttribute("aria-label", label);
-    }
+    shareBtn.title = label;
+    shareBtn.setAttribute("aria-label", label);
   };
+  shareBtn?.addEventListener("click", () => {
+    const region = currentRegion();
+    const title = `${GAME_NAME} ${region}兑换码`;
+    const content = homeCodesGrid.parentElement!.cloneNode(false) as HTMLElement;
+    const header = homeCodesGrid.previousElementSibling!.cloneNode(true) as HTMLElement;
+    header.querySelector(".home-code-actions")?.remove();
+    header.querySelector(".today-block-title > span")!.textContent = title;
+    const grid = homeCodesGrid.cloneNode(false) as HTMLElement;
+    const shared = publicTickets.filter((ticket) => !tabs.length || ticket.dataset.codeRegion === region);
+    for (const ticket of shared) {
+      const card = ticket.cloneNode(true) as HTMLElement;
+      card.hidden = false;
+      card.classList.remove("is-redeemed");
+      card.querySelector(".home-cn-code-redeem")?.remove();
+      card.querySelector(".home-cn-code-copy-hint")?.remove();
+      grid.append(card);
+    }
+    content.append(header, grid);
+    void openShareImage({
+      title,
+      content,
+      lines: shared.map((ticket) => `${ticket.dataset.code}  ${ticket.querySelector(".home-cn-code-reward")?.textContent?.trim() || ""}`.trimEnd()),
+    });
+  });
 
   const fitCodeRows = () => {
     let rows = 0;
@@ -584,9 +576,9 @@ all("[data-code-controls]").forEach((n) => {
 });
 updateCodes();
 
-// Live activity statuses & Gantt timeline "today" line
+// Live activity statuses
 const actStatuses = all("[data-activity-status]");
-function updateActivitiesAndTimeline() {
+function updateActivities() {
   const now = Date.now();
   for (const node of actStatuses) {
     const start = node.dataset.start ? Date.parse(node.dataset.start) : 0;
@@ -608,31 +600,8 @@ function updateActivitiesAndTimeline() {
     node.className = compact ? `tl-bar-status ${cls}` : `tag ${cls}`;
     node.hidden = false;
   }
-
-  for (const board of all("[data-timeline-board]")) {
-    const minMs = Number(board.dataset.minMs);
-    const maxMs = Number(board.dataset.maxMs);
-    const badgeEl = board.querySelector<HTMLElement>("[data-timeline-today-badge]");
-    const lineEl = board.querySelector<HTMLElement>("[data-timeline-today-line]");
-    const rowsWrap = board.querySelector<HTMLElement>("[data-timeline-rows]");
-    if (!Number.isFinite(minMs) || !Number.isFinite(maxMs) || maxMs <= minMs) continue;
-    if (now >= minMs && now <= maxMs) {
-      const ratio = (now - minMs) / (maxMs - minMs);
-      const pct = Math.max(0, Math.min(100, ratio * 100));
-      const mmdd = new Intl.DateTimeFormat("zh-CN", {
-        timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit",
-      }).format(now).replace("/", ".");
-      if (badgeEl) {
-        badgeEl.textContent = `今天 · ${mmdd}`;
-        badgeEl.style.left = `${pct.toFixed(2)}%`;
-        badgeEl.hidden = false;
-      }
-      if (rowsWrap) rowsWrap.style.setProperty("--today-ratio", ratio.toFixed(4));
-      if (lineEl) lineEl.hidden = false;
-    }
-  }
 }
-updateActivitiesAndTimeline();
+updateActivities();
 
 // Guide PC / Touch switcher
 const guideControls = document.querySelector<HTMLElement>("[data-guide-controls]");
@@ -653,86 +622,6 @@ if (guideControls) {
     const btn = (e.target as Element).closest<HTMLButtonElement>("[data-view]");
     if (btn) view(btn.dataset.view!);
   };
-}
-
-// Interactive custom ingredient combination builder on cooking detail pages
-for (const builder of all("[data-recipe-builder]")) {
-  const cards = all("[data-slot-card]", builder);
-  const pillsWrap = builder.querySelector<HTMLElement>("[data-builder-pills]");
-
-  const paintBuilder = () => {
-    if (pillsWrap) pillsWrap.replaceChildren();
-    for (const card of cards) {
-      const qty = card.dataset.qty;
-      const select = card.querySelector<HTMLSelectElement>("[data-slot-select]");
-      const opt = select?.selectedOptions[0];
-      const preview = card.querySelector<HTMLElement>("[data-slot-preview]");
-      if (preview) preview.hidden = !opt?.value;
-      if (!opt?.value) continue;
-      const name = opt.dataset.name || opt.textContent || "";
-      const icon = opt.dataset.icon || "";
-      const src = opt.dataset.source || "";
-
-      const iconEl = card.querySelector<HTMLImageElement>("[data-preview-icon]");
-      const nameEl = card.querySelector<HTMLElement>("[data-preview-name]");
-      const srcEl = card.querySelector<HTMLElement>("[data-preview-source]");
-      if (iconEl) {
-        if (icon) {
-          iconEl.src = icon;
-          iconEl.hidden = false;
-        } else {
-          iconEl.hidden = true;
-        }
-      }
-      if (nameEl) nameEl.textContent = `${name} ×${qty}`;
-      if (srcEl) srcEl.textContent = src;
-      const candidateBadge = card.querySelector<HTMLElement>("[data-preview-candidate]");
-      if (candidateBadge) candidateBadge.hidden = !opt.dataset.candidate;
-
-      if (pillsWrap) {
-        const pill = document.createElement("span");
-        pill.className = "mat-pill";
-        if (icon) {
-          const img = document.createElement("img");
-          img.className = "pill-icon";
-          img.src = icon;
-          img.alt = "";
-          pill.append(img);
-        }
-        const txt = document.createElement("span");
-        txt.textContent = name + " ";
-        const strong = document.createElement("strong");
-        strong.textContent = `×${qty}`;
-        pill.append(txt, strong);
-        pillsWrap.append(pill);
-      }
-    }
-  };
-
-  for (const card of cards) {
-    card.querySelector<HTMLSelectElement>("[data-slot-select]")?.addEventListener("change", paintBuilder);
-  }
-
-  builder.querySelector("[data-builder-random]")?.addEventListener("click", () => {
-    for (const card of cards) {
-      const select = card.querySelector<HTMLSelectElement>("[data-slot-select]");
-      if (select && !select.disabled && select.options.length > 1) {
-        const choices = Array.from(select.options).filter((option) => !option.disabled);
-        select.value = choices[Math.floor(Math.random() * choices.length)].value;
-      }
-    }
-    paintBuilder();
-  });
-
-  builder.querySelector("[data-builder-reset]")?.addEventListener("click", () => {
-    for (const card of cards) {
-      const select = card.querySelector<HTMLSelectElement>("[data-slot-select]");
-      if (select) select.value = select.dataset.defaultId ?? "";
-    }
-    paintBuilder();
-  });
-
-  paintBuilder();
 }
 
 document.addEventListener("journalchange", refresh);

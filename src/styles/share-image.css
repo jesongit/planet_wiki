@@ -1,0 +1,175 @@
+dialog.share-image-dialog[data-panel] {
+  width: min(680px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: hidden;
+}
+
+.share-image-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 28px);
+  min-width: 0;
+}
+
+.share-image-panel .journal-panel-title-row {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.share-image-preview {
+  overflow: auto;
+  min-height: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--paper-bg);
+  overscroll-behavior: contain;
+}
+
+.share-image-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.share-image-status {
+  margin: 12px 0 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.share-image-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.share-image-actions [hidden] {
+  display: none;
+}
+
+/* Keep source components in their normal CSS layout, outside the interactive UI. */
+.share-image-export {
+  position: fixed;
+  z-index: -1;
+  inset: 0 auto auto 0;
+  display: flow-root;
+  padding: 8px;
+  box-sizing: border-box;
+  background: var(--paper-bg);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.share-image-export .share-image-credit {
+  margin: 4px 0 0;
+  padding: 0 3px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.share-image-export .home-left-codes .home-cn-codes-scroll {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: none;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+
+.share-image-export .home-cn-code-title-line code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.share-image-export [data-market-page] .share-image-single-card {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.share-image-export .share-image-market-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.share-image-export .share-image-crop-list {
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--paper-card);
+}
+
+.share-image-export .share-image-crop-list .market-list-body {
+  --market-list-columns: minmax(110px, 1fr) 72px minmax(80px, 1fr) repeat(2, minmax(0, 108px));
+}
+
+.share-image-export .share-image-crop-list .market-crop-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.share-image-export .market-listing {
+  --market-list-row-height: minmax(26px, auto);
+}
+
+.share-image-export .market-listing .card-title {
+  display: block;
+}
+
+.share-image-export .market-list-body {
+  --market-list-identity-columns: minmax(0, min(33%, var(--market-list-star-width))) minmax(0, min(33%, var(--market-list-uid-width)));
+  overflow: visible;
+}
+
+.share-image-export .market-list-head,
+.share-image-export .market-list-viewport {
+  min-width: 0;
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+
+.share-image-export .market-list-viewport,
+.share-image-export .share-image-personal [data-my-crop-quotes],
+.share-image-export .share-image-personal .my-shop-chips {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  contain: none;
+}
+
+.share-image-export .market-list-rows {
+  grid-template-rows: none;
+}
+
+.share-image-export .market-list-row :is(.market-nick-text, .market-identity) {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.share-image-export .share-image-personal {
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--paper-card);
+}
+
+.share-image-export .share-image-personal .journal-panel-header {
+  padding-bottom: 6px;
+}
+
+.share-image-export .share-image-personal .market-dialog-body {
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.share-image-export .share-image-personal .market-personal-account summary {
+  list-style: none;
+}
+
+.share-image-export .share-image-personal .my-shop-chips {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

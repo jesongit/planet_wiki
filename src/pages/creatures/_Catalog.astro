@@ -1,0 +1,110 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { load, shortRegion, shortWeather, shortHabitat } from "@/lib/wiki";
+import { tagTone } from "@/lib/tag-tones";
+import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { buildFilterRows } from "@/lib/filter-options";
+import Actions from "@/components/Actions.astro";
+import CatalogPagination from "@/components/CatalogPagination.astro";
+import { catalogPageHref, catalogPageRows, type CatalogPage } from "@/lib/catalog-page";
+import { creatureQuality } from "@/lib/creature-quality";
+import { inHomepageCodex } from "@/lib/codex-homepage";
+import { creatureCatalogItems } from "@/lib/catalog-order";
+
+const { page } = Astro.props as { page: CatalogPage };
+const cards = creatureCatalogItems();
+const animals = cards.filter((item) => inHomepageCodex(item.id, "creatures"));
+const progressIds = new Set(animals.map(({ id }) => id));
+const displayNumbers = new Map(load("codex").map(({ id, creatureDisplayNumber }) => [id, creatureDisplayNumber?.number]));
+const visibleCards = catalogPageRows(cards, page);
+const itemIds = page === "all" ? undefined : cards.map(({ id }) => id).join(",");
+const lookupIds = page === "all" ? undefined : cards.map(({ id }) => `${id} ${displayNumbers.get(id) ?? ""}`.trim());
+---
+
+<BaseLayout
+  activeNav="/creatures/"
+  noindex={page === "all"}
+  title="动物图鉴"
+  description="按地区、生境、时段、天气和季节查找动物与捕捉方式。"
+>
+  {/* 大进度条已移除（与图鉴按钮区重复）；保留 sr-only 容器承载同样的 data-*，供全局进度统计 */}
+  <div class="sr-only" data-page-progress="creatures" data-total={animals.length}
+    data-ids={animals.map(({ id }) => id).join(",")} data-label="生物图鉴标记进度">
+    <span data-progress-text>生物图鉴标记进度：0 / {animals.length}</span>
+    <span data-progress-pct>0%</span>
+  </div>
+
+  <FilterBarSkeleton count={cards.length}
+    kind="creatures"
+    now
+    catalogFullHref={page === "all" ? undefined : catalogPageHref("creatures", "all")}
+    catalogPage={page === "all" ? undefined : page}
+    catalogItemIds={itemIds}
+    catalogItemNames={page === 1 ? cards.map(({ name }) => name) : undefined}
+    catalogLookupIds={lookupIds}
+    rows={buildFilterRows(
+      "creatures",
+      cards.map((a) => {
+        const quality = creatureQuality(a.codexStarScores);
+        return {
+          category: a.cat,
+          quality: quality?.label,
+          region: a.region,
+          time: a.time,
+          weather: a.weather,
+          season: a.season,
+          tier: quality?.tier,
+        };
+      }),
+    )}
+  >
+    <Fragment slot="pagination">
+      {page !== "all" && <CatalogPagination kind="creatures" page={page} total={cards.length} />}
+    </Fragment>
+  </FilterBarSkeleton>
+
+  <div class="grid compact-grid" data-creature-cards data-catalog-cards>
+    {visibleCards.map((a) => {
+      const weatherLimited = Boolean(a.weather && a.weather !== "任意天气");
+      const seasonLimited = Boolean(a.season && !/全年|任意|未知/.test(a.season));
+      const quality = creatureQuality(a.codexStarScores);
+      return (
+        <Card
+          title={a.name}
+          href={"/creatures/" + a.id + "/"}
+          path={a.icon}
+          thumbSize="md"
+          tier={quality?.tier}
+          tierLabel={a.cat}
+          id={"item-" + a.id}
+          data-id={a.id}
+          data-search-ids={displayNumbers.get(a.id)}
+          data-outside-codex={progressIds.has(a.id) ? undefined : ""}
+          data-category={a.cat}
+          data-region={a.region}
+          data-time={a.time}
+          data-weather={a.weather}
+          data-season={a.season}
+          data-quality={quality?.label}
+          data-en={a.en}
+          data-name={a.name}
+        >
+          <Fragment slot="sub">
+            {a.region && a.region !== "全地区" && <span class:list={["tag", "tag-xs", tagTone("region")]}>{shortRegion(a.region)}</span>}
+            {a.habitat && <span class:list={["tag", "tag-xs", tagTone("habitat")]}>{shortHabitat(a.habitat)}</span>}
+            {a.time && a.time !== "全天" && <span class:list={["tag", "tag-xs", tagTone("time")]}>{a.time}</span>}
+            {a.weather && weatherLimited && <span class:list={["tag", "tag-xs", tagTone("weather")]}>{shortWeather(a.weather)}</span>}
+            {a.season && seasonLimited && <span class:list={["tag", "tag-xs", tagTone("season")]}>{a.season}</span>}
+          </Fragment>
+
+          <Actions slot="head-right" kind="creatures" id={a.id} creatureStarPoints={a.codexStarScores?.totals}
+            outsideCodex={!progressIds.has(a.id)} inline showOnLoad />
+
+          {a.desc && <p class="card-desc">{a.desc}</p>}
+        </Card>
+      );
+    })}
+  </div>
+  {page !== "all" && <CatalogPagination kind="creatures" page={page} total={cards.length} bottom />}
+</BaseLayout>

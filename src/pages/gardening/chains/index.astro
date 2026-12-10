@@ -33,14 +33,6 @@ const chainCounts = {
   description="种子 → 幼苗 → 成株完整生长阶段对照，覆盖花卉、果树与灌木草本，支持类型筛选与关键词搜索。"
 >
   <section class="wiki-section farming-section" id="chains">
-    <div class="section-head">
-      <div class="section-title-group">
-        <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
-        <h2 class="section-title">种子 → 幼苗 → 成株阶段一览</h2>
-        <span class="portal-count-pill" id="chains-count">{chains.length} 条</span>
-      </div>
-    </div>
-
     <div class="detail-sheet chains-toolbar-sheet">
       <div class="chains-toolbar">
         <input
@@ -122,7 +114,6 @@ const chainCounts = {
   const chainQuery = document.querySelector<HTMLInputElement>("#chains-query");
   const chainCards = Array.from(document.querySelectorAll<HTMLElement>("[data-chain-card]"));
   const chainBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-chain-filter]"));
-  const chainCountEl = document.querySelector<HTMLElement>("#chains-count");
   const chainEmptyEl = document.querySelector<HTMLElement>("#chains-empty");
   let activeChainType = "all";
 
@@ -136,7 +127,6 @@ const chainCounts = {
       card.hidden = !show;
       if (show) visible += 1;
     }
-    if (chainCountEl) chainCountEl.textContent = `${visible} 条`;
     if (chainEmptyEl) chainEmptyEl.hidden = visible > 0;
   }
 
@@ -169,6 +159,7 @@ const chainCounts = {
 
 <style>
   .farming-section {
+    margin-top: 0;
     scroll-margin-top: 84px;
   }
   .chains-toolbar-sheet {

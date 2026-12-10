@@ -1,6 +1,6 @@
 import { listRankedPosts } from "./db.ts";
 import { cropPeriod, shopPeriod } from "./period.ts";
-import { prepareRead } from "./pipeline.ts";
+import { prepareRead, requireCatalog } from "./pipeline.ts";
 import type { MarketChannel, MarketContext, PeriodInfo } from "./types.ts";
 
 type RankedPosts = Awaited<ReturnType<typeof listRankedPosts>>;
@@ -8,7 +8,8 @@ type CachedPosts = RankedPosts & { expiresAt: number };
 const ttlSeconds = 60;
 
 function cacheKey(channel: MarketChannel, period: string) {
-  return `market:v1:${channel}:${period}`;
+  const version = channel === "shop" ? 3 : 1;
+  return `market:v${version}:${channel}:${period}`;
 }
 
 export async function clearRankedCache(ctx: MarketContext, channel: MarketChannel, period: string) {
@@ -28,7 +29,11 @@ async function rankedPosts(ctx: MarketContext, channel: MarketChannel, { period,
     if (hit && hit.expiresAt > Date.now()) return { posts: hit.posts, totals: hit.totals };
   }
 
-  const result = await listRankedPosts(await prepareRead(ctx), channel, period);
+  const [db, catalog] = await Promise.all([
+    prepareRead(ctx),
+    channel === "shop" ? requireCatalog(ctx) : undefined,
+  ]);
+  const result = await listRankedPosts(db, channel, period, catalog?.itemIds);
   const expiresAt = Math.min(Date.parse(resetAt), now + ttlSeconds * 1000);
   if (cache && expiresAt > Date.now()) {
     ctx.waitUntil(cache.put(key, JSON.stringify({ ...result, expiresAt }), { expirationTtl: ttlSeconds }).catch((error) => {

@@ -1,24 +1,28 @@
 ---
+import "@/styles/market-controls.css";
 // 互助频道发布弹窗的内容：kind="crops"（今日菜价）或 "shop"（格连商店）。
 // 外层 <dialog> 由页面提供（见 src/pages/mutual/*），这里沿用全站手账弹窗语言：
 // 奶油纸面板（.journal-panel）+ 小胖星标题 + 右上 ✕。打开 / 关闭在各页脚本里（§6.1-2：只有 ✕ 和发布成功会关闭）。
 // 具体内容由页面通过默认插槽放入；这里同时集中放置互助频道动态元素（行编辑器、下拉、贴纸 chips）的样式，
 // 因为它们由脚本创建，页面的 scoped 样式作用不到。全部只用 global.css 的设计令牌，夜航主题自动适配。
 interface Props {
-  kind: "crops" | "shop";
+  kind: "crops" | "shop" | "my-shop" | "my-crops" | "consignments" | "my-consignments";
   title: string;
   hint: string;
 }
 const { kind, title, hint } = Astro.props;
 const titleId = `market-dialog-title-${kind}`;
+const canShare = kind === "my-shop" || kind === "my-crops";
+const personal = canShare || kind === "my-consignments";
 ---
 
 <div class="journal-panel" data-market-publish={kind}>
   <header class="journal-panel-header">
-    <div>
+    <div class:list={[{ "market-personal-heading": personal }]}>
       <div class="journal-panel-title-row">
         <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
         <h2 id={titleId}>{title}</h2>
+        {canShare && <button class="btn-storybook btn-storybook-yellow market-personal-share" type="button" data-personal-share>分享图片</button>}
       </div>
       <p class="journal-panel-hint">{hint}</p>
     </div>
@@ -26,10 +30,14 @@ const titleId = `market-dialog-title-${kind}`;
   </header>
 
   <div class="market-dialog-body">
+    {personal && (
+      <details class="market-personal-account" data-personal-identity>
+        <summary data-personal-current></summary>
+        <div class="market-personal-options" data-personal-options role="group" aria-label="本地账号"></div>
+      </details>
+    )}
     <slot />
-    <div class="market-actions">
-      <slot name="actions" />
-    </div>
+    {Astro.slots.has("actions") && <div class="market-actions"><slot name="actions" /></div>}
   </div>
 </div>
 
@@ -47,29 +55,66 @@ const titleId = `market-dialog-title-${kind}`;
     margin-top: 14px;
   }
 
-  /* 输入条：沿用 /shop/ 搜索框的柔纸写法 */
-  .market-input {
-    width: 100%;
+  .market-personal-heading {
+    flex: 1;
     min-width: 0;
-    height: 38px;
-    padding: 0 16px;
-    border: none;
-    border-radius: var(--radius-pill);
+  }
+  .market-personal-heading h2 {
+    white-space: nowrap;
+  }
+  .market-personal-share {
+    margin-inline-start: auto;
+    padding-inline: 8px;
+    min-height: 32px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .market-personal-account {
+    position: relative;
+    min-width: 0;
+    border-radius: var(--radius-md);
     background: var(--paper-soft);
     color: var(--ink);
-    font-family: inherit;
     font-size: 13.5px;
-    outline: none;
-    box-shadow: inset 0 0 0 1.5px var(--line-soft);
-    transition: box-shadow 0.16s ease, background-color 0.16s ease;
   }
-  .market-input::placeholder {
-    color: var(--ink-muted);
+  .market-personal-account summary {
+    padding: 9px 12px;
+    cursor: pointer;
   }
-  .market-input:focus {
+  .market-personal-options {
+    position: absolute;
+    z-index: 2;
+    inset: calc(100% + 4px) 0 auto;
+    display: grid;
+    gap: 4px;
+    max-height: 24vh;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-md);
+    background: var(--paper-soft);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+  }
+  .market-personal-options button {
+    padding: 7px;
+    border: 0;
+    border-radius: var(--radius-md);
     background: var(--paper-card);
-    box-shadow: inset 0 0 0 2px var(--yellow-hover);
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
   }
+  .market-personal-options button[aria-pressed="true"] {
+    background: var(--yellow-soft);
+  }
+  .market-personal-field {
+    display: inline-block;
+    max-width: 100%;
+    margin-inline-end: 8px;
+    overflow-wrap: anywhere;
+  }
+
   textarea.market-input {
     height: auto;
     min-height: 74px;
@@ -77,10 +122,6 @@ const titleId = `market-dialog-title-${kind}`;
     border-radius: var(--radius-md);
     line-height: 1.6;
     resize: vertical;
-  }
-  .market-input:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
   }
   /* 价格输入（§6.1-4）：纯文本 + 数字键盘，只允许键入数字，不显示浏览器自带的上下箭头 */
   .market-price-input {
@@ -91,21 +132,6 @@ const titleId = `market-dialog-title-${kind}`;
   .market-price-input::-webkit-inner-spin-button {
     appearance: none;
     margin: 0;
-  }
-
-  /* 价格片段（§6.4）：图标 + n + 碎钱 */
-  .market-price-frag {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    vertical-align: middle;
-    white-space: nowrap;
-  }
-  .market-price-icon {
-    flex-shrink: 0;
-    width: 14px;
-    height: 14px;
-    object-fit: contain;
   }
 
   /* 「历史填写」行（§6.1-3）：没有历史时整行隐藏 */
@@ -174,74 +200,6 @@ const titleId = `market-dialog-title-${kind}`;
     appearance: none;
     padding-right: 34px;
     cursor: pointer;
-  }
-
-  /* 可搜索下拉 */
-  .market-combo {
-    position: relative;
-    min-width: 0;
-  }
-  .market-combo-input {
-    padding-right: 14px;
-    cursor: text;
-  }
-  /* 顶层浮层绝对定位，位置和宽度对齐输入框，列表自身滚动 */
-  .market-combo-list {
-    position: absolute;
-    inset: auto;
-    margin: 0;
-    z-index: 60;
-    max-height: 240px;
-    padding: 6px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border: none;
-    border-radius: var(--radius-md);
-    background: var(--paper-card);
-    color: var(--ink);
-    box-shadow: var(--shadow-hover);
-  }
-  .market-combo-list:popover-open {
-    display: block;
-  }
-  .market-combo-group {
-    padding: 7px 10px 3px;
-    font-size: 11px;
-    font-weight: 800;
-    color: var(--ink-muted);
-  }
-  .market-combo-option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 6px 10px;
-    border: none;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--ink-2);
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    text-align: left;
-    cursor: pointer;
-  }
-  .market-combo-option:hover,
-  .market-combo-option.is-active {
-    background: var(--yellow-soft);
-    color: var(--ink);
-  }
-  .market-combo-empty {
-    padding: 10px;
-    font-size: 12.5px;
-    color: var(--ink-muted);
-    text-align: center;
-  }
-  .market-icon {
-    flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    object-fit: contain;
   }
 
   .market-actions {

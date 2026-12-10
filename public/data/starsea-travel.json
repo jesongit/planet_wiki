@@ -1,0 +1,1428 @@
+[
+  {
+    "id": 1,
+    "name": "且听虫吟之屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 3,
+    "name": "小湖屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50207, "name": "黄小丽花", "icon": "assets/standalone/69712.png", "href": "/gardening/flowers/#flower-50206", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50209, "name": "橙小丽花", "icon": "assets/standalone/33673.png", "href": "/gardening/flowers/#flower-50208", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52055, "name": "青小丽花", "icon": "assets/standalone/7856.png", "href": "/gardening/flowers/#flower-52054", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41098, "name": "薄荷炫彩灯鱼", "icon": "assets/standalone/81520.png", "href": "/creatures/41098/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41099, "name": "伯氏妊丽鱼", "icon": "assets/standalone/17789.png", "href": "/creatures/41099/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41100, "name": "雪丽旗鳉", "icon": "assets/standalone/89479.png", "href": "/creatures/41100/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41101, "name": "带纹狗鱼", "icon": "assets/standalone/21745.png", "href": "/creatures/41101/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41102, "name": "写鲤", "icon": "assets/standalone/47648.png", "href": "/creatures/41102/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41103, "name": "黑鱼", "icon": "assets/standalone/31314.png", "href": "/creatures/41103/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41104, "name": "银龙鱼", "icon": "assets/standalone/73850.png", "href": "/creatures/41104/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41105, "name": "多鳞沙粒魟", "icon": "assets/standalone/94887.png", "href": "/creatures/41105/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41106, "name": "白斑狗鱼", "icon": "assets/standalone/81037.png", "href": "/creatures/41106/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41107, "name": "黑斑狗鱼", "icon": "assets/standalone/29603.png", "href": "/creatures/41107/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41082, "name": "银鱼", "icon": "assets/standalone/90136.png", "href": "/creatures/41082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41097, "name": "淡红墨头鱼", "icon": "assets/standalone/51735.png", "href": "/creatures/41097/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 4,
+    "name": "流心箭布露屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 5,
+    "name": "浅滩之屿",
+    "region": "共用",
+    "creatures": [
+      {"id": 43030, "name": "海神后海螯虾", "icon": "assets/standalone/27472.png", "href": "/creatures/43030/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43034, "name": "密刺盲龙虾", "icon": "assets/standalone/7574.png", "href": "/creatures/43034/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 9,
+    "name": "双滩屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50207, "name": "黄小丽花", "icon": "assets/standalone/69712.png", "href": "/gardening/flowers/#flower-50206", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50209, "name": "橙小丽花", "icon": "assets/standalone/33673.png", "href": "/gardening/flowers/#flower-50208", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52055, "name": "青小丽花", "icon": "assets/standalone/7856.png", "href": "/gardening/flowers/#flower-52054", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 43004, "name": "螯龙虾", "icon": "assets/standalone/65248.png", "href": "/creatures/43004/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43018, "name": "心鸟蛤", "icon": "assets/standalone/80816.png", "href": "/creatures/43018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43023, "name": "蓝礼服海胆", "icon": "assets/standalone/48403.png", "href": "/creatures/43023/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43037, "name": "红纹寄居蟹", "icon": "assets/standalone/28136.png", "href": "/creatures/43037/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43038, "name": "六腕辐射海星", "icon": "assets/standalone/95922.png", "href": "/creatures/43038/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43039, "name": "糖果条纹虾", "icon": "assets/standalone/8379.png", "href": "/creatures/43039/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43040, "name": "彩虹螳螂虾", "icon": "assets/standalone/64947.png", "href": "/creatures/43040/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43043, "name": "美人虾", "icon": "assets/standalone/17489.png", "href": "/creatures/43043/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43063, "name": "密毛龙虾", "icon": "assets/standalone/3788.png", "href": "/creatures/43063/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 10,
+    "name": "水车屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50215, "name": "白风铃草", "icon": "assets/standalone/90030.png", "href": "/gardening/flowers/#flower-50214", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52061, "name": "黄风铃草", "icon": "assets/standalone/5644.png", "href": "/gardening/flowers/#flower-52060", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50217, "name": "青风铃草", "icon": "assets/standalone/78721.png", "href": "/gardening/flowers/#flower-50216", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41001, "name": "三色锦鲤", "icon": "assets/standalone/51583.png", "href": "/creatures/41001/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41021, "name": "黄金鳉", "icon": "assets/standalone/35260.png", "href": "/creatures/41021/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41022, "name": "青竹鱼", "icon": "assets/standalone/17096.png", "href": "/creatures/41022/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41023, "name": "小盾鳢", "icon": "assets/standalone/24897.png", "href": "/creatures/41023/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41066, "name": "彩虹雷龙", "icon": "assets/standalone/68770.png", "href": "/creatures/41066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41255, "name": "花尾燕魟", "icon": "assets/standalone/9245.png", "href": "/creatures/41255/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41256, "name": "蓝唐王鱼", "icon": "assets/standalone/26546.png", "href": "/creatures/41256/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41262, "name": "大黄鱼", "icon": "assets/standalone/61947.png", "href": "/creatures/41262/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41272, "name": "青点鹦嘴鱼", "icon": "assets/standalone/59684.png", "href": "/creatures/41272/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41273, "name": "横带唇鱼", "icon": "assets/standalone/34149.png", "href": "/creatures/41273/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41274, "name": "甲尻鱼", "icon": "assets/standalone/38319.png", "href": "/creatures/41274/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41275, "name": "豹纹魟", "icon": "assets/standalone/59987.png", "href": "/creatures/41275/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41287, "name": "小丑鱼", "icon": "assets/standalone/38100.png", "href": "/creatures/41287/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41288, "name": "双带狐狸鱼", "icon": "assets/standalone/17739.png", "href": "/creatures/41288/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41290, "name": "香拟花鮨", "icon": "assets/standalone/23006.png", "href": "/creatures/41290/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 11,
+    "name": "桥洄之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 14,
+    "name": "虫林星屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 16,
+    "name": "小屋屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50211, "name": "紫罗兰", "icon": "assets/standalone/62524.png", "href": "/gardening/flowers/#flower-50210", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50213, "name": "粉紫罗兰", "icon": "assets/standalone/6704.png", "href": "/gardening/flowers/#flower-50212", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52058, "name": "青紫罗兰", "icon": "assets/standalone/77418.png", "href": "/gardening/flowers/#flower-52057", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44057, "name": "晓褐蜻", "icon": "assets/standalone/18666.png", "href": "/creatures/44057/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44081, "name": "绿缘扁角叶甲", "icon": "assets/standalone/51878.png", "href": "/creatures/44081/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44082, "name": "黑紫蛱蝶", "icon": "assets/standalone/40166.png", "href": "/creatures/44082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44109, "name": "霸王叶春蜓", "icon": "assets/standalone/3698.png", "href": "/creatures/44109/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44110, "name": "两点赤锯锹", "icon": "assets/standalone/48544.png", "href": "/creatures/44110/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44111, "name": "网丝蛱蝶", "icon": "assets/standalone/6058.png", "href": "/creatures/44111/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 18,
+    "name": "旅人夜宿之屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 20,
+    "name": "瓜园之屿",
+    "region": "禾夏",
+    "plants": [
+      {"id": 120008, "name": "甜瓜", "icon": "assets/standalone/84658.png", "href": "/gardening/crops/#fruit-120008", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ]
+  },
+  {
+    "id": 21,
+    "name": "秋风屿",
+    "region": "共用",
+    "plants": [
+      {"id": 50134, "name": "银杏树", "icon": "assets/standalone/90428.png", "href": "/gathering/all/#gather-50134", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30226, "name": "银杏树种子", "icon": "assets/standalone/62973.png", "href": "/gardening/chains/#chain-30226", "detail": "岛屿来源见 v2.2 星海参考图"},
+      {"id": 50235, "name": "栀子花丛", "icon": "assets/standalone/68666.png", "href": "/gathering/all/#gather-50235", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44057, "name": "晓褐蜻", "icon": "assets/standalone/18666.png", "href": "/creatures/44057/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44081, "name": "绿缘扁角叶甲", "icon": "assets/standalone/51878.png", "href": "/creatures/44081/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44082, "name": "黑紫蛱蝶", "icon": "assets/standalone/40166.png", "href": "/creatures/44082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44109, "name": "霸王叶春蜓", "icon": "assets/standalone/3698.png", "href": "/creatures/44109/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44110, "name": "两点赤锯锹", "icon": "assets/standalone/48544.png", "href": "/creatures/44110/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44111, "name": "网丝蛱蝶", "icon": "assets/standalone/6058.png", "href": "/creatures/44111/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111757, "name": "创想卡：拾穗麦草地板", "quantity": 1, "href": "/design-cards/#design-card-111757", "detail": "丰饶宝箱奖励组 1191（客户端表 575）"},
+      {"id": 30246, "name": "黄小丽花种子", "quantity": 5, "href": "/gardening/chains/#chain-30246", "detail": "丰饶宝箱奖励组 1191（客户端表 575）"},
+      {"id": 30247, "name": "橙小丽花种子", "quantity": 5, "href": "/gardening/chains/#chain-30247", "detail": "丰饶宝箱奖励组 1191（客户端表 575）"},
+      {"id": 52056, "name": "青小丽花种子", "quantity": 5, "href": "/gardening/chains/#chain-52056", "detail": "丰饶宝箱奖励组 1191（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1191（客户端表 575）"}
+    ]
+  },
+  {
+    "id": 22,
+    "name": "花涧之屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 23,
+    "name": "雪涛屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 52070, "name": "白冰凌花", "icon": "assets/standalone/12457.png", "href": "/gardening/flowers/#flower-52069", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52067, "name": "红冰凌花", "icon": "assets/standalone/47496.png", "href": "/gardening/flowers/#flower-52066", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52064, "name": "橙冰凌花", "icon": "assets/standalone/27298.png", "href": "/gardening/flowers/#flower-52063", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 51016, "name": "南天竹丛", "icon": "assets/standalone/19927.png", "href": "/gathering/all/#gather-51016", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41014, "name": "阴影钝鲈", "icon": "assets/standalone/48215.png", "href": "/creatures/41014/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41070, "name": "花鳅", "icon": "assets/standalone/1416.png", "href": "/creatures/41070/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41098, "name": "薄荷炫彩灯鱼", "icon": "assets/standalone/81520.png", "href": "/creatures/41098/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41099, "name": "伯氏妊丽鱼", "icon": "assets/standalone/17789.png", "href": "/creatures/41099/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41100, "name": "雪丽旗鳉", "icon": "assets/standalone/89479.png", "href": "/creatures/41100/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41101, "name": "带纹狗鱼", "icon": "assets/standalone/21745.png", "href": "/creatures/41101/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41102, "name": "写鲤", "icon": "assets/standalone/47648.png", "href": "/creatures/41102/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41103, "name": "黑鱼", "icon": "assets/standalone/31314.png", "href": "/creatures/41103/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41104, "name": "银龙鱼", "icon": "assets/standalone/73850.png", "href": "/creatures/41104/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41105, "name": "多鳞沙粒魟", "icon": "assets/standalone/94887.png", "href": "/creatures/41105/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41106, "name": "白斑狗鱼", "icon": "assets/standalone/81037.png", "href": "/creatures/41106/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41107, "name": "黑斑狗鱼", "icon": "assets/standalone/29603.png", "href": "/creatures/41107/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41255, "name": "花尾燕魟", "icon": "assets/standalone/9245.png", "href": "/creatures/41255/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41256, "name": "蓝唐王鱼", "icon": "assets/standalone/26546.png", "href": "/creatures/41256/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41258, "name": "黑带软棘鱼", "icon": "assets/standalone/36332.png", "href": "/creatures/41258/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41262, "name": "大黄鱼", "icon": "assets/standalone/61947.png", "href": "/creatures/41262/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41287, "name": "小丑鱼", "icon": "assets/standalone/38100.png", "href": "/creatures/41287/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41288, "name": "双带狐狸鱼", "icon": "assets/standalone/17739.png", "href": "/creatures/41288/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41320, "name": "帝王鲑", "icon": "assets/standalone/4453.png", "href": "/creatures/41320/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41321, "name": "真多棘鳞鲀", "icon": "assets/standalone/541.png", "href": "/creatures/41321/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41322, "name": "半光密光鳃鱼", "icon": "assets/standalone/53280.png", "href": "/creatures/41322/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41323, "name": "狮鲆", "icon": "assets/standalone/79540.png", "href": "/creatures/41323/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41324, "name": "豹鳎", "icon": "assets/standalone/56970.png", "href": "/creatures/41324/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41325, "name": "蓝斑条尾魟", "icon": "assets/standalone/19795.png", "href": "/creatures/41325/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41326, "name": "黑斑条尾魟", "icon": "assets/standalone/46361.png", "href": "/creatures/41326/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41327, "name": "孔雀鲆", "icon": "assets/standalone/4425.png", "href": "/creatures/41327/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41328, "name": "黑鲔", "icon": "assets/standalone/46756.png", "href": "/creatures/41328/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41329, "name": "金黄突额隆头鱼", "icon": "assets/standalone/71655.png", "href": "/creatures/41329/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41082, "name": "银鱼", "icon": "assets/standalone/90136.png", "href": "/creatures/41082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41097, "name": "淡红墨头鱼", "icon": "assets/standalone/51735.png", "href": "/creatures/41097/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41318, "name": "角扳机鲀", "icon": "assets/standalone/22657.png", "href": "/creatures/41318/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41319, "name": "老虎斑", "icon": "assets/standalone/28654.png", "href": "/creatures/41319/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 24,
+    "name": "篝夜屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50211, "name": "紫罗兰", "icon": "assets/standalone/62524.png", "href": "/gardening/flowers/#flower-50210", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50213, "name": "粉紫罗兰", "icon": "assets/standalone/6704.png", "href": "/gardening/flowers/#flower-50212", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52058, "name": "青紫罗兰", "icon": "assets/standalone/77418.png", "href": "/gardening/flowers/#flower-52057", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41255, "name": "花尾燕魟", "icon": "assets/standalone/9245.png", "href": "/creatures/41255/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41256, "name": "蓝唐王鱼", "icon": "assets/standalone/26546.png", "href": "/creatures/41256/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41258, "name": "黑带软棘鱼", "icon": "assets/standalone/36332.png", "href": "/creatures/41258/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41262, "name": "大黄鱼", "icon": "assets/standalone/61947.png", "href": "/creatures/41262/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41272, "name": "青点鹦嘴鱼", "icon": "assets/standalone/59684.png", "href": "/creatures/41272/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41273, "name": "横带唇鱼", "icon": "assets/standalone/34149.png", "href": "/creatures/41273/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41274, "name": "甲尻鱼", "icon": "assets/standalone/38319.png", "href": "/creatures/41274/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41275, "name": "豹纹魟", "icon": "assets/standalone/59987.png", "href": "/creatures/41275/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41287, "name": "小丑鱼", "icon": "assets/standalone/38100.png", "href": "/creatures/41287/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41288, "name": "双带狐狸鱼", "icon": "assets/standalone/17739.png", "href": "/creatures/41288/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41289, "name": "蓝鳍金枪鱼", "icon": "assets/standalone/51457.png", "href": "/creatures/41289/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41290, "name": "香拟花鮨", "icon": "assets/standalone/23006.png", "href": "/creatures/41290/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111584, "name": "创想卡：拾穗麦草垛", "quantity": 1, "href": "/design-cards/#design-card-111584", "detail": "丰饶宝箱奖励组 1173（客户端表 575）"},
+      {"id": 30246, "name": "黄小丽花种子", "quantity": 20, "href": "/gardening/chains/#chain-30246", "detail": "丰饶宝箱奖励组 1173（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1173（客户端表 575）"}
+    ]
+  },
+  {
+    "id": 26,
+    "name": "雪泉屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50215, "name": "白风铃草", "icon": "assets/standalone/90030.png", "href": "/gardening/flowers/#flower-50214", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50217, "name": "青风铃草", "icon": "assets/standalone/78721.png", "href": "/gardening/flowers/#flower-50216", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52061, "name": "黄风铃草", "icon": "assets/standalone/5644.png", "href": "/gardening/flowers/#flower-52060", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 50366, "name": "迎客松", "icon": "assets/standalone/65478.png", "href": "/gathering/all/#gather-50366", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41098, "name": "薄荷炫彩灯鱼", "icon": "assets/standalone/81520.png", "href": "/creatures/41098/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41099, "name": "伯氏妊丽鱼", "icon": "assets/standalone/17789.png", "href": "/creatures/41099/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41100, "name": "雪丽旗鳉", "icon": "assets/standalone/89479.png", "href": "/creatures/41100/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41101, "name": "带纹狗鱼", "icon": "assets/standalone/21745.png", "href": "/creatures/41101/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41102, "name": "写鲤", "icon": "assets/standalone/47648.png", "href": "/creatures/41102/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41103, "name": "黑鱼", "icon": "assets/standalone/31314.png", "href": "/creatures/41103/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41104, "name": "银龙鱼", "icon": "assets/standalone/73850.png", "href": "/creatures/41104/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41105, "name": "多鳞沙粒魟", "icon": "assets/standalone/94887.png", "href": "/creatures/41105/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41106, "name": "白斑狗鱼", "icon": "assets/standalone/81037.png", "href": "/creatures/41106/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41107, "name": "黑斑狗鱼", "icon": "assets/standalone/29603.png", "href": "/creatures/41107/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44124, "name": "血红环瓢虫", "icon": "assets/standalone/10990.png", "href": "/creatures/44124/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44134, "name": "青山蜗牛", "icon": "assets/standalone/63529.png", "href": "/creatures/44134/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44159, "name": "蓝额疏脉蜻", "icon": "assets/standalone/14085.png", "href": "/creatures/44159/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44160, "name": "金斑黑花金龟", "icon": "assets/standalone/25714.png", "href": "/creatures/44160/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44161, "name": "行军蚁", "icon": "assets/standalone/7588.png", "href": "/creatures/44161/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44162, "name": "藤豹大蚕蛾", "icon": "assets/standalone/60887.png", "href": "/creatures/44162/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44163, "name": "宝绿灰蝶", "icon": "assets/standalone/19306.png", "href": "/creatures/44163/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44164, "name": "暴风雪豹纹守宫", "icon": "assets/standalone/1030.png", "href": "/creatures/44164/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41082, "name": "银鱼", "icon": "assets/standalone/90136.png", "href": "/creatures/41082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41097, "name": "淡红墨头鱼", "icon": "assets/standalone/51735.png", "href": "/creatures/41097/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44155, "name": "白金龟", "icon": "assets/standalone/29350.png", "href": "/creatures/44155/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44156, "name": "虎头蜂", "icon": "assets/standalone/10381.png", "href": "/creatures/44156/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44157, "name": "酢漿灰蝶", "icon": "assets/standalone/35297.png", "href": "/creatures/44157/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44158, "name": "白玉蜗牛", "icon": "assets/standalone/68205.png", "href": "/creatures/44158/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 27,
+    "name": "海风度假之屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 28,
+    "name": "灰矿屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50215, "name": "白风铃草", "icon": "assets/standalone/90030.png", "href": "/gardening/flowers/#flower-50214", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52061, "name": "黄风铃草", "icon": "assets/standalone/5644.png", "href": "/gardening/flowers/#flower-52060", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50217, "name": "青风铃草", "icon": "assets/standalone/78721.png", "href": "/gardening/flowers/#flower-50216", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44057, "name": "晓褐蜻", "icon": "assets/standalone/18666.png", "href": "/creatures/44057/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44081, "name": "绿缘扁角叶甲", "icon": "assets/standalone/51878.png", "href": "/creatures/44081/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44082, "name": "黑紫蛱蝶", "icon": "assets/standalone/40166.png", "href": "/creatures/44082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44109, "name": "霸王叶春蜓", "icon": "assets/standalone/3698.png", "href": "/creatures/44109/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44110, "name": "两点赤锯锹", "icon": "assets/standalone/48544.png", "href": "/creatures/44110/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44111, "name": "网丝蛱蝶", "icon": "assets/standalone/6058.png", "href": "/creatures/44111/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "other": [
+      {"id": 30128, "name": "碎石", "icon": "assets/standalone/79124.png", "href": "/gathering/all/#gather-30128", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30129, "name": "石英", "icon": "assets/standalone/15682.png", "href": "/gathering/all/#gather-30129", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30130, "name": "铁矿石", "icon": "assets/standalone/44870.png", "href": "/gathering/all/#gather-30130", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30131, "name": "流金石", "icon": "assets/standalone/41905.png", "href": "/gathering/all/#gather-30131", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "abundanceChest": [
+      {"id": 111590, "name": "创想卡：拾穗方桌", "quantity": 1, "href": "/design-cards/#design-card-111590", "detail": "丰饶宝箱奖励组 1178（客户端表 575）"},
+      {"id": 52059, "name": "青紫罗兰种子", "quantity": 20, "href": "/gardening/chains/#chain-52059", "detail": "丰饶宝箱奖励组 1178（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1178（客户端表 575）"}
+    ]
+  },
+  {
+    "id": 29,
+    "name": "松泉屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 52070, "name": "白冰凌花", "icon": "assets/standalone/12457.png", "href": "/gardening/flowers/#flower-52069", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52067, "name": "红冰凌花", "icon": "assets/standalone/47496.png", "href": "/gardening/flowers/#flower-52066", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52064, "name": "橙冰凌花", "icon": "assets/standalone/27298.png", "href": "/gardening/flowers/#flower-52063", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 50366, "name": "迎客松", "icon": "assets/standalone/65478.png", "href": "/gathering/all/#gather-50366", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41098, "name": "薄荷炫彩灯鱼", "icon": "assets/standalone/81520.png", "href": "/creatures/41098/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41099, "name": "伯氏妊丽鱼", "icon": "assets/standalone/17789.png", "href": "/creatures/41099/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41100, "name": "雪丽旗鳉", "icon": "assets/standalone/89479.png", "href": "/creatures/41100/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41101, "name": "带纹狗鱼", "icon": "assets/standalone/21745.png", "href": "/creatures/41101/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41102, "name": "写鲤", "icon": "assets/standalone/47648.png", "href": "/creatures/41102/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41103, "name": "黑鱼", "icon": "assets/standalone/31314.png", "href": "/creatures/41103/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41104, "name": "银龙鱼", "icon": "assets/standalone/73850.png", "href": "/creatures/41104/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41105, "name": "多鳞沙粒魟", "icon": "assets/standalone/94887.png", "href": "/creatures/41105/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41106, "name": "白斑狗鱼", "icon": "assets/standalone/81037.png", "href": "/creatures/41106/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41107, "name": "黑斑狗鱼", "icon": "assets/standalone/29603.png", "href": "/creatures/41107/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44124, "name": "血红环瓢虫", "icon": "assets/standalone/10990.png", "href": "/creatures/44124/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44134, "name": "青山蜗牛", "icon": "assets/standalone/63529.png", "href": "/creatures/44134/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44159, "name": "蓝额疏脉蜻", "icon": "assets/standalone/14085.png", "href": "/creatures/44159/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44160, "name": "金斑黑花金龟", "icon": "assets/standalone/25714.png", "href": "/creatures/44160/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44161, "name": "行军蚁", "icon": "assets/standalone/7588.png", "href": "/creatures/44161/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44162, "name": "藤豹大蚕蛾", "icon": "assets/standalone/60887.png", "href": "/creatures/44162/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44163, "name": "宝绿灰蝶", "icon": "assets/standalone/19306.png", "href": "/creatures/44163/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44164, "name": "暴风雪豹纹守宫", "icon": "assets/standalone/1030.png", "href": "/creatures/44164/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41082, "name": "银鱼", "icon": "assets/standalone/90136.png", "href": "/creatures/41082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41097, "name": "淡红墨头鱼", "icon": "assets/standalone/51735.png", "href": "/creatures/41097/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44155, "name": "白金龟", "icon": "assets/standalone/29350.png", "href": "/creatures/44155/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44156, "name": "虎头蜂", "icon": "assets/standalone/10381.png", "href": "/creatures/44156/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44157, "name": "酢漿灰蝶", "icon": "assets/standalone/35297.png", "href": "/creatures/44157/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44158, "name": "白玉蜗牛", "icon": "assets/standalone/68205.png", "href": "/creatures/44158/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 30,
+    "name": "路之屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 52070, "name": "白冰凌花", "icon": "assets/standalone/12457.png", "href": "/gardening/flowers/#flower-52069", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52067, "name": "红冰凌花", "icon": "assets/standalone/47496.png", "href": "/gardening/flowers/#flower-52066", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52064, "name": "橙冰凌花", "icon": "assets/standalone/27298.png", "href": "/gardening/flowers/#flower-52063", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41255, "name": "花尾燕魟", "icon": "assets/standalone/9245.png", "href": "/creatures/41255/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41256, "name": "蓝唐王鱼", "icon": "assets/standalone/26546.png", "href": "/creatures/41256/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41262, "name": "大黄鱼", "icon": "assets/standalone/61947.png", "href": "/creatures/41262/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41287, "name": "小丑鱼", "icon": "assets/standalone/38100.png", "href": "/creatures/41287/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41288, "name": "双带狐狸鱼", "icon": "assets/standalone/17739.png", "href": "/creatures/41288/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41320, "name": "帝王鲑", "icon": "assets/standalone/4453.png", "href": "/creatures/41320/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41321, "name": "真多棘鳞鲀", "icon": "assets/standalone/541.png", "href": "/creatures/41321/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41322, "name": "半光密光鳃鱼", "icon": "assets/standalone/53280.png", "href": "/creatures/41322/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41323, "name": "狮鲆", "icon": "assets/standalone/79540.png", "href": "/creatures/41323/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41324, "name": "豹鳎", "icon": "assets/standalone/56970.png", "href": "/creatures/41324/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41325, "name": "蓝斑条尾魟", "icon": "assets/standalone/19795.png", "href": "/creatures/41325/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41326, "name": "黑斑条尾魟", "icon": "assets/standalone/46361.png", "href": "/creatures/41326/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41327, "name": "孔雀鲆", "icon": "assets/standalone/4425.png", "href": "/creatures/41327/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41328, "name": "黑鲔", "icon": "assets/standalone/46756.png", "href": "/creatures/41328/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41329, "name": "金黄突额隆头鱼", "icon": "assets/standalone/71655.png", "href": "/creatures/41329/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41318, "name": "角扳机鲀", "icon": "assets/standalone/22657.png", "href": "/creatures/41318/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41319, "name": "老虎斑", "icon": "assets/standalone/28654.png", "href": "/creatures/41319/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 31,
+    "name": "礁石屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50211, "name": "紫罗兰", "icon": "assets/standalone/62524.png", "href": "/gardening/flowers/#flower-50210", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50213, "name": "粉紫罗兰", "icon": "assets/standalone/6704.png", "href": "/gardening/flowers/#flower-50212", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52058, "name": "青紫罗兰", "icon": "assets/standalone/77418.png", "href": "/gardening/flowers/#flower-52057", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 43004, "name": "螯龙虾", "icon": "assets/standalone/65248.png", "href": "/creatures/43004/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43018, "name": "心鸟蛤", "icon": "assets/standalone/80816.png", "href": "/creatures/43018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43020, "name": "裸掌盾牌蟹", "icon": "assets/standalone/16696.png", "href": "/creatures/43020/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43032, "name": "火焰海胆", "icon": "assets/standalone/89336.png", "href": "/creatures/43032/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43037, "name": "红纹寄居蟹", "icon": "assets/standalone/28136.png", "href": "/creatures/43037/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43038, "name": "六腕辐射海星", "icon": "assets/standalone/95922.png", "href": "/creatures/43038/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43039, "name": "糖果条纹虾", "icon": "assets/standalone/8379.png", "href": "/creatures/43039/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43040, "name": "彩虹螳螂虾", "icon": "assets/standalone/64947.png", "href": "/creatures/43040/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43043, "name": "美人虾", "icon": "assets/standalone/17489.png", "href": "/creatures/43043/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43061, "name": "太阳海星", "icon": "assets/standalone/67448.png", "href": "/creatures/43061/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 32,
+    "name": "蝶丘星屿",
+    "region": "塔法"
+  },
+  {
+    "id": 33,
+    "name": "栅栏屿",
+    "region": "塔法",
+    "plants": [
+      {"id": 51011, "name": "鹤望兰丛", "icon": "assets/standalone/93926.png", "href": "/gathering/all/#gather-51011", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44088, "name": "帝王彩吉丁", "icon": "assets/standalone/32574.png", "href": "/creatures/44088/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44090, "name": "红裙伪珍蛱蝶", "icon": "assets/standalone/85275.png", "href": "/creatures/44090/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44091, "name": "大王花金龟", "icon": "assets/standalone/68895.png", "href": "/creatures/44091/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44116, "name": "蓝大角花金龟", "icon": "assets/standalone/8952.png", "href": "/creatures/44116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 34,
+    "name": "虫虫高升之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 35,
+    "name": "高瀑屿",
+    "region": "塔法",
+    "flowers": [
+      {"id": 52028, "name": "橙美人蕉", "icon": "assets/standalone/53789.png", "href": "/gardening/flowers/#flower-52027", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52031, "name": "黄美人蕉", "icon": "assets/standalone/78472.png", "href": "/gardening/flowers/#flower-52030", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52034, "name": "红美人蕉", "icon": "assets/standalone/29888.png", "href": "/gardening/flowers/#flower-52033", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41052, "name": "黑珍珠鱂", "icon": "assets/standalone/29655.png", "href": "/creatures/41052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41053, "name": "帝王三间鱼", "icon": "assets/standalone/62847.png", "href": "/creatures/41053/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41055, "name": "蓝翼蓝珍珠", "icon": "assets/standalone/54633.png", "href": "/creatures/41055/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41056, "name": "暴君银板", "icon": "assets/standalone/19233.png", "href": "/creatures/41056/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41072, "name": "七彩水晶旗", "icon": "assets/standalone/18581.png", "href": "/creatures/41072/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41073, "name": "电光毒药灯", "icon": "assets/standalone/57595.png", "href": "/creatures/41073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 36,
+    "name": "风车河道之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 37,
+    "name": "田园屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50215, "name": "白风铃草", "icon": "assets/standalone/90030.png", "href": "/gardening/flowers/#flower-50214", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50217, "name": "青风铃草", "icon": "assets/standalone/78721.png", "href": "/gardening/flowers/#flower-50216", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52061, "name": "黄风铃草", "icon": "assets/standalone/5644.png", "href": "/gardening/flowers/#flower-52060", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 51016, "name": "南天竹丛", "icon": "assets/standalone/19927.png", "href": "/gathering/all/#gather-51016", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44124, "name": "血红环瓢虫", "icon": "assets/standalone/10990.png", "href": "/creatures/44124/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44134, "name": "青山蜗牛", "icon": "assets/standalone/63529.png", "href": "/creatures/44134/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44159, "name": "蓝额疏脉蜻", "icon": "assets/standalone/14085.png", "href": "/creatures/44159/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44160, "name": "金斑黑花金龟", "icon": "assets/standalone/25714.png", "href": "/creatures/44160/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44161, "name": "行军蚁", "icon": "assets/standalone/7588.png", "href": "/creatures/44161/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44162, "name": "藤豹大蚕蛾", "icon": "assets/standalone/60887.png", "href": "/creatures/44162/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44163, "name": "宝绿灰蝶", "icon": "assets/standalone/19306.png", "href": "/creatures/44163/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44164, "name": "暴风雪豹纹守宫", "icon": "assets/standalone/1030.png", "href": "/creatures/44164/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44155, "name": "白金龟", "icon": "assets/standalone/29350.png", "href": "/creatures/44155/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44156, "name": "虎头蜂", "icon": "assets/standalone/10381.png", "href": "/creatures/44156/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44157, "name": "酢漿灰蝶", "icon": "assets/standalone/35297.png", "href": "/creatures/44157/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44158, "name": "白玉蜗牛", "icon": "assets/standalone/68205.png", "href": "/creatures/44158/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 38,
+    "name": "夜虫屿",
+    "region": "塔法",
+    "flowers": [
+      {"id": 52046, "name": "蓝百子莲", "icon": "assets/standalone/19276.png", "href": "/gardening/flowers/#flower-52045", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52049, "name": "紫百子莲", "icon": "assets/standalone/66940.png", "href": "/gardening/flowers/#flower-52048", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52052, "name": "白百子莲", "icon": "assets/standalone/24252.png", "href": "/gardening/flowers/#flower-52051", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44088, "name": "帝王彩吉丁", "icon": "assets/standalone/32574.png", "href": "/creatures/44088/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44090, "name": "红裙伪珍蛱蝶", "icon": "assets/standalone/85275.png", "href": "/creatures/44090/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44091, "name": "大王花金龟", "icon": "assets/standalone/68895.png", "href": "/creatures/44091/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44092, "name": "猫头鹰环蝶", "icon": "assets/standalone/95976.png", "href": "/creatures/44092/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44116, "name": "蓝大角花金龟", "icon": "assets/standalone/8952.png", "href": "/creatures/44116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44117, "name": "幽灵蛾", "icon": "assets/standalone/25592.png", "href": "/creatures/44117/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 39,
+    "name": "夜瀑流水之屿",
+    "region": "塔法",
+    "creatures": [
+      {"id": 41053, "name": "帝王三间鱼", "icon": "assets/standalone/62847.png", "href": "/creatures/41053/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 40,
+    "name": "高崖露屿",
+    "region": "塔法"
+  },
+  {
+    "id": 41,
+    "name": "夜市屿",
+    "region": "塔法",
+    "flowers": [
+      {"id": 52028, "name": "橙美人蕉", "icon": "assets/standalone/53789.png", "href": "/gardening/flowers/#flower-52027", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52031, "name": "黄美人蕉", "icon": "assets/standalone/78472.png", "href": "/gardening/flowers/#flower-52030", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52034, "name": "红美人蕉", "icon": "assets/standalone/29888.png", "href": "/gardening/flowers/#flower-52033", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 43004, "name": "螯龙虾", "icon": "assets/standalone/65248.png", "href": "/creatures/43004/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43018, "name": "心鸟蛤", "icon": "assets/standalone/80816.png", "href": "/creatures/43018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43023, "name": "蓝礼服海胆", "icon": "assets/standalone/48403.png", "href": "/creatures/43023/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43043, "name": "美人虾", "icon": "assets/standalone/17489.png", "href": "/creatures/43043/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43054, "name": "紫海扇蛤", "icon": "assets/standalone/80356.png", "href": "/creatures/43054/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43055, "name": "天使红虾", "icon": "assets/standalone/69008.png", "href": "/creatures/43055/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43057, "name": "机械虾", "icon": "assets/standalone/71297.png", "href": "/creatures/43057/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43059, "name": "斑马螳螂虾", "icon": "assets/standalone/18486.png", "href": "/creatures/43059/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43060, "name": "扁趾寄居蟹", "icon": "assets/standalone/177.png", "href": "/creatures/43060/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43066, "name": "雀尾螳螂虾", "icon": "assets/standalone/62914.png", "href": "/creatures/43066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 42,
+    "name": "小罐屿",
+    "region": "塔法",
+    "flowers": [
+      {"id": 52037, "name": "白大花马齿苋", "icon": "assets/standalone/29488.png", "href": "/gardening/flowers/#flower-52036", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52043, "name": "黄大花马齿苋", "icon": "assets/standalone/82045.png", "href": "/gardening/flowers/#flower-52042", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52040, "name": "紫大花马齿苋", "icon": "assets/standalone/66732.png", "href": "/gardening/flowers/#flower-52039", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41014, "name": "阴影钝鲈", "icon": "assets/standalone/48215.png", "href": "/creatures/41014/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41052, "name": "黑珍珠鱂", "icon": "assets/standalone/29655.png", "href": "/creatures/41052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41053, "name": "帝王三间鱼", "icon": "assets/standalone/62847.png", "href": "/creatures/41053/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41054, "name": "草绳恐龙鱼", "icon": "assets/standalone/45646.png", "href": "/creatures/41054/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41055, "name": "蓝翼蓝珍珠", "icon": "assets/standalone/54633.png", "href": "/creatures/41055/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41056, "name": "暴君银板", "icon": "assets/standalone/19233.png", "href": "/creatures/41056/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41070, "name": "花鳅", "icon": "assets/standalone/1416.png", "href": "/creatures/41070/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41073, "name": "电光毒药灯", "icon": "assets/standalone/57595.png", "href": "/creatures/41073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41255, "name": "花尾燕魟", "icon": "assets/standalone/9245.png", "href": "/creatures/41255/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41256, "name": "蓝唐王鱼", "icon": "assets/standalone/26546.png", "href": "/creatures/41256/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41258, "name": "黑带软棘鱼", "icon": "assets/standalone/36332.png", "href": "/creatures/41258/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41262, "name": "大黄鱼", "icon": "assets/standalone/61947.png", "href": "/creatures/41262/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41276, "name": "蓝刺尾鱼", "icon": "assets/standalone/84235.png", "href": "/creatures/41276/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41281, "name": "四线拉隆鱼", "icon": "assets/standalone/33247.png", "href": "/creatures/41281/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41282, "name": "黄鳍金枪鱼", "icon": "assets/standalone/6394.png", "href": "/creatures/41282/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41284, "name": "鞭尾魟", "icon": "assets/standalone/73562.png", "href": "/creatures/41284/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41287, "name": "小丑鱼", "icon": "assets/standalone/38100.png", "href": "/creatures/41287/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41288, "name": "双带狐狸鱼", "icon": "assets/standalone/17739.png", "href": "/creatures/41288/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41297, "name": "角鳎", "icon": "assets/standalone/92520.png", "href": "/creatures/41297/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111859, "name": "创想卡：向日葵路灯", "quantity": 1, "href": "/design-cards/#design-card-111859", "detail": "丰饶宝箱奖励组 1187（客户端表 575）"},
+      {"id": 52044, "name": "黄大花马齿苋种子", "quantity": 20, "href": "/gardening/chains/#chain-52044", "detail": "丰饶宝箱奖励组 1187（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1187（客户端表 575）"}
+    ]
+  },
+  {
+    "id": 43,
+    "name": "花池热滩之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 44,
+    "name": "四围沙岸之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 47,
+    "name": "夜岸屿",
+    "region": "塔法",
+    "flowers": [
+      {"id": 52037, "name": "白大花马齿苋", "icon": "assets/standalone/29488.png", "href": "/gardening/flowers/#flower-52036", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52043, "name": "黄大花马齿苋", "icon": "assets/standalone/82045.png", "href": "/gardening/flowers/#flower-52042", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52040, "name": "紫大花马齿苋", "icon": "assets/standalone/66732.png", "href": "/gardening/flowers/#flower-52039", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 50345, "name": "龙血树", "icon": "assets/standalone/36145.png", "href": "/gathering/all/#gather-50345", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50357, "name": "龙血树种子", "icon": "assets/standalone/54178.png", "href": "/gardening/chains/#chain-50357", "detail": "岛屿来源见 v2.2 星海参考图"}
+    ],
+    "creatures": [
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41014, "name": "阴影钝鲈", "icon": "assets/standalone/48215.png", "href": "/creatures/41014/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41052, "name": "黑珍珠鱂", "icon": "assets/standalone/29655.png", "href": "/creatures/41052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41053, "name": "帝王三间鱼", "icon": "assets/standalone/62847.png", "href": "/creatures/41053/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41054, "name": "草绳恐龙鱼", "icon": "assets/standalone/45646.png", "href": "/creatures/41054/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41055, "name": "蓝翼蓝珍珠", "icon": "assets/standalone/54633.png", "href": "/creatures/41055/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41056, "name": "暴君银板", "icon": "assets/standalone/19233.png", "href": "/creatures/41056/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41070, "name": "花鳅", "icon": "assets/standalone/1416.png", "href": "/creatures/41070/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41073, "name": "电光毒药灯", "icon": "assets/standalone/57595.png", "href": "/creatures/41073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44088, "name": "帝王彩吉丁", "icon": "assets/standalone/32574.png", "href": "/creatures/44088/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44090, "name": "红裙伪珍蛱蝶", "icon": "assets/standalone/85275.png", "href": "/creatures/44090/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44091, "name": "大王花金龟", "icon": "assets/standalone/68895.png", "href": "/creatures/44091/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44092, "name": "猫头鹰环蝶", "icon": "assets/standalone/95976.png", "href": "/creatures/44092/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44116, "name": "蓝大角花金龟", "icon": "assets/standalone/8952.png", "href": "/creatures/44116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44117, "name": "幽灵蛾", "icon": "assets/standalone/25592.png", "href": "/creatures/44117/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111921, "name": "创想卡：向日葵躺椅", "quantity": 1, "href": "/design-cards/#design-card-111921", "detail": "丰饶宝箱奖励组 1195（客户端表 575）"},
+      {"id": 52044, "name": "黄大花马齿苋种子", "quantity": 5, "href": "/gardening/chains/#chain-52044", "detail": "丰饶宝箱奖励组 1195（客户端表 575）"},
+      {"id": 52041, "name": "紫大花马齿苋种子", "quantity": 5, "href": "/gardening/chains/#chain-52041", "detail": "丰饶宝箱奖励组 1195（客户端表 575）"},
+      {"id": 52038, "name": "白大花马齿苋种子", "quantity": 5, "href": "/gardening/chains/#chain-52038", "detail": "丰饶宝箱奖励组 1195（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1195（客户端表 575）"}
+    ]
+  },
+  {
+    "id": 49,
+    "name": "旅湾之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 50,
+    "name": "滩岸篝火之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 51,
+    "name": "蓝洞屿",
+    "region": "塔法",
+    "flowers": [
+      {"id": 52046, "name": "蓝百子莲", "icon": "assets/standalone/19276.png", "href": "/gardening/flowers/#flower-52045", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52049, "name": "紫百子莲", "icon": "assets/standalone/66940.png", "href": "/gardening/flowers/#flower-52048", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52052, "name": "白百子莲", "icon": "assets/standalone/24252.png", "href": "/gardening/flowers/#flower-52051", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 43004, "name": "螯龙虾", "icon": "assets/standalone/65248.png", "href": "/creatures/43004/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43018, "name": "心鸟蛤", "icon": "assets/standalone/80816.png", "href": "/creatures/43018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43020, "name": "裸掌盾牌蟹", "icon": "assets/standalone/16696.png", "href": "/creatures/43020/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43032, "name": "火焰海胆", "icon": "assets/standalone/89336.png", "href": "/creatures/43032/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43043, "name": "美人虾", "icon": "assets/standalone/17489.png", "href": "/creatures/43043/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43054, "name": "紫海扇蛤", "icon": "assets/standalone/80356.png", "href": "/creatures/43054/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43055, "name": "天使红虾", "icon": "assets/standalone/69008.png", "href": "/creatures/43055/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43057, "name": "机械虾", "icon": "assets/standalone/71297.png", "href": "/creatures/43057/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43059, "name": "斑马螳螂虾", "icon": "assets/standalone/18486.png", "href": "/creatures/43059/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43060, "name": "扁趾寄居蟹", "icon": "assets/standalone/177.png", "href": "/creatures/43060/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "other": [
+      {"id": 42016, "name": "贝壳", "icon": "assets/standalone/29255.png", "href": "/gathering/all/#gather-42016", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 63,
+    "name": "奇遇稻香之屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 65,
+    "name": "雪原屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 52070, "name": "白冰凌花", "icon": "assets/standalone/12457.png", "href": "/gardening/flowers/#flower-52069", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52067, "name": "红冰凌花", "icon": "assets/standalone/47496.png", "href": "/gardening/flowers/#flower-52066", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52064, "name": "橙冰凌花", "icon": "assets/standalone/27298.png", "href": "/gardening/flowers/#flower-52063", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 51016, "name": "南天竹丛", "icon": "assets/standalone/19927.png", "href": "/gathering/all/#gather-51016", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44124, "name": "血红环瓢虫", "icon": "assets/standalone/10990.png", "href": "/creatures/44124/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44134, "name": "青山蜗牛", "icon": "assets/standalone/63529.png", "href": "/creatures/44134/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44159, "name": "蓝额疏脉蜻", "icon": "assets/standalone/14085.png", "href": "/creatures/44159/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44160, "name": "金斑黑花金龟", "icon": "assets/standalone/25714.png", "href": "/creatures/44160/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44161, "name": "行军蚁", "icon": "assets/standalone/7588.png", "href": "/creatures/44161/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44162, "name": "藤豹大蚕蛾", "icon": "assets/standalone/60887.png", "href": "/creatures/44162/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44163, "name": "宝绿灰蝶", "icon": "assets/standalone/19306.png", "href": "/creatures/44163/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44164, "name": "暴风雪豹纹守宫", "icon": "assets/standalone/1030.png", "href": "/creatures/44164/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44155, "name": "白金龟", "icon": "assets/standalone/29350.png", "href": "/creatures/44155/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44156, "name": "虎头蜂", "icon": "assets/standalone/10381.png", "href": "/creatures/44156/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44157, "name": "酢漿灰蝶", "icon": "assets/standalone/35297.png", "href": "/creatures/44157/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44158, "name": "白玉蜗牛", "icon": "assets/standalone/68205.png", "href": "/creatures/44158/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 67,
+    "name": "海滨屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50207, "name": "黄小丽花", "icon": "assets/standalone/69712.png", "href": "/gardening/flowers/#flower-50206", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50209, "name": "橙小丽花", "icon": "assets/standalone/33673.png", "href": "/gardening/flowers/#flower-50208", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52055, "name": "青小丽花", "icon": "assets/standalone/7856.png", "href": "/gardening/flowers/#flower-52054", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44057, "name": "晓褐蜻", "icon": "assets/standalone/18666.png", "href": "/creatures/44057/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44081, "name": "绿缘扁角叶甲", "icon": "assets/standalone/51878.png", "href": "/creatures/44081/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44082, "name": "黑紫蛱蝶", "icon": "assets/standalone/40166.png", "href": "/creatures/44082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44109, "name": "霸王叶春蜓", "icon": "assets/standalone/3698.png", "href": "/creatures/44109/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44110, "name": "两点赤锯锹", "icon": "assets/standalone/48544.png", "href": "/creatures/44110/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44111, "name": "网丝蛱蝶", "icon": "assets/standalone/6058.png", "href": "/creatures/44111/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 68,
+    "name": "双子落崖露屿",
+    "region": "塔法"
+  },
+  {
+    "id": 69,
+    "name": "奇遇迷踪露屿",
+    "region": "塔法"
+  },
+  {
+    "id": 72,
+    "name": "热椒之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 75,
+    "name": "陶罐之屿",
+    "region": "塔法",
+    "flowers": [
+      {"id": 52028, "name": "橙美人蕉", "icon": "assets/standalone/53789.png", "href": "/gardening/flowers/#flower-52027", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52040, "name": "紫大花马齿苋", "icon": "assets/standalone/66732.png", "href": "/gardening/flowers/#flower-52039", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52046, "name": "蓝百子莲", "icon": "assets/standalone/19276.png", "href": "/gardening/flowers/#flower-52045", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52052, "name": "白百子莲", "icon": "assets/standalone/24252.png", "href": "/gardening/flowers/#flower-52051", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41052, "name": "黑珍珠鱂", "icon": "assets/standalone/29655.png", "href": "/creatures/41052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41053, "name": "帝王三间鱼", "icon": "assets/standalone/62847.png", "href": "/creatures/41053/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41055, "name": "蓝翼蓝珍珠", "icon": "assets/standalone/54633.png", "href": "/creatures/41055/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41056, "name": "暴君银板", "icon": "assets/standalone/19233.png", "href": "/creatures/41056/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41072, "name": "七彩水晶旗", "icon": "assets/standalone/18581.png", "href": "/creatures/41072/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41073, "name": "电光毒药灯", "icon": "assets/standalone/57595.png", "href": "/creatures/41073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111922, "name": "创想卡：向日葵彩绘陶罐", "quantity": 1, "href": "/design-cards/#design-card-111922", "detail": "丰饶宝箱奖励组 1196（客户端表 575）"},
+      {"id": 52053, "name": "白百子莲种子", "quantity": 5, "href": "/gardening/chains/#chain-52053", "detail": "丰饶宝箱奖励组 1196（客户端表 575）"},
+      {"id": 52050, "name": "紫百子莲种子", "quantity": 5, "href": "/gardening/chains/#chain-52050", "detail": "丰饶宝箱奖励组 1196（客户端表 575）"},
+      {"id": 52047, "name": "蓝百子莲种子", "quantity": 5, "href": "/gardening/chains/#chain-52047", "detail": "丰饶宝箱奖励组 1196（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1196（客户端表 575）"}
+    ]
+  },
+  {
+    "id": 76,
+    "name": "邂逅·虫鸣野趣之屿",
+    "region": "NPC"
+  },
+  {
+    "id": 79,
+    "name": "邂逅·黄昏海滨之屿",
+    "region": "NPC",
+    "other": [
+      {"id": 42015, "name": "贝壳", "href": "/gathering/all/#gather-42015", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 42016, "name": "贝壳", "icon": "assets/standalone/29255.png", "href": "/gathering/all/#gather-42016", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 81,
+    "name": "邂逅·云朵偶眠之屿",
+    "region": "NPC"
+  },
+  {
+    "id": 83,
+    "name": "邂逅·草行树宿之屿",
+    "region": "NPC"
+  },
+  {
+    "id": 85,
+    "name": "虫园之屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 86,
+    "name": "海滩屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 52070, "name": "白冰凌花", "icon": "assets/standalone/12457.png", "href": "/gardening/flowers/#flower-52069", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52067, "name": "红冰凌花", "icon": "assets/standalone/47496.png", "href": "/gardening/flowers/#flower-52066", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52064, "name": "橙冰凌花", "icon": "assets/standalone/27298.png", "href": "/gardening/flowers/#flower-52063", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 51016, "name": "南天竹丛", "icon": "assets/standalone/19927.png", "href": "/gathering/all/#gather-51016", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 43112, "name": "白对虾", "icon": "assets/standalone/48370.png", "href": "/creatures/43112/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43113, "name": "丑招潮蟹", "icon": "assets/standalone/8244.png", "href": "/creatures/43113/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43114, "name": "斑蘑海胆", "icon": "assets/standalone/70149.png", "href": "/creatures/43114/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43004, "name": "螯龙虾", "icon": "assets/standalone/65248.png", "href": "/creatures/43004/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43018, "name": "心鸟蛤", "icon": "assets/standalone/80816.png", "href": "/creatures/43018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43020, "name": "裸掌盾牌蟹", "icon": "assets/standalone/16696.png", "href": "/creatures/43020/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43043, "name": "美人虾", "icon": "assets/standalone/17489.png", "href": "/creatures/43043/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43069, "name": "水晶蟹", "icon": "assets/standalone/72002.png", "href": "/creatures/43069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43072, "name": "秀丽硬壳寄居蟹", "icon": "assets/standalone/49097.png", "href": "/creatures/43072/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43115, "name": "皇金鲍", "icon": "assets/standalone/51456.png", "href": "/creatures/43115/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43116, "name": "拥剑梭子蟹", "icon": "assets/standalone/26589.png", "href": "/creatures/43116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43117, "name": "花斑箱蟹", "icon": "assets/standalone/60333.png", "href": "/creatures/43117/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43118, "name": "拟海螯虾", "icon": "assets/standalone/83380.png", "href": "/creatures/43118/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43119, "name": "猩猩海菊蛤", "icon": "assets/standalone/60431.png", "href": "/creatures/43119/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43032, "name": "火焰海胆", "icon": "assets/standalone/89336.png", "href": "/creatures/43032/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43120, "name": "大王具足虫", "icon": "assets/standalone/90465.png", "href": "/creatures/43120/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43121, "name": "肥胖秃头蟹", "icon": "assets/standalone/46518.png", "href": "/creatures/43121/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 87,
+    "name": "竹夜屿",
+    "region": "禾夏",
+    "plants": [
+      {"id": 50270, "name": "竹子", "icon": "assets/standalone/2033.png", "href": "/gathering/all/#gather-50270", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30231, "name": "竹子种子", "icon": "assets/standalone/6139.png", "href": "/gardening/chains/#chain-30231", "detail": "岛屿来源见 v2.2 星海参考图"},
+      {"id": 50274, "name": "杜鹃花丛", "icon": "assets/standalone/34439.png", "href": "/gathering/all/#gather-50274", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41001, "name": "三色锦鲤", "icon": "assets/standalone/51583.png", "href": "/creatures/41001/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41014, "name": "阴影钝鲈", "icon": "assets/standalone/48215.png", "href": "/creatures/41014/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41021, "name": "黄金鳉", "icon": "assets/standalone/35260.png", "href": "/creatures/41021/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41022, "name": "青竹鱼", "icon": "assets/standalone/17096.png", "href": "/creatures/41022/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41023, "name": "小盾鳢", "icon": "assets/standalone/24897.png", "href": "/creatures/41023/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41064, "name": "费氏舌鳎", "icon": "assets/standalone/94753.png", "href": "/creatures/41064/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41066, "name": "彩虹雷龙", "icon": "assets/standalone/68770.png", "href": "/creatures/41066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41070, "name": "花鳅", "icon": "assets/standalone/1416.png", "href": "/creatures/41070/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44057, "name": "晓褐蜻", "icon": "assets/standalone/18666.png", "href": "/creatures/44057/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44081, "name": "绿缘扁角叶甲", "icon": "assets/standalone/51878.png", "href": "/creatures/44081/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44082, "name": "黑紫蛱蝶", "icon": "assets/standalone/40166.png", "href": "/creatures/44082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44109, "name": "霸王叶春蜓", "icon": "assets/standalone/3698.png", "href": "/creatures/44109/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44110, "name": "两点赤锯锹", "icon": "assets/standalone/48544.png", "href": "/creatures/44110/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44111, "name": "网丝蛱蝶", "icon": "assets/standalone/6058.png", "href": "/creatures/44111/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 88,
+    "name": "雪矿屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50211, "name": "紫罗兰", "icon": "assets/standalone/62524.png", "href": "/gardening/flowers/#flower-50210", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50213, "name": "粉紫罗兰", "icon": "assets/standalone/6704.png", "href": "/gardening/flowers/#flower-50212", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52058, "name": "青紫罗兰", "icon": "assets/standalone/77418.png", "href": "/gardening/flowers/#flower-52057", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 51016, "name": "南天竹丛", "icon": "assets/standalone/19927.png", "href": "/gathering/all/#gather-51016", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44124, "name": "血红环瓢虫", "icon": "assets/standalone/10990.png", "href": "/creatures/44124/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44134, "name": "青山蜗牛", "icon": "assets/standalone/63529.png", "href": "/creatures/44134/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44159, "name": "蓝额疏脉蜻", "icon": "assets/standalone/14085.png", "href": "/creatures/44159/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44160, "name": "金斑黑花金龟", "icon": "assets/standalone/25714.png", "href": "/creatures/44160/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44161, "name": "行军蚁", "icon": "assets/standalone/7588.png", "href": "/creatures/44161/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44162, "name": "藤豹大蚕蛾", "icon": "assets/standalone/60887.png", "href": "/creatures/44162/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44163, "name": "宝绿灰蝶", "icon": "assets/standalone/19306.png", "href": "/creatures/44163/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44164, "name": "暴风雪豹纹守宫", "icon": "assets/standalone/1030.png", "href": "/creatures/44164/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44155, "name": "白金龟", "icon": "assets/standalone/29350.png", "href": "/creatures/44155/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44156, "name": "虎头蜂", "icon": "assets/standalone/10381.png", "href": "/creatures/44156/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44157, "name": "酢漿灰蝶", "icon": "assets/standalone/35297.png", "href": "/creatures/44157/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44158, "name": "白玉蜗牛", "icon": "assets/standalone/68205.png", "href": "/creatures/44158/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "other": [
+      {"id": 30129, "name": "石英", "icon": "assets/standalone/15682.png", "href": "/gathering/all/#gather-30129", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30130, "name": "铁矿石", "icon": "assets/standalone/44870.png", "href": "/gathering/all/#gather-30130", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30131, "name": "流金石", "icon": "assets/standalone/41905.png", "href": "/gathering/all/#gather-30131", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ]
+  },
+  {
+    "id": 89,
+    "name": "矿谷屿",
+    "region": "塔法",
+    "flowers": [
+      {"id": 52037, "name": "白大花马齿苋", "icon": "assets/standalone/29488.png", "href": "/gardening/flowers/#flower-52036", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52043, "name": "黄大花马齿苋", "icon": "assets/standalone/82045.png", "href": "/gardening/flowers/#flower-52042", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52040, "name": "紫大花马齿苋", "icon": "assets/standalone/66732.png", "href": "/gardening/flowers/#flower-52039", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44088, "name": "帝王彩吉丁", "icon": "assets/standalone/32574.png", "href": "/creatures/44088/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44090, "name": "红裙伪珍蛱蝶", "icon": "assets/standalone/85275.png", "href": "/creatures/44090/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44091, "name": "大王花金龟", "icon": "assets/standalone/68895.png", "href": "/creatures/44091/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44116, "name": "蓝大角花金龟", "icon": "assets/standalone/8952.png", "href": "/creatures/44116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "other": [
+      {"id": 30129, "name": "石英", "icon": "assets/standalone/15682.png", "href": "/gathering/all/#gather-30129", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30130, "name": "铁矿石", "icon": "assets/standalone/44870.png", "href": "/gathering/all/#gather-30130", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 30131, "name": "流金石", "icon": "assets/standalone/41905.png", "href": "/gathering/all/#gather-30131", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ]
+  },
+  {
+    "id": 90,
+    "name": "河口之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 91,
+    "name": "听麦之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 92,
+    "name": "热果之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 93,
+    "name": "杏鲍菇夜之屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 94,
+    "name": "果园屿",
+    "region": "塔法",
+    "plants": [
+      {"id": 51006, "name": "沙漠玫瑰丛", "icon": "assets/standalone/28669.png", "href": "/gathering/all/#gather-51006", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 120180, "name": "火龙果", "icon": "assets/standalone/40222.png", "href": "/gardening/crops/#fruit-120180", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 120181, "name": "奇异火龙果", "icon": "assets/standalone/5716.png", "href": "/gardening/crops/#fruit-120181", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 120182, "name": "丰硕火龙果", "icon": "assets/standalone/44413.png", "href": "/gardening/crops/#fruit-120182", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41052, "name": "黑珍珠鱂", "icon": "assets/standalone/29655.png", "href": "/creatures/41052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41053, "name": "帝王三间鱼", "icon": "assets/standalone/62847.png", "href": "/creatures/41053/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41055, "name": "蓝翼蓝珍珠", "icon": "assets/standalone/54633.png", "href": "/creatures/41055/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41056, "name": "暴君银板", "icon": "assets/standalone/19233.png", "href": "/creatures/41056/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41072, "name": "七彩水晶旗", "icon": "assets/standalone/18581.png", "href": "/creatures/41072/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41073, "name": "电光毒药灯", "icon": "assets/standalone/57595.png", "href": "/creatures/41073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44088, "name": "帝王彩吉丁", "icon": "assets/standalone/32574.png", "href": "/creatures/44088/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44090, "name": "红裙伪珍蛱蝶", "icon": "assets/standalone/85275.png", "href": "/creatures/44090/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44091, "name": "大王花金龟", "icon": "assets/standalone/68895.png", "href": "/creatures/44091/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44116, "name": "蓝大角花金龟", "icon": "assets/standalone/8952.png", "href": "/creatures/44116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111920, "name": "创想卡：向日葵花砖水池", "quantity": 1, "href": "/design-cards/#design-card-111920", "detail": "丰饶宝箱奖励组 1194（客户端表 575）"},
+      {"id": 52029, "name": "橙美人蕉种子", "quantity": 5, "href": "/gardening/chains/#chain-52029", "detail": "丰饶宝箱奖励组 1194（客户端表 575）"},
+      {"id": 52032, "name": "黄美人蕉种子", "quantity": 5, "href": "/gardening/chains/#chain-52032", "detail": "丰饶宝箱奖励组 1194（客户端表 575）"},
+      {"id": 52035, "name": "红美人蕉种子", "quantity": 5, "href": "/gardening/chains/#chain-52035", "detail": "丰饶宝箱奖励组 1194（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1194（客户端表 575）"}
+    ]
+  },
+  {
+    "id": 95,
+    "name": "矿谷星屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 97,
+    "name": "湖心屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 52055, "name": "青小丽花", "icon": "assets/standalone/7856.png", "href": "/gardening/flowers/#flower-52054", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41001, "name": "三色锦鲤", "icon": "assets/standalone/51583.png", "href": "/creatures/41001/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41021, "name": "黄金鳉", "icon": "assets/standalone/35260.png", "href": "/creatures/41021/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41022, "name": "青竹鱼", "icon": "assets/standalone/17096.png", "href": "/creatures/41022/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41023, "name": "小盾鳢", "icon": "assets/standalone/24897.png", "href": "/creatures/41023/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41066, "name": "彩虹雷龙", "icon": "assets/standalone/68770.png", "href": "/creatures/41066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 100,
+    "name": "矿谷星屿",
+    "region": "塔法"
+  },
+  {
+    "id": 102,
+    "name": "寻潭问路露屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 104,
+    "name": "雪栈之屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50207, "name": "黄小丽花", "icon": "assets/standalone/69712.png", "href": "/gardening/flowers/#flower-50206", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 51016, "name": "南天竹丛", "icon": "assets/standalone/19927.png", "href": "/gathering/all/#gather-51016", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41098, "name": "薄荷炫彩灯鱼", "icon": "assets/standalone/81520.png", "href": "/creatures/41098/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41099, "name": "伯氏妊丽鱼", "icon": "assets/standalone/17789.png", "href": "/creatures/41099/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41100, "name": "雪丽旗鳉", "icon": "assets/standalone/89479.png", "href": "/creatures/41100/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41101, "name": "带纹狗鱼", "icon": "assets/standalone/21745.png", "href": "/creatures/41101/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41102, "name": "写鲤", "icon": "assets/standalone/47648.png", "href": "/creatures/41102/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41103, "name": "黑鱼", "icon": "assets/standalone/31314.png", "href": "/creatures/41103/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41104, "name": "银龙鱼", "icon": "assets/standalone/73850.png", "href": "/creatures/41104/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41105, "name": "多鳞沙粒魟", "icon": "assets/standalone/94887.png", "href": "/creatures/41105/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41106, "name": "白斑狗鱼", "icon": "assets/standalone/81037.png", "href": "/creatures/41106/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41107, "name": "黑斑狗鱼", "icon": "assets/standalone/29603.png", "href": "/creatures/41107/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44124, "name": "血红环瓢虫", "icon": "assets/standalone/10990.png", "href": "/creatures/44124/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44134, "name": "青山蜗牛", "icon": "assets/standalone/63529.png", "href": "/creatures/44134/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44159, "name": "蓝额疏脉蜻", "icon": "assets/standalone/14085.png", "href": "/creatures/44159/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44160, "name": "金斑黑花金龟", "icon": "assets/standalone/25714.png", "href": "/creatures/44160/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44161, "name": "行军蚁", "icon": "assets/standalone/7588.png", "href": "/creatures/44161/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44162, "name": "藤豹大蚕蛾", "icon": "assets/standalone/60887.png", "href": "/creatures/44162/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44163, "name": "宝绿灰蝶", "icon": "assets/standalone/19306.png", "href": "/creatures/44163/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44164, "name": "暴风雪豹纹守宫", "icon": "assets/standalone/1030.png", "href": "/creatures/44164/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41082, "name": "银鱼", "icon": "assets/standalone/90136.png", "href": "/creatures/41082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41097, "name": "淡红墨头鱼", "icon": "assets/standalone/51735.png", "href": "/creatures/41097/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44155, "name": "白金龟", "icon": "assets/standalone/29350.png", "href": "/creatures/44155/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44156, "name": "虎头蜂", "icon": "assets/standalone/10381.png", "href": "/creatures/44156/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44157, "name": "酢漿灰蝶", "icon": "assets/standalone/35297.png", "href": "/creatures/44157/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44158, "name": "白玉蜗牛", "icon": "assets/standalone/68205.png", "href": "/creatures/44158/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 107,
+    "name": "林中听音之屿",
+    "region": "塔法",
+    "plants": [
+      {"id": 50345, "name": "龙血树", "icon": "assets/standalone/36145.png", "href": "/gathering/all/#gather-50345", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ]
+  },
+  {
+    "id": 108,
+    "name": "潮汐星屿：蝶悦星屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 113,
+    "name": "邂逅·岩矿迷行之屿",
+    "region": "NPC"
+  },
+  {
+    "id": 114,
+    "name": "邂逅·巡航路口之屿",
+    "region": "NPC"
+  },
+  {
+    "id": 116,
+    "name": "雪莓屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 52070, "name": "白冰凌花", "icon": "assets/standalone/12457.png", "href": "/gardening/flowers/#flower-52069", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52067, "name": "红冰凌花", "icon": "assets/standalone/47496.png", "href": "/gardening/flowers/#flower-52066", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52064, "name": "橙冰凌花", "icon": "assets/standalone/27298.png", "href": "/gardening/flowers/#flower-52063", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 120208, "name": "蓝莓", "icon": "assets/standalone/67404.png", "href": "/gardening/crops/#fruit-120208", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 120209, "name": "奇异蓝莓", "icon": "assets/standalone/93790.png", "href": "/gardening/crops/#fruit-120209", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 120210, "name": "丰硕蓝莓", "icon": "assets/standalone/95709.png", "href": "/gardening/crops/#fruit-120210", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 51016, "name": "南天竹丛", "icon": "assets/standalone/19927.png", "href": "/gathering/all/#gather-51016", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41098, "name": "薄荷炫彩灯鱼", "icon": "assets/standalone/81520.png", "href": "/creatures/41098/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41099, "name": "伯氏妊丽鱼", "icon": "assets/standalone/17789.png", "href": "/creatures/41099/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41100, "name": "雪丽旗鳉", "icon": "assets/standalone/89479.png", "href": "/creatures/41100/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41101, "name": "带纹狗鱼", "icon": "assets/standalone/21745.png", "href": "/creatures/41101/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41102, "name": "写鲤", "icon": "assets/standalone/47648.png", "href": "/creatures/41102/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41103, "name": "黑鱼", "icon": "assets/standalone/31314.png", "href": "/creatures/41103/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41104, "name": "银龙鱼", "icon": "assets/standalone/73850.png", "href": "/creatures/41104/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41105, "name": "多鳞沙粒魟", "icon": "assets/standalone/94887.png", "href": "/creatures/41105/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41106, "name": "白斑狗鱼", "icon": "assets/standalone/81037.png", "href": "/creatures/41106/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41107, "name": "黑斑狗鱼", "icon": "assets/standalone/29603.png", "href": "/creatures/41107/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44124, "name": "血红环瓢虫", "icon": "assets/standalone/10990.png", "href": "/creatures/44124/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44134, "name": "青山蜗牛", "icon": "assets/standalone/63529.png", "href": "/creatures/44134/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44159, "name": "蓝额疏脉蜻", "icon": "assets/standalone/14085.png", "href": "/creatures/44159/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44160, "name": "金斑黑花金龟", "icon": "assets/standalone/25714.png", "href": "/creatures/44160/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44161, "name": "行军蚁", "icon": "assets/standalone/7588.png", "href": "/creatures/44161/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44162, "name": "藤豹大蚕蛾", "icon": "assets/standalone/60887.png", "href": "/creatures/44162/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44163, "name": "宝绿灰蝶", "icon": "assets/standalone/19306.png", "href": "/creatures/44163/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44164, "name": "暴风雪豹纹守宫", "icon": "assets/standalone/1030.png", "href": "/creatures/44164/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41082, "name": "银鱼", "icon": "assets/standalone/90136.png", "href": "/creatures/41082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41097, "name": "淡红墨头鱼", "icon": "assets/standalone/51735.png", "href": "/creatures/41097/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44155, "name": "白金龟", "icon": "assets/standalone/29350.png", "href": "/creatures/44155/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44156, "name": "虎头蜂", "icon": "assets/standalone/10381.png", "href": "/creatures/44156/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44157, "name": "酢漿灰蝶", "icon": "assets/standalone/35297.png", "href": "/creatures/44157/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44158, "name": "白玉蜗牛", "icon": "assets/standalone/68205.png", "href": "/creatures/44158/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 117,
+    "name": "花园之屿",
+    "region": "禾夏",
+    "plants": [
+      {"id": 50235, "name": "栀子花丛", "icon": "assets/standalone/68666.png", "href": "/gathering/all/#gather-50235", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50274, "name": "杜鹃花丛", "icon": "assets/standalone/34439.png", "href": "/gathering/all/#gather-50274", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44057, "name": "晓褐蜻", "icon": "assets/standalone/18666.png", "href": "/creatures/44057/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44081, "name": "绿缘扁角叶甲", "icon": "assets/standalone/51878.png", "href": "/creatures/44081/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44082, "name": "黑紫蛱蝶", "icon": "assets/standalone/40166.png", "href": "/creatures/44082/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44109, "name": "霸王叶春蜓", "icon": "assets/standalone/3698.png", "href": "/creatures/44109/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44110, "name": "两点赤锯锹", "icon": "assets/standalone/48544.png", "href": "/creatures/44110/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44111, "name": "网丝蛱蝶", "icon": "assets/standalone/6058.png", "href": "/creatures/44111/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111845, "name": "创想卡：拾穗麦草围栏", "quantity": 1, "href": "/design-cards/#design-card-111845", "detail": "丰饶宝箱奖励组 1192（客户端表 575）"},
+      {"id": 52059, "name": "青紫罗兰种子", "quantity": 5, "href": "/gardening/chains/#chain-52059", "detail": "丰饶宝箱奖励组 1192（客户端表 575）"},
+      {"id": 30249, "name": "粉紫罗兰种子", "quantity": 5, "href": "/gardening/chains/#chain-30249", "detail": "丰饶宝箱奖励组 1192（客户端表 575）"},
+      {"id": 30248, "name": "紫罗兰种子", "quantity": 5, "href": "/gardening/chains/#chain-30248", "detail": "丰饶宝箱奖励组 1192（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1192（客户端表 575）"}
+    ]
+  },
+  {
+    "id": 118,
+    "name": "仙人掌路之屿",
+    "region": "塔法",
+    "plants": [
+      {"id": 50362, "name": "仙人掌", "icon": "assets/standalone/16437.png", "href": "/gathering/all/#gather-50362", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ]
+  },
+  {
+    "id": 119,
+    "name": "弈田之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 120,
+    "name": "小石扎营之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 121,
+    "name": "港岸屿",
+    "region": "塔法",
+    "flowers": [
+      {"id": 52046, "name": "蓝百子莲", "icon": "assets/standalone/19276.png", "href": "/gardening/flowers/#flower-52045", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52049, "name": "紫百子莲", "icon": "assets/standalone/66940.png", "href": "/gardening/flowers/#flower-52048", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52052, "name": "白百子莲", "icon": "assets/standalone/24252.png", "href": "/gardening/flowers/#flower-52051", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41255, "name": "花尾燕魟", "icon": "assets/standalone/9245.png", "href": "/creatures/41255/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41256, "name": "蓝唐王鱼", "icon": "assets/standalone/26546.png", "href": "/creatures/41256/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41262, "name": "大黄鱼", "icon": "assets/standalone/61947.png", "href": "/creatures/41262/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41276, "name": "蓝刺尾鱼", "icon": "assets/standalone/84235.png", "href": "/creatures/41276/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41281, "name": "四线拉隆鱼", "icon": "assets/standalone/33247.png", "href": "/creatures/41281/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41282, "name": "黄鳍金枪鱼", "icon": "assets/standalone/6394.png", "href": "/creatures/41282/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41283, "name": "虹彩鹦嘴鱼", "icon": "assets/standalone/41870.png", "href": "/creatures/41283/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41284, "name": "鞭尾魟", "icon": "assets/standalone/73562.png", "href": "/creatures/41284/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41287, "name": "小丑鱼", "icon": "assets/standalone/38100.png", "href": "/creatures/41287/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41288, "name": "双带狐狸鱼", "icon": "assets/standalone/17739.png", "href": "/creatures/41288/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 122,
+    "name": "滩岸之屿",
+    "region": "塔法",
+    "creatures": [
+      {"id": 43004, "name": "螯龙虾", "icon": "assets/standalone/65248.png", "href": "/creatures/43004/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43030, "name": "海神后海螯虾", "icon": "assets/standalone/27472.png", "href": "/creatures/43030/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 123,
+    "name": "矿层之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 124,
+    "name": "龙虾屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50211, "name": "紫罗兰", "icon": "assets/standalone/62524.png", "href": "/gardening/flowers/#flower-50210", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50213, "name": "粉紫罗兰", "icon": "assets/standalone/6704.png", "href": "/gardening/flowers/#flower-50212", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52058, "name": "青紫罗兰", "icon": "assets/standalone/77418.png", "href": "/gardening/flowers/#flower-52057", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 43004, "name": "螯龙虾", "icon": "assets/standalone/65248.png", "href": "/creatures/43004/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43018, "name": "心鸟蛤", "icon": "assets/standalone/80816.png", "href": "/creatures/43018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43023, "name": "蓝礼服海胆", "icon": "assets/standalone/48403.png", "href": "/creatures/43023/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43043, "name": "美人虾", "icon": "assets/standalone/17489.png", "href": "/creatures/43043/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43069, "name": "水晶蟹", "icon": "assets/standalone/72002.png", "href": "/creatures/43069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43072, "name": "秀丽硬壳寄居蟹", "icon": "assets/standalone/49097.png", "href": "/creatures/43072/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43115, "name": "皇金鲍", "icon": "assets/standalone/51456.png", "href": "/creatures/43115/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43116, "name": "拥剑梭子蟹", "icon": "assets/standalone/26589.png", "href": "/creatures/43116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43117, "name": "花斑箱蟹", "icon": "assets/standalone/60333.png", "href": "/creatures/43117/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43118, "name": "拟海螯虾", "icon": "assets/standalone/83380.png", "href": "/creatures/43118/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43119, "name": "猩猩海菊蛤", "icon": "assets/standalone/60431.png", "href": "/creatures/43119/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43120, "name": "大王具足虫", "icon": "assets/standalone/90465.png", "href": "/creatures/43120/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43121, "name": "肥胖秃头蟹", "icon": "assets/standalone/46518.png", "href": "/creatures/43121/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43112, "name": "白对虾", "icon": "assets/standalone/48370.png", "href": "/creatures/43112/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43113, "name": "丑招潮蟹", "icon": "assets/standalone/8244.png", "href": "/creatures/43113/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 43114, "name": "斑蘑海胆", "icon": "assets/standalone/70149.png", "href": "/creatures/43114/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ]
+  },
+  {
+    "id": 125,
+    "name": "蒜园屿",
+    "region": "禾夏",
+    "flowers": [
+      {"id": 50215, "name": "白风铃草", "icon": "assets/standalone/90030.png", "href": "/gardening/flowers/#flower-50214", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52061, "name": "黄风铃草", "icon": "assets/standalone/5644.png", "href": "/gardening/flowers/#flower-52060", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50217, "name": "青风铃草", "icon": "assets/standalone/78721.png", "href": "/gardening/flowers/#flower-50216", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 120166, "name": "大蒜", "icon": "assets/standalone/47955.png", "href": "/gardening/crops/#fruit-120166", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 120164, "name": "大蒜种子", "icon": "assets/standalone/34151.png", "href": "/gardening/crops/#fruit-120166", "detail": "岛屿来源见 v2.2 星海参考图"},
+      {"id": 120167, "name": "奇异大蒜", "icon": "assets/standalone/40220.png", "href": "/gardening/crops/#fruit-120167", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 120168, "name": "丰硕大蒜", "icon": "assets/standalone/52624.png", "href": "/gardening/crops/#fruit-120168", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "creatures": [
+      {"id": 41001, "name": "三色锦鲤", "icon": "assets/standalone/51583.png", "href": "/creatures/41001/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41021, "name": "黄金鳉", "icon": "assets/standalone/35260.png", "href": "/creatures/41021/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41022, "name": "青竹鱼", "icon": "assets/standalone/17096.png", "href": "/creatures/41022/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41023, "name": "小盾鳢", "icon": "assets/standalone/24897.png", "href": "/creatures/41023/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41066, "name": "彩虹雷龙", "icon": "assets/standalone/68770.png", "href": "/creatures/41066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 112115, "name": "创想卡：拾穗麦草桶", "quantity": 1, "href": "/design-cards/#design-card-112115", "detail": "丰饶宝箱奖励组 1193（客户端表 575）"},
+      {"id": 30250, "name": "白风铃草种子", "quantity": 5, "href": "/gardening/chains/#chain-30250", "detail": "丰饶宝箱奖励组 1193（客户端表 575）"},
+      {"id": 30251, "name": "青风铃草种子", "quantity": 5, "href": "/gardening/chains/#chain-30251", "detail": "丰饶宝箱奖励组 1193（客户端表 575）"},
+      {"id": 52062, "name": "黄风铃草种子", "quantity": 5, "href": "/gardening/chains/#chain-52062", "detail": "丰饶宝箱奖励组 1193（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1193（客户端表 575）"}
+    ]
+  },
+  {
+    "id": 126,
+    "name": "奇遇热椒之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 127,
+    "name": "立柱之屿",
+    "region": "塔法"
+  },
+  {
+    "id": 128,
+    "name": "滩野灰矿之屿",
+    "region": "禾夏"
+  },
+  {
+    "id": 129,
+    "name": "掌刺屿",
+    "region": "塔法",
+    "flowers": [
+      {"id": 52028, "name": "橙美人蕉", "icon": "assets/standalone/53789.png", "href": "/gardening/flowers/#flower-52027", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52031, "name": "黄美人蕉", "icon": "assets/standalone/78472.png", "href": "/gardening/flowers/#flower-52030", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 52034, "name": "红美人蕉", "icon": "assets/standalone/29888.png", "href": "/gardening/flowers/#flower-52033", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"}
+    ],
+    "plants": [
+      {"id": 50362, "name": "仙人掌", "icon": "assets/standalone/16437.png", "href": "/gathering/all/#gather-50362", "detail": "客户端岛屿配置 ed.obb 表 667，字段 27"},
+      {"id": 50363, "name": "仙人掌种子", "icon": "assets/standalone/61942.png", "href": "/gardening/chains/#chain-50363", "detail": "岛屿来源见 v2.2 星海参考图"}
+    ],
+    "creatures": [
+      {"id": 41011, "name": "太阳鱼", "icon": "assets/standalone/81860.png", "href": "/creatures/41011/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41013, "name": "青鳉", "icon": "assets/standalone/8561.png", "href": "/creatures/41013/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41018, "name": "红鲑", "icon": "assets/standalone/40771.png", "href": "/creatures/41018/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41052, "name": "黑珍珠鱂", "icon": "assets/standalone/29655.png", "href": "/creatures/41052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41053, "name": "帝王三间鱼", "icon": "assets/standalone/62847.png", "href": "/creatures/41053/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41055, "name": "蓝翼蓝珍珠", "icon": "assets/standalone/54633.png", "href": "/creatures/41055/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41056, "name": "暴君银板", "icon": "assets/standalone/19233.png", "href": "/creatures/41056/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41069, "name": "红纹鳜", "icon": "assets/standalone/89192.png", "href": "/creatures/41069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41072, "name": "七彩水晶旗", "icon": "assets/standalone/18581.png", "href": "/creatures/41072/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 41073, "name": "电光毒药灯", "icon": "assets/standalone/57595.png", "href": "/creatures/41073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44052, "name": "独角仙", "icon": "assets/standalone/3591.png", "href": "/creatures/44052/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44066, "name": "琉璃小灰蝶", "icon": "assets/standalone/94991.png", "href": "/creatures/44066/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44069, "name": "青带凤蝶", "icon": "assets/standalone/45000.png", "href": "/creatures/44069/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44073, "name": "疆星步甲", "icon": "assets/standalone/29112.png", "href": "/creatures/44073/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44088, "name": "帝王彩吉丁", "icon": "assets/standalone/32574.png", "href": "/creatures/44088/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44090, "name": "红裙伪珍蛱蝶", "icon": "assets/standalone/85275.png", "href": "/creatures/44090/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44091, "name": "大王花金龟", "icon": "assets/standalone/68895.png", "href": "/creatures/44091/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44096, "name": "甘薯龟花金虫", "icon": "assets/standalone/90620.png", "href": "/creatures/44096/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44108, "name": "气步甲", "icon": "assets/standalone/16265.png", "href": "/creatures/44108/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"},
+      {"id": 44116, "name": "蓝大角花金龟", "icon": "assets/standalone/8952.png", "href": "/creatures/44116/", "detail": "客户端岛屿配置 ed.obb 表 667，字段 26"}
+    ],
+    "abundanceChest": [
+      {"id": 111856, "name": "创想卡：向日葵遮阳伞", "quantity": 1, "href": "/design-cards/#design-card-111856", "detail": "丰饶宝箱奖励组 1184（客户端表 575）"},
+      {"id": 52035, "name": "红美人蕉种子", "quantity": 20, "href": "/gardening/chains/#chain-52035", "detail": "丰饶宝箱奖励组 1184（客户端表 575）"},
+      {"id": 200002, "name": "碎钱", "quantity": 200, "detail": "丰饶宝箱奖励组 1184（客户端表 575）"}
+    ]
+  },
+  {
+    "id": 131,
+    "name": "邂逅·即兴戏影之屿",
+    "region": "NPC"
+  },
+  {
+    "id": 132,
+    "name": "邂逅·硕果压枝之屿",
+    "region": "NPC"
+  },
+  {
+    "id": 133,
+    "name": "邂逅·旧时故园之屿",
+    "region": "NPC"
+  }
+]

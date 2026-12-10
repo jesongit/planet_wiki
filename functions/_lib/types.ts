@@ -21,8 +21,9 @@ export interface MarketCatalog {
       cropId: number;
       /** 作物名，如「小麦」 */
       name: string;
-      /** 种子图标 */
+      /** 普通作物产物图标 */
       icon: string | null;
+      iconTier?: import("../../src/lib/catalog-quality.ts").IconTier;
       galaxyId: string | null;
       /** 该作物的价格区间；null（或缺失）时回退到全局 crops.priceMin / priceMax */
       priceMin: number | null;
@@ -33,7 +34,7 @@ export interface MarketCatalog {
     priceMax: number;
   };
   shop: {
-    items: { itemId: number; name: string; icon: string | null; price: number | null; tabs: string[] }[];
+    items: { itemId: number; name: string; icon: string | null; qualityRank?: number; price: number | null; tabs: string[] }[];
   };
 }
 
@@ -69,6 +70,7 @@ export type MarketChannel = "crops" | "shop";
 
 export interface ShopItem {
   itemId: number;
+  inside?: boolean;
 }
 
 /** 列表接口里的商品时间、举报数和点赞数，参考价由前端查目录。 */

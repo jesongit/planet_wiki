@@ -1,14 +1,17 @@
 ---
 import Pic from "@/components/Pic.astro";
 import { neighborGiftHref } from "@/lib/neighbor-gifts";
+import { giftGuideAffinity, giftGuideSource } from "@/lib/neighbor-gift-affinity";
 
 interface Props {
   item: { id: number; name: string; icon?: string | null };
+  npcId: number;
   preference: "like" | "dislike";
   compact?: boolean;
 }
 
-const { item, preference, compact = false } = Astro.props;
+const { item, npcId, preference, compact = false } = Astro.props;
+const points = preference === "like" ? giftGuideAffinity[npcId]?.[item.id] : undefined;
 const href = neighborGiftHref(item);
 const Tag = href ? "a" : "span";
 ---
@@ -19,4 +22,5 @@ const Tag = href ? "a" : "span";
 >
   <Pic path={item.icon} alt="" class={compact ? "pill-icon" : undefined} />
   <span>{item.name}</span>
+  {points && <span class:list={["tag tag-xs neighbor-affinity", { "is-four": points === 4 }]} title={giftGuideSource}>+{points}</span>}
 </Tag>

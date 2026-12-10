@@ -1,15 +1,19 @@
 ---
+import { COOKING_STAR_LEVELS, CREATURE_STAR_LEVELS } from "@/lib/journal-backup";
+
 interface Props {
   kind: string;
   id: number | string;
   craft?: boolean;
   compact?: boolean;
   inline?: boolean;
-  collectOnly?: boolean;
   showOnLoad?: boolean;
-  trackCreatureStars?: boolean;
+  creatureStarPoints?: readonly number[];
+  outsideCodex?: boolean;
 }
-const { kind, id, craft, compact = false, inline = false, collectOnly = false, showOnLoad = false, trackCreatureStars = false } = Astro.props;
+const { kind, id, craft, compact = false, inline = false, showOnLoad = false, creatureStarPoints, outsideCodex = false } = Astro.props;
+const starLevels = kind === "creatures" ? CREATURE_STAR_LEVELS : kind === "cooking" ? COOKING_STAR_LEVELS : undefined;
+const starGroupLabel = kind === "cooking" ? "菜肴熟练度" : "生物标记星级";
 ---
 
 <div
@@ -18,7 +22,7 @@ const { kind, id, craft, compact = false, inline = false, collectOnly = false, s
   data-entry-actions
   data-kind={kind}
   data-id={id}
-  data-track-creature-stars={trackCreatureStars ? "" : undefined}
+  data-outside-codex={outsideCodex ? "" : undefined}
   hidden={!showOnLoad}
 >
   {craft && (
@@ -37,31 +41,32 @@ const { kind, id, craft, compact = false, inline = false, collectOnly = false, s
     </button>
   )}
 
-  {!collectOnly && (
+  {starLevels ? (
+    <div class="creature-stars" role="group" aria-label={starGroupLabel} data-star-group={starGroupLabel}>
+      {starLevels.map((level) => {
+        const points = creatureStarPoints?.[level - 1];
+        const label = (kind === "cooking" ? `将熟练度标记为 ${level} 星` : `标记为 ${level} 星`)
+          + (points === undefined ? "" : ` · 累计 ${points} 分`)
+          + (outsideCodex ? " · 不计入图鉴收藏值" : "");
+        return (
+          <button class="entry-icon-btn creature-star" type="button" data-action="entry-star"
+            data-entry-star={level} data-star-label={label} title={label} aria-label={label} aria-pressed="false">
+          </button>
+        );
+      })}
+    </div>
+  ) : (
     <button
-      class="entry-icon-btn is-wish"
+      class="entry-icon-btn is-collect"
       type="button"
-      data-action="wishlist"
-      title="加入心愿单"
-      aria-label="加入心愿单"
+      data-action="collect"
+      title="标记"
+      aria-label="标记"
       aria-pressed="false"
     >
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
-        <path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z" />
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 6 9 17l-5-5" />
       </svg>
     </button>
   )}
-
-  <button
-    class="entry-icon-btn is-collect"
-    type="button"
-    data-action="collect"
-    title="标记"
-    aria-label="标记"
-    aria-pressed="false"
-  >
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  </button>
 </div>

@@ -2,9 +2,11 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { load, asset, avatar, groups } from "@/lib/wiki";
 import Pic from "@/components/Pic.astro";
-import Actions from "@/components/Actions.astro";
 import NeighborGift from "@/components/NeighborGift.astro";
+import NeighborGiftTags from "@/components/NeighborGiftTags.astro";
 import { giftPreferences } from "@/lib/neighbor-gifts";
+import { neighborEncounters } from "@/lib/neighbor-encounters";
+import { starseaIslandHref } from "@/lib/starsea-travel";
 
 export function getStaticPaths() {
   return load("neighbors").map((neighbor) => ({
@@ -15,6 +17,8 @@ export function getStaticPaths() {
 
 const { neighbor: n } = Astro.props;
 const av = avatar(n.npcId);
+const encounter = neighborEncounters[n.npcId];
+const encounterIsland = encounter?.islandId ? load("world").islands.find(({ id }) => id === encounter.islandId) : undefined;
 const materials = load("materials");
 const itemIcons = new Map<number, string>();
 for (const item of [...load("furniture").items, ...load("creatures")]) {
@@ -47,10 +51,19 @@ const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
       </div>
       <div class="neighbor-profile-meta">
         <div class="detail-title-bar">
-          <h2 class="detail-entry-title">{n.name}</h2>
+          <div class="neighbor-heading">
+            <div class="neighbor-name-row">
+              <h2 class="detail-entry-title">{n.name}</h2>
+              {n.birthday && <span class="card-tier-pill neighbor-birthday">生日 · {n.birthday.month}月{n.birthday.day}日</span>}
+            </div>
+            <div class="neighbor-sub-tags">
+              <span class="tag tag-xs neighbor-area">邂逅区域 · {encounter?.area ?? "其他"}</span>
+            </div>
+          </div>
           <a class="tag tag-link" href="/neighbors/">← 返回友邻档案</a>
         </div>
         <div class="card-meta">
+          {encounterIsland && <a class="tag tag-link tag-blue" href={starseaIslandHref(encounterIsland.id)}>初遇岛屿 · {encounterIsland.name}</a>}
           <span class="tag tag-gold">亲密度任务 {n.affinity.length} 项</span>
           <span class="tag tag-blue">家装委托 {n.decor.length} 项</span>
           <span class="tag tag-purple">友邻故事 {n.stories.length} 篇</span>
@@ -83,21 +96,22 @@ const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
         {giftPreferences.map(({ key, label, tone }) => (
           <div class:list={["pref-panel", `is-${key}`]}>
             <div class="pref-panel-head">
-              <span class:list={["tag", tone]}>{label}</span>
+              <span class:list={["tag neighbor-pref-label", tone]}>{label}</span>
               <span>{n.prefs[key].length} 项</span>
             </div>
             {n.prefs[key].length ? (
               <div class="mat-list">
-                {n.prefs[key].map((item) => <NeighborGift item={item} preference={key} />)}
+                {n.prefs[key].map((item) => <NeighborGift item={item} npcId={n.npcId} preference={key} />)}
               </div>
             ) : (
-              <p class="detail-text">暂无{label}记录</p>
+              <p class="detail-text">暂无具名{label}</p>
             )}
           </div>
         ))}
       </div>
-      {n.prefs.neutralNote && (
-        <p class="detail-text">“好感”档暂无推荐物品。</p>
+      <NeighborGiftTags npcId={n.npcId} />
+      {!!n.clientDetails?.gift_preference?.length && (
+        <p class="detail-text">偏爱礼物的亲密度点数参考小铭同学qaQ233整理的《三测友邻礼物偏好》。</p>
       )}
     </section>
 
@@ -148,8 +162,8 @@ const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
         <p class="detail-text">暂无收录任务。</p>
       ) : (
         <div class="affinity-list">
-          {n.affinity.map((a, i) => (
-            <div class="kv-item affinity-row" data-entry-name={n.name + " · 等级 " + a.tier + " " + a.title}>
+          {n.affinity.map((a) => (
+            <div class="kv-item affinity-row">
               <div class="affinity-row-main">
                 <span class="tag tag-gold">Lv.{a.tier}</span>
                 <div>
@@ -159,7 +173,6 @@ const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
                   </div>
                 </div>
               </div>
-              <Actions kind="affinity" id={n.npcId + "-" + i} compact />
             </div>
           ))}
         </div>

@@ -1,0 +1,87 @@
+---
+interface Props {
+  placeholder: string;
+  label: string;
+  shop?: boolean;
+  consignments?: boolean;
+}
+const { placeholder, label, shop = false, consignments = false } = Astro.props;
+const grouped = shop || consignments;
+const filterId = shop ? "market-shelf-filters" : "market-consignment-filters";
+---
+
+<div class="toolbar filter-panel market-filters" data-market-filters>
+  <div class="filter-search-row">
+    <div class="filter-search-box">
+      <input type="search" class="input-box" data-search placeholder={placeholder} aria-label={label} />
+      <button class="filter-clear-btn" type="button" data-clear-search hidden>清除</button>
+    </div>
+    <div class="filter-quick-tools">
+      {grouped && <button class="filter-collapse-btn" type="button" aria-controls={filterId} aria-expanded="true">收起筛选 ▴</button>}
+      {shop && <button class="filter-reset-btn" type="button" data-reset-filters hidden>重置筛选</button>}
+      <output class="count-badge" data-filter-count hidden></output>
+    </div>
+  </div>
+  {grouped && (
+    <>
+      <div class="filter-collapsible" id={filterId}>
+        <div class="filter-panel-rows">
+          <div class="filter-group-row">
+            <span class="filter-group-label">{shop ? "货架" : "分类"}</span>
+            <div class="filter-group-pills" data-tabs role="group" aria-label={shop ? "按货架筛选" : "按寄售分类筛选"}></div>
+          </div>
+          {consignments && (
+            <div class="filter-group-row">
+              <span class="filter-group-label">特质</span>
+              <div class="filter-group-pills" data-consignment-traits role="group" aria-label="按寄售特质筛选"></div>
+            </div>
+          )}
+        </div>
+      </div>
+      <nav class="catalog-pagination is-top" aria-label={shop ? "上架商品分页" : "寄售卡片分页"} data-market-pager hidden>
+        <span class="catalog-pagination-label" data-page-label role="status" aria-atomic="true"></span>
+        <div class="catalog-pagination-controls">
+          <button class="page-btn page-arrow" type="button" data-page-prev aria-label="上一页" disabled>‹</button>
+          <ol class="catalog-pagination-numbers" data-page-numbers aria-label="选择页码"></ol>
+          <button class="page-btn page-arrow" type="button" data-page-next aria-label="下一页" disabled>›</button>
+        </div>
+      </nav>
+    </>
+  )}
+</div>
+
+<script>
+  for (const panel of document.querySelectorAll<HTMLElement>("[data-market-filters]")) {
+    const input = panel.querySelector<HTMLInputElement>("[data-search]")!;
+    const clear = panel.querySelector<HTMLButtonElement>("[data-clear-search]")!;
+    const syncClear = () => { clear.hidden = !input.value; };
+    input.addEventListener("input", syncClear);
+    clear.addEventListener("click", () => {
+      input.value = "";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    });
+    window.addEventListener("pageshow", syncClear);
+    syncClear();
+
+    const toggle = panel.querySelector<HTMLButtonElement>(".filter-collapse-btn");
+    const rows = panel.querySelector<HTMLElement>(".filter-collapsible");
+    if (toggle && rows) {
+      const setCollapsed = (collapsed: boolean) => {
+        rows.hidden = collapsed;
+        toggle.setAttribute("aria-expanded", String(!collapsed));
+        toggle.textContent = collapsed ? "展开筛选 ▾" : "收起筛选 ▴";
+      };
+      setCollapsed(matchMedia("(max-width: 760px)").matches);
+      rows.dataset.ready = "";
+      toggle.addEventListener("click", () => setCollapsed(!rows.hidden));
+    }
+  }
+</script>
+
+<style>
+  .market-filters .filter-quick-tools:not(:has(:not([hidden]))) { display: none; }
+  @media (max-width: 460px) {
+    .market-filters .filter-search-row { flex-wrap: wrap; }
+  }
+</style>

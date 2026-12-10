@@ -130,8 +130,11 @@ export function validateShopItems(input: unknown, index: CatalogIndex): Result<S
     const itemId = toInt(row.itemId);
     if (itemId === null || !index.itemIds.has(itemId)) return invalid(`${field}.itemId`, "未知的商品，请重新选择");
     if (seen.has(itemId)) return invalid(`${field}.itemId`, "同一件商品只能添加一次");
+    if (row.inside !== undefined && typeof row.inside !== "boolean") {
+      return invalid(`${field}.inside`, "商店内部标记需要为是或否");
+    }
     seen.add(itemId);
-    out.push({ itemId });
+    out.push(row.inside === undefined ? { itemId } : { itemId, inside: row.inside });
   }
   return { ok: true, value: out };
 }

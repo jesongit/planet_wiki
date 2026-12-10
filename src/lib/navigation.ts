@@ -1,5 +1,9 @@
+import { supplementalCatalogs } from "./supplemental-catalogs";
+
+const supplementalLinks = supplementalCatalogs.map(({ kind, title }) => [title, `/${kind}/`] as const);
+
 // sections：全站路径表，供 BaseLayout 面包屑（父级）与下方 navigation 取链接使用。
-// 菜单上已移除的条目仍需保留在此，以便子页（如 /cooking/xxx/）生成正确的面包屑。
+// 菜单上已移除的父级条目仍需保留在此，以便子页生成正确的面包屑。
 export const sections = [
   ["首页", "/"],
   ["捕捉", "/creatures/"],
@@ -14,12 +18,18 @@ export const sections = [
   ["成就", "/achievements/"],
   ["野外采集大全", "/gathering/all/"],
   ["生长链", "/gardening/chains/"],
+  ["星海旅行", "/starsea-travel/"],
   ["星海奇季", "/world/"],
-  ["花卉杂交路线", "/gardening/flowers/crossbreeding/"],
+  ["络米购物", "/loomix-shopping/"],
+  ["种植培育", "/gardening/cultivation/"],
+  ["菜价计算", "/guides/cooking-value/"],
+  ["家装设计", "/guides/decoration/"],
   ["格连商店", "/shop/"],
-  ["互助", "/mutual/"],
-  ["今日菜价", "/mutual/crops/"],
-  ["格连商店", "/mutual/shop/"],
+  ["创想卡", "/design-cards/"],
+  ["街市商店", "/bazaar-shop/"],
+  ["动作", "/actions/"],
+  ...supplementalLinks,
+  ["市场", "/mutual/"],
 ] as const;
 
 type SectionPath = (typeof sections)[number][1];
@@ -35,7 +45,6 @@ export const codexSections = [
   ["furniture", "家具图鉴", "/furniture/", "家具"],
   ["appearance", "服饰图鉴", "/appearance/", "服饰"],
   ["materials", "其他图鉴", "/gathering/", "其他"],
-  ["shop", "格连商店图鉴", "/shop/", "商店"],
 ] as const;
 // 导航菜单用第 4 项（菜单显示名）；完整名称仍保留在 codexSections 第 2 项
 export const codexLinks = codexSections.map(([, , href, menuLabel]) => [menuLabel, href] as const);
@@ -43,14 +52,21 @@ export const CODEX_NAV_LABEL = "万象收藏";
 
 export const navigation = [
   { label: "首页", links: linksFor("/") },
-  { label: "今日菜价", links: linksFor("/mutual/crops/") },
-  { label: "格连商店", links: linksFor("/mutual/shop/") },
-  { label: "络米足迹", links: linksFor("/achievements/") },
-  { label: "友邻", links: linksFor("/neighbors/") },
+  { label: "市场", links: linksFor("/mutual/") },
+  { label: "成就", links: linksFor("/achievements/") },
   { label: CODEX_NAV_LABEL, links: codexLinks },
+  { label: "友邻", links: linksFor("/neighbors/") },
+  {
+    label: "攻略",
+    links: [...linksFor("/starsea-travel/"), ...linksFor("/gardening/cultivation/", "/guides/cooking-value/", "/guides/decoration/")],
+  },
+  {
+    label: "图鉴",
+    links: [...linksFor("/loomix-shopping/", "/shop/", "/design-cards/", "/bazaar-shop/", "/actions/"), ...supplementalLinks],
+  },
   {
     label: "更多",
-    links: linksFor("/gardening/chains/", "/world/", "/furniture/sets/", "/appearance/sets/", "/gardening/flowers/crossbreeding/"),
+    links: linksFor("/gardening/chains/", "/world/", "/furniture/sets/", "/appearance/sets/"),
   },
 ];
 

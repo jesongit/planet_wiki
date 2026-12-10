@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { CatalogSource, SupplementalCatalogEntry, SupplementalCatalogKind } from "./supplemental-catalogs";
+import type { IslandResources, StarseaMap } from "./starsea-travel";
 
 type CookingRecipe = (typeof import("../../public/data/cooking.json"))[number] & {
   baseStamina?: { points: number; dataRevision: number };
@@ -104,10 +106,17 @@ type Datasets = {
   meta: typeof import("../../public/data/meta.json");
   neighbors: typeof import("../../public/data/neighbors.json");
   world: typeof import("../../public/data/world.json");
+  "starsea-travel": IslandResources[];
+  "starsea-map": { maps: StarseaMap[] };
+  "tv-shopping": typeof import("../../public/data/tv-shopping.json");
+  "design-card-icons": typeof import("../../public/data/design-card-icons.json");
+  currencies: typeof import("../../public/data/currencies.json");
+  "bazaar-shop": typeof import("../../public/data/bazaar-shop.json");
+  actions: (typeof import("../../public/data/actions.json")[number] & { sources?: CatalogSource[] })[];
   materials: Record<string, { name: string; en: string; source: string; sourceDesc?: string; status?: string; icon: string }>;
   "recipe-ingredients": { _status: Record<string, string> } & Record<string,
     { itemId: number; name: string; icon: string }[] | Record<string, string>>;
-};
+} & Record<SupplementalCatalogKind, SupplementalCatalogEntry[]>;
 
 const publicDir = join(process.cwd(), "public");
 const cache: Partial<Datasets> = {};

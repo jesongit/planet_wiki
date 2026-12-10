@@ -133,6 +133,34 @@
   box-sizing: border-box;
 }
 
+/* 页面与内部滚动区域统一使用兑换码列表的细圆角滑块。 */
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 99px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
 /* 官网同款奶油手绘星星鼠标样式 */
 html,
 body,
@@ -505,10 +533,6 @@ textarea {
 }
 
 .badge-dot[hidden] {
-  display: none;
-}
-
-.mobile-menu-btn {
   display: none;
 }
 
@@ -4022,11 +4046,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   .nav-drop-trigger { padding-inline: 8px; }
 }
 
-@media (max-width: 1020px) {
-  .main-nav { display: none; }
-  .mobile-menu-btn { display: inline-grid; }
-}
-
 @media (max-width: 860px) {
   .portal-grid,
   .portal-grid-compact,
@@ -4108,7 +4127,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 }
 
 .nav-drop-trigger::-webkit-details-marker,
-.mobile-journal > summary::-webkit-details-marker,
 .staples-drawer > summary::-webkit-details-marker,
 .accordion-item > summary::-webkit-details-marker {
   display: none;
@@ -4150,47 +4168,44 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 /* 移动端导航抽屉 */
 .mobile-journal {
   display: none;
-  position: relative;
-}
-
-.mobile-journal > summary {
-  list-style: none;
-}
-
-.mobile-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 110;
-  background: rgba(52, 42, 30, 0.42);
-  backdrop-filter: blur(3px);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.22s ease;
-}
-
-.mobile-journal[open] .mobile-drawer-backdrop {
-  opacity: 1;
-  pointer-events: auto;
 }
 
 .mobile-drawer-panel {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 120;
+  inset: 0 0 0 auto;
   width: min(86vw, 340px);
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   background: var(--paper-card);
+  color: var(--ink);
+  border: 0;
   border-left: 1px solid var(--line-soft);
   box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  transform: translateX(105%);
-  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0.28, 1);
 }
 
-.mobile-journal[open] .mobile-drawer-panel {
-  transform: translateX(0);
+.mobile-drawer-panel::backdrop {
+  background: rgba(52, 42, 30, 0.42);
+}
+
+.mobile-drawer-panel > nav {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-drawer-panel[open] {
+    animation: mobile-drawer-slide-in 0.28s cubic-bezier(0.32, 0.72, 0.28, 1);
+  }
+}
+
+@keyframes mobile-drawer-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
 }
 
 .mobile-nav-brand {
@@ -4206,11 +4221,14 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 
 .mobile-nav-brand strong {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .mobile-nav-brand img {
   width: 18px;
   height: 18px;
+  flex-shrink: 0;
   object-fit: contain;
 }
 
@@ -4220,7 +4238,9 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 
 .mobile-drawer-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px 14px 20px;
   display: flex;
   flex-direction: column;
@@ -4230,6 +4250,7 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 /* 抽屉顶部快捷工具：沿用头部圆形图标样式 */
 .mobile-drawer-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 2px 2px 12px;
@@ -4275,7 +4296,7 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 
 .drawer-nav-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(5em, calc((100% - 14px) / 3))), 1fr));
   gap: 7px;
 }
 
@@ -4291,6 +4312,7 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   font-weight: 800;
   font-size: 13px;
   text-align: center;
+  overflow-wrap: anywhere;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
@@ -4304,19 +4326,12 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   color: #493c2e;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .mobile-drawer-backdrop,
-  .mobile-drawer-panel {
-    transition: none;
-  }
-}
-
-@media (max-width: 1130px) {
+@media (max-width: 900px) {
   .main-nav {
     display: none;
   }
   .mobile-journal {
-    display: block;
+    display: grid;
   }
   .header-actions {
     margin-left: auto;
@@ -4620,7 +4635,7 @@ a.card-title-row:hover .card-title {
   transform: translateY(-1px);
 }
 
-/* 收集 / 心愿单 / 材料清单操作胶囊（零硬边框） */
+/* 收集与材料清单操作胶囊 */
 .entry-actions {
   display: flex;
   align-items: center;
@@ -4659,11 +4674,6 @@ a.card-title-row:hover .card-title {
 .entry-pill-btn.is-collect[aria-pressed="true"] {
   background: var(--green-soft);
   color: var(--green-dark);
-}
-
-.entry-pill-btn.is-wish[aria-pressed="true"] {
-  background: var(--yellow);
-  color: #493c2e;
 }
 
 .entry-pill-btn.is-craft {
@@ -5093,6 +5103,30 @@ a.card-title-row:hover .card-title {
   gap: 12px;
 }
 
+.neighbor-heading {
+  min-width: 0;
+}
+
+.neighbor-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+  min-width: 0;
+}
+
+.neighbor-name-row .card-tier-pill {
+  flex: none;
+  margin-top: 0;
+}
+
+.neighbor-sub-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 3px;
+}
+
 .neighbor-avatar-frame {
   width: 62px;
   height: 62px;
@@ -5133,9 +5167,22 @@ a.card-title-row:hover .card-title {
   border-top: 1px dashed var(--line-soft);
 }
 
-.neighbor-pref-label {
+.neighbor-pref-label,
+.neighbor-area,
+.neighbor-affinity {
   font-weight: 800;
 }
+
+.neighbor-pref-label.tag-green { background: #216449; color: #fff; }
+.neighbor-pref-label.tag-red { background: #a23249; color: #fff; }
+.neighbor-area.tag { background: #35569b; color: #fff; }
+.neighbor-affinity.tag { background: #326647; color: #fff; }
+.neighbor-affinity.tag.is-four { background: #a94215; color: #fff; }
+[data-theme="night"] .neighbor-pref-label.tag-green,
+[data-theme="night"] .neighbor-affinity.tag { background: #9cdfb4; color: #153b29; }
+[data-theme="night"] .neighbor-pref-label.tag-red { background: #ffadbd; color: #541a2b; }
+[data-theme="night"] .neighbor-area.tag { background: #a8c2ff; color: #1b305e; }
+[data-theme="night"] .neighbor-affinity.tag.is-four { background: #ffb37c; color: #4b210c; }
 
 .neighbor-pref-empty {
   color: var(--ink-muted);
@@ -5607,7 +5654,7 @@ a.card-title-row:hover .card-title {
   margin-top: 6px;
 }
 
-/* 全局手账弹窗（搜索 / 心愿单 / 材料清单 / 备份） */
+/* 全局手账弹窗（搜索 / 材料清单 / 备份） */
 dialog[data-panel] {
   background: var(--paper-card);
   color: var(--ink);
@@ -5620,11 +5667,6 @@ dialog[data-panel] {
   box-shadow: var(--shadow-lg);
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-
-dialog[data-panel]::-webkit-scrollbar {
-  display: none;
 }
 
 dialog[data-panel]:not([data-panel="search"]) {
@@ -5695,14 +5737,9 @@ body:has(dialog[open]) {
   margin-top: 10px;
   max-height: 54dvh;
   overflow-y: auto;
-  scrollbar-width: none;
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.journal-results::-webkit-scrollbar {
-  display: none;
 }
 
 .search-item {
@@ -5766,10 +5803,6 @@ body:has(dialog[open]) {
   gap: 4px 6px;
 }
 
-.journal-row-link .tag {
-  flex: none;
-}
-
 .journal-icon {
   width: 40px;
   height: 40px;
@@ -5778,11 +5811,6 @@ body:has(dialog[open]) {
   flex-shrink: 0;
   background: var(--card, rgba(255, 255, 255, 0.55));
   padding: 3px;
-}
-
-.journal-row-link .tag {
-  flex: none;
-  box-shadow: inset 0 0 0 1px rgba(73, 60, 46, 0.1);
 }
 
 .journal-row-link:hover {
@@ -5818,6 +5846,11 @@ body:has(dialog[open]) {
   justify-items: center;
   gap: 12px;
   margin-top: 20px;
+}
+
+.backup-code-form > .journal-controls {
+  justify-content: center;
+  margin-top: 0;
 }
 
 .backup-code-field {
@@ -6323,51 +6356,6 @@ body {
   min-width: 220px;
 }
 
-.builder-btn-group {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-
-.builder-slot-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
-}
-
-.builder-slot-card {
-  gap: 9px;
-}
-
-.builder-select {
-  width: 100%;
-  border-radius: 12px;
-  background: var(--paper-card);
-  border: 1px solid var(--line-soft);
-}
-
-.builder-select:disabled {
-  opacity: 0.78;
-  cursor: default;
-}
-
-.builder-summary-box {
-  margin-top: 14px;
-  padding: 13px 16px;
-  border-radius: 16px;
-  background: var(--yellow-soft);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.builder-summary-label {
-  font-size: 12px;
-  font-weight: 900;
-  color: var(--ink-2);
-}
-
 @media (max-width: 1140px) {
   .compact-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -6537,18 +6525,6 @@ body {
   overscroll-behavior: contain;
 }
 
-.home-cn-codes-scroll::-webkit-scrollbar,
-.market-list-head::-webkit-scrollbar,
-.market-list-viewport::-webkit-scrollbar {
-  width: 6px;
-}
-
-.home-cn-codes-scroll::-webkit-scrollbar-thumb,
-.market-list-viewport::-webkit-scrollbar-thumb {
-  background: var(--line-strong);
-  border-radius: 99px;
-}
-
 @media (max-width: 1140px) {
   .home-season-stage-solo {
     min-height: 240px;
@@ -6558,7 +6534,7 @@ body {
   }
 }
 
-/* 3. 手机友好图标按钮（收集 / 心愿单 / 添加材料清单） */
+/* 3. 手机友好图标按钮（收集与材料清单） */
 .entry-actions {
   display: flex;
   align-items: center;
@@ -6599,6 +6575,30 @@ body {
   transform: translateY(-1px);
 }
 
+.creature-stars {
+  --star-shape: url('/assets/official/star-brown.png');
+  display: flex;
+}
+.creature-stars .entry-icon-btn.creature-star {
+  inline-size: 22px;
+  min-inline-size: 22px;
+}
+.creature-star {
+  background: transparent;
+}
+.creature-star::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  background: currentColor;
+  mask: var(--star-shape) center / contain no-repeat, var(--star-shape) center / 12px no-repeat;
+  mask-composite: exclude;
+}
+.creature-star[aria-pressed="true"]::before {
+  background: var(--yellow);
+  mask: var(--star-shape) center / contain no-repeat;
+}
+
 .entry-icon-btn.is-collect[aria-pressed="true"] {
   background: var(--green);
   color: #fff;
@@ -6607,15 +6607,6 @@ body {
 [data-outside-codex] .entry-icon-btn.is-collect[aria-pressed="true"] {
   background: #ecaa6d;
   color: #4a2a12;
-}
-
-.entry-icon-btn.is-wish[aria-pressed="true"] {
-  background: var(--yellow);
-  color: #493c2e;
-}
-
-.entry-icon-btn.is-wish[aria-pressed="true"] svg {
-  fill: currentColor;
 }
 
 .entry-icon-btn.is-craft {
@@ -6778,7 +6769,6 @@ dialog.lightbox-dialog::backdrop {
 }
 
 /* 5. 紧凑操作与常备食材 */
-.affinity-row .entry-actions.is-compact,
 .variant-check-row .entry-actions.is-compact {
   width: auto;
   flex-shrink: 0;
@@ -7383,7 +7373,8 @@ body {
   font-weight: 900;
 }
 
-.filter-collapse-btn {
+.filter-collapse-btn,
+.filter-quick-link {
   height: 32px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
@@ -7399,7 +7390,8 @@ body {
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
-.filter-collapse-btn:hover {
+.filter-collapse-btn:hover,
+.filter-quick-link:hover {
   border-color: var(--yellow-hover);
   background: var(--yellow-soft);
 }
@@ -7440,6 +7432,10 @@ body {
   display: flex;
   flex-direction: column;
   gap: 7px;
+}
+
+.filter-collapsible:not(:has(> .filter-panel-rows > *)) {
+  display: none;
 }
 
 /* 手机端：JS 接管（默认收起）之前先隐藏筛选面板，避免展开→收起的闪烁 */
@@ -7512,8 +7508,6 @@ body {
   overflow-y: auto;
   padding-right: 4px;
   align-content: flex-start;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
 }
 
 .filter-pill {
@@ -7807,98 +7801,6 @@ body {
   gap: 6px;
 }
 
-.card[data-tier] {
-  position: relative;
-  overflow: hidden;
-  border: 1.5px solid color-mix(in srgb, var(--tier) 26%, var(--line-soft));
-}
-
-.card[data-tier]::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3.5px;
-  background: linear-gradient(90deg, var(--tier), color-mix(in srgb, var(--tier) 55%, #ffffff));
-  opacity: 0.92;
-}
-
-.card[data-tier="blue"] {
-  --tier: var(--tier-blue);
-}
-
-.card[data-tier="purple"] {
-  --tier: var(--tier-purple);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tier-purple) 5%, var(--paper-card)) 0%, var(--paper-card) 42%);
-}
-
-.card[data-tier="gold"] {
-  --tier: var(--tier-gold);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tier-gold) 9%, var(--paper-card)) 0%, var(--paper-card) 46%);
-}
-
-.card[data-tier="prismatic"] {
-  --tier: var(--tier-prismatic);
-}
-
-/* 幻彩：边框使用彩虹渐变（渐变边框通过 padding-box 裁剪实现） */
-.card[data-tier="prismatic"] {
-  border: 2px solid transparent;
-  background:
-    linear-gradient(var(--paper-card), var(--paper-card)) padding-box,
-    var(--tier-prismatic-ring) border-box;
-}
-
-.card[data-tier="prismatic"]::before {
-  background: var(--tier-prismatic-band);
-}
-
-/* 图标圆环叠加彩虹描边 */
-.card-icon-core[data-tier="prismatic"] .card-tier-orb {
-  position: relative;
-  background: color-mix(in srgb, var(--tier-prismatic) 18%, var(--paper-card));
-  box-shadow:
-    0 0 0 2.5px transparent,
-    0 0 0 0 color-mix(in srgb, var(--tier-prismatic) 20%, transparent);
-}
-
-.card-icon-core[data-tier="prismatic"] .card-tier-orb::before {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  padding: 2.5px;
-  background: var(--tier-prismatic-ring);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-.card[data-tier="prismatic"]:hover {
-  border-color: transparent;
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--tier-prismatic) 30%, rgba(73, 60, 46, 0.08));
-}
-
-.card[data-tier="green"] {
-  --tier: var(--tier-green);
-}
-
-/* 白色品质：展示上按灰色处理（与 tier="gray" 相同配色），data-tier 仍为 white */
-.card[data-tier="white"],
-.card[data-tier="gray"] {
-  --tier: var(--tier-gray);
-}
-
-.card[data-tier]:hover {
-  border-color: color-mix(in srgb, var(--tier) 68%, var(--line-strong));
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--tier) 22%, rgba(73, 60, 46, 0.08));
-}
-
 .card-icon-core .card-head {
   align-items: center;
   gap: 6px;
@@ -7913,33 +7815,68 @@ body {
   align-items: center;
 }
 
+.compact-grid .card-icon-core {
+  --card-orb-size: 38px;
+  --card-orb-padding: 3px;
+}
+
 .card-icon-core .card-tier-orb {
-  width: 56px;
-  height: 56px;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: var(--card-orb-size, var(--card-orb-default-size, 56px));
+  height: var(--card-orb-size, var(--card-orb-default-size, 56px));
   border-radius: 50%;
-  padding: 6px;
-  background: color-mix(in srgb, var(--tier, var(--line-strong)) 20%, var(--paper-card));
-  box-shadow:
-    0 0 0 2.5px color-mix(in srgb, var(--tier, var(--line-strong)) 34%, transparent),
-    inset 0 0 14px color-mix(in srgb, var(--tier, var(--line-strong)) 24%, transparent);
+  padding: var(--card-orb-padding, var(--card-orb-default-padding, 6px));
+  background: color-mix(in srgb, var(--line-strong) 20%, var(--paper-card));
+  box-shadow: var(--card-orb-shadow,
+    0 0 0 2.5px color-mix(in srgb, var(--line-strong) 34%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--line-strong) 24%, transparent));
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card-icon-core:hover .card-tier-orb {
-  transform: scale(1.06) rotate(-3deg);
-  box-shadow:
+  --card-orb-shadow:
     0 0 0 3.5px color-mix(in srgb, var(--tier, var(--line-strong)) 54%, transparent),
     0 5px 14px color-mix(in srgb, var(--tier, var(--line-strong)) 36%, transparent);
+  transform: scale(1.06) rotate(-3deg);
 }
 
 .card-icon-core .card-tier-orb img {
-  width: 42px;
-  height: 42px;
-  object-fit: contain;
+  min-width: 0;
+  min-height: 0;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.16));
 }
 
-/* 主标签胶囊：固定中性样式，与物品名同色系、浅底、细边；不随 data-tier 变色（品质仅体现在卡片边框/光环） */
+.market-quality-icon {
+  display: inline-grid;
+  place-items: center;
+  min-width: 0;
+}
+.market-quality-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+[data-icon-tier="white"],
+[data-icon-tier="gray"] { --tier: var(--tier-gray); }
+[data-icon-tier="blue"] { --tier: var(--tier-blue); }
+[data-icon-tier="purple"] { --tier: var(--tier-purple); }
+[data-icon-tier="green"] { --tier: var(--tier-green); }
+[data-icon-tier="gold"] { --tier: var(--tier-gold); }
+[data-icon-tier="prismatic"] { --tier: var(--tier-prismatic); }
+:is(.thumb-box, .market-quality-icon)[data-icon-tier] {
+  --quality-icon-fill: color-mix(in srgb, var(--tier) 39%, var(--paper-card));
+  border-radius: 50%;
+  background: var(--quality-icon-fill);
+  box-shadow: var(--card-orb-shadow, 0 0 0 1.5px color-mix(in srgb, var(--tier) 72%, transparent));
+}
+:is(.thumb-box, .market-quality-icon)[data-icon-tier="prismatic"] {
+  border: 2px solid transparent;
+  background: linear-gradient(var(--quality-icon-fill), var(--quality-icon-fill)) padding-box, var(--tier-prismatic-ring) border-box;
+}
+
+/* 主标签胶囊使用中性色。 */
 .card-tier-pill {
   display: inline-flex;
   align-items: center;
@@ -7956,20 +7893,6 @@ body {
 }
 
 [data-theme="night"] .card-tier-pill {
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  color: var(--ink-2);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
-}
-
-.card[data-tier] .card-tier-pill,
-.card[data-tier="white"] .card-tier-pill {
-  background: var(--paper-warm);
-  color: var(--ink-2);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-}
-
-[data-theme="night"] .card[data-tier] .card-tier-pill,
-[data-theme="night"] .card[data-tier="white"] .card-tier-pill {
   background: color-mix(in srgb, var(--ink) 9%, transparent);
   color: var(--ink-2);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent);
@@ -8035,6 +7958,7 @@ body {
   }
   .filter-now-btn,
   .filter-collapse-btn,
+  .filter-quick-link,
   .filter-reset-btn {
     height: 30px;
     padding: 0 9px;
@@ -8043,14 +7967,9 @@ body {
   .catalog-pagination {
     justify-content: center;
   }
-  .card-icon-core .card-tier-orb {
-    width: 48px;
-    height: 48px;
-    padding: 5px;
-  }
-  .card-icon-core .card-tier-orb img {
-    width: 36px;
-    height: 36px;
+  .card-icon-core {
+    --card-orb-default-size: 48px;
+    --card-orb-default-padding: 5px;
   }
 }
 
@@ -8356,11 +8275,31 @@ body {
 }
 
 /* 其他食物恢复力气 */
+.other-food-drawer .staples-grid {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.other-food-drawer .staple-mini-card {
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.other-food-drawer .staple-mini-card .thumb-box {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
 .other-food-drawer .staple-mini-card > div {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 5px;
 }
 
 /* ========== 格连商店 ========== */
@@ -8382,7 +8321,7 @@ body {
 /* ========== 图鉴入口（CodexHub 按钮区） ========== */
 .codex-hub {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 10px;
 }
@@ -8467,38 +8406,9 @@ body {
 .codex-hub-btn.is-complete .codex-hub-fill {
   background: linear-gradient(90deg, var(--green), #8fd39c);
 }
-@media (max-width: 1160px) {
+@media (max-width: 1130px) {
   .codex-hub {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-@media (max-width: 760px) {
-  .codex-hub {
-    gap: 5px;
-    margin-bottom: 8px;
-  }
-  .codex-hub-btn {
-    padding: 9px 6px;
-    border-radius: 11px;
-  }
-  .codex-hub-icon {
-    width: 16px;
-    height: 16px;
-  }
-  .codex-hub-text strong {
-    font-size: 12px;
-  }
-  .codex-hub-count {
-    font-size: 10px;
-  }
-  .codex-hub-bar {
-    bottom: 3px;
-    height: 3px;
-  }
-}
-@media (max-width: 500px) {
-  .codex-hub {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: none;
   }
 }
 

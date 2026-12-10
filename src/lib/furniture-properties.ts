@@ -18,10 +18,11 @@ export function furnitureProperties(item: FurnitureItem): [string, string][] {
 
 export type PropertyTag = { text: string; tone: string };
 
-/** 与 FurnitureProperties 组件相同的胶囊（文字与配色），供卡片的 `sub` 副标签插槽直接渲染。 */
 export function furniturePropertyTags(item: FurnitureItem): PropertyTag[] {
-  return furnitureProperties(item).map((field) => ({
-    text: field[0] === "尺寸" ? `尺寸：${field[1]}` : field[1],
-    tone: field[0] === "尺寸" ? tagTone("size") : field[0].startsWith("配置默认颜色") ? tagTone("color") : tagTone("material"),
-  }));
+  return furnitureProperties(item)
+    .filter(([label]) => label !== "尺寸")
+    .map(([label, value]) => ({
+      text: value,
+      tone: label.startsWith("配置默认颜色") ? tagTone("color") : tagTone("material"),
+    }));
 }

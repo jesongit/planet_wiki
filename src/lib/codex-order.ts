@@ -14,3 +14,7 @@ for (const item of codex) {
 export function codexSuiteId(id: number) {
   return suiteIds.get(id);
 }
+
+export function compareCodexSuites(a: number, b: number) {
+  return (codexSuiteId(a) ?? Number.MAX_SAFE_INTEGER) - (codexSuiteId(b) ?? Number.MAX_SAFE_INTEGER);
+}

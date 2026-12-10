@@ -43,7 +43,10 @@ export async function requireCatalog(ctx: MarketContext): Promise<CatalogIndex> 
 }
 
 /** 写接口的公共前置：验证微信会话或浏览器来源，再建表和限流。 */
-export async function prepareWriteNoCatalog(ctx: MarketContext) {
+export async function prepareWriteNoCatalog(
+  ctx: MarketContext,
+  { cleanupExpiredLimits = false } = {},
+): Promise<{ db: D1Database; actor: string }> {
   const session = await verifyMpSession(ctx.request, ctx.env);
   if (!session) assertSameOrigin(ctx.request);
   const db = requireDb(ctx);
@@ -51,6 +54,7 @@ export async function prepareWriteNoCatalog(ctx: MarketContext) {
   const ip = clientIp(ctx.request);
   const limit = await checkRateLimit(db, session?.subject ?? ip, undefined, session ? undefined : ctx.env);
   assertRateLimit(limit);
+  if (cleanupExpiredLimits && !isMarketDev(ctx.env)) fireAndForget(ctx, cleanupRateLimits(db));
   return { db, actor: session?.subject ?? `ip:${ip}` };
 }
 

@@ -1,0 +1,62 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import Card from "@/components/Card.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import { itemQuality } from "@/lib/catalog-quality";
+import { buildFilterRows } from "@/lib/filter-options";
+import { load } from "@/lib/wiki";
+
+const products = load("tv-shopping").map((item) => ({ ...item, quality: itemQuality(item.rank) }));
+const filters = buildFilterRows("tv-shopping", products.map(({ category, quality }) => ({
+  category,
+  quality: quality?.label,
+})));
+const priceFormat = new Intl.NumberFormat("zh-CN");
+---
+
+<BaseLayout title="络米购物" description="查看络米电视购物的商品、配置参考价、品质和所属频道，并按分类筛选。">
+  <FilterBarSkeleton kind="tv-shopping" count={products.length} clientPager={products.length} rows={filters} />
+
+  <div class="grid compact-grid">
+    {products.map(({ id, name, icon, tag, channel, category, quality, price, anchors }) => (
+      <Card
+        class="tv-shopping-card"
+        id={anchors[0]}
+        title={name}
+        path={icon}
+        tier={quality?.tier}
+        tierLabel={tag}
+        data-id={id}
+        data-name={name}
+        data-category={category}
+        data-quality={quality?.label}
+        data-price={price}
+      >
+        <Fragment slot="sub">
+          <span class="tv-shopping-price">
+            <img src="/assets/standalone/61138.png" alt="足迹" width="14" height="14" loading="lazy" decoding="async" />
+            {priceFormat.format(price)}
+          </span>
+          <span class="tag tag-xs tag-blue">{channel}</span>
+          <span class="tag tag-xs tag-purple">{category}</span>
+        </Fragment>
+        {anchors.slice(1).map((anchor) => <span class="tv-shopping-anchor" id={anchor} aria-hidden="true"></span>)}
+      </Card>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  :global(.tv-shopping-card) { position: relative; }
+  .tv-shopping-anchor { position: absolute; top: 0; }
+  .tv-shopping-price {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+</style>

@@ -1,0 +1,75 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import GuideSwitcher from "@/components/GuideSwitcher.astro";
+import MarketConsignment from "@/components/MarketConsignment.astro";
+import MarketCrops from "@/components/MarketCrops.astro";
+import MarketShareNote from "@/components/MarketShareNote.astro";
+import MarketShop from "@/components/MarketShop.astro";
+---
+
+<BaseLayout title="市场" description="谷民互助市场，查看和发布今日菜价、寄售信息和格连商店上架商品。">
+  <div class="market-switcher">
+    <GuideSwitcher name="market-kind" label="市场分类" options={[
+      ["crops", "今日菜价"],
+      ["consignments", "物品寄售"],
+      ["shop", "格连商店"],
+    ]} />
+    <MarketShareNote />
+  </div>
+  <div id="crops" data-market-panel>
+    <MarketCrops />
+  </div>
+  <div id="consignments" data-market-panel hidden>
+    <MarketConsignment />
+  </div>
+  <div id="shop" data-market-panel hidden>
+    <MarketShop />
+  </div>
+</BaseLayout>
+
+<script>
+  const choices = document.querySelectorAll<HTMLInputElement>('input[name="market-kind"]');
+  const panels = document.querySelectorAll<HTMLElement>("[data-market-panel]");
+
+  function showPanel(id: string) {
+    for (const panel of panels) {
+      const active = panel.id === id;
+      if (!active && !panel.hidden) panel.querySelector<HTMLDialogElement>("dialog[open]")?.close();
+      panel.hidden = !active;
+    }
+    for (const choice of choices) choice.checked = choice.value === id;
+
+    if (id === "shop") void import("@/scripts/market-shop");
+    else if (id === "consignments") void import("@/scripts/market-consignments");
+    else void import("@/scripts/market-crops");
+  }
+
+  function syncHash() {
+    let hash = location.hash.slice(1);
+    try { hash = decodeURIComponent(hash); } catch { /* 保留无法解码的锚点。 */ }
+    const target = document.getElementById(hash);
+    const panel = target?.closest<HTMLElement>("[data-market-panel]");
+    const legacyShop = new URLSearchParams(location.search).getAll("market-tab").at(-1) === "shop";
+    showPanel(panel?.id ?? (legacyShop ? "shop" : "crops"));
+    if (target && panel && target !== panel) target.scrollIntoView();
+  }
+
+  for (const choice of choices) {
+    choice.addEventListener("change", () => {
+      history.pushState(null, "", `#${choice.value}`);
+      showPanel(choice.value);
+    });
+  }
+  window.addEventListener("hashchange", syncHash);
+  syncHash();
+</script>
+
+<style>
+  .market-switcher {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+</style>
