@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, ref } from "vue";
+import { computed, getCurrentInstance, ref, watch } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
-import { compareCatalogNames } from "../../../../../src/lib/catalog-page";
+import { catalogPageSize, compareCatalogNames } from "../../../../../src/lib/catalog-page";
 import { compareFilterOptions } from "../../../../../src/lib/filter-config";
 import CodexFacts from "../../components/CodexFacts.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
 import CollectButton from "../../components/CollectButton.vue";
 import FilterPicker from "../../components/FilterPicker.vue";
 import WikiLink from "../../components/WikiLink.vue";
+import WikiPager from "../../components/WikiPager.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { uniqueOptions } from "../../shared/catalog";
 import { loadVersionedData } from "../../shared/data";
@@ -31,6 +32,8 @@ const region = ref("");
 const source = ref("");
 const collection = ref("");
 const order = ref(0);
+const page = ref(1);
+const openFacts = ref<number>();
 const title = computed(() => all.value ? "野外采集大全" : "其他图鉴");
 const kind = (item: GatheringItem) => item.inCodex ? "codex" : "gathering";
 const alias = (item: GatheringItem) => ({ kind: item.inCodex ? "gathering" : "codex", id: item.id });
@@ -56,6 +59,9 @@ const results = computed(() => {
   if (order.value === 3) rows.sort((a, b) => Number(marked(a)) - Number(marked(b)));
   return rows;
 });
+const pages = computed(() => Math.ceil(results.value.length / catalogPageSize));
+const visible = computed(() => results.value.slice((page.value - 1) * catalogPageSize, page.value * catalogPageSize));
+watch([keyword, major, category, region, source, collection, order], () => { page.value = 1; }, { flush: "sync" });
 
 onLoad(options => {
   const { q, view, anchor } = pageOptions(options);
@@ -73,7 +79,11 @@ onLoad(options => {
         sources: item.source ? item.source.split(/[；;]/).map(part => part.trim()) : ["未注明来源"],
       };
     });
-    if (anchor) scrollToAnchor(anchor, owner);
+    if (anchor) {
+      const index = results.value.findIndex(item => "gather-" + item.id === anchor);
+      if (index >= 0) page.value = Math.floor(index / catalogPageSize) + 1;
+      scrollToAnchor(anchor, owner);
+    }
   }, () => { failed.value = true; });
 });
 </script>
@@ -98,17 +108,21 @@ onLoad(options => {
             <view class="wiki-button chip">排序 · {{ orders[order] }}</view>
           </picker>
         </view>
+        <WikiPager :page="page" :pages="pages" :total="results.length" top @change="page = $event" />
       </view>
       <text class="wiki-muted" role="status">{{ failed ? "采集数据加载失败" : items ? `${results.length} / ${items.length} 条` : "正在读取采集图鉴…" }}</text>
       <view class="grid compact-grid">
-        <CatalogCard v-for="item in results" :id="'gather-' + item.id" :key="item.id"
+        <CatalogCard v-for="item in visible" :id="'gather-' + item.id" :key="item.id"
           :name="item.name" :icon="item.icon" :tier="item.quality?.tier" :tier-label="item.quality?.label"
-          :tags="[item.major, item.category]">
+          :tags="[item.major, item.category]" tags-in-header>
           <template #actions><CollectButton :kind="kind(item)" :id="item.id" :alias="alias(item)" /></template>
           <text v-if="item.source || item.desc" class="card-desc wiki-copy">{{ item.source || item.desc }}</text>
-          <CodexFacts v-if="item.codexFacts" :facts="item.codexFacts" />
+          <button v-if="item.codexFacts" class="filter-quick-link" type="button" :aria-expanded="openFacts === item.id"
+            @click="openFacts = openFacts === item.id ? undefined : item.id">拾光收藏</button>
+          <CodexFacts v-if="item.codexFacts && openFacts === item.id" :facts="item.codexFacts" />
         </CatalogCard>
       </view>
+      <WikiPager :page="page" :pages="pages" :total="results.length" @change="page = $event" />
     </view>
   </WikiShell>
 </template>

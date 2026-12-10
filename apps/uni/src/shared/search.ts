@@ -6,6 +6,7 @@ export interface SearchEntry {
   py: string;
   sub?: string;
   displayNumber?: number;
+  itemId?: number;
   icon?: string;
   href: string;
   uniPath: string;
@@ -23,8 +24,8 @@ export function searchWiki(entries: SearchEntry[], keyword: string, limit = 40) 
   if (!terms.length) return [];
   const result: { entry: SearchEntry; rank: number }[] = [];
   for (const entry of entries) {
-    const { id, displayNumber, name, en, py, sub } = entry;
-    const ids = [String(id).toLowerCase(), String(displayNumber ?? "")];
+    const { id, displayNumber, itemId, name, en, py, sub } = entry;
+    const ids = [String(id).toLowerCase(), String(displayNumber ?? ""), String(itemId ?? "")];
     const matchId = (term: string) => ids.includes(/^\d+$/.test(term) ? term.replace(/^0+(?=\d)/, "") : term);
     const matches = terms.every(term => explicit || /^\d+$/.test(term)
       ? matchId(term)
@@ -43,5 +44,8 @@ export const searchKindLabels: Record<string, string> = {
   appearance: "服饰", "appearance-set": "服饰套装", crop: "作物", "crop-variant": "作物变体", flower: "花卉",
   gathering: "采集", "growth-chain": "生长链", neighbor: "友邻", achievement: "成就", "redeem-code": "兑换码",
   event: "活动", milestone: "时间线", "world-season": "星海奇季", "world-chapter": "星海章节", "world-island": "星屿",
-  "world-activity": "星海活动", "world-tv": "电视购", shop: "商店",
+  "world-activity": "星海活动", "world-tv": "电视购", shop: "商店", page: "页面", "starsea-island": "星海旅行",
+  actions: "动作", "design-cards": "创想卡", "bazaar-shop": "街市商店", "loomix-shopping": "络米购物",
+  "gift-boxes": "礼包", "planet-decorations": "星球装饰", avatars: "头像", titles: "称号",
+  "building-blueprints": "建筑图纸", "ground-designs": "路面与印花",
 };

@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import type { CropPost, MarketCatalog, MarketChannel, PeriodInfo, Publisher, ShopPost } from "../../../../functions/_lib/types.ts";
+import { identityKey } from "../../../../functions/_lib/merge";
 import { LIMITS, normalizeProfile } from "../../../../functions/_lib/validate.ts";
 import { asset } from "../shared/assets";
 import { fetchJson } from "../shared/http";
 import { marketList, marketState, MarketApiError, publishCrops, publishShop, reactToMarket } from "../shared/market-api";
-import { readMarketProfile, saveMarketProfile } from "../shared/market-profile";
+import { readMarketProfile, readPersonalMarket, saveMarketProfile, savePersonalMarket, type PersonalMarketItem } from "../shared/market-profile";
 import { matchesTerms, searchTerms } from "../shared/search";
 import WikiLink from "./WikiLink.vue";
-import WikiShell from "./WikiShell.vue";
 
 const props = defineProps<{ channel: MarketChannel }>();
 const crops = props.channel === "crops";
 const title = crops ? "今日菜价" : "格连商店互助";
-const active = `/mutual/${props.channel}/`;
 const profile = reactive(readMarketProfile());
 const catalog = ref<MarketCatalog>();
 const posts = ref<(CropPost | ShopPost)[]>([]);
@@ -27,11 +26,15 @@ const error = ref("");
 const notice = ref("");
 const publishOpen = ref(false);
 const keyword = ref("");
+const personalOnly = ref(false);
+const personal = ref(readPersonalMarket(props.channel, ""));
+const account = ref(0);
 const itemSearch = ref("");
 const filterIndex = ref(0);
 const cropIndex = ref(-1);
 const price = ref("");
 const selected = ref<number[]>([]);
+const inside = reactive<Record<number, boolean>>({});
 const actions = { like: ["点赞", "pp_wiki_market_liked"], report: ["举报", "pp_wiki_market_reported"] } as const;
 type Reaction = keyof typeof actions;
 const votes = reactive({ like: readActions("like"), report: readActions("report") });
@@ -93,7 +96,7 @@ const groups = computed(() => {
       const group = byItem.get(id);
       if (!group || (filterIndex.value > 0 && id !== cropOptions.value[filterIndex.value - 1].cropId)) continue;
       if (!matchesTerms(terms, group.name, ...group.tabs, id, post.profile.nick, post.profile.starCode, post.profile.uid)) continue;
-      group.rows.push({ postId: post.id, profile: post.profile, entry, price: "price" in entry ? entry.price : 0 });
+      group.rows.push({ postId: post.id, profile: post.profile, entry, price: "price" in entry ? entry.price : 0, inside: "inside" in entry && entry.inside });
     }
   }
   return [...byItem.values()].filter(group => group.rows.length).map(group => {
@@ -107,6 +110,7 @@ type MarketRow = {
   profile: Publisher;
   entry: { likes: number; reports: number; updatedAt: number };
   price: number;
+  inside?: boolean;
 };
 
 const remaining = computed(() => period.value ? Math.max(0, Math.ceil((Date.parse(period.value.resetAt) - now.value) / 1000)) : 0);
@@ -139,6 +143,10 @@ async function load(fresh = false) {
   clockOffset = Date.parse(list.now) - Date.now();
   now.value = Date.now() + clockOffset;
   posts.value = list.posts;
+  if (personal.value.period !== list.period) {
+    personal.value = readPersonalMarket(props.channel, list.period);
+    account.value = 0;
+  }
 }
 
 function refresh(fresh = true) {
@@ -163,6 +171,27 @@ function toggleItem(id: number) {
   else error.value = `一次最多添加 ${LIMITS.shopItemsMax} 件商品`;
 }
 
+function remember(post: CropPost | ShopPost) {
+  const saved = readPersonalMarket(props.channel, post.period);
+  const who = identityKey(post.profile);
+  const owner = saved.shops.find(row => identityKey(row.profile) === who);
+  const items = new Map(owner?.items.map(item => [item.itemId, item]));
+  const catalogCrops = new Map(cropOptions.value.map(row => [row.cropId, row]));
+  const catalogShop = new Map(shopOptions.value.map(row => [row.itemId, row]));
+  const published: PersonalMarketItem[] = "entries" in post ? post.entries.map(({ cropId, updatedAt, price }) => ({
+    itemId: cropId, updatedAt, price, name: catalogCrops.get(cropId)?.name ?? String(cropId), icon: catalogCrops.get(cropId)?.icon,
+  })) : post.items.map(({ itemId, updatedAt, inside }) => ({
+    itemId, updatedAt, inside, name: catalogShop.get(itemId)?.name ?? String(itemId), icon: catalogShop.get(itemId)?.icon,
+  }));
+  for (const row of published) items.set(row.itemId, row);
+  const shops = [{ profile: post.profile, items: [...items.values()] }, ...saved.shops.filter(row => row !== owner)];
+  const current = { period: post.period, shops };
+  personal.value = current;
+  account.value = 0;
+  try { savePersonalMarket(props.channel, current); }
+  catch { notice.value = "发布成功，本地记录暂时无法保存"; }
+}
+
 function publish() {
   return run(async () => {
     const valid = normalizeProfile(profile);
@@ -178,22 +207,23 @@ function publish() {
       }
       const body = { profile: valid.value, entries: [{ cropId: crop.cropId, price: quote }] };
       try {
-        await publishCrops(body);
+        remember((await publishCrops(body)).post);
       } catch (cause) {
         if (!replaceRequired(cause)) throw cause;
         const { confirm } = await uni.showModal({ title: "确认替换报价", content: cause.message, confirmText: "确认替换" });
         if (!confirm) return;
-        await publishCrops({ ...body, confirmReplace: true });
+        remember((await publishCrops({ ...body, confirmReplace: true })).post);
       }
       price.value = "";
     } else {
       if (!selected.value.length) throw new Error("请至少添加一件商品");
-      await publishShop({ profile: valid.value, items: selected.value.map(itemId => ({ itemId })) });
+      const { post } = await publishShop({ profile: valid.value, items: selected.value.map(itemId => ({ itemId, inside: Boolean(inside[itemId]) })) });
+      remember(post);
       selected.value = [];
     }
     saveMarketProfile(valid.value);
     publishOpen.value = false;
-    notice.value = "发布成功";
+    notice.value ||= "发布成功";
     await load(true);
   });
 }
@@ -219,7 +249,6 @@ function react(kind: Reaction, row: MarketRow, id: number) {
 </script>
 
 <template>
-  <WikiShell :active="active">
     <view :data-market-page="channel">
       <header class="detail-sheet market-hero">
         <view class="section-head">
@@ -228,14 +257,19 @@ function react(kind: Reaction, row: MarketRow, id: number) {
             <h1 class="section-title">{{ title }}</h1>
             <text v-if="catalog" class="tag tag-gold">{{ groups.length }} 项</text>
           </view>
-          <view v-if="period" class="detail-text">
-            {{ crops ? '谷民报价 · 每日 12:00、20:00 换价' : '玩家自报上架信息 · 每日 06:00 换新' }}，剩余
-            <text class="tag tag-blue">{{ countdown }}</text>
+          <view v-if="period" class="detail-text"
+            :title="crops ? '每日 06:00、12:00、20:00 换价' : '每日 06:00 换新'">
+            <text class="tag tag-blue">剩余{{ countdown }}后清空</text>
           </view>
           <view class="market-hero-actions">
-            <button class="btn btn-secondary btn-sm" :disabled="busy" @click="refresh()">刷新</button>
-            <WikiLink class="btn btn-secondary btn-sm" :href="crops ? '/mutual/shop/' : '/shop/'">{{ crops ? '互助商店' : '商店图鉴' }}</WikiLink>
-            <button v-if="catalog" class="btn btn-primary btn-sm" @click="publishOpen = true">{{ crops ? '发布菜价' : '发布商品' }}</button>
+            <button class="btn btn-storybook" :disabled="busy" @click="refresh()">刷新</button>
+            <button v-if="catalog" class="btn btn-storybook" :aria-pressed="personalOnly" @click="personalOnly = !personalOnly">
+              {{ personalOnly ? '查看榜单' : crops ? '我的报价' : '我的上架' }}
+            </button>
+            <button v-if="catalog" class="btn btn-storybook btn-storybook-yellow" @click="publishOpen = true">{{ crops ? '发布菜价' : '发布商品' }}</button>
+            <!-- #ifndef H5 -->
+            <WikiLink class="btn btn-sm" :href="crops ? '/mutual/shop/' : '/shop/'">{{ crops ? '互助商店' : '商店图鉴' }}</WikiLink>
+            <!-- #endif -->
           </view>
         </view>
         <text v-if="notice" role="status">{{ notice }}</text>
@@ -244,16 +278,32 @@ function react(kind: Reaction, row: MarketRow, id: number) {
           <button v-if="!catalog" class="wiki-button" @click="refresh()">重试</button>
         </view>
       </header>
-      <section v-if="catalog" class="wiki-section" :aria-label="crops ? '菜价榜单' : '在售榜单'">
-        <view class="market-toolbar">
-          <input class="wiki-input market-search" v-model="keyword" type="text" :aria-label="crops ? '搜索菜价' : '搜索上架商品'"
+      <view v-if="catalog && personalOnly" class="detail-sheet wiki-stack">
+        <picker v-if="remaining && personal.shops.length > 1"
+          :range="personal.shops.map(row => [row.profile.nick, row.profile.starCode, row.profile.uid].filter(Boolean).join(' · '))"
+          :value="account" @change="account = Number($event.detail.value)">
+          <view class="wiki-button">选择发布账号 ▾</view>
+        </picker>
+        <template v-if="remaining && personal.shops[account]?.items.length">
+          <text class="wiki-muted">{{ [personal.shops[account].profile.nick, personal.shops[account].profile.starCode, personal.shops[account].profile.uid].filter(Boolean).join(' · ') }}</text>
+          <view v-for="item in personal.shops[account].items" :key="item.itemId" class="wiki-row">
+            <image v-if="item.icon" :src="asset(item.icon)" class="thumb-sm" mode="aspectFit" lazy-load />
+            <text>{{ item.name }}</text>
+            <text class="wiki-tag">{{ crops ? item.price + ' 碎钱' : item.inside ? '店内' : '店外' }}</text>
+          </view>
+        </template>
+        <text v-else class="wiki-muted">本周期暂无个人发布记录</text>
+      </view>
+      <section v-if="catalog && !personalOnly" class="wiki-section" :aria-label="crops ? '菜价榜单' : '在售榜单'">
+        <view v-if="!crops || groups.length || keyword || filterIndex" class="market-toolbar">
+          <input class="market-input market-search" v-model="keyword" type="text" :aria-label="crops ? '搜索菜价' : '搜索上架商品'"
             :placeholder="crops ? '搜索作物名或发布人' : '搜索商品名、货架或发布人'" />
           <picker v-if="crops" :range="filters" :value="filterIndex" @change="filterIndex = Number($event.detail.value)">
             <view class="wiki-button chip">{{ filters[filterIndex] }} ▾</view>
           </picker>
         </view>
         <view v-if="!groups.length" class="detail-sheet market-empty" role="status">
-          {{ keyword || filterIndex ? '没有符合筛选条件的发布' : '本周期暂无发布' }}
+          {{ keyword || filterIndex ? '没有符合筛选条件的发布' : crops ? '本时段还没有谷民分享菜价，欢迎发布你的报价。' : '本周期暂无发布' }}
         </view>
         <view class="grid compact-grid market-listings">
           <article v-for="group in groups" :key="group.id" class="card market-listing"
@@ -269,6 +319,7 @@ function react(kind: Reaction, row: MarketRow, id: number) {
             <view v-for="row in group.rows" :key="row.postId" class="wiki-list-row market-list-row">
               <view class="wiki-grow">
                 <text v-if="crops" class="wiki-bold market-price">{{ row.price }}</text>
+                <text v-else class="tag tag-blue">{{ row.inside ? "店内" : "店外" }}</text>
                 <text>{{ row.profile.nick || '神秘谷民' }}</text>
                 <view class="wiki-muted">
                   <text v-if="row.profile.starCode" selectable>星空码 {{ row.profile.starCode }} </text>
@@ -331,6 +382,8 @@ function react(kind: Reaction, row: MarketRow, id: number) {
                 <view class="wiki-grow">
                   <text>{{ item.name }}</text><view class="wiki-muted">{{ item.tabs.join(' · ') }}</view>
                 </view>
+                <button v-if="selected.includes(item.itemId)" class="wiki-button" :aria-pressed="Boolean(inside[item.itemId])"
+                  @click="inside[item.itemId] = !inside[item.itemId]">{{ inside[item.itemId] ? '店内' : '店外' }}</button>
                 <button class="wiki-button" :aria-pressed="selected.includes(item.itemId)"
                   @click="toggleItem(item.itemId)">{{ selected.includes(item.itemId) ? '已选' : '选择' }}</button>
               </view>
@@ -346,14 +399,20 @@ function react(kind: Reaction, row: MarketRow, id: number) {
         </view>
       </view>
     </view>
-  </WikiShell>
 </template>
 
 <style scoped>
-.market-hero { padding: 8px 16px; margin-bottom: 0; }
-.market-hero .section-head { margin: 0; }
-.market-hero .detail-text { margin: 0; font-size: 13px; }
+.market-hero { padding: 6px clamp(10px, 2vw, 18px); margin-bottom: 0; }
+.market-hero .section-head {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; margin: 0;
+}
+.market-hero .section-title-group { gap: 3px 7px; }
+.market-hero .detail-text { margin: 0; font-size: 13px; line-height: 1.35; }
 .market-hero-actions, .market-toolbar, .market-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.market-hero-actions { grid-column: 3; }
+.market-hero-actions .btn-storybook { height: 32px; padding-inline: 10px; white-space: nowrap; }
+.market-hero ~ .wiki-section { margin-top: 10px; }
+.market-empty { padding: 26px; text-align: center; }
 .market-toolbar { margin-bottom: 10px; }
 .market-toolbar .market-search { flex: 1 1 185px; max-width: 360px; border-radius: 999px; background: var(--paper-soft); }
 .market-listings { grid-template-columns: repeat(auto-fill, minmax(min(100%, 398px), 1fr)); align-items: start; }
@@ -370,4 +429,15 @@ function react(kind: Reaction, row: MarketRow, id: number) {
 .market-field-label { font-size: 12px; font-weight: 800; color: var(--ink-2); }
 .market-items { height: 36vh; }
 .market-error { color: var(--coral-ink); font-weight: 700; }
+@media (max-width: 760px) {
+  .market-hero .section-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .market-hero .section-title-group { grid-column: 1 / -1; }
+  .market-hero .detail-text { grid-area: 2 / 1; }
+  .market-hero-actions { grid-area: 2 / 2; }
+  .market-hero-actions .btn-storybook { padding-inline: 7px; font-size: 12px; }
+}
+@media (max-width: 520px) {
+  .market-hero .detail-text { grid-area: 2 / 1 / 3 / -1; }
+  .market-hero-actions { grid-area: 3 / 1 / 4 / -1; justify-content: flex-end; }
+}
 </style>

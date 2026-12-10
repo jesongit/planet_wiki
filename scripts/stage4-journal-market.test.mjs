@@ -6,6 +6,9 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { deflateSync } from "node:zlib";
 import * as webCodec from "../src/lib/journal-backup.ts";
+import * as consignments from "../functions/api/market/consignments/index.ts";
+import { onRequestPost as soldOutHandler } from "../functions/api/market/consignments/[id]/sold-out.ts";
+import { consignmentCatalog, getConsignmentPriceRange } from "../src/lib/consignment.ts";
 import * as crops from "../functions/api/market/crops/index.ts";
 import * as shop from "../functions/api/market/shop/index.ts";
 import * as share from "../functions/api/journal-share/index.ts";
@@ -43,12 +46,17 @@ const hooks = registerHooks({
     }
     if (file.pathname.endsWith("/JournalPanel.vue")) {
       source = source.match(/<script setup lang="ts">([\s\S]*?)<\/script>/)[1]
-        + "\nexport { pending, preview, message, previewInput, cancelImport, confirmImport };";
+        + "\nexport { pending, preview, mode, message, previewInput, cancelImport, confirmImport, readFile, chooseBackupFile };";
       source = 'const defineProps = <T>() => ({ metrics: [] }) as T;\n'
         + 'const defineEmits = <T>() => (...args: unknown[]) => {};\n' + source;
     }
     source = source.replace(/^\s*\/\/\s*#(ifdef|ifndef) H5\s*\r?\n([\s\S]*?)^\s*\/\/\s*#endif\s*$/gm,
       (_, condition, block) => (target === "h5") === (condition === "ifdef") ? block : "");
+    source = source.replace(/^\s*\/\/\s*#ifdef MP-WEIXIN\s*\r?\n([\s\S]*?)^\s*\/\/\s*#endif\s*$/gm,
+      (_, block) => target === "mp" ? block : "");
+    if (file.pathname.endsWith("/JournalPanel.vue")) {
+      source += target === "h5" ? "const chooseBackupFile = undefined;" : "const readFile = undefined;";
+    }
     return { format: "module", source: stripTypeScriptTypes(source, { mode: "transform" }), shortCircuit: true };
   },
 });
@@ -71,18 +79,27 @@ const v3 = {
   version: 3, dataVersion: "脱敏旧档", collected: { creatures: ["1", "3", "夏夜"], cooking: ["9"] },
   wishlist: [wish], craftBag: { 1001: 2, 1002: 8 },
 };
-const migrated = { ...v3, version: 4, creatureStars: {} };
-const v4 = {
-  ...migrated, dataVersion: "脱敏新档", collected: { creatures: ["1", "2", "3"], furniture: ["1001"] },
-  wishlist: [{ ...wish, name: "月光鲤鱼", sub: "小团子的新心愿" },
-    { ...wish, kind: "furniture", id: "1001", name: "原木椅", href: "/furniture/#item-1001", tags: ["家具"] }],
-  craftBag: { 1001: 4, 1003: 1 }, creatureStars: { 1: 1, 2: 2, 3: 3, 4: 0 },
+const migrated = { version: 5, dataVersion: v3.dataVersion, collected: v3.collected, creatureStars: {}, cookingStars: {} };
+const oldV4 = {
+  version: 4, dataVersion: "脱敏四版", collected: { creatures: ["1", "2", "3"], furniture: ["1001"] },
+  wishlist: [wish], craftBag: { 1001: 4 }, creatureStars: { 1: 1, 2: 2, 3: 3, 4: 0 },
+};
+const packedV4 = [4, oldV4.dataVersion, [["creatures", "BBB"], ["furniture", "pf"]],
+  [], {}, oldV4.creatureStars];
+const migratedV4 = {
+  version: 5, dataVersion: oldV4.dataVersion, collected: oldV4.collected,
+  creatureStars: oldV4.creatureStars, cookingStars: {},
+};
+const v5 = {
+  ...migratedV4, dataVersion: "1780800",
+  collected: { ...migratedV4.collected, cooking: ["10"], "design-cards": ["1002"], actions: ["1003"], titles: ["1004"] },
+  cookingStars: { 10: 4 },
 };
 const packedV3 = [3, v3.dataVersion, [["creatures", ["BC", "夏夜"]], ["cooking", "J"]],
   [[wish.kind, wish.id, wish.name, wish.sub, wish.href, wish.icon, wish.tags, wish.tagColors]], v3.craftBag];
 const zlibToken = data => "z" + deflateSync(data).toString("base64url");
 const plain = value => JSON.parse(JSON.stringify(value));
-const journalFields = ({ collected, wishlist, craftBag, creatureStars }) => ({ collected, wishlist, craftBag, creatureStars });
+const journalFields = ({ collected, creatureStars, cookingStars }) => ({ collected, creatureStars, cookingStars });
 
 function localStores(t) {
   const web = new Map();
@@ -110,20 +127,25 @@ function localStores(t) {
   return { web, mini, failOn: key => { failKey = key; }, uni };
 }
 
-test("V3 JSON/压缩档迁移，V4 Web 与 fflate 双向互通并逐字段还原", async t => {
+test("V3/V4 JSON 与压缩档迁移到 V5，Web 与 fflate 双向互通", async t => {
   localStores(t);
   const oldToken = zlibToken(JSON.stringify(packedV3));
   assert.deepEqual(await h5.resolveShareInput(JSON.stringify(v3)), migrated);
   assert.deepEqual(await mp.resolveShareInput(oldToken), migrated);
   assert.deepEqual(await webCodec.decodeBackup(oldToken), migrated);
-  const web = await webCodec.encodeBackup(v4);
-  const mini = miniCodec.encodeMiniBackup(v4);
-  assert.deepEqual(miniCodec.decodeMiniBackup(web), v4);
-  assert.deepEqual(await webCodec.decodeBackup(mini), v4);
-  assert.deepEqual(await h5.resolveShareInput(webCodec.importLink(mini)), v4);
+  for (const client of [h5, mp]) {
+    assert.deepEqual(await client.resolveShareInput(JSON.stringify(oldV4)), migratedV4);
+    assert.deepEqual(await client.resolveShareInput(zlibToken(JSON.stringify(packedV4))), migratedV4);
+    await assert.rejects(client.resolveShareInput(JSON.stringify({ ...v5, cookingStars: { 10: 5 } })), /备份格式有误/);
+  }
+  const web = await webCodec.encodeBackup(v5);
+  const mini = miniCodec.encodeMiniBackup(v5);
+  assert.deepEqual(miniCodec.decodeMiniBackup(web), v5);
+  assert.deepEqual(await webCodec.decodeBackup(mini), v5);
+  assert.deepEqual(await h5.resolveShareInput(webCodec.importLink(mini)), v5);
   const fragmented = `${webCodec.IMPORT_ORIGIN}/?import=z#${web.slice(1)}`;
-  assert.deepEqual(await mp.resolveShareInput(fragmented), v4);
-  assert.deepEqual(await h5.resolveShareInput(fragmented), v4);
+  assert.deepEqual(await mp.resolveShareInput(fragmented), v5);
+  assert.deepEqual(await h5.resolveShareInput(fragmented), v5);
 });
 
 test("损坏内容、zlib 校验和、无效 UTF-8 和超过 16 MiB 解压上限", async t => {
@@ -133,7 +155,7 @@ test("损坏内容、zlib 校验和、无效 UTF-8 和超过 16 MiB 解压上限
     await assert.rejects(client.resolveShareInput("https://example.test/?import=zAAA"), /请输入有效/);
     await assert.rejects(client.resolveShareInput('{"version":4}'), /备份格式有误/);
   }
-  const good = Buffer.from((await webCodec.encodeBackup(v4)).slice(1), "base64url");
+  const good = Buffer.from((await webCodec.encodeBackup(v5)).slice(1), "base64url");
   const corrupt = Buffer.from(good);
   corrupt[corrupt.length - 1] ^= 1;
   const invalidUtf8 = Buffer.from(JSON.stringify(packedV3).replace("脱敏旧档", "X"));
@@ -151,38 +173,49 @@ test("损坏内容、zlib 校验和、无效 UTF-8 和超过 16 MiB 解压上限
   ]))), migrated);
 });
 
-test("H5 和小程序的实际面板取消不写入，恢复失败回滚原有键和字段", async t => {
-  const { web, mini, failOn } = localStores(t);
+test("双端文件和链接预览、取消、合并、覆盖与写入回滚", async t => {
+  const { web, mini, failOn, uni } = localStores(t);
+  uni.chooseMessageFile = async () => ({ tempFiles: [{ size: 512, path: "backup.json" }] });
+  uni.getFileSystemManager = () => ({ readFileSync: () => JSON.stringify(v5) });
   for (const [client, panel, storage] of [[h5, h5Panel, web], [mp, mpPanel, mini]]) {
     client.restoreJournal(migrated);
-    storage.delete("pp_wiki_creature_stars");
+    client.setCookingStar(9, 2);
+    client.setCraftBagQty(1001, 3);
+    client.toggleWishlist(wish);
     const before = [...storage];
-    await panel.previewInput(JSON.stringify(v4));
-    const preview = plain(panel.preview.value);
-    assert.deepEqual(preview.collections.find(row => row.label === webCodec.labels.creatures),
-      { label: "动物", current: 3, incoming: 3, added: 1, removed: 1 });
-    assert.deepEqual(preview.stars.map(row => [row.current, row.incoming, row.added, row.removed]), [[0, 1, 1, 0], [0, 1, 1, 0], [0, 1, 1, 0]]);
-    assert.deepEqual(preview.wishlist, { label: "心愿单", current: 1, incoming: 2, added: 1, removed: 0, updated: 1 });
-    assert.deepEqual(preview.quantities, [{ id: "1001", before: 2, after: 4 }, { id: "1002", before: 8, after: 0 }, { id: "1003", before: 0, after: 1 }]);
+    const snapshot = plain(client.journalSnapshot("1780800"));
+    assert.equal(snapshot.version, 5);
+    assert.ok(!("wishlist" in snapshot || "craftBag" in snapshot));
+    if (panel.readFile) {
+      panel.readFile({ target: { files: [{ size: 512, text: async () => JSON.stringify(v5) }] } });
+      await new Promise(resolve => setImmediate(resolve));
+    } else await panel.chooseBackupFile();
+    assert.deepEqual(plain(panel.pending.value), v5);
+    assert.deepEqual(plain(panel.preview.value.collections.find(row => row.label === webCodec.labels.creatures)),
+      { label: "动物", current: 3, incoming: 4, added: 1, removed: 0 });
     assert.deepEqual([...storage], before);
     panel.cancelImport();
     assert.equal(panel.pending.value, undefined);
-    assert.deepEqual(plain(client.state), journalFields(migrated));
     assert.deepEqual([...storage], before);
 
-    // 配额错误发生于最后一个字段，此前写入的三个键必须恢复。
-    await panel.previewInput(JSON.stringify(v4));
-    failOn("pp_wiki_creature_stars");
+    await panel.previewInput(webCodec.importLink(await webCodec.encodeBackup(v5)));
+    failOn("pp_wiki_cooking_stars");
     panel.confirmImport();
     assert.match(panel.message.value, /无法写入手账/);
     assert.deepEqual([...storage], before);
-    assert.deepEqual(plain(client.state), journalFields(migrated));
-    assert.deepEqual(plain(panel.pending.value), v4);
+    assert.deepEqual(plain(client.journalSnapshot("1780800")), snapshot);
     panel.confirmImport();
-    assert.deepEqual(plain(client.state), journalFields(v4));
-    assert.equal(panel.pending.value, undefined);
+    assert.deepEqual(plain(client.state.collected.cooking), ["9", "10"]);
+    assert.deepEqual(plain(client.state.cookingStars), { 9: 2, 10: 4 });
+
+    panel.mode.value = "replace";
+    await panel.previewInput(JSON.stringify(v5));
+    panel.confirmImport();
     client.reloadJournal();
-    assert.deepEqual(plain(client.state), journalFields(v4));
+    assert.deepEqual(journalFields(plain(client.state)), journalFields(v5));
+    assert.deepEqual(plain(client.state.craftBag), { 1001: 3 });
+    assert.deepEqual(plain(client.state.wishlist), [wish]);
+    panel.mode.value = "merge";
   }
   const profile = { nick: "脱敏谷民", starCode: "STAR", uid: "000123" };
   web.set("pp_wiki_market_profile", JSON.stringify(profile));
@@ -191,12 +224,20 @@ test("H5 和小程序的实际面板取消不写入，恢复失败回滚原有�
   assert.equal(JSON.parse(web.get("pp_wiki_market_profile")).uid, "456");
   mpProfile.saveMarketProfile(profile);
   assert.deepEqual(mpProfile.readMarketProfile(), profile);
+  for (const client of [h5Profile, mpProfile]) {
+    const saved = { period: "2026-12-07-2", shops: [{ profile, items: [{ itemId: 101, name: "云麦", price: 42, updatedAt: 1 }] }] };
+    client.savePersonalMarket("crops", saved);
+    assert.deepEqual(client.readPersonalMarket("crops", saved.period), saved);
+    assert.deepEqual(client.readPersonalMarket("crops", "2026-12-08-0").shops, []);
+  }
 });
 
 const origin = "https://stage4.test";
 const webHeaders = { origin, "cf-connecting-ip": "192.0.2.1" };
 const miniHeaders = { "cf-connecting-ip": "192.0.2.1" };
 const handlers = new Map([
+  ["GET /api/market/consignments", consignments.onRequestGet],
+  ["POST /api/market/consignments", consignments.onRequestPost],
   ["GET /api/market/crops", crops.onRequestGet], ["POST /api/market/crops", crops.onRequestPost],
   ["GET /api/market/shop", shop.onRequestGet], ["POST /api/market/shop", shop.onRequestPost],
   ["GET /api/market/state", stateHandler], ["POST /api/market/like", likeHandler], ["POST /api/market/report", reportHandler],
@@ -218,6 +259,7 @@ const catalog = {
 function localMarket(t) {
   resetSchemaCache();
   const db = new DatabaseSync(":memory:");
+  db.function("unixepoch", () => Math.floor(Date.now() / 1000));
   t.after(() => { db.close(); resetSchemaCache(); });
   const kv = new Map();
   const links = new Map();
@@ -227,7 +269,12 @@ function localMarket(t) {
       bind: (...values) => prepare(sql, values),
       run: async () => ({ success: true, meta: db.prepare(sql).run(...args) }),
       first: async () => db.prepare(sql).get(...args) ?? null,
-      all: () => ({ results: db.prepare(sql).all(...args), success: true }),
+      all() {
+        const statement = db.prepare(sql);
+        return statement.columns().length
+          ? { results: statement.all(...args), success: true }
+          : { results: [], success: true, meta: statement.run(...args) };
+      },
     };
   }
   const env = {
@@ -250,6 +297,7 @@ function localMarket(t) {
       get: async (key, type) => kv.has(key) ? type === "json" ? JSON.parse(kv.get(key)) : kv.get(key) : null,
       put: async (key, value) => { kv.set(key, value); },
       delete: async key => { kv.delete(key); },
+      list: async ({ prefix }) => ({ list_complete: true, keys: [...kv.keys()].filter(key => key.startsWith(prefix)).map(name => ({ name })) }),
     },
     ASSETS: { fetch: async url => {
       assert.equal(new URL(url).pathname, "/data/market/catalog.json");
@@ -275,11 +323,12 @@ function localMarket(t) {
   async function request(path, { method = "GET", body, headers } = {}) {
     const url = new URL(path, origin);
     assert.equal(url.origin, origin);
-    const handler = handlers.get(`${method} ${url.pathname}`);
+    const soldOut = method === "POST" && /^\/api\/market\/consignments\/([\w-]+)\/sold-out$/.exec(url.pathname);
+    const handler = soldOut ? soldOutHandler : handlers.get(`${method} ${url.pathname}`);
     assert.ok(handler, url.pathname);
     const waits = [];
     const response = await handler({
-      env, params: {}, waitUntil: promise => waits.push(promise),
+      env, params: soldOut ? { id: soldOut[1] } : {}, waitUntil: promise => waits.push(promise),
       request: new Request(url, { method, headers, body: typeof body === "string" ? body : JSON.stringify(body) }),
     });
     await Promise.all(waits);
@@ -314,7 +363,7 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
       headers.Authorization = "Bearer mp.invalid";
     }
     const response = await request(path, { method, headers, body: data });
-    const value = await response.json();
+    const value = response.status === 204 ? undefined : await response.json();
     if (path === "/api/mp/session" && response.ok) loginTokens.push(value.token);
     return { statusCode: response.status, data: value };
   };
@@ -349,9 +398,10 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   assert.equal(loginTokens.length, 2);
   assert.ok((await h5Market.marketList("crops")).posts.some(row => row.id === miniPost.id && row.entries[0].price === 29));
   const shopPost = (await mpMarket.publishShop({ profile: mpProfile, items: [{ itemId: 201 }] })).post;
-  assert.equal((await mpMarket.publishShop({ profile: mpProfile, items: [{ itemId: 202 }] })).post.id, shopPost.id);
+  assert.equal((await mpMarket.publishShop({ profile: mpProfile, items: [{ itemId: 202, inside: true }] })).post.id, shopPost.id);
   assert.deepEqual((await h5Market.marketList("shop")).posts[0].items.map(item => item.itemId), [201, 202]);
   assert.deepEqual((await h5Market.marketList("shop")).posts[0].profile, mpProfile);
+  assert.equal((await h5Market.marketList("shop")).posts[0].items.find(item => item.itemId === 202).inside, true);
   t.mock.timers.tick(1);
   const conflict = { ...miniQuote, entries: [{ cropId: 102, price: 51 }] };
   await assert.rejects(mpMarket.publishCrops(conflict), { status: 409, code: "REPLACE_CONFIRM" });
@@ -359,6 +409,29 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   assert.equal(await price(true), 29);
   assert.equal((await mpMarket.publishCrops({ ...conflict, confirmReplace: true })).post.id, miniPost.id);
   assert.equal(await price(true), 51);
+
+  const item = consignmentCatalog.find(item => item.category === "作物果实" && item.basePrice >= 2);
+  const stars = item.stars[0] ?? null;
+  const priceMin = getConsignmentPriceRange(item.basePrice, stars).min;
+  const body = { period: periods.shop.period, profile: mpProfile, entries: [{
+    itemId: item.id, quantityMin: 1, quantityMax: 1, priceMin, priceMax: priceMin, stars,
+    size: null, sizeTag: null, shiny: false, xianyuPrice: null, xianyuUrl: null,
+  }] };
+  await errorCode(request("/api/market/consignments", { method: "POST", body, headers: miniHeaders }), 403, "FORBIDDEN_ORIGIN");
+  const { listings } = await mpMarket.publishConsignments(body);
+  for (let i = 0; i < 5; i++) await h5Market.publishConsignments({ ...body, profile: { ...profile, uid: String(510 + i) } });
+  const directory = await h5Market.consignmentIndex();
+  assert.deepEqual(directory.groups, [{ itemId: item.id, sizeTag: null, shiny: false, count: 6 }]);
+  const group = h5Market.consignmentGroupKey(directory.groups[0]);
+  const firstPage = (await mpMarket.consignmentQuotes([group], directory.period)).groups[0];
+  assert.equal(firstPage.listings.length, 5);
+  assert.ok(firstPage.nextCursor);
+  const nextPage = (await h5Market.consignmentQuotes([group], directory.period, firstPage.nextCursor)).groups[0];
+  assert.equal(nextPage.listings.length, 1);
+  assert.equal(nextPage.nextCursor, null);
+  assert.equal(new Set([...firstPage.listings, ...nextPage.listings].map(row => row.id)).size, 6);
+  await mpMarket.markConsignmentSoldOut(listings[0].id, directory.period);
+  assert.equal((await h5Market.consignmentIndex()).groups[0].count, 5);
 
   const key = `market:v1:crops:${periods.crop.period}`;
   const cached = await h5Market.marketList("crops");
@@ -380,12 +453,15 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   await errorCode(request("/api/journal-share", { method: "POST", body: "zAbcd", headers: { Authorization: "Bearer " + forged } }),
     401, "INVALID_SESSION");
 
-  const code = await mp.createShareCode(v4);
+  const code = await mp.createShareCode(v5);
   assert.match(code, /^[\w-]{6}$/);
-  assert.deepEqual(await h5.resolveShareInput(code), v4);
+  assert.deepEqual(await h5.resolveShareInput(code), v5);
+  await mpPanel.previewInput(code);
+  mpPanel.confirmImport();
+  assert.equal(mp.state.cookingStars[10], 4);
   links.set("OldV3X", webCodec.importLink(zlibToken(JSON.stringify(packedV3))));
   assert.deepEqual(await mp.resolveShareInput("OldV3X"), migrated);
-  const large = { ...v4, collected: { ...v4.collected, furniture: Array.from({ length: 350 }, (_, i) =>
+  const large = { ...v5, collected: { ...v5.collected, furniture: Array.from({ length: 350 }, (_, i) =>
     createHash("sha256").update(String(i)).digest("hex")) } };
   const largeCode = await h5.createShareCode(large);
   const ref = webCodec.importValue(new URL(links.get(largeCode)));
@@ -409,6 +485,11 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   t.mock.timers.setTime(Date.parse("2026-12-07T12:01:00Z"));
   assert.deepEqual((await h5Market.marketList("crops")).posts, []);
   assert.equal((await mpMarket.marketState()).crop.period, "2026-12-07-2");
+  const overnight = (await mpMarket.marketState()).crop;
+  assert.equal(overnight.resetAt, "2026-12-07T22:00:00.000Z");
+  t.mock.timers.setTime(Date.parse(overnight.resetAt));
+  assert.equal((await mpMarket.marketState()).crop.period, "2026-12-08-0");
+  await assert.rejects(mpMarket.consignmentQuotes([group], directory.period), { status: 409, code: "PERIOD_CHANGED" });
 });
 
 test("微信会话限流按用户，浏览器 IP 限流和生产密钥检查保持有效", async t => {
@@ -437,7 +518,7 @@ test("微信会话限流按用户，浏览器 IP 限流和生产密钥检查保�
   assert.equal((await write(auth(second))).status, 201);
   t.mock.timers.tick(RATE_LIMIT_WINDOW_MS);
   assert.equal((await write(auth(token))).status, 201);
-  const backup = await webCodec.encodeBackup(v4);
+  const backup = await webCodec.encodeBackup(v5);
   const writeShare = headers => request("/api/journal-share", { method: "POST", body: backup, headers });
   for (let i = 0; i < 20; i++) assert.equal((await writeShare(auth(token))).status, 200);
   await errorCode(writeShare(auth(token)), 429, "RATE_LIMITED");

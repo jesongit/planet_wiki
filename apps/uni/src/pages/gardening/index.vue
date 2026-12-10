@@ -2,12 +2,20 @@
 import { computed, ref } from "vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
+import { asset } from "../../shared/assets";
 import { loadVersionedData } from "../../shared/data";
-import { gardeningLinks, plainPlantText, wateringRows, type GardeningData } from "../../shared/gardening";
+import { plainPlantText, wateringRows, type GardeningData } from "../../shared/gardening";
 
 const garden = ref<GardeningData>();
 const failed = ref(false);
+const notesOpen = ref(false);
 const watering = computed(() => garden.value ? wateringRows(garden.value.watering) : []);
+const links = computed(() => [
+  { href: "/gathering/all/", title: "野外采集大全", count: garden.value?.gathering.length, unit: "项", icon: "official/icon-tab-bag.png", desc: "木材、矿产、野草、野果、树木、灌木与海滩素材来源速查。" },
+  { href: "/gardening/crops/", title: "种田", count: garden.value?.crops.length, unit: "作物", icon: garden.value?.crops[0]?.icon, desc: "农作物成熟周期、品质变异形态打卡。" },
+  { href: "/gardening/chains/", title: "生长链", count: garden.value?.chains.length, unit: "条", icon: "official/deco-flower.png", desc: "种子 → 幼苗 → 成株完整生长阶段对照，支持类型筛选与关键词搜索。" },
+  { href: "/gardening/flowers/", title: "养花", count: garden.value?.flowers.filter(flower => flower.source?.trim()).length, unit: "组", icon: "official/deco-flower.png", desc: "查花株图鉴、花田摆位和杂交路线，记录花色收集进度。" },
+]);
 
 loadVersionedData<GardeningData>("gardening").then(data => { garden.value = data; }, () => { failed.value = true; });
 </script>
@@ -15,15 +23,24 @@ loadVersionedData<GardeningData>("gardening").then(data => { garden.value = data
 <template>
   <WikiShell active="/gardening/">
     <view class="wiki-stack">
-      <text class="page-title wiki-title" role="heading" aria-level="1">种植专题</text>
+      <h1 class="sr-only">采集与种植</h1>
       <view class="portal-grid portal-grid-compact">
-        <WikiLink v-for="entry in gardeningLinks" :key="entry.href" :href="entry.href" class="portal-card portal-card-compact wiki-stack">
-          <text class="wiki-heading">{{ entry.title }} →</text>
-          <text class="wiki-muted">{{ entry.description }}</text>
+        <WikiLink v-for="entry in links" :key="entry.href" :href="entry.href" class="portal-card portal-card-compact">
+          <view class="portal-compact-head">
+            <view class="portal-icon-box"><image v-if="entry.icon" class="portal-image" :src="asset(entry.icon)" mode="aspectFit" /></view>
+            <view class="portal-compact-title">
+              <h3>{{ entry.title }}</h3><text v-if="entry.count !== undefined" class="portal-count-pill">{{ entry.count }} {{ entry.unit }}</text>
+            </view>
+          </view>
+          <p>{{ entry.desc }}</p>
         </WikiLink>
       </view>
-      <WikiLink href="/gathering/all/" class="wiki-link">野外采集大全 →</WikiLink>
-      <view v-if="garden" class="wiki-stack">
+      <view v-if="garden" class="staples-drawer">
+        <button type="button" class="staples-head" :aria-expanded="notesOpen" @click="notesOpen = !notesOpen">
+          肥料、浇水档位与种植提示 <text class="staples-toggle-hint">{{ notesOpen ? "收起" : "展开" }} ▾</text>
+        </button>
+        <view v-if="notesOpen" class="layouts-body">
+        <WikiLink href="/gardening/cultivation/#flower-routes" class="wiki-link">种植培育 →</WikiLink>
         <view class="detail-sheet wiki-stack">
           <text class="wiki-heading" role="heading" aria-level="2">肥料</text>
           <view v-for="fertilizer in garden.fertilizers" :key="fertilizer.itemId">
@@ -47,8 +64,13 @@ loadVersionedData<GardeningData>("gardening").then(data => { garden.value = data
             <view class="wiki-copy">{{ plainPlantText(tip.text) }}</view>
           </view>
         </view>
+        </view>
       </view>
       <text v-else role="status">{{ failed ? "种植数据加载失败" : "正在读取种植数据…" }}</text>
     </view>
   </WikiShell>
 </template>
+
+<style scoped>
+.portal-image { width: 100%; height: 100%; }
+</style>

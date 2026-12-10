@@ -4,7 +4,7 @@ import WikiIcon from "../../components/WikiIcon.vue";
 import { CREATURE_STAR_LEVELS, nextCreatureStar, type CreatureStar } from "../../shared/creatures";
 import { getCreatureStar, isCollected, setCreatureStar, toggleCollected } from "../../shared/journal";
 
-const props = defineProps<{ id: number; scores?: number[] }>();
+const props = defineProps<{ id: number; scores?: number[]; compact?: boolean }>();
 const collected = computed(() => isCollected("creatures", props.id));
 const current = computed(() => getCreatureStar(props.id));
 
@@ -15,7 +15,7 @@ function changeStar(star: CreatureStar) {
 </script>
 
 <template>
-  <view class="wiki-row entry-actions is-compact">
+  <view class="entry-actions" :class="compact ? 'is-inline' : 'is-compact'">
     <button type="button" class="entry-icon-btn check-btn is-collect" :class="{ 'is-active': collected }"
       :aria-label="collected ? '已收集' : '收集'" :title="collected ? '已收集' : '收集'" :aria-pressed="collected"
       @click="toggleCollected('creatures', id, Boolean(scores))"><WikiIcon name="check" /></button>

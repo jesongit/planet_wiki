@@ -1,4 +1,5 @@
 ---
+import { announcement } from "@/lib/announcement";
 import { load } from "@/lib/wiki";
 const { dataVersion } = load("meta");
 ---
@@ -10,25 +11,16 @@ const { dataVersion } = load("meta");
           <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />
           <h2 id="announceTitle">谷地公告</h2>
         </div>
-        <p class="journal-panel-hint">2026 年 12 月 8 日更新 · 数据版本 {dataVersion.id}</p>
+        <p class="journal-panel-hint">{announcement.date}更新 · 数据版本 {dataVersion.id}</p>
       </div>
       <button class="icon-btn" type="button" data-announce-close aria-label="关闭公告">✕</button>
     </header>
 
     <div class="announce-body">
       <ul class="announce-list">
-        <li>
-          <strong>友邻生日</strong>
-          <span>新增鹊可档案，首页和日程轴可查看本月生日。</span>
-        </li>
-        <li>
-          <strong>格连商店</strong>
-          <span>补齐每日刷新商品，发布时可标记商品在店内还是店外。</span>
-        </li>
-        <li>
-          <strong>图鉴与攻略</strong>
-          <span>更新游戏数据，补充星海旅行和图鉴条目。</span>
-        </li>
+        {announcement.entries.map(([title, text]) => (
+          <li><strong>{title}</strong><span>{text}</span></li>
+        ))}
       </ul>
 
       <section class="announce-feedback" aria-labelledby="announceFeedbackTitle">

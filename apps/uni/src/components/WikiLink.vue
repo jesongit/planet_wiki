@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { legacyLink, navigateToLegacy, navigateToUni } from "../shared/routes";
+import { navigateToLegacy, navigateToUni } from "../shared/routes";
 
 defineOptions({ options: { virtualHost: true } });
 
@@ -18,7 +18,7 @@ function follow(event?: MouseEvent) {
 
 <template>
   <!-- #ifdef H5 -->
-  <a v-if="href" :href="legacyLink(href)" @click="follow"><slot /></a>
+  <a v-if="href" :href="href" @click="follow"><slot /></a>
   <view v-else><slot /></view>
   <!-- #endif -->
   <!-- #ifndef H5 -->

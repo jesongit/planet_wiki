@@ -1,4 +1,4 @@
-import data from "@/data/decoration.json";
+import data from "@/data/decoration.json" with { type: "json" };
 import { codexHasDaily, loadCodexFacts } from "./codex";
 import { load, questTitles } from "./wiki";
 

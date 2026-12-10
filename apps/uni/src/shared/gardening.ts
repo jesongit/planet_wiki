@@ -52,7 +52,7 @@ export interface GardeningData {
 export const gardeningLinks = [
   { href: "/gardening/crops/", title: "作物图鉴", description: "查成熟天数、收获轮次和果实变体。" },
   { href: "/gardening/flowers/", title: "花卉图鉴", description: "按品种或花色查花株、花卉来源与品质。" },
-  { href: "/gardening/flowers/crossbreeding/", title: "花卉杂交路线", description: "查目标花色的亲本搭配和培育步骤。" },
+  { href: "/gardening/cultivation/#flower-routes", title: "种植培育", description: "查目标花色的亲本搭配和培育步骤。" },
   { href: "/gardening/chains/", title: "植物生长链", description: "从种子追踪幼苗、成株和开花产物。" },
 ];
 

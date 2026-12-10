@@ -1,14 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { reservedRoutes, resolveLegacyPath, stage3Routes, toLegacyUrl } from "../apps/uni/src/shared/routes.ts";
+import { resolveLegacyPath, stage3Routes, toLegacyUrl } from "../apps/uni/src/shared/routes.ts";
+import { navigation } from "../src/lib/navigation.ts";
 import { searchWiki } from "../apps/uni/src/shared/search.ts";
 
 test("阶段 3A 旧地址与 uni 页面双向匹配，保留查询参数和锚点", () => {
   const cases = [
     ["/", "/pages/index/index"], ["/404.html", "/pages/errors/not-found"],
     ["/creatures/", "/pages/creatures/index"], ["/creatures/41001/", "/pages/creatures/detail?id=41001"],
-    ["/cooking/", "/pages/cooking/index"], ["/cooking/2110024/", "/pages/cooking/detail?id=2110024"],
+    ["/cooking/", "/pages/cooking/index"],
+    ["/mutual/", "/pages/mutual/index"], ["/guides/decoration/", "/pages/guides/decoration"],
+    ["/guides/cooking-value/", "/pages/guides/cooking-value"], ["/starsea-travel/", "/pages/starsea-travel/index"],
+    ["/gardening/cultivation/", "/pages/gardening/cultivation"],
+    ...["gift-boxes", "planet-decorations", "avatars", "titles", "building-blueprints", "ground-designs"]
+      .map(kind => [`/${kind}/`, `/pages/catalog/supplemental?view=${kind}`]),
+    ...["creatures", "shop"].flatMap(kind => ["2", "all"].map(page =>
+      [`/${kind}/page/${page}/`, `/pages/${kind}/index?page=${page}`])),
     ["/neighbors/", "/pages/neighbors/index"], ["/neighbors/1009/", "/pages/neighbors/detail?id=1009"],
     ...["furniture", "appearance"].flatMap(kind => [
       [`/${kind}/`, `/pages/${kind}/index`],
@@ -30,7 +38,8 @@ test("阶段 3A 旧地址与 uni 页面双向匹配，保留查询参数和锚�
   assert.equal(resolveLegacyPath("/furniture/page/nope/"), undefined);
   assert.equal(resolveLegacyPath("/neighbors/1009x/"), undefined);
   assert.equal(resolveLegacyPath("/appearance/sets/44/nope"), undefined);
-  assert.equal(toLegacyUrl("/pages/cooking/detail"), undefined);
+  assert.equal(resolveLegacyPath("/cooking/2110024/"), undefined);
+  assert.equal(resolveLegacyPath("/cooking/#recipe-2110024"), "/pages/cooking/index#recipe-2110024");
   assert.equal(resolveLegacyPath("/furniture/?page=2&focus=1160#item-1160"), "/pages/furniture/index?page=2&focus=1160#item-1160");
 });
 
@@ -38,9 +47,9 @@ test("阶段 3A 页面注册齐全，后续专题支持旧地址直达", () => {
   const { pages } = JSON.parse(readFileSync("apps/uni/src/pages.json", "utf8").replace(/^\uFEFF/, ""));
   assert.equal(pages[0].path, "pages/index/index");
   for (const { uni } of stage3Routes) assert.ok(pages.some(({ path }) => "/" + path === uni), uni);
-  for (const { web, uni } of reservedRoutes) {
-    assert.equal(resolveLegacyPath(web + "?q=1#entry"), uni + "?q=1#entry");
-    assert.equal(toLegacyUrl(uni + "?q=1#entry"), web + "?q=1#entry");
+  for (const [, href] of navigation.flatMap(group => group.links)) {
+    const path = resolveLegacyPath(href);
+    assert.ok(path && pages.some(page => "/" + page.path === path.split("?")[0]), href);
   }
 });
 

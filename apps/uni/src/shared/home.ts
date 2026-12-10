@@ -1,3 +1,4 @@
+import type { announcement } from "../../../../src/lib/announcement";
 import { state } from "./journal";
 
 export interface CollectionMetric {
@@ -42,6 +43,8 @@ export interface HomeData {
   banner?: { title: string; image: string; description: string };
   codexHubEntries: CollectionMetric[];
   homepageMetrics: CollectionMetric[];
+  announcement: typeof announcement;
+  birthdays: { name: string; npcId: number; avatar: string; month: number; day: number }[];
   meta: { counts: { achievementTiers: number } };
   activities: Activity[];
   milestones?: { id: string; title: string; date: string; color?: string; desc?: string }[];

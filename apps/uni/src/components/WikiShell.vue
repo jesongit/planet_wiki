@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getCurrentInstance, onMounted, onUnmounted, ref, watch } from "vue";
-import { isNavGroupActive, isNavLinkCurrent, navigation } from "../../../../src/lib/navigation";
+import { CODEX_NAV_LABEL, isNavGroupActive, isNavLinkCurrent, navigation } from "../../../../src/lib/navigation";
 import { SITE_NAME } from "../../../../src/lib/site";
 import { asset } from "../shared/assets";
 import { loadManifest, loadVersionedData } from "../shared/data";
@@ -25,10 +25,11 @@ const logoFailed = ref(false);
 const metrics = ref<CollectionMetric[]>([]);
 const entries = ref<CollectionMetric[]>([]);
 const version = ref("");
+const desktopNavigation = navigation.filter(({ label }) => label !== CODEX_NAV_LABEL);
 const tools = [
-  { name: "wishlist", label: "心愿单", section: "lists", count: () => state.wishlist.length },
   { name: "materials", label: "制作材料清单", section: "lists", count: () => Object.keys(state.craftBag).length },
   { name: "backup", label: "手账备份", section: "backup", count: () => 0 },
+  { name: "wishlist", label: "心愿单", section: "lists", count: () => state.wishlist.length },
 ] as const;
 
 watch(() => props.journalImport, value => {
@@ -69,6 +70,12 @@ loadVersionedData<HomeData>("home").then(data => {
 
 // #ifdef H5
 const owner = getCurrentInstance()?.proxy;
+const drawer = ref<HTMLDialogElement>();
+watch(mobileNav, open => {
+  if (open) drawer.value?.showModal();
+  else drawer.value?.close();
+}, { flush: "post" });
+
 function shortcuts(event: KeyboardEvent) {
   if (!owner?.$el?.getClientRects().length) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -101,7 +108,7 @@ onMounted(() => watch(theme, value => {
     <header class="site-header">
       <view class="header-inner">
         <WikiLink class="brand" href="/" :aria-label="SITE_NAME + '首页'" @follow="closeNav">
-          <text v-if="logoFailed" class="wiki-bold">{{ SITE_NAME }}</text>
+          <text v-if="logoFailed" class="wiki-bold brand-fallback">{{ SITE_NAME }}</text>
           <!-- #ifdef H5 -->
           <img v-else class="official-brand-logo" :src="asset('official/brand-wordmark-v3-280.png')"
             :srcset="asset('official/brand-wordmark-v3-280.png') + ' 280w, ' + asset('official/brand-wordmark-v3-560.png') + ' 560w'"
@@ -115,7 +122,7 @@ onMounted(() => watch(theme, value => {
         </WikiLink>
 
         <nav class="site-nav main-nav" aria-label="主导航">
-          <template v-for="group in navigation" :key="group.label">
+          <template v-for="group in desktopNavigation" :key="group.label">
             <WikiLink v-if="group.links.length === 1" :href="group.links[0][1]"
               :class="{ active: isNavGroupActive(group, active) }" @follow="closeNav">{{ group.label }}</WikiLink>
             <view v-else class="nav-drop-wrap" :class="{ 'is-open': selected === group.label }" :data-active="isNavGroupActive(group, active)">
@@ -141,7 +148,7 @@ onMounted(() => watch(theme, value => {
           </button>
           <view class="journal-tools" role="group" aria-label="手账工具">
             <button v-for="tool in tools" :key="tool.name" type="button" class="icon-btn" :aria-label="tool.label"
-              :title="tool.label" @click="openJournal(tool.section)">
+              :data-journal-tool="tool.name" :title="tool.label" @click="openJournal(tool.section)">
               <WikiIcon :name="tool.name" /><text v-if="tool.count()" class="badge-dot badge-gold">{{ tool.count() }}</text>
             </button>
           </view>
@@ -153,19 +160,24 @@ onMounted(() => watch(theme, value => {
             <text class="theme-icon">{{ theme === "night" ? "☾" : "☀" }}</text>
           </button>
         </view>
-        <view class="mobile-journal">
-          <button type="button" class="icon-btn" aria-label="展开导航菜单" :aria-expanded="mobileNav" @click="mobileNav = !mobileNav">☰</button>
-        </view>
+        <button type="button" class="icon-btn mobile-journal" aria-label="展开导航菜单" aria-haspopup="dialog"
+          :aria-expanded="mobileNav" @click="mobileNav = !mobileNav">☰</button>
       </view>
     </header>
 
-    <view v-if="mobileNav" class="mobile-journal is-open">
+    <!-- #ifdef H5 -->
+    <dialog ref="drawer" class="mobile-drawer-panel" aria-label="移动端导航" @close="closeNav" @click.self="closeNav">
+    <!-- #endif -->
+    <!-- #ifndef H5 -->
+    <view v-if="mobileNav" class="mobile-drawer">
       <view class="mobile-drawer-backdrop" @click="closeNav" />
-      <nav class="mobile-drawer-panel" aria-label="移动端导航">
+      <view class="mobile-drawer-panel">
+    <!-- #endif -->
+      <nav aria-label="移动端导航">
         <view class="mobile-nav-brand">
           <image class="official-star-bullet" :src="asset('official/star-brown.png')" mode="aspectFit" />
-          <strong>{{ SITE_NAME }}</strong>
-          <button type="button" class="icon-btn mobile-drawer-close" aria-label="关闭导航" @click="closeNav">✕</button>
+          <strong>{{ SITE_NAME }}导航</strong>
+          <button type="button" class="icon-btn mobile-drawer-close" aria-label="关闭菜单" autofocus @click="closeNav">✕</button>
         </view>
         <view class="mobile-drawer-scroll">
           <view class="mobile-drawer-tools" role="group" aria-label="快捷工具">
@@ -190,10 +202,21 @@ onMounted(() => watch(theme, value => {
           </view>
         </view>
       </nav>
+    <!-- #ifndef H5 -->
+      </view>
     </view>
+    <!-- #endif -->
+    <!-- #ifdef H5 -->
+    </dialog>
+    <!-- #endif -->
 
     <main class="container page-main app-main">
+      <!-- #ifdef H5 -->
+      <CodexHub v-if="entries.length" :entries="entries" :active="active" />
+      <!-- #endif -->
+      <!-- #ifndef H5 -->
       <CodexHub v-if="codex && entries.length" :entries="entries" :active="active" />
+      <!-- #endif -->
       <slot :open-journal="openJournal" />
     </main>
 
@@ -212,14 +235,16 @@ onMounted(() => watch(theme, value => {
           <!-- #endif -->
           <view class="wiki-stack bottom-brand-copy">
             <strong>{{ SITE_NAME }}</strong>
-            <text v-if="version" class="bottom-brand-sub">数据版本 {{ version }}</text>
+            <small v-if="version" class="bottom-brand-sub">数据版本 {{ version }}</small>
           </view>
         </view>
+        <!-- #ifndef H5 -->
         <nav class="footer-links" aria-label="页脚导航">
           <WikiLink href="/">首页</WikiLink>
           <WikiLink href="/creatures/">万象收藏</WikiLink>
           <WikiLink href="/world/">星海奇季</WikiLink>
         </nav>
+        <!-- #endif -->
         <view class="bottom-social-row" aria-label="站长个人主页">
           <WikiLink class="bottom-social-icon" href="https://space.bilibili.com/34941738" aria-label="Bilibili 主页"><WikiIcon name="bilibili" /></WikiLink>
           <WikiLink class="bottom-social-icon" href="https://github.com/jesongit/planet_wiki" aria-label="GitHub 仓库"><WikiIcon name="github" /></WikiLink>

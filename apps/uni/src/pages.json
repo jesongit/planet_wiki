@@ -1,4 +1,4 @@
-﻿{
+{
   "pages": [
     {
       "path": "pages/index/index",
@@ -28,12 +28,6 @@
       "path": "pages/cooking/index",
       "style": {
         "navigationBarTitleText": "烹饪图鉴"
-      }
-    },
-    {
-      "path": "pages/cooking/detail",
-      "style": {
-        "navigationBarTitleText": "菜谱详情"
       }
     },
     {
@@ -133,6 +127,46 @@
       "style": {
         "navigationBarTitleText": "星布谷星笺"
       }
+    },
+    {
+      "path": "pages/mutual/index",
+      "style": { "navigationBarTitleText": "市场" }
+    },
+    {
+      "path": "pages/guides/cooking-value",
+      "style": { "navigationBarTitleText": "菜价计算" }
+    },
+    {
+      "path": "pages/guides/decoration",
+      "style": { "navigationBarTitleText": "家装设计" }
+    },
+    {
+      "path": "pages/starsea-travel/index",
+      "style": { "navigationBarTitleText": "星海旅行" }
+    },
+    {
+      "path": "pages/gardening/cultivation",
+      "style": { "navigationBarTitleText": "种植培育" }
+    },
+    {
+      "path": "pages/catalog/supplemental",
+      "style": { "navigationBarTitleText": "增补图鉴" }
+    },
+    {
+      "path": "pages/actions/index",
+      "style": { "navigationBarTitleText": "动作" }
+    },
+    {
+      "path": "pages/design-cards/index",
+      "style": { "navigationBarTitleText": "创想卡" }
+    },
+    {
+      "path": "pages/bazaar-shop/index",
+      "style": { "navigationBarTitleText": "街市商店" }
+    },
+    {
+      "path": "pages/loomix-shopping/index",
+      "style": { "navigationBarTitleText": "络米购物" }
     }
   ],
   "globalStyle": {

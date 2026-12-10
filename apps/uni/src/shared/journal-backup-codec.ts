@@ -11,10 +11,10 @@ import { webLocation } from "./routes.ts";
 import { compactBackup, expandBackup } from "../../../../src/lib/journal-backup.ts";
 // #endif
 
+// #ifndef H5
 const tooLarge = () => new BackupError("备份太大，超出导入链接的容量");
 const invalid = () => new BackupError("导入链接无效或已被截断");
 
-// #ifndef H5
 export function encodeMiniBackup(backup: JournalBackup) {
   const bytes = strToU8(JSON.stringify(compactBackup(backup)));
   if (bytes.length > MAX_BACKUP_BYTES) throw tooLarge();
@@ -65,6 +65,7 @@ export function decodeMiniBackup(token: string) {
     if (error instanceof BackupError) throw error;
     throw invalid();
   }
+  // 与 Web 共用压缩结构及 V3/V4 迁移。
   return expandBackup(data);
 }
 // #endif

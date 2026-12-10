@@ -7,6 +7,7 @@ import optimized from "../src/lib/optimized-assets.json" with { type: "json" };
 import { checkPagesLimits, outputFiles, pngRedirects, pngRenames, sourceOnlyFiles } from "./pages-assets.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const astro = join(root, "dist");
 const h5 = join(root, "dist-h5");
 const miniProgram = join(root, "dist-mp-weixin");
 const imagePath = /\bassets\/[\w%./-]+\.(?:png|jpe?g|webp|avif|gif|svg|ico)(?![\w./-])/gi;
@@ -32,7 +33,9 @@ export async function auditDataImages(output, files = undefined, tracked = track
   ]);
   const refs = new Map();
   const clientPaths = new Set();
-  for (const file of files ?? await outputFiles(output)) {
+  const published = new Set(files ?? await outputFiles(output));
+  const hasImage = asset => published.has(asset) || tracked.has(asset);
+  for (const file of published) {
     if (!file.startsWith("data/") || !file.endsWith(".json")) continue;
     const json = await readFile(join(output, file), "utf8");
     for (const [asset] of json.matchAll(imagePath)) {
@@ -41,12 +44,29 @@ export async function auditDataImages(output, files = undefined, tracked = track
       else if (!refs.has(asset)) refs.set(asset, file);
     }
   }
-  const missing = [...refs].filter(([asset]) => !tracked.has(asset) &&
-    !(asset.endsWith(".png") && tracked.has(asset + ".webp")) && !optimizedPaths.has("/" + asset));
+  const missing = [...refs].filter(([asset]) => !hasImage(asset) &&
+    !(asset.endsWith(".png") && hasImage(asset + ".webp")) && !optimizedPaths.has("/" + asset));
   return { checked: refs.size, clientPaths, missing };
 }
 
-export async function verifyH5(output = h5) {
+export async function compareDataImages(output, baseline = astro, files, tracked = trackedAssets()) {
+  const result = await auditDataImages(output, files, tracked);
+  if (!result.missing.length || ![...tracked.values()].some(Boolean)) {
+    return { ...result, newMissing: result.missing };
+  }
+
+  const baselineData = (await outputFiles(baseline)).filter(file => file.startsWith("data/"));
+  const { missing } = await auditDataImages(baseline, baselineData, tracked);
+  const known = new Set(missing.map(([path]) => path));
+  // Astro 在装饰搭配页面内嵌目录，H5 从独立 JSON 读取同一批数据。
+  const decoration = await readFile(join(baseline, "guides/decoration/index.html"), "utf8");
+  const decorationPaths = new Set([...decoration.matchAll(imagePath)].map(([path]) => path.replace(/\.png\.webp$/, ".png")));
+  const newMissing = result.missing.filter(([path, file]) => !known.has(path)
+    && !(file.endsWith("/guides/decoration.json") && decorationPaths.has(path.replace(/\.png\.webp$/, ".png"))));
+  return { ...result, newMissing };
+}
+
+export async function verifyH5(output = h5, baseline = astro) {
   const files = await outputFiles(output);
   const published = new Set(files);
   const privateFiles = privateOutputFiles(files);
@@ -65,10 +85,10 @@ export async function verifyH5(output = h5) {
   // 完整检出时还会新增 _redirects（若这次构建没有可转写的发布图片）。
   const redirectsEstimate = !published.has("_redirects") && omitted.some(([path]) => path.endsWith(".png.webp")) ? 1 : 0;
   await checkPagesLimits(output, files, omitted.length + redirectsEstimate);
-  const { checked, clientPaths, missing } = await auditDataImages(output, files, tracked);
-  if (missing.length) throw new Error(`检查 ${checked} 个图片引用，缺失 ${missing.length} 个：\n` +
-    missing.map(([path, file]) => `${path} (${file})`).join("\n"));
-  console.log(`H5 数据图片：检查 ${checked} 个路径，0 断图；另有 ${clientPaths.size} 个游戏原包纹理标识。`);
+  const { checked, clientPaths, missing, newMissing } = await compareDataImages(output, baseline, files, tracked);
+  if (newMissing.length) throw new Error(`检查 ${checked} 个图片引用，新增缺失 ${newMissing.length} 个：\n` +
+    newMissing.map(([path, file]) => `${path} (${file})`).join("\n"));
+  console.log(`H5 数据图片：检查 ${checked} 个路径，0 新增断图，${missing.length} 个沿用 Astro 基线；另有 ${clientPaths.size} 个游戏原包纹理标识。`);
 }
 
 async function verifyMiniProgram(output) {

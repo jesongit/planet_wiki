@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { importLink, labels, MAX_BACKUP_BYTES, parseBackup, type JournalBackup } from "../../../../src/lib/journal-backup.ts";
+import { importLink, labels, mergeJournalBackup, MAX_BACKUP_BYTES, parseBackup, type JournalBackup } from "../../../../src/lib/journal-backup.ts";
 import { asset } from "../shared/assets";
 import { loadManifest, loadVersionedData } from "../shared/data";
 import { collectionProgress, type CollectionMetric } from "../shared/home";
@@ -15,13 +15,16 @@ const props = defineProps<{ metrics: CollectionMetric[]; initialImport?: string;
 const emit = defineEmits<{ close: []; finishImport: [] }>();
 const input = ref("");
 const pending = ref<JournalBackup>();
+const mode = ref<"merge" | "replace">("merge");
 const section = ref<"progress" | "lists" | "backup">(props.section);
 const busy = ref(false);
 const message = ref("");
 const shareCode = ref("");
 const output = ref("");
 const furniture = ref(new Map<string, string>());
-const preview = computed(() => pending.value && summarizeBackup(state, pending.value));
+const importResult = computed(() => pending.value && (mode.value === "merge"
+  ? mergeJournalBackup(state, pending.value) : pending.value));
+const preview = computed(() => importResult.value && summarizeBackup(state, importResult.value));
 const progress = computed(() => {
   const metrics = new Map(props.metrics.map(metric => [metric.key, metric]));
   return Object.entries(labels).map(([kind, label]) => {
@@ -68,9 +71,10 @@ function cancelImport() {
 }
 
 function confirmImport() {
-  if (!pending.value) return;
+  const result = importResult.value;
+  if (!result) return;
   void run(() => {
-    restoreJournal(pending.value!);
+    restoreJournal(result);
     cancelImport();
     message.value = "已恢复手账备份";
   });
@@ -142,6 +146,17 @@ function readFile(event: Event) {
   });
 }
 // #endif
+
+// #ifdef MP-WEIXIN
+function chooseBackupFile() {
+  return run(async () => {
+    const { tempFiles: [file] } = await uni.chooseMessageFile({ count: 1, type: "file", extension: ["json"] });
+    if (file.size > MAX_BACKUP_BYTES) throw new Error("JSON 备份超过 16 MiB");
+    const raw = uni.getFileSystemManager().readFileSync(file.path, "utf8");
+    pending.value = parseBackup(String(raw));
+  });
+}
+// #endif
 </script>
 
 <template>
@@ -184,14 +199,15 @@ function readFile(event: Event) {
           </template>
           <template v-else-if="preview">
             <text class="wiki-heading">导入预览</text>
-            <text class="wiki-muted">确认后将替换当前手账。</text>
-            <view v-for="row in [...preview.collections, ...preview.stars, preview.wishlist, preview.craftBag]" :key="row.label" class="wiki-list-row">
+            <view class="wiki-row">
+              <button class="wiki-button" :class="{ 'wiki-button-active': mode === 'merge' }" @click="mode = 'merge'">合并导入</button>
+              <button class="wiki-button" :class="{ 'wiki-button-active': mode === 'replace' }" @click="mode = 'replace'">覆盖导入</button>
+            </view>
+            <view v-for="row in [...preview.collections, ...preview.stars]" :key="row.label" class="wiki-list-row">
               <text class="wiki-grow">{{ row.label }}</text>
               <text>{{ row.current }} → {{ row.incoming }}</text>
               <text class="wiki-muted" v-if="row.added || row.removed">+{{ row.added }} / −{{ row.removed }}</text>
             </view>
-            <text v-if="preview.wishlist.updated" class="wiki-muted">{{ preview.wishlist.updated }} 条心愿资料更新</text>
-            <text v-if="preview.craftBag.updated" class="wiki-muted">{{ preview.craftBag.updated }} 项制作数量调整</text>
             <view class="wiki-row">
               <button class="wiki-button wiki-button-active" :disabled="busy" @click="confirmImport">确认导入</button>
               <button class="wiki-button" @click="cancelImport">取消</button>
@@ -215,6 +231,9 @@ function readFile(event: Event) {
               <label class="wiki-button">选择 JSON 文件
                 <input class="journal-file" type="file" accept=".json,application/json" :disabled="busy" @change="readFile" />
               </label>
+              <!-- #endif -->
+              <!-- #ifdef MP-WEIXIN -->
+              <button class="wiki-button" :disabled="busy" @click="chooseBackupFile">选择 JSON 文件</button>
               <!-- #endif -->
             </view>
           </template>

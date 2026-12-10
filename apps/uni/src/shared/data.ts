@@ -1,9 +1,12 @@
 import { fetchJson } from "./http";
 
+import type { SupplementalCatalogKind } from "../../../../src/lib/supplemental-catalogs";
+
 type ChunkKind = "furniture" | "appearance";
 type DataKey = "home" | "searchIndex" | "creatures" | "cooking" | "neighbors" | "gardening"
   | "achievements" | "events" | "world" | "shop" | "furnitureSets" | "furnitureIndex"
-  | "appearanceSets" | "appearanceIndex";
+  | "appearanceSets" | "appearanceIndex" | "starseaTravel" | "cultivation" | "cookingValue" | "decoration"
+  | "consignmentCatalog" | "actions" | "bazaar-shop" | "design-cards" | "loomix-shopping" | SupplementalCatalogKind;
 
 interface Manifest {
   schemaVersion: 1;

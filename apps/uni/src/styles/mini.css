@@ -104,10 +104,25 @@ button::after { border: 0; }
 .btn-primary, .page-btn.active { background: var(--yellow); color: #493c2e; }
 .filter-bar { background: var(--paper-card); border-radius: var(--radius-md); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .pagination { justify-content: center; }
+.toolbar.filter-panel { display: grid; gap: 8px; margin-bottom: 9px; padding: 9px; border-radius: 14px; background: var(--paper-card); }
+.filter-search-row, .filter-quick-tools, .filter-group-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.filter-search-box { flex: 1 1 125px; min-width: 0; display: flex; align-items: center; }
+.filter-search-box .input-box { width: 100%; height: 32px; padding: 0 9px; border-radius: 999px; background: var(--paper-soft); }
+.filter-panel-rows, .filter-group-row { display: grid; gap: 5px; }
+.filter-pill, .filter-now-btn, .filter-collapse-btn, .filter-clear-btn, .filter-quick-link {
+  padding: 3px 8px; border-radius: 999px; background: var(--paper-soft); font-size: 12px;
+}
+.filter-pill.active { background: var(--yellow); }
+.catalog-pagination, .catalog-pagination-controls, .catalog-pagination-numbers {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px;
+}
+.catalog-pagination { margin: 8px 0; font-size: 12px; }
+.catalog-pagination-numbers { margin: 0; padding: 0; list-style: none; }
 .grid, .compact-grid, .portal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px; }
 .card, .portal-card { min-width: 0; background: var(--paper-card); border: 1px solid var(--line-soft); border-radius: 14px; padding: 9px; box-shadow: var(--shadow-card); }
 .card-head, .card-title-row { display: flex; gap: 7px; align-items: center; min-width: 0; }
 .card-title-text { min-width: 0; flex: 1; }
+.card-head-right { flex-shrink: 0; }
 .card-title { font-size: 14px; font-weight: 800; }
 .card-sub, .card-tier-pill { color: var(--ink-muted); font-size: 11px; }
 .thumb-box { display: flex; width: 43px; height: 43px; flex: none; align-items: center; justify-content: center; background: var(--paper-soft); border-radius: 50%; }

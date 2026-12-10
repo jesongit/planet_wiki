@@ -10,6 +10,9 @@ export interface Neighbor {
   name: string;
   avatar: string;
   en?: string;
+  birthday?: { month: number; day: number };
+  encounterArea: string;
+  encounterIsland?: { id: number; name: string };
   quotes: string[];
   prefs: { like: Gift[]; dislike: Gift[] };
   affinity: { tier: number; title: string; cond: string; hint: string; done: string }[];

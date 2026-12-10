@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, ref, watch } from "vue";
-import { catalogPageHref, catalogPageNumbers, catalogPageRows, catalogPageSize, type CatalogPage } from "../../../../src/lib/catalog-page";
+import { catalogPageHref, catalogPageRows, catalogPageSize, type CatalogPage } from "../../../../src/lib/catalog-page";
 import { itemQuality } from "../../../../src/lib/catalog-quality";
 import CatalogCard from "./CatalogCard.vue";
 import CatalogItemDetail from "./CatalogItemDetail.vue";
 import CollectButton from "./CollectButton.vue";
 import FilterPicker from "./FilterPicker.vue";
 import WikiLink from "./WikiLink.vue";
+import WikiPager from "./WikiPager.vue";
 import WikiShell from "./WikiShell.vue";
 import WishButton from "./WishButton.vue";
 import { getCraftBagQty, setCraftBagQty } from "../shared/journal";
@@ -75,7 +76,6 @@ const matching = computed(() => {
 const pageCount = computed(() => Math.max(1, Math.ceil(matching.value.length / catalogPageSize)));
 const currentPage = computed(() => page.value === "all" ? "all" : Math.min(page.value, pageCount.value));
 const shown = computed(() => catalogPageRows(matching.value, currentPage.value));
-const pageNumbers = computed(() => currentPage.value === "all" ? [1] : catalogPageNumbers(currentPage.value, pageCount.value));
 const filters = { q: keyword, category, tag, source, quality, craft, collect, order };
 watch(Object.values(filters), () => { if (page.value !== "all") page.value = 1; }, { flush: "sync" });
 
@@ -143,13 +143,17 @@ load();
 <template>
   <WikiShell :active="baseHref" codex>
     <view class="wiki-stack">
-      <view class="filter-bar wiki-stack">
+      <view class="toolbar filter-panel">
         <view class="wiki-row">
           <text class="wiki-title wiki-grow" role="heading" aria-level="1">{{ title }}图鉴</text>
           <WikiLink class="wiki-button" :href="setsHref">{{ title }}套装</WikiLink>
         </view>
         <text v-if="items" class="wiki-muted">拾光收藏 {{ progress.done }} / {{ progress.total }}</text>
-        <input v-model="keyword" class="wiki-input input-box" :placeholder="'搜索' + title + '、套装或 ID'" :aria-label="'搜索' + title" />
+        <view class="filter-search-row">
+          <view class="filter-search-box">
+            <input v-model="keyword" class="input-box" :placeholder="'搜索' + title + '、套装或 ID'" :aria-label="'搜索' + title" />
+          </view>
+        </view>
         <view class="wiki-row">
           <FilterPicker v-model="category" label="分类" :options="categories" />
           <FilterPicker v-model="tag" label="标签" :options="tags" />
@@ -159,6 +163,8 @@ load();
           <FilterPicker v-model="collect" label="收藏" :options="['已收藏', '未收藏']" />
           <FilterPicker v-model="order" label="排序" :options="orders" />
         </view>
+        <WikiPager v-if="currentPage !== 'all'" :page="currentPage" :pages="pageCount" :total="matching.length"
+          :href="pageHref" top />
       </view>
       <view v-if="failed" class="wiki-row"><text>图鉴加载失败</text><button class="wiki-button" @click="load">重试</button></view>
       <text v-else-if="!items" class="wiki-muted">正在读取图鉴…</text>
@@ -196,21 +202,7 @@ load();
             </CatalogCard>
           </view>
         </view>
-        <nav v-if="matching.length && currentPage !== 'all' && pageCount > 1"
-          class="catalog-pagination pagination is-bottom" aria-label="图鉴分页">
-          <text class="catalog-pagination-label">第 {{ currentPage }} / {{ pageCount }} 页</text>
-          <view class="catalog-pagination-controls wiki-row">
-            <WikiLink v-if="currentPage > 1" class="page-btn page-arrow" :href="pageHref(currentPage - 1)" aria-label="上一页">‹</WikiLink>
-            <button v-else class="page-btn page-arrow" type="button" aria-label="上一页" disabled>‹</button>
-            <template v-for="(number, index) in pageNumbers" :key="number">
-              <text v-if="index && number - pageNumbers[index - 1] > 1" class="catalog-pagination-gap" aria-hidden="true">…</text>
-              <WikiLink class="page-btn" :class="{ active: number === currentPage }"
-                :aria-current="number === currentPage ? 'page' : undefined" :href="pageHref(number)">{{ number }}</WikiLink>
-            </template>
-            <WikiLink v-if="currentPage < pageCount" class="page-btn page-arrow" :href="pageHref(currentPage + 1)" aria-label="下一页">›</WikiLink>
-            <button v-else class="page-btn page-arrow" type="button" aria-label="下一页" disabled>›</button>
-          </view>
-        </nav>
+        <WikiPager v-if="currentPage !== 'all'" :page="currentPage" :pages="pageCount" :total="matching.length" :href="pageHref" />
       </template>
     </view>
   </WikiShell>

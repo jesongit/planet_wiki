@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { birthdayOnTimeline, currentCalendarMonth, timelineDate, timelineRange, timelineRatio } from "../../../../src/lib/timeline-calendar";
 import { asset } from "../shared/assets";
 import type { HomeData } from "../shared/home";
 import WikiLink from "./WikiLink.vue";
 
 const props = defineProps<{ home: HomeData; now: number }>();
-const day = 86_400_000;
 const shortDate = (value: string) => value.slice(5, 10).replace("-", ".");
-const milestones = computed(() => props.home.milestones ?? []);
+const month = computed(() => currentCalendarMonth(props.now));
+const birthdays = computed(() => props.home.birthdays.flatMap(birthday => {
+  const event = birthdayOnTimeline(birthday, month.value, props.now);
+  return event ? [{ ...birthday, ...event }] : [];
+}).sort((a, b) => a.day - b.day));
 const tracks = computed(() => {
   const rows = props.home.activities.flatMap(activity => activity.startTime && activity.endTime ? [{
     ...activity, start: Date.parse(activity.startTime), end: Date.parse(activity.endTime),
@@ -26,16 +30,11 @@ const tracks = computed(() => {
   }
   return rows;
 });
-const dates = computed(() => {
-  const points = [...tracks.value.flatMap(row => [row.start, row.end]), ...milestones.value.map(item => Date.parse(item.date + "T00:00:00+08:00"))];
-  const start = Math.min(...points, props.now) - 2 * day;
-  const span = Math.max(...points, props.now) + 2 * day - start;
-  return { start, span };
-});
-const percent = (time: number) => (time - dates.value.start) * 100 / dates.value.span;
+const dates = computed(() => timelineRange(month.value, tracks.value.map(({ start, end }) => ({ startMs: start, endMs: end }))));
+const percent = (time: number) => timelineRatio(time, dates.value) * 100;
 const ticks = computed(() => Array.from({ length: 6 }, (_, index) => ({
   position: index * 20,
-  label: shortDate(new Date(dates.value.start + dates.value.span * index / 5 + 8 * 3_600_000).toISOString()),
+  label: timelineDate(dates.value.startMs + (dates.value.endMs - dates.value.startMs) * index / 5),
 })));
 const position = (value: number) => ({ left: value + "%" });
 </script>
@@ -46,13 +45,15 @@ const position = (value: number) => ({ left: value + "%" });
       <view class="timeline-head-left">
         <image class="official-star-bullet" :src="asset('official/star-brown.png')" mode="aspectFit" />
         <h2 id="calendar-title" class="timeline-head-title">谷地日程轴</h2>
-        <text class="timeline-head-sub">活动与兑换码周期一览</text>
       </view>
-      <view class="timeline-milestones-legend" aria-label="重要节点">
-        <view v-for="item in milestones" :id="item.id" :key="item.id" class="timeline-ms-chip" :title="item.desc">
-          <text class="tl-ms-dot" :class="'is-' + (item.color || 'gold')" />
-          <text>{{ shortDate(item.date) }}</text><b>{{ item.title }}</b>
-        </view>
+      <view class="timeline-birthdays" aria-labelledby="calendar-birthdays-title">
+        <h3 id="calendar-birthdays-title">本月友邻生日</h3>
+        <WikiLink v-for="birthday in birthdays" :key="birthday.npcId" class="timeline-ms-chip timeline-birthday-chip"
+          :data-birthday-status="birthday.status" :href="'/neighbors/' + birthday.npcId + '/'">
+          <text>{{ timelineDate(birthday.startMs) }}</text><b>{{ birthday.name }}</b>
+          <text class="timeline-birthday-status">{{ birthday.label }}</text>
+        </WikiLink>
+        <text v-if="!birthdays.length" class="timeline-birthdays-empty">本月暂无友邻生日</text>
       </view>
     </header>
     <view class="timeline-board timeline-board-full">
@@ -83,6 +84,16 @@ const position = (value: number) => ({ left: value + "%" });
                 <text class="tl-bar-range">{{ row.range }}</text>
                 <text class="tl-bar-status">{{ now < row.start ? '即将开始' : now > row.end ? '已结束' : '进行中' }}</text>
               </view>
+            </view>
+          </view></view>
+        </WikiLink>
+        <WikiLink v-for="birthday in birthdays" :key="birthday.npcId" class="timeline-row timeline-row-full timeline-birthday-row"
+          :data-birthday-status="birthday.status" :href="'/neighbors/' + birthday.npcId + '/'">
+          <view class="timeline-track-col"><view class="timeline-track-bg timeline-track-tall">
+            <view class="timeline-birthday-marker" :class="{ 'is-label-left': percent(birthday.startMs) > 50 }"
+              :style="position(percent(birthday.startMs))">
+              <i aria-hidden="true" /><span>{{ timelineDate(birthday.startMs) }} · {{ birthday.name }}生日</span>
+              <text class="sr-only">{{ birthday.label }}</text>
             </view>
           </view></view>
         </WikiLink>

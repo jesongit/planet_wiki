@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readCreatures } from "./build-web-static.mjs";
+import { catalogPageRows, catalogPageSize } from "../src/lib/catalog-page.ts";
 import {
   CREATURE_STAR_LEVELS, creatureQuality, creatureScoreLabel, creatureSizeLabel,
   filterCreatures, nextCreatureStar, sortCreatures,
@@ -10,7 +11,7 @@ import { resolveLegacyPath, toLegacyUrl } from "../apps/uni/src/shared/routes.ts
 const creatures = readCreatures();
 const koi = creatures.find(({ id }) => id === 41001);
 
-test("旧数据得到首页范围标记和配置展示编号", () => {
+test("1780800 生物保留首页范围、配置展示编号和星积分", () => {
   assert.equal(creatures.length, 322);
   assert.equal(creatures.filter(animal => animal.inHomepageCodex).length, 269);
   assert.equal(koi.creatureDisplayNumber.number, 1);
@@ -67,6 +68,8 @@ test("品质、体长、积分与旧站一致，星级最低为 1", () => {
 test("动物列表及详情的旧 URL 与 uni 页面互转", () => {
   for (const [web, uni] of [
     ["/creatures/", "/pages/creatures/index"],
+    ["/creatures/page/2/", "/pages/creatures/index?page=2"],
+    ["/creatures/page/all/", "/pages/creatures/index?page=all"],
     ["/creatures/41001/", "/pages/creatures/detail?id=41001"],
   ]) {
     assert.equal(resolveLegacyPath(web), uni);
@@ -77,4 +80,11 @@ test("动物列表及详情的旧 URL 与 uni 页面互转", () => {
   assert.equal(resolveLegacyPath("/creatures/41001/other"), undefined);
   assert.equal(toLegacyUrl("/pages/creatures/detail"), undefined);
   assert.equal(toLegacyUrl("/pages/creatures/detail?id=x"), undefined);
+});
+
+test("生物分页与全量视图共用 Astro 的顺序和每页条数", () => {
+  const all = catalogPageRows(creatures, "all");
+  const pages = Array.from({ length: Math.ceil(all.length / catalogPageSize) }, (_, index) => catalogPageRows(creatures, index + 1));
+  assert.equal(pages[0].length, 48);
+  assert.deepEqual(pages.flat(), all);
 });

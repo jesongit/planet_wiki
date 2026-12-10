@@ -1,10 +1,20 @@
+import { COOKING_STAR_LEVELS } from "../src/lib/journal-backup.ts";
+import { announcement } from "../src/lib/announcement.ts";
 import { creatureCodexFacts } from "../apps/uni/src/shared/creatures.ts";
 import { loadCodexFacts } from "../src/lib/codex.ts";
-import { codexHubEntries, flowerInHomepageCodex, homepageMetrics, homepageOtherIds, inHomepageCodex } from "../src/lib/codex-homepage.ts";
+import { flowerInHomepageCodex, homepageMetrics, homepageOtherIds, inHomepageCodex } from "../src/lib/codex-homepage.ts";
 import { appearanceCatalogCategory, furnitureCatalogCategory } from "../src/lib/catalog-order.ts";
 import { itemQuality } from "../src/lib/catalog-quality.ts";
-import { codexSuiteId } from "../src/lib/codex-order.ts";
-import { cookingCategoryOrder } from "../src/lib/filter-config.ts";
+import { creatureCatalogItems } from "../src/lib/catalog-order.ts";
+import { catalogSearchHref } from "../src/lib/catalog-search.ts";
+import { cookingInfo, cookingRewardSource } from "../src/lib/cooking-info.ts";
+import { orderCookingRecipes } from "../src/lib/cooking-order.ts";
+import { loadDecorationGuide } from "../src/lib/decoration.ts";
+import { neighborEncounters } from "../src/lib/neighbor-encounters.ts";
+import { navigation } from "../src/lib/navigation.ts";
+import { supplementalCatalogs, supplementalEntryId } from "../src/lib/supplemental-catalogs.ts";
+import { consignmentCatalog, consignmentDataRevision } from "../src/lib/consignment.ts";
+import cookingPrices from "../src/data/cooking-prices.json" with { type: "json" };
 import { flowerCards, flowerRouteGroups } from "../src/lib/flower-catalog.ts";
 import { neighborGiftHref } from "../src/lib/neighbor-gifts.ts";
 import { shopProducts, shopShelfTabs } from "../src/lib/shop-catalog.ts";
@@ -15,7 +25,7 @@ import { buildSearchIndex } from "./wiki-search-index.mjs";
 
 export function readCreatures() {
   const codex = new Map(load("codex").map(row => [row.id, row]));
-  return load("creatures").map(animal => {
+  return creatureCatalogItems().map(animal => {
     const row = codex.get(animal.id);
     return {
       ...animal,
@@ -30,10 +40,10 @@ function cookingData() {
   const ingredients = load("recipe-ingredients");
   const materials = load("materials");
   const facts = loadCodexFacts();
-  const recipes = load("cooking").map(recipe => ({
+  const recipes = orderCookingRecipes(load("cooking")).entries.map(recipe => ({
     ...recipe,
-    category: cookingCategoryOrder[(codexSuiteId(recipe.productId) ?? 0) - 95200]
-      ?? cookingCategoryOrder.find(category => recipe.dishTags.includes(category)),
+    category: cookingInfo(recipe).facets.dishTags,
+    source: cookingRewardSource(recipe),
     codexFacts: facts.get(recipe.productId),
     inHomepageCodex: inHomepageCodex(recipe.productId, "cooking"),
     ingredients: recipe.conds.map(cond => {
@@ -60,7 +70,7 @@ function cookingData() {
   const otherFoods = load("other-food-stamina").map(({ id, name, points, dataRevision }) => ({
     id, name, points, dataRevision, icon: lookupItem(id)?.icon,
   }));
-  return { recipes, otherFoods };
+  return { recipes, otherFoods, starLevels: COOKING_STAR_LEVELS, proficiencyBonuses: cookingPrices.proficiencyBonuses };
 }
 
 function neighborData() {
@@ -74,15 +84,19 @@ function neighborData() {
     ...furniture.map(({ id }) => [id, `/furniture/#item-${id}`]),
     ...appearance.map(({ id }) => [id, `/appearance/#item-${id}`]),
     ...creatures.map(({ id }) => [id, `/creatures/${id}/`]),
-    ...load("cooking").map(({ id, productId }) => [productId, `/cooking/${id}/`]),
+    ...load("cooking").map(({ id, productId }) => [productId, `/cooking/#recipe-${id}`]),
   ]);
   const linkedItem = item => links.get(item.id) ?? neighborGiftHref(item);
-  return load("neighbors").map(neighbor => {
+  const islands = new Map(load("world").islands.map(({ id, name }) => [id, name]));
+  return load("neighbors").toSorted((a, b) => a.name.localeCompare(b.name, "zh-CN")).map(neighbor => {
+    const encounter = neighborEncounters[neighbor.npcId];
     const linkGift = gift => ({ ...gift, href: linkedItem(gift) });
     const name = neighbor.clientDetails?.profile?.find(entry => entry.model)
       ?.model.raw_row.localization?.["1"];
     return {
       ...neighbor,
+      encounterArea: encounter?.area ?? "其他",
+      encounterIsland: encounter?.islandId && { id: encounter.islandId, name: islands.get(encounter.islandId) },
       en: name?.zh === neighbor.name ? name.en : undefined,
       avatar: avatar(neighbor.npcId),
       prefs: { ...neighbor.prefs, like: neighbor.prefs.like.map(linkGift), dislike: neighbor.prefs.dislike.map(linkGift) },
@@ -223,41 +237,106 @@ function catalogData(neighbors) {
   };
 }
 
-function homeData(events, catalogs, cooking) {
+function homeData(events, neighbors) {
   const { version, revision, counts } = load("meta");
   const metrics = homepageMetrics().map(entry => entry.category === "materials" ? {
     ...entry, aliases: JSON.stringify(entry.ids.split(",").map(id => [id, "gathering", id])),
   } : entry);
-  const byItem = new Map();
-  for (const metric of metrics) {
-    for (const id of metric.ids.split(",").filter(Boolean).map(Number)) byItem.set(id, [metric.key, id]);
-    for (const [id, , catalogId] of JSON.parse(metric.aliases ?? "[]")) byItem.set(catalogId, [metric.key, id]);
-  }
-  for (const [kind, { items }] of Object.entries(catalogs)) {
-    for (const { id } of items) byItem.set(id, [kind, id]);
-  }
-  for (const { id, productId } of cooking.recipes) byItem.set(productId, ["cooking", id]);
-  const shopIds = shopProducts.map(({ itemId, shelfId }) => `${itemId}:${shelfId}`);
-  const shopAliases = shopProducts.flatMap(({ itemId }, i) =>
-    byItem.has(itemId) ? [[shopIds[i], ...byItem.get(itemId)]] : []);
   return {
     banner: {
       title: SITE_NAME,
       image: "assets/official/brand-wordmark-v3.png.webp",
       description: "《星布谷地》图鉴、友邻档案、活动与兑换码",
     },
-    codexHubEntries: codexHubEntries().map(entry => entry.category === "shop"
-      ? { ...entry, ids: shopIds.join(","), aliases: JSON.stringify(shopAliases) }
-      : metrics.find(metric => metric.category === entry.category)),
+    codexHubEntries: metrics,
     homepageMetrics: metrics,
     meta: { version, revision, counts },
     updatedAt: events.updatedAt,
+    navigation,
+    announcement,
+    birthdays: neighbors.flatMap(({ birthday, name, npcId, avatar }) => birthday ? [{ name, npcId, avatar, month: birthday.month, day: birthday.day }] : []),
     activities: events.activities,
     milestones: events.milestones,
     redeemGuide: events.redeemGuide,
     codes: events.codes.map(({ id, code, region, reward, startTime, endTime, validityType }) =>
       ({ id, code, region, reward, startTime, endTime, validityType })),
   };
+}
+
+function supplementalData() {
+  const bazaar = load("bazaar-shop").toSorted((a, b) => a.id - b.id);
+  const bazaarActions = new Set(bazaar.filter(({ action }) => action).map(({ id }) => id));
+  const icons = new Map(load("design-card-icons").map(({ id, icon }) => [id, icon]));
+  const cards = new Map();
+  for (const item of load("furniture").items) {
+    if (item.cardId == null || !item.cardName || cards.has(item.cardId)) continue;
+    cards.set(item.cardId, {
+      id: item.cardId, name: item.cardName, icon: icons.get(item.cardId), source: item.cardSource,
+      anchor: "design-card-" + item.cardId, category: furnitureCatalogCategory(item),
+      relatedHref: catalogSearchHref("/furniture/", String(item.id)), relatedLabel: "制作 " + item.name,
+    });
+  }
+  return {
+    ...Object.fromEntries(supplementalCatalogs.map(({ kind }) => [kind,
+      load(kind).map(item => ({ ...item, anchor: supplementalEntryId(item.id) })),
+    ])),
+    actions: load("actions").map(item => ({
+      ...item, anchor: "action-" + item.id,
+      sources: [
+        ...(bazaarActions.has(item.id) ? [{ text: "街市商店兑换", href: "/bazaar-shop/#bazaar-" + item.id }] : []),
+        ...item.sources ?? [],
+      ],
+    })),
+    "design-cards": [...cards.values()].sort((a, b) => a.id - b.id),
+    "bazaar-shop": bazaar.map(item => ({
+      ...item, anchor: "bazaar-" + item.id, quality: itemQuality(item.rank), currency: "街乐果冻",
+      relatedHref: item.action ? "/actions/#action-" + item.id : undefined, relatedLabel: "动作图鉴",
+    })),
+    "loomix-shopping": load("tv-shopping").map(item => ({
+      ...item, anchor: item.anchors[0], quality: itemQuality(item.rank), currency: "足迹",
+    })),
+  };
+}
+
+function starseaData() {
+  const resources = new Map(load("starsea-travel").map(island => [island.id, island]));
+  const islands = load("world").islands.map(({ id, name, nameEn, region, themeRaw }) => ({
+    id, name, nameEn, region: region === "NPC" ? "友邻相关" : region, themeRaw, resources: resources.get(id),
+  }));
+  const names = new Map(islands.map(({ id, name }) => [id, name]));
+  const maps = load("starsea-map").maps.flatMap(({ name, background, islands }) => background ? [{
+    name, background,
+    points: islands.flatMap(({ id, x, y, icon }) => names.has(id) && icon && x !== null && y !== null
+      ? [{ id, x, y, icon, name: names.get(id) }] : []),
+  }] : []);
+  const seeds = islands.flatMap(({ id, name, resources }) =>
+    [["plants", "岛屿资源"], ["abundanceChest", "丰饶宝箱"]].flatMap(([key, source]) =>
+      (resources?.[key] ?? []).filter(item => item.name.endsWith("种子")).map(item =>
+        ({ ...item, islandId: id, island: name, source }))));
+  return { islands, maps, seeds };
+}
+
+function cultivationData(gardening) {
+  const flowers = new Map(gardening.flowers.map(flower => [flower.plantId, flower]));
+  return gardening.flowerRecipes.toSorted((a, b) => Number(b.species === "百子莲") - Number(a.species === "百子莲"))
+    .map(({ species, recipes }) => {
+      const byResult = new Map(recipes.map(row => [row.result, row]));
+      const parents = new Set(recipes.flatMap(({ parentA, parentB }) => [parentA, parentB]));
+      const routes = recipes.filter(({ result }) => !parents.has(result)).map(({ result }) => {
+        const steps = new Map();
+        function visit(id) {
+          const step = byResult.get(id);
+          if (!step || steps.has(id)) return;
+          steps.set(id, step);
+          visit(step.parentA);
+          visit(step.parentB);
+        }
+        visit(result);
+        return { goal: flowers.get(result), steps: [...steps.values()].reverse().map(step =>
+          [step.parentA, step.parentB, step.result].map(id => flowers.get(id))) };
+      });
+      return { species, routes };
+    });
 }
 
 export function buildVersionedModel() {
@@ -270,8 +349,17 @@ export function buildVersionedModel() {
   const world = worldData(creatures);
   const shop = shopData();
   const { furniture, appearance } = catalogData(neighbors);
+  const supplemental = supplementalData();
+  const starseaTravel = starseaData();
   const searchIndex = buildSearchIndex({
+    supplemental, starseaTravel,
     creatures, cooking, neighbors, gardening, achievements, events, world, shop: shop.products, furniture, appearance, avatar,
   });
-  return { home: homeData(events, { furniture, appearance }, cooking), searchIndex, creatures, cooking, neighbors, gardening, achievements, events, world, shop, furniture, appearance };
+  return {
+    home: homeData(events, neighbors),
+    searchIndex, creatures, cooking, neighbors, gardening, achievements, events, world, shop, furniture, appearance,
+    ...supplemental, starseaTravel, cultivation: cultivationData(gardening),
+    consignmentCatalog: { dataRevision: consignmentDataRevision, items: consignmentCatalog },
+    cookingValue: cookingPrices, decoration: loadDecorationGuide(),
+  };
 }

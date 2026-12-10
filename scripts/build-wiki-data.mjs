@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
-import { extname, join, relative, resolve, sep } from "node:path";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { pngRenames, publishedDataFiles, rewritePngUrls, sourceOnlyFiles } from "./pages-assets.mjs";
@@ -18,7 +18,11 @@ const src = new URL("src/", root);
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (context.parentURL?.startsWith(src.href)) {
-      if (specifier.startsWith("@/")) return next(new URL(specifier.slice(2) + ".ts", src).href, context);
+      if (specifier.startsWith("@/")) {
+        const extension = extname(specifier);
+        const url = new URL(specifier.slice(2) + (extension ? "" : ".ts"), src);
+        return next(url.href, context);
+      }
       if ((specifier.startsWith("./") || specifier.startsWith("../")) && !extname(specifier)) {
         return next(new URL(specifier + ".ts", context.parentURL).href, context);
       }
@@ -28,7 +32,7 @@ const hooks = registerHooks({
 });
 const { buildVersionedModel, readCreatures } = await import("./wiki-data-model.mjs");
 const { GET: searchAdditions } = await import("../src/pages/data/search-additions.json.ts");
-const { buildMarketCatalog } = await import("../src/lib/market-catalog.ts");
+const { GET: marketCatalog } = await import("../src/pages/data/market/catalog.json.ts");
 const { load } = await import("../src/lib/wiki.ts");
 hooks.deregister();
 export { readCreatures };
@@ -42,7 +46,7 @@ function emitVersioned(model) {
     return name;
   };
   for (const [key, data] of Object.entries(datasets)) {
-    const filename = `${key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase())}.json`;
+    const filename = `${({ cultivation: "gardening/cultivation", cookingValue: "guides/cooking-value", decoration: "guides/decoration" })[key] ?? key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase())}.json`;
     files[key] = emit(filename, data);
   }
   for (const [kind, { sets, items }] of [["furniture", furniture], ["appearance", appearance]]) {
@@ -99,7 +103,11 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1) {
   if (!existsSync(versionDir)) {
     const pending = mkdtempSync(join(versions, ".build-"));
     try {
-      for (const [name, body] of contents) writeFileSync(join(pending, name), body);
+      for (const [name, body] of contents) {
+        const target = join(pending, name);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, body);
+      }
       renameSync(pending, versionDir);
     } finally {
       rmSync(pending, { recursive: true, force: true });
@@ -113,7 +121,7 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1) {
     .map(({ parentPath, name }) => "assets/" + relative(assets, join(parentPath, name)).split(sep).join("/")) : []);
   writeFileSync(join(output, "search-additions.json"), rewritePngUrls(await searchAdditions().text(), renamed));
   mkdirSync(join(output, "market"), { recursive: true });
-  writeFileSync(join(output, "market/catalog.json"), rewritePngUrls(JSON.stringify(buildMarketCatalog()), renamed));
+  writeFileSync(join(output, "market/catalog.json"), rewritePngUrls(await marketCatalog().text(), renamed));
   const pending = join(output, `.manifest-${randomUUID()}.tmp`);
   writeFileSync(pending, JSON.stringify(manifest, null, 2) + "\n");
   renameSync(pending, join(output, "manifest.json"));

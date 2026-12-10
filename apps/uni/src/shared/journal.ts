@@ -1,22 +1,31 @@
 import { reactive, toRaw } from "vue";
 import {
-  BackupError, CODE_PATTERN, CREATURE_STAR_LEVELS, JOURNAL_VERSION, REF_PATTERN, SHARE_CODE_LENGTH, TOKEN_PATTERN,
-  labels, parseBackup, validJournalField, type CreatureStar, type Journal, type JournalBackup, type Wish,
+  BackupError, CODE_PATTERN, COOKING_STAR_LEVELS, CREATURE_STAR_LEVELS, JOURNAL_VERSION, REF_PATTERN, SHARE_CODE_LENGTH, TOKEN_PATTERN,
+  labels, parseBackup, validJournalField, type CookingStar, type CreatureStar, type Journal, type JournalBackup,
 } from "../../../../src/lib/journal-backup.ts";
 import { decodeBackup, encodeBackup, importLinkValue } from "./journal-backup-codec.ts";
 import { journalShareValue, postJournalShare } from "./market-api.ts";
 
-export type { Wish };
+export interface Wish {
+  kind: string;
+  id: string;
+  name: string;
+  href: string;
+  sub?: string;
+  icon?: string;
+  tags?: string[];
+  tagColors?: string[];
+}
 
 const keys = {
   collected: "pp_wiki_collected",
-  wishlist: "pp_wiki_wishlist",
   craftBag: "pp_wiki_craft_bag",
   creatureStars: "pp_wiki_creature_stars",
+  cookingStars: "pp_wiki_cooking_stars",
 } satisfies Record<keyof Journal, string>;
 const fields = Object.keys(keys) as (keyof Journal)[];
 
-export const state = reactive<Journal>({ collected: {}, wishlist: [], craftBag: {}, creatureStars: {} });
+export const state = reactive<Journal & { wishlist: Wish[] }>({ collected: {}, wishlist: [], craftBag: {}, creatureStars: {}, cookingStars: {} });
 
 export function reloadJournal() {
   for (const field of fields) {
@@ -29,12 +38,21 @@ export function reloadJournal() {
       // #ifndef H5
       value = uni.getStorageSync(keys[field]) || undefined;
       // #endif
-      value ??= field === "wishlist" ? [] : {};
+      value ??= {};
       if (validJournalField(field, value)) Object.assign(state, { [field]: value });
     } catch {
       // 旧网页手账可能含有损坏的 JSON，或浏览器禁用了存储。
     }
   }
+  // #ifdef H5
+  try {
+    const wishes = window.localStorage.getItem("pp_wiki_wishlist");
+    state.wishlist = wishes ? JSON.parse(wishes) : [];
+  } catch { state.wishlist = []; }
+  // #endif
+  // #ifndef H5
+  state.wishlist = uni.getStorageSync("pp_wiki_wishlist") || [];
+  // #endif
 }
 
 function save<K extends keyof Journal>(field: K, value: Journal[K]) {
@@ -83,16 +101,17 @@ function commitJournal(changes: Partial<Journal>) {
   Object.assign(state, changes);
 }
 
-export function restoreJournal({ collected, wishlist, craftBag, creatureStars }: JournalBackup) {
+export function restoreJournal({ collected, creatureStars, cookingStars }: JournalBackup) {
   try {
-    commitJournal({ collected, wishlist, craftBag, creatureStars });
+    commitJournal({ collected, creatureStars, cookingStars });
   } catch {
     throw new BackupError("无法写入手账，请检查存储权限和剩余空间");
   }
 }
 
 export function journalSnapshot(dataVersion?: string): JournalBackup {
-  return { version: JOURNAL_VERSION, dataVersion, ...state };
+  const { collected, creatureStars, cookingStars } = state;
+  return { version: JOURNAL_VERSION, dataVersion, collected, creatureStars, cookingStars };
 }
 
 function compare(label: string, before: Iterable<string>, after: Iterable<string>) {
@@ -108,25 +127,13 @@ function compare(label: string, before: Iterable<string>, after: Iterable<string
 export function summarizeBackup(current: Journal, incoming: JournalBackup) {
   const collections = Object.entries(labels).map(([kind, label]) =>
     compare(label, current.collected[kind] ?? [], incoming.collected[kind] ?? []));
-  const atLevel = (journal: Journal, level: CreatureStar) => Object.keys(journal.creatureStars)
-    .filter(id => journal.creatureStars[id] === level);
-  const stars = CREATURE_STAR_LEVELS.map(level =>
-    compare(`动物 ${level} 星`, atLevel(current, level), atLevel(incoming, level)));
-  const wishKey = ({ kind, id }: Wish) => JSON.stringify([kind, id]);
-  const details = ({ name, sub, href, icon, tags, tagColors }: Wish) => JSON.stringify([name, sub, href, icon, tags, tagColors]);
-  const oldWishes = new Map(current.wishlist.map(wish => [wishKey(wish), details(wish)]));
-  const wishlist = {
-    ...compare("心愿单", oldWishes.keys(), incoming.wishlist.map(wishKey)),
-    updated: incoming.wishlist.filter(wish => oldWishes.has(wishKey(wish)) && oldWishes.get(wishKey(wish)) !== details(wish)).length,
-  };
-  const quantities = [...new Set([...Object.keys(current.craftBag), ...Object.keys(incoming.craftBag)])]
-    .map(id => ({ id, before: current.craftBag[id] ?? 0, after: incoming.craftBag[id] ?? 0 }))
-    .filter(({ before, after }) => before !== after);
-  const craftBag = {
-    ...compare("制作清单", Object.keys(current.craftBag), Object.keys(incoming.craftBag)),
-    updated: quantities.filter(({ before, after }) => before && after).length,
-  };
-  return { collections, stars, wishlist, craftBag, quantities };
+  const stars = (["creatureStars", "cookingStars"] as const).flatMap(field => {
+    const [label, levels] = field === "creatureStars" ? ["生物", CREATURE_STAR_LEVELS] : ["料理", COOKING_STAR_LEVELS];
+    return levels.map(level => compare(label + " " + level + " 星",
+      Object.keys(current[field]).filter(id => current[field][id] === level),
+      Object.keys(incoming[field]).filter(id => incoming[field][id] === level)));
+  });
+  return { collections, stars };
 }
 
 export async function resolveShareInput(input: string) {
@@ -159,15 +166,16 @@ export function toggleCollected(kind: string, id: string | number, trackCreature
   const key = String(id);
   const ids = state.collected[kind] ?? [];
   const had = ids.includes(key) || (alias && isCollected(alias.kind, alias.id));
-  const collected = { ...state.collected, [kind]: had ? ids.filter(value => value !== key) : [...ids, key] };
+  const collected = { ...toRaw(state.collected), [kind]: had ? ids.filter(value => value !== key) : [...ids, key] };
   if (alias && had && collected[alias.kind]) {
     collected[alias.kind] = collected[alias.kind].filter(value => value !== String(alias.id));
   }
-  if (trackCreatureStars) {
-    const stars = { ...state.creatureStars };
+  const field = trackCreatureStars ? "creatureStars" : kind === "cooking" ? "cookingStars" : undefined;
+  if (field) {
+    const stars = { ...state[field] };
     if (had) delete stars[key];
     else stars[key] = 1;
-    commitJournal({ creatureStars: stars, collected });
+    commitJournal({ [field]: stars, collected });
   } else {
     save("collected", collected);
     state.collected = collected;
@@ -183,13 +191,28 @@ export function setCreatureStar(id: string | number, level: CreatureStar) {
   state.creatureStars = stars;
 }
 
+export function setCookingStar(id: string | number, level: CookingStar) {
+  const key = String(id);
+  const current = toRaw(state.collected);
+  const ids = current.cooking ?? [];
+  commitJournal({
+    collected: { ...current, cooking: ids.includes(key) ? ids : [...ids, key] },
+    cookingStars: { ...state.cookingStars, [key]: level },
+  });
+}
+
 export const isWishlisted = (kind: string, id: string | number) =>
   state.wishlist.some(wish => wish.kind === kind && wish.id === String(id));
 
 export function toggleWishlist(wish: Wish) {
   const had = isWishlisted(wish.kind, wish.id);
   const wishlist = had ? state.wishlist.filter(entry => entry.kind !== wish.kind || entry.id !== wish.id) : [...state.wishlist, wish];
-  save("wishlist", wishlist);
+  // #ifdef H5
+  window.localStorage.setItem("pp_wiki_wishlist", JSON.stringify(wishlist));
+  // #endif
+  // #ifndef H5
+  uni.setStorageSync("pp_wiki_wishlist", wishlist);
+  // #endif
   state.wishlist = wishlist;
   return !had;
 }

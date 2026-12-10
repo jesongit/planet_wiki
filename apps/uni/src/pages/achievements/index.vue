@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, ref } from "vue";
+import { computed, getCurrentInstance, ref, watch } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
+import { catalogPageSize } from "../../../../../src/lib/catalog-page";
 import CollectButton from "../../components/CollectButton.vue";
 import FilterPicker from "../../components/FilterPicker.vue";
+import WikiPager from "../../components/WikiPager.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { loadVersionedData } from "../../shared/data";
 import { isCollected } from "../../shared/journal";
@@ -22,6 +24,7 @@ const failed = ref(false);
 const keyword = ref("");
 const major = ref("");
 const minor = ref("");
+const page = ref(1);
 const category = (record: Achievement) => record.categoryKnown ? record.major : "其他";
 const subcategory = (record: Achievement) => record.minor || "其他";
 const majorOptions = computed(() => [...new Set(records.value?.map(category))]);
@@ -37,6 +40,9 @@ const results = computed(() => {
     (!minor.value || subcategory(record) === minor.value) &&
     matchesTerms(terms, record.id, record.name, record.desc, category(record), subcategory(record))) ?? [];
 });
+const visible = computed(() => results.value.slice((page.value - 1) * catalogPageSize, page.value * catalogPageSize));
+const pages = computed(() => Math.ceil(results.value.length / catalogPageSize));
+watch([keyword, major, minor], () => { page.value = 1; }, { flush: "sync" });
 
 function selectMajor(value: string) {
   major.value = value;
@@ -53,7 +59,11 @@ onLoad(options => {
   keyword.value = q ?? "";
   loadVersionedData<Achievement[]>("achievements").then(data => {
     records.value = data;
-    if (anchor) scrollToAnchor(anchor, owner);
+    if (anchor) {
+      const index = results.value.findIndex(record => "achievement-" + record.id === anchor);
+      if (index >= 0) page.value = Math.floor(index / catalogPageSize) + 1;
+      scrollToAnchor(anchor, owner);
+    }
   }, () => { failed.value = true; });
 });
 </script>
@@ -69,10 +79,11 @@ onLoad(options => {
           <FilterPicker :model-value="major" label="大类" :options="majorOptions" @update:model-value="selectMajor" />
           <FilterPicker v-model="minor" label="小类" :options="minorOptions" />
         </view>
+        <WikiPager :page="page" :pages="pages" :total="results.length" top @change="page = $event" />
       </view>
       <text class="wiki-muted" role="status">{{ failed ? "成就数据加载失败" : records ? `${results.length} / ${records.length} 项` : "正在读取成就图鉴…" }}</text>
       <view class="grid compact-grid">
-        <view v-for="record in results" :id="'achievement-' + record.id" :key="record.id" class="card achievement-card wiki-stack">
+        <view v-for="record in visible" :id="'achievement-' + record.id" :key="record.id" class="card achievement-card">
           <view>
             <text class="card-title wiki-heading" role="heading" aria-level="2">{{ record.name }}</text>
             <text class="tag tag-blue">{{ category(record) }} · {{ subcategory(record) }}</text>
@@ -86,6 +97,7 @@ onLoad(options => {
           <text v-if="trackerNote(record)" class="wiki-muted">计数目标 {{ trackerNote(record) }}</text>
         </view>
       </view>
+      <WikiPager :page="page" :pages="pages" :total="results.length" @change="page = $event" />
     </view>
   </WikiShell>
 </template>

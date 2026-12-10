@@ -19,16 +19,6 @@ onLaunch(() => {
 /* #endif */
 
 /* #ifdef H5 */
-uni-page-body { min-height: 100vh; }
-uni-button { margin: 0; font-family: inherit; color: inherit; }
-uni-button::after { border: 0; }
-.wiki-shell .official-brand-logo { width: auto; }
-.wiki-shell .scrapbook-photo-frame > img { width: 100%; }
-.wiki-shell .home-catch-pill { justify-content: center; }
-.wiki-shell .nav-drop-wrap.is-open .nav-drop-menu { opacity: 1; visibility: visible; transform: translateX(-50%); }
-.wiki-shell .nav-drop-wrap.is-open .nav-caret { transform: rotate(180deg); }
-.wiki-shell .mobile-journal.is-open .mobile-drawer-backdrop { opacity: 1; pointer-events: auto; }
-.wiki-shell .mobile-journal.is-open .mobile-drawer-panel { transform: translateX(0); visibility: visible; }
 html[data-theme="night"] { color-scheme: dark; }
 /* #endif */
 
@@ -86,7 +76,6 @@ html[data-theme="night"] { color-scheme: dark; }
 }
 .wiki-shell .journal-panel-title-row .wiki-heading { font-size: 19px; }
 .wiki-shell .control-icon { flex: none; display: inline-block; font-size: 18px; line-height: 1; }
-.wiki-shell .section-head { gap: 8px; }
 .wiki-shell .section-title-group { min-width: 0; }
 .wiki-shell .section-title { margin: 0; }
 .wiki-shell .filter-bar { background: var(--paper-card); border: 1px solid var(--line-soft); border-radius: var(--radius-md); padding: 11px 14px; }

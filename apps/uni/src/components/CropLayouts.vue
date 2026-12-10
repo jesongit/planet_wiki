@@ -2,7 +2,8 @@
 import { ref } from "vue";
 import { asset } from "../shared/assets";
 
-const open = ref(false);
+const props = defineProps<{ expanded?: boolean }>();
+const open = ref(Boolean(props.expanded));
 const labels: Record<string, string> = { n: "普", f: "丰", s: "奇", e: "", r: "稻", w: "麦", p: "椒" };
 const methods = [
   { name: "全奇异种植布局", category: "全体奇异", tone: "exotic", desc: "三种作物各 3 株，斜角也算相邻。示例用水稻、小麦和辣椒。", rows: ["rwp", "prw", "wpr"] },

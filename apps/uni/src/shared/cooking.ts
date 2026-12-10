@@ -18,6 +18,7 @@ export interface Recipe {
   appliance: string;
   obtain: string;
   summary: string;
+  source?: string;
   exactText: string;
   desc: string;
   icon: string;
@@ -35,6 +36,7 @@ export interface Recipe {
   codexFacts?: CodexFacts;
   ingredients: {
     slot: number;
+    qty: number;
     rule: string;
     defaultId?: number;
     unverified: boolean;
@@ -52,4 +54,11 @@ export interface OtherFood {
 export interface CookingData {
   recipes: Recipe[];
   otherFoods: OtherFood[];
+  starLevels: readonly [1, 2, 3, 4];
+  proficiencyBonuses: number[];
+}
+
+export interface CookingPrices {
+  ingredientPrices: Record<number, number | undefined>;
+  proficiencyBonuses: number[];
 }

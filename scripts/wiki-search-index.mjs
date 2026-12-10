@@ -1,19 +1,20 @@
+import { sections } from "../src/lib/navigation.ts";
 import Pinyin from "tiny-pinyin";
 import { catalogSearchHref } from "../src/lib/catalog-search.ts";
 import { catalogPageHref, catalogPageSize } from "../src/lib/catalog-page.ts";
 import { creatureDetailUrl, creaturePage, resolveLegacyPath } from "../apps/uni/src/shared/routes.ts";
 
-export function buildSearchIndex({ creatures, cooking, furniture, appearance, gardening, neighbors, events, world, achievements, shop, avatar }) {
+export function buildSearchIndex({ creatures, cooking, furniture, appearance, gardening, neighbors, events, world, achievements, shop, avatar, supplemental, starseaTravel }) {
   const index = [];
   const page = (section, id, view = "detail") => `/pages/${section}/${view}?id=${encodeURIComponent(id)}`;
-  function add(kind, id, name, href, uniPath, { en, sub, displayNumber, icon } = {}) {
+  function add(kind, id, name, href, uniPath, { en, sub, displayNumber, itemId, icon } = {}) {
     const parts = Pinyin.parse(name);
     const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, "");
     const initials = normalize(parts.map(({ type, target }) => type === 2 ? target[0] : target).join(""));
     const full = normalize(parts.map(({ target }) => target).join(""));
     index.push({
       id, kind, name, en: en || undefined, py: initials === full ? full : `${initials} ${full}`,
-      sub: sub || undefined, displayNumber, icon: icon || undefined, href, uniPath: resolveLegacyPath(href) ?? uniPath,
+      sub: sub || undefined, displayNumber, itemId, icon: icon || undefined, href, uniPath: resolveLegacyPath(href) ?? uniPath,
     });
   }
 
@@ -23,7 +24,7 @@ export function buildSearchIndex({ creatures, cooking, furniture, appearance, ga
     });
   }
   for (const { id, name, en, icon, appliance } of cooking.recipes) {
-    add("recipe", id, name, `/cooking/${id}/`, page("cooking", id), { en, icon, sub: appliance });
+    add("recipe", id, name, `/cooking/#recipe-${id}`, page("cooking", id, "index"), { en, icon, sub: appliance });
   }
   for (const { id, name, icon } of cooking.otherFoods) {
     add("other-food", id, name, `/cooking/#food-${id}`, page("cooking", id, "index") + "&kind=other-food", { icon });
@@ -92,6 +93,21 @@ export function buildSearchIndex({ creatures, cooking, furniture, appearance, ga
   for (const { itemId, shelfId, name, icon, shelf, rowIds } of shop) {
     add("shop", `${itemId}:${shelfId}`, name, catalogSearchHref("/shop/", name),
       page("shop", rowIds[0], "index"), { icon, sub: shelf });
+  }
+  const titles = new Map(sections.map(([name, href]) => [href, name]));
+  for (const [kind, entries] of Object.entries(supplemental)) {
+    const href = "/" + kind + "/";
+    for (const { id, name, en, icon, anchor, category, channel } of entries) {
+      add(kind, kind === "loomix-shopping" ? anchor : id, name, href + "#" + anchor, undefined,
+        { en, icon, itemId: typeof id === "number" ? id : undefined, sub: channel || category || titles.get(href) });
+    }
+  }
+  for (const { id, name, nameEn, region, themeRaw } of starseaTravel.islands) {
+    add("starsea-island", id, name, "/starsea-travel/#island-" + id, undefined, { en: nameEn, sub: [region, themeRaw].filter(Boolean).join(" · ") });
+  }
+  for (const href of ["/guides/cooking-value/", "/guides/decoration/", "/gardening/cultivation/", "/starsea-travel/",
+    "/mutual/", ...Object.keys(supplemental).map(kind => "/" + kind + "/")]) {
+    add("page", href, titles.get(href), href);
   }
   return index;
 }

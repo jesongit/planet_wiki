@@ -1,4 +1,4 @@
-import { supplementalCatalogs } from "./supplemental-catalogs";
+import { supplementalCatalogs } from "./supplemental-catalogs.ts";
 
 const supplementalLinks = supplementalCatalogs.map(({ kind, title }) => [title, `/${kind}/`] as const);
 

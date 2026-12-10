@@ -1,4 +1,6 @@
-﻿export const homePage = "/pages/index/index";
+import { supplementalCatalogs } from "../../../../src/lib/supplemental-catalogs.ts";
+
+export const homePage = "/pages/index/index";
 export const notFoundPage = "/pages/errors/not-found";
 export const legacyOrigin = "https://xbgd.pid.im";
 
@@ -6,14 +8,15 @@ interface Route {
   web: string;
   uni: string;
   param?: "id" | "page";
-  view?: "all";
+  view?: string;
   incomingOnly?: true;
 }
 
 export const stage3Routes: Route[] = [
   { web: "/", uni: homePage },
   { web: "/404.html", uni: notFoundPage },
-  ...["creatures", "cooking", "neighbors"].flatMap(kind => [
+  ...["creatures", "shop"].map(kind => ({ web: `/${kind}/page/:page/`, uni: `/pages/${kind}/index`, param: "page" as const })),
+  ...["creatures", "neighbors"].flatMap(kind => [
     { web: `/${kind}/`, uni: `/pages/${kind}/index` },
     { web: `/${kind}/:id/`, uni: `/pages/${kind}/detail`, param: "id" as const },
   ]),
@@ -32,17 +35,24 @@ export const stage3Routes: Route[] = [
   { web: "/gathering/", uni: "/pages/gathering/index" },
   { web: "/achievements/", uni: "/pages/achievements/index" },
   { web: "/world/", uni: "/pages/world/index" },
+  { web: "/cooking/", uni: "/pages/cooking/index" },
+  { web: "/mutual/", uni: "/pages/mutual/index" },
+  { web: "/guides/cooking-value/", uni: "/pages/guides/cooking-value" },
+  { web: "/guides/decoration/", uni: "/pages/guides/decoration" },
+  { web: "/starsea-travel/", uni: "/pages/starsea-travel/index" },
+  { web: "/gardening/cultivation/", uni: "/pages/gardening/cultivation" },
+  { web: "/actions/", uni: "/pages/actions/index" },
+  { web: "/design-cards/", uni: "/pages/design-cards/index" },
+  { web: "/bazaar-shop/", uni: "/pages/bazaar-shop/index" },
+  { web: "/loomix-shopping/", uni: "/pages/loomix-shopping/index" },
+  ...supplementalCatalogs.map(({ kind }) => ({ web: `/${kind}/`, uni: "/pages/catalog/supplemental", view: kind })),
   { web: "/shop/", uni: "/pages/shop/index" },
   { web: "/mutual/crops/", uni: "/pages/mutual/crops" },
   { web: "/mutual/shop/", uni: "/pages/mutual/shop" },
   { web: "/creatures/weather/", uni: "/pages/creatures/index", incomingOnly: true },
 ];
 
-export const reservedRoutes: Route[] = [
-  { web: "/mutual/", uni: "/pages/mutual/index" },
-];
-
-const routeTable = [...stage3Routes, ...reservedRoutes];
+const routeTable = stage3Routes;
 const paramPattern = { id: "[0-9]+", page: "[0-9]+|all" };
 
 export const creatureIndexPage = "/pages/creatures/index";
@@ -134,11 +144,6 @@ export function pageOptions(options?: Record<string, string | undefined>) {
   // #endif
 }
 
-export function legacyLink(href: string) {
-  const path = splitHref(href).path.replace(/\/$/, "");
-  return reservedRoutes.some(route => route.web.slice(0, -1) === path) ? legacyOrigin + href : href;
-}
-
 export function navigateToLegacy(href: string) {
   const url = resolveLegacyPath(href);
   if (url) return navigateToUni(url);
@@ -149,8 +154,6 @@ export function navigateToLegacy(href: string) {
 export function navigateToUni(uniPath: string) {
   const legacy = toLegacyUrl(uniPath);
   if (!legacy) return;
-  const web = legacyLink(legacy);
-  if (web !== legacy) return openWeb(web);
   // #ifdef H5
   return pushWebPage(legacy);
   // #endif

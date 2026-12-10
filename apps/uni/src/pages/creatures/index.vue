@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
+import { catalogPageHref, catalogPageSize, catalogPageRows, type CatalogPage } from "../../../../../src/lib/catalog-page";
+import { buildFilterRows } from "../../../../../src/lib/filter-options";
+import WikiPager from "../../components/WikiPager.vue";
+import WikiLink from "../../components/WikiLink.vue";
 import CreatureActions from "./CreatureActions.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import {
-  creatureDimensions, creatureDisplayNumber, creatureListTags, creatureQuality, creatureSeasons, filterCreatures,
+  creatureListTags, creatureQuality, filterCreatures,
   sortCreatures, type Creature, type CreatureSort,
 } from "../../shared/creatures";
 import CatalogCard from "../../components/CatalogCard.vue";
@@ -18,51 +22,40 @@ const loading = ref(true);
 const error = ref(false);
 const keyword = ref("");
 const nowOnly = ref(false);
-const picks = reactive<Record<string, number>>({});
-const collectModes = [
-  { value: "all", label: "全部" },
-  { value: "done", label: "已收集" },
-  { value: "missing", label: "未收集" },
-] as const;
-const collect = ref<(typeof collectModes)[number]["value"]>("all");
-const orders: { value: CreatureSort; label: string }[] = [
-  { value: "id", label: "默认" },
-  { value: "name", label: "名称" },
-  { value: "quality", label: "品质" },
-  { value: "missing", label: "收集状态" },
-];
-const order = ref(0);
+const picks = reactive<Record<string, string>>({ collect: "all", sort: "id" });
+const filtersOpen = ref(false);
+const page = ref<CatalogPage>(1);
+const routePage = (number: number) => catalogPageHref("creatures", number);
+const filtered = computed(() => Boolean(keyword.value.trim() || nowOnly.value || Object.entries(picks).some(
+  ([key, value]) => value && value !== ({ collect: "all", sort: "id" } as Record<string, string>)[key])));
+watch([keyword, nowOnly, picks], () => { if (page.value !== "all") page.value = 1; }, { flush: "sync" });
 const collected = (id: number) => isCollected("creatures", id);
-const options = computed(() => Object.entries(creatureDimensions).map(([key, dim]) => {
-  const values = new Set(key === "season" ? creatureSeasons : []);
-  for (const animal of creatures.value) {
-    for (const value of dim.value(animal).split("、")) {
-      if (value) values.add(value);
-    }
-  }
-  const choices = [...values].map(value => ({ value, label: "format" in dim ? dim.format(value) : value }));
-  return { key, label: dim.label, choices: [{ value: "", label: "全部" }, ...choices] };
-}));
+const rows = computed(() => buildFilterRows("creatures", creatures.value.map(animal => ({
+  category: animal.cat, quality: creatureQuality(animal.codexStarScores)?.label, region: animal.region,
+  time: animal.time, weather: animal.weather, season: animal.season,
+}))));
+const weather = computed(() => rows.value.find(row => row.outside));
 const scoped = computed(() => creatures.value.filter(animal => animal.inHomepageCodex));
 const marked = computed(() => scoped.value.filter(({ id }) => collected(id)).length);
 const visible = computed(() => {
-  const selected = Object.fromEntries(options.value.map(({ key, choices }) => [key, choices[picks[key] ?? 0].value]));
   const clock = gameClock(new Date());
   const candidates = nowOnly.value ? creatures.value.filter(animal => !collected(animal.id)
     && (!animal.time || /全天|任意/.test(animal.time) || animal.time.includes(clock.period))
     && (!animal.season || /全年|任意/.test(animal.season) || animal.season.includes(clock.season))) : creatures.value;
-  const matching = filterCreatures(candidates, { ...selected, keyword: keyword.value, collect: collect.value }, collected);
-  return sortCreatures(matching, orders[order.value].value, undefined, collected);
+  const matching = filterCreatures(candidates, { ...picks, keyword: keyword.value, collect: picks.collect as "all" | "done" | "missing" }, collected);
+  return picks.sort === "id" ? matching : sortCreatures(matching, picks.sort as CreatureSort, undefined, collected);
 });
+
+const pages = computed(() => Math.ceil(visible.value.length / catalogPageSize));
 
 function toggleNow() {
   nowOnly.value = !nowOnly.value;
-  if (nowOnly.value && collect.value === "done") collect.value = "all";
+  if (nowOnly.value && picks.collect === "done") picks.collect = "all";
 }
 
-function selectCollect(mode: typeof collect.value) {
-  collect.value = mode;
-  if (mode === "done") nowOnly.value = false;
+function selectFilter(key: string, value: string) {
+  picks[key] = value;
+  if (key === "collect" && value === "done") nowOnly.value = false;
 }
 
 async function load() {
@@ -74,7 +67,9 @@ async function load() {
 
 onLoad(options => {
   const query = pageOptions(options);
+  filtersOpen.value = uni.getSystemInfoSync().windowWidth > 760;
   keyword.value = query.q ?? "";
+  page.value = query.page === "all" ? "all" : Number(query.page) || 1;
   nowOnly.value = query.now === "1";
   load();
 });
@@ -83,28 +78,44 @@ onLoad(options => {
 <template>
   <WikiShell active="/creatures/" codex>
   <view class="creature-page">
-    <view class="filter-bar wiki-stack">
-      <text class="creature-title" role="heading" aria-level="1">动物图鉴</text>
-      <text v-if="!loading && !error" class="creature-muted">已收集 {{ marked }} / {{ scoped.length }}</text>
+    <h1 class="creature-title sr-only">动物图鉴</h1>
+    <text v-if="!loading && !error" class="sr-only">已收集 {{ marked }} / {{ scoped.length }}</text>
+    <view class="toolbar filter-panel">
       <view class="filter-search-row">
-        <input v-model="keyword" class="wiki-input input-box" placeholder="搜索名称、英文名、ID 或图鉴编号" aria-label="搜索动物" />
-        <button type="button" class="filter-now-btn wiki-button" :class="{ 'wiki-button-active': nowOnly }"
-          :aria-pressed="nowOnly" @click="toggleNow">⚡ 此刻可抓</button>
+        <view class="filter-search-box">
+          <input v-model="keyword" class="input-box" placeholder="搜索名称、英文名、ID 或图鉴编号" aria-label="搜索动物" />
+          <button v-if="keyword" type="button" class="filter-clear-btn" @click="keyword = ''">清除</button>
+        </view>
+        <view class="filter-quick-tools">
+          <button type="button" class="filter-now-btn" :class="{ active: nowOnly }" :aria-pressed="nowOnly" @click="toggleNow">⚡ 此刻可抓</button>
+          <button type="button" class="filter-collapse-btn" :aria-expanded="filtersOpen"
+            @click="filtersOpen = !filtersOpen">{{ filtersOpen ? "收起筛选 ▴" : "展开筛选 ▾" }}</button>
+          <text v-if="!loading && !error" class="count-badge">共 {{ visible.length }} / {{ creatures.length }}</text>
+        </view>
       </view>
-      <view class="wiki-row">
-        <picker v-for="option in options" :key="option.key" :range="option.choices" range-key="label"
-          :value="picks[option.key] ?? 0" @change="picks[option.key] = Number($event.detail.value)">
-          <view class="wiki-button chip">{{ option.label }} · {{ option.choices[picks[option.key] ?? 0].label }}</view>
-        </picker>
-        <picker :range="orders" range-key="label" :value="order" @change="order = Number($event.detail.value)">
-          <view class="wiki-button chip">排序 · {{ orders[order].label }}</view>
-        </picker>
+      <view v-if="weather" class="filter-group-row">
+        <text class="filter-group-label">{{ weather.label }}</text>
+        <view class="filter-group-pills">
+          <button v-for="pill in weather.pills" :key="pill.val" type="button" class="filter-pill"
+            :class="{ active: (picks.weather || '') === pill.val }" :aria-pressed="(picks.weather || '') === pill.val"
+            @click="selectFilter('weather', pill.val)">{{ pill.label }}</button>
+        </view>
       </view>
-      <view class="wiki-row">
-        <button v-for="mode in collectModes" :key="mode.value" class="wiki-button tab-btn"
-          :class="{ 'wiki-button-active': collect === mode.value }" :aria-pressed="collect === mode.value"
-          @click="selectCollect(mode.value)">{{ mode.label }}</button>
+      <view v-if="filtersOpen" class="filter-collapsible" data-ready>
+        <view class="filter-panel-rows">
+          <view v-for="row in rows.filter(row => !row.outside)" :key="row.dim" class="filter-group-row"
+            :class="{ 'filter-sort-row': row.dim === 'sort' }">
+            <text class="filter-group-label">{{ row.label }}</text>
+            <view class="filter-group-pills" :class="{ 'is-many': row.many }" role="group" :aria-label="row.aria">
+              <button v-for="pill in row.pills" :key="pill.val" type="button" class="filter-pill"
+                :class="{ active: (picks[row.dim] || '') === pill.val }" :aria-pressed="(picks[row.dim] || '') === pill.val"
+                @click="selectFilter(row.dim, pill.val)"><i v-if="pill.dot" class="tier-dot" :class="pill.dot" />{{ pill.label }}</button>
+            </view>
+          </view>
+        </view>
       </view>
+      <WikiPager v-if="page !== 'all'" :page="page" :pages="pages" :total="visible.length" :href="filtered ? undefined : routePage"
+        top @change="page = $event" />
     </view>
 
     <view v-if="loading" class="status">正在读取动物图鉴…</view>
@@ -112,16 +123,21 @@ onLoad(options => {
       <text>动物数据加载失败</text>
       <button size="mini" @click="load">重试</button>
     </view>
-    <view v-else class="status">{{ visible.length ? `共 ${visible.length} 条` : "没有符合条件的动物" }}</view>
-
+    <view v-else-if="!visible.length" class="status">没有符合条件的动物</view>
     <view class="grid compact-grid">
-      <CatalogCard v-for="animal in visible" :key="animal.id" :name="animal.name" :icon="animal.icon"
-        :sub="creatureDisplayNumber(animal) ? '#' + creatureDisplayNumber(animal) : animal.en"
-        :tier="creatureQuality(animal.codexStarScores)?.tier" :tier-label="creatureQuality(animal.codexStarScores)?.label"
-        :tags="[animal.cat, ...creatureListTags(animal)]" :href="creatureDetailUrl(animal.id)">
-        <CreatureActions :id="animal.id" :scores="animal.codexStarScores?.totals" />
+      <CatalogCard v-for="animal in catalogPageRows(visible, page)" :key="animal.id" :name="animal.name" :icon="animal.icon"
+        :tier="creatureQuality(animal.codexStarScores)?.tier" :tier-label="animal.cat" :href="creatureDetailUrl(animal.id)">
+        <template #sub>
+          <text v-for="tag in creatureListTags(animal)" :key="tag" class="tag tag-xs tag-blue">{{ tag }}</text>
+        </template>
+        <template #head-right><CreatureActions compact :id="animal.id" :scores="animal.codexStarScores?.totals" /></template>
+        <p v-if="animal.desc" class="card-desc">{{ animal.desc }}</p>
       </CatalogCard>
     </view>
+    <WikiPager v-if="page !== 'all'" :page="page" :pages="pages" :total="visible.length"
+      :href="filtered ? undefined : routePage" @change="page = $event" />
+    <WikiLink v-if="!loading && !error && (page === 'all' || pages > 1)" class="filter-quick-link catalog-all-link"
+      :href="catalogPageHref('creatures', page === 'all' ? 1 : 'all')">{{ page === 'all' ? '返回分页' : '查看全部' }}</WikiLink>
   </view>
   </WikiShell>
 </template>
@@ -129,4 +145,5 @@ onLoad(options => {
 <style scoped>
 .status { margin: 12px 0; color: var(--ink-muted); }
 .status button { margin-left: 8px; }
+.catalog-all-link { margin-top: 8px; }
 </style>

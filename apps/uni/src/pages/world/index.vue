@@ -60,12 +60,24 @@ function jump(id: string) {
   scrollToAnchor(id, owner);
 }
 
+const expandedIsland = ref<number>();
+const showShopping = ref(false);
+const islandRegions = computed(() => {
+  const groups = new Map<string, typeof islands.value>();
+  for (const island of islands.value) {
+    if (!groups.has(island.region)) groups.set(island.region, []);
+    groups.get(island.region)!.push(island);
+  }
+  return [...groups];
+});
+
 onLoad(options => {
   const { q, anchor } = pageOptions(options);
   keyword.value = q ?? "";
   loadVersionedData<World>("world").then(data => {
     world.value = data;
     if (!anchor) return;
+    showShopping.value = anchor === "tv" || anchor.startsWith("tv-");
     const group = data.tvShopping.findIndex(entry => entry.items.some(item => item.anchor === anchor));
     const target = group < 0 ? anchor : tvAnchor(group, data.tvShopping[group].items.findIndex(item => item.anchor === anchor));
     scrollToAnchor(target, owner);
@@ -104,8 +116,10 @@ onLoad(options => {
           </view>
           <view class="grid grid-2">
             <view v-for="chapter in chapters" :id="'chapter-' + chapter.id" :key="chapter.id" class="card season-chapter-card wiki-stack">
-              <image v-if="chapter.photoImage" class="world-photo" :src="asset(chapter.photoImage)" mode="aspectFit" lazy-load />
-              <image v-if="chapter.cardImage" class="world-photo" :src="asset(chapter.cardImage)" mode="aspectFit" lazy-load />
+              <view v-if="chapter.photoImage || chapter.cardImage" class="world-chapter-media">
+                <image v-if="chapter.photoImage" class="world-photo" :src="asset(chapter.photoImage)" mode="aspectFit" lazy-load />
+                <image v-if="chapter.cardImage" class="world-photo" :src="asset(chapter.cardImage)" mode="aspectFit" lazy-load />
+              </view>
               <view>
                 <text class="wiki-heading" role="heading" aria-level="3">{{ chapter.title }}</text>
                 <text class="tag tag-purple">{{ chapter.volume }} · {{ chapter.taskCount }} 项任务</text>
@@ -119,21 +133,30 @@ onLoad(options => {
           </view>
         </view>
         <view id="islands" class="wiki-section wiki-stack">
-          <text class="wiki-heading" role="heading" aria-level="2">星海岛屿 {{ islands.length }} / {{ world.islands.length }}</text>
-          <view class="grid compact-grid">
-            <view v-for="island in islands" :id="'island-' + island.id" :key="island.id" class="card island-mini-card wiki-stack">
+          <view class="section-head">
+            <h2 class="section-title">星海岛屿一览 <text class="portal-count-pill">{{ islands.length }} 座</text></h2>
+            <WikiLink href="/starsea-travel/" class="today-block-link">查看星海地图与岛屿资源 →</WikiLink>
+          </view>
+          <section v-for="[region, rows] in islandRegions" :key="region" class="wiki-subsection">
+            <h3 class="subsection-title"><text class="tag tag-blue">{{ region }}</text><text class="subsection-count">{{ rows.length }} 座岛屿</text></h3>
+            <view class="grid grid-4">
+            <view v-for="island in rows" :id="'island-' + island.id" :key="island.id" class="card island-mini-card">
               <image v-if="island.images[0]?.url" class="world-photo" :src="asset(island.images[0].url)" mode="aspectFit" lazy-load />
               <view>
                 <text class="wiki-heading" role="heading" aria-level="3">{{ island.name }}</text>
                 <text class="wiki-muted">{{ island.nameEn }}</text>
-                <view class="wiki-muted">{{ island.region }} · {{ island.theme }}</view>
+                <text v-if="island.theme" class="tag tag-green">{{ island.theme }}</text>
               </view>
-              <view v-if="island.creatures.length" class="wiki-row">
+              <button v-if="island.creatures.length" type="button" class="filter-quick-link"
+                :aria-expanded="expandedIsland === island.id"
+                @click="expandedIsland = expandedIsland === island.id ? undefined : island.id">可找鱼虫（{{ island.creatures.length }} 条）</button>
+              <view v-if="expandedIsland === island.id" class="mat-list">
                 <WikiLink v-for="creature in island.creatures" :key="creature.creatureId"
                   :href="creatureDetailUrl(creature.creatureId)" class="wiki-link">{{ creature.name }}</WikiLink>
               </view>
             </view>
-          </view>
+            </view>
+          </section>
         </view>
         <view id="activities" class="wiki-section wiki-stack">
           <text class="wiki-heading" role="heading" aria-level="2">奇季活动 {{ activities.length }} / {{ world.activities.length }}</text>
@@ -141,13 +164,17 @@ onLoad(options => {
             <view v-for="activity in activities" :id="'activity-' + activity.id" :key="activity.id" class="card wiki-stack">
               <text class="wiki-heading" role="heading" aria-level="3">{{ activity.name }}</text>
               <text class="wiki-copy">{{ activity.desc }}</text>
-              <image v-for="image in activity.images" :key="image.url" class="world-photo" :src="asset(image.url)" mode="aspectFit" lazy-load />
+              <view v-if="activity.images.length" class="world-activity-media">
+                <image v-for="image in activity.images" :key="image.url" class="world-photo" :src="asset(image.url)" mode="aspectFit" lazy-load />
+              </view>
             </view>
           </view>
         </view>
-        <view id="tv" class="wiki-section wiki-stack">
-          <text class="wiki-heading" role="heading" aria-level="2">电视购物 {{ tv.length }} / {{ world.tvShopping.length }}</text>
-          <view class="grid grid-2">
+        <view id="tv" class="wiki-section staples-drawer">
+          <button class="staples-head" type="button" :aria-expanded="showShopping" @click="showShopping = !showShopping">
+            电视购物 {{ tv.length }} / {{ world.tvShopping.length }} <text class="staples-toggle-hint">{{ showShopping ? "收起" : "展开" }} ▾</text>
+          </button>
+          <view v-if="showShopping" class="grid grid-2 staples-grid">
             <view v-for="channel in tv" :key="channel.channel" class="card tv-channel-card">
               <text class="wiki-heading" role="heading" aria-level="3">{{ channel.channel }}</text>
               <view v-for="item in channel.items" :id="item.target" :key="item.target" class="wiki-list-row">
@@ -164,4 +191,9 @@ onLoad(options => {
 
 <style scoped>
 .world-photo { width: 100%; height: 160px; }
+.world-chapter-media { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; }
+.world-activity-media { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.island-mini-card .world-photo { height: 110px; }
+.tv-channel-card .wiki-list-row { padding: 3px 0; }
+.tv-channel-card .wiki-thumb { width: 30px; height: 30px; }
 </style>

@@ -36,7 +36,7 @@ onLoad(options => {
 <template>
   <WikiShell active="/creatures/">
   <view class="creature-page">
-    <view class="back">
+    <view class="back" :class="{ 'sr-only': detail }">
       <WikiLink class="creature-link back-link" :href="creatureIndexUrl">← 返回动物图鉴</WikiLink>
     </view>
     <text v-if="loading">正在读取动物详情…</text>
@@ -71,17 +71,16 @@ onLoad(options => {
             </view>
           </view>
         </view>
-      </article>
 
-      <view v-if="detail.exhibition || detail.scientificName" class="detail-sheet detail-section">
-        <view class="section-head"><h2 class="section-title">{{ detail.exhibitionTitle }}</h2></view>
+      <section v-if="detail.exhibition || detail.scientificName" class="detail-section">
+        <h3>{{ detail.exhibitionTitle }}</h3>
         <text v-if="animal.exhibitionReused" class="creature-tag">多种生物共用这段介绍</text>
-        <view v-if="detail.exhibition" class="creature-copy">{{ detail.exhibition }}</view>
-        <text v-if="detail.scientificName" class="creature-muted">学名：{{ detail.scientificName }}</text>
-      </view>
+        <p v-if="detail.exhibition" class="detail-text">{{ detail.exhibition }}</p>
+        <p v-if="detail.scientificName" class="kv-label">学名：{{ detail.scientificName }}</p>
+      </section>
 
-      <view v-if="animal.codexFacts || detail.itemDescription" class="detail-sheet detail-section">
-        <view class="section-head"><h2 class="section-title">拾光收藏</h2></view>
+      <section v-if="animal.codexFacts || detail.itemDescription" class="detail-section">
+        <h3>拾光收藏</h3>
         <view v-if="animal.codexFacts" class="kv-grid">
           <view v-for="[label, value] in animal.codexFacts.specs" :key="label" class="kv-item">
             <text class="kv-label">{{ label }}</text>
@@ -104,30 +103,41 @@ onLoad(options => {
           </view>
         </template>
         <view v-if="detail.itemDescription" class="creature-copy">{{ detail.itemDescription }}</view>
-      </view>
+      </section>
 
-      <view v-if="animal.gallery" class="detail-sheet detail-section">
-        <view class="section-head"><h2 class="section-title">{{ detail.galleryTitle }}</h2></view>
+      <section v-if="animal.gallery" class="detail-section">
+        <h3>{{ detail.galleryTitle }}</h3>
         <view v-if="animal.galleryReferencedItemId" class="reference">
           <text>原包引用另一生物</text>
           <WikiLink class="creature-link" :href="creatureDetailUrl(animal.galleryReferencedItemId)">{{ animal.galleryReferencedItemId }}</WikiLink>
           <text>的资源路径。</text>
         </view>
-        <image class="gallery" :src="asset(animal.gallery)" mode="widthFix" :aria-label="animal.name + detail.galleryTitle" />
-      </view>
+        <view class="photo-frame-wrap">
+          <!-- #ifdef H5 -->
+          <img class="wiki-plate" :src="asset(animal.gallery)" :alt="animal.name + detail.galleryTitle" />
+          <!-- #endif -->
+          <!-- #ifndef H5 -->
+          <image class="gallery" :src="asset(animal.gallery)" mode="widthFix" :aria-label="animal.name + detail.galleryTitle" />
+          <!-- #endif -->
+        </view>
+      </section>
+      </article>
 
-      <view v-if="detail.related.length" class="detail-sheet detail-section">
-        <view class="section-head"><h2 class="section-title">相关生物</h2></view>
+      <section v-if="detail.related.length" class="wiki-section">
+        <view class="section-head">
+          <h2 class="section-title">相关生物</h2>
+          <WikiLink class="today-block-link" :href="creatureIndexUrl">返回动物图鉴 →</WikiLink>
+        </view>
         <view class="related-chip-grid">
         <WikiLink v-for="entry in detail.related" :key="entry.id" :href="creatureDetailUrl(entry.id)" class="related-mini-card">
-          <image v-if="entry.icon" :src="asset(entry.icon)" class="wiki-thumb" mode="aspectFit" />
+          <view v-if="entry.icon" class="thumb-box thumb-sm"><image :src="asset(entry.icon)" mode="aspectFit" /></view>
           <view class="related-mini-meta">
             <strong>{{ entry.name }}</strong>
             <view class="creature-muted">{{ shortHabitat(entry.habitat) || shortRegion(entry.region) }} · {{ entry.time }}</view>
           </view>
         </WikiLink>
         </view>
-      </view>
+      </section>
     </template>
   </view>
   </WikiShell>

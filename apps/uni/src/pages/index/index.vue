@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watchPostEffect } from "vue";
 import { onHide, onLoad, onShow, onUnload } from "@dcloudio/uni-app";
 import { seasonCover } from "../../../../../src/lib/asset-url";
 import { IMPORT_ORIGIN } from "../../../../../src/lib/journal-backup";
@@ -23,6 +23,7 @@ const failed = ref(false);
 const now = ref(Date.now());
 const region = ref("国服");
 const copied = ref("");
+const announcementOpen = ref(false);
 const chapterIndex = ref(0);
 const journalImport = ref<string>();
 const star = asset("official/star-brown.png");
@@ -38,6 +39,29 @@ const cover = computed(() => {
 const clock = computed(() => gameClock(new Date(now.value)));
 const codes = computed(() => sortCodes(home.value?.codes.filter(code => isCurrent(code, now.value)) ?? [], now.value));
 const regionCodes = computed(() => codes.value.filter(code => (code.region === "国服") === (region.value === "国服")));
+const regionCount = (item: string) => codes.value.filter(code => (code.region === "国服") === (item === "国服")).length;
+// #ifdef H5
+const codeList = ref<HTMLElement>();
+watchPostEffect(onCleanup => {
+  if (!codeList.value || !regionCodes.value.length) return;
+  const list = codeList.value;
+  const tickets = [...list.querySelectorAll<HTMLElement>(".home-cn-code-ticket")];
+  const fit = () => {
+    let rows = 0;
+    let last: HTMLElement | undefined;
+    for (const ticket of tickets) {
+      if (ticket.offsetTop !== last?.offsetTop && ++rows > 3) break;
+      last = ticket;
+    }
+    if (last) list.style.setProperty("--code-list-height", last.offsetTop + last.offsetHeight + 1 + "px");
+  };
+  const observer = new ResizeObserver(fit);
+  observer.observe(list);
+  tickets.forEach(ticket => observer.observe(ticket));
+  fit();
+  onCleanup(() => { observer.disconnect(); list.style.removeProperty("--code-list-height"); });
+});
+// #endif
 const metrics = computed(() => home.value ? [...home.value.homepageMetrics, {
   category: "achievement-tiers", key: "achievement-tiers", label: "成就档位", shortLabel: "成就档位",
   href: "/achievements/", total: home.value.meta.counts.achievementTiers,
@@ -133,16 +157,16 @@ function activityStatus(activity: Activity) {
               </view>
               <view class="home-code-actions">
                 <button v-if="codes.length" type="button" class="home-code-region-tab home-code-share"
-                  @click="copyAll">{{ copied === 'all' ? '已复制全部' : '分享全部' }}</button>
+                  @click="copyAll">{{ copied === 'all' ? '已复制全部' : '分享全部' }} <span>（{{ region }}）</span></button>
                 <view class="home-code-region-tabs" role="group" aria-label="切换区服兑换码">
                   <button v-for="item in ['国服', '国际服']" :key="item" type="button" class="home-code-region-tab"
-                    :class="{ 'is-active': region === item }" :aria-pressed="region === item" @click="region = item">{{ item }}</button>
+                    :class="{ 'is-active': region === item }" :aria-pressed="region === item" @click="region = item">{{ item }}{{ regionCount(item) ? " (" + regionCount(item) + ")" : "" }}</button>
                 </view>
               </view>
             </view>
             <view v-if="failed" class="wiki-row"><text>首页数据加载失败</text><button class="wiki-button" @click="load">重试</button></view>
             <text v-else-if="!home" class="wiki-muted">正在读取谷地手账…</text>
-            <view v-else class="home-cn-codes-scroll" role="region" aria-label="兑换码列表" tabindex="0">
+            <div v-else ref="codeList" class="home-cn-codes-scroll" role="region" aria-label="兑换码列表" tabindex="0">
               <text v-if="!regionCodes.length" class="wiki-muted">暂无有效兑换码</text>
               <article v-for="code in regionCodes" :id="'home-code-' + code.id" :key="code.id" role="button" tabindex="0"
                 class="code-ticket home-cn-code-ticket" :class="{ 'is-redeemed': isCollected('codes', code.code) }"
@@ -162,7 +186,7 @@ function activityStatus(activity: Activity) {
                   <text class="ticket-copy">{{ copied === code.id ? '已复制' : '复制' }}</text>
                 </view>
               </article>
-            </view>
+            </div>
             <view v-for="guide in home?.redeemGuide?.filter(item => item.region === region)" :key="guide.region" class="home-redeem-guide">
               <view class="home-redeem-guide-line">
                 <strong>{{ guide.region }}兑换路径：</strong>{{ guide.steps }}
@@ -202,7 +226,8 @@ function activityStatus(activity: Activity) {
                 <button class="home-season-arrow is-next" type="button" aria-label="下一章" @click="changeChapter(1)">›</button>
               </template>
             </view>
-            <view v-if="chapters.length > 1" class="home-season-dots home-season-dots-under" role="group" aria-label="章节目录">
+            <view v-if="chapters.length > 1" class="home-season-dots home-season-dots-under" role="group" aria-label="章节目录"
+              :style="{ gridTemplateColumns: 'repeat(' + Math.min(chapters.length, 3) + ', minmax(0, 1fr))' }">
               <button v-for="(item, index) in chapters" :key="item.id" type="button" class="home-season-dot"
                 :class="{ 'is-active': index === chapterIndex }" :aria-pressed="index === chapterIndex" :aria-label="item.title"
                 @click="chapterIndex = index"><span>{{ String(index + 1).padStart(2, "0") }}</span><b>{{ item.title }}</b></button>
@@ -216,13 +241,16 @@ function activityStatus(activity: Activity) {
       <HomeTimeline :home="home" :now="now" />
       <section id="collection" class="wiki-section">
         <view id="wikiProgressSection" class="progress-storybook-board">
-          <view class="section-head">
+          <view class="section-head progress-section-head">
             <view class="section-title-group">
               <image class="official-star-bullet" :src="star" mode="aspectFit" />
               <h2 class="section-title">我的小星球标记进度</h2>
               <text class="progress-total-pill">{{ totals.done }} / {{ totals.total }} 项</text>
             </view>
-            <button class="btn btn-secondary btn-sm" type="button" @click="openJournal('backup')"><WikiIcon name="backup" /> 导出手账进度</button>
+            <button class="btn btn-secondary btn-sm" type="button" @click="openJournal('backup')">
+              <WikiIcon name="backup" class="progress-export-icon" />
+              <span class="progress-export-label">导出<span class="progress-export-extra">手账进度</span></span>
+            </button>
           </view>
           <view class="progress-grid progress-grid-compact">
             <WikiLink v-for="entry in dashboard" :key="entry.category" :href="entry.href" class="progress-item-card">
@@ -237,12 +265,15 @@ function activityStatus(activity: Activity) {
             </WikiLink>
           </view>
         </view>
+        <!-- #ifndef H5 -->
         <CodexHub :entries="home.codexHubEntries" class="home-codex-hub" />
+        <!-- #endif -->
       </section>
 
       <section id="homeEventsSection" class="wiki-section event-poster">
         <view class="section-head"><view class="section-title-group">
           <image class="official-star-bullet" :src="star" mode="aspectFit" /><h2 class="section-title">官方网页活动</h2>
+          <text class="section-sub">起止时间已核对官方活动规则，点击「前往参与」即可直达活动页</text>
         </view></view>
         <view class="grid grid-2">
           <article v-for="activity in home.activities" :id="activity.id" :key="activity.id" class="event-poster-card">
@@ -276,6 +307,16 @@ function activityStatus(activity: Activity) {
           </article>
         </view>
       </section>
+      <section class="wiki-section home-announcement">
+        <button class="wiki-button" :aria-expanded="announcementOpen" @click="announcementOpen = !announcementOpen">
+          谷地公告 · {{ home.announcement.date }}
+        </button>
+        <view v-if="announcementOpen" class="wiki-stack">
+          <view v-for="[title, text] in home.announcement.entries" :key="title">
+            <text class="wiki-bold">{{ title }}</text>　{{ text }}
+          </view>
+        </view>
+      </section>
     </template>
   </WikiShell>
 </template>
@@ -284,4 +325,5 @@ function activityStatus(activity: Activity) {
 .home-codex-hub { margin-top: 10px; }
 .ticket-copy { margin-left: auto; color: var(--blue-ink); }
 .chapter-photo { width: 100%; height: 100%; }
+.progress-section-head { margin: 0; }
 </style>

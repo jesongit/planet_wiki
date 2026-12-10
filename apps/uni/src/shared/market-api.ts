@@ -1,3 +1,4 @@
+import type { ConsignmentInput, ConsignmentSizeTag } from "../../../../src/lib/consignment.ts";
 import type { CropPost, CropPriceEntry, MarketChannel, MarketState, PeriodInfo, Publisher, ShopItem, ShopPost } from "../../../../functions/_lib/types.ts";
 import { SHARE_ENDPOINT } from "../../../../src/lib/journal-backup.ts";
 import { API_BASE } from "../config/env.ts";
@@ -34,6 +35,7 @@ async function send<T>(path: string, method: Method, body?: unknown, token?: str
   status = reply.statusCode;
   result = reply.data;
   // #endif
+  if (status === 204) return undefined as T;
   if (status < 200 || status >= 300 || !result) {
     const error = (result as ApiFailure | null)?.error;
     throw new MarketApiError(status, error?.code ?? "REQUEST_FAILED", error?.message ?? `服务请求失败（HTTP ${status}）`);
@@ -109,4 +111,46 @@ export function journalShareValue(query: { code: string } | { ref: string }) {
 
 export function postJournalShare(token: string) {
   return write<{ code: string }>(SHARE_ENDPOINT, token);
+}
+
+const consignmentsPath = "/api/market/consignments";
+export interface ConsignmentGroup {
+  itemId: number;
+  sizeTag: ConsignmentSizeTag | null;
+  shiny: boolean;
+  count: number;
+}
+export interface ConsignmentListing {
+  id: string;
+  period: string;
+  profile: Publisher;
+  entry: ConsignmentInput;
+  createdAt: number;
+  updatedAt: number;
+}
+interface ConsignmentQuotePage {
+  key: string;
+  listings: ConsignmentListing[];
+  nextCursor: string | null;
+}
+
+export const consignmentGroupKey = ({ itemId, sizeTag, shiny }: ConsignmentGroup) =>
+  itemId + ":" + (sizeTag ?? "") + ":" + Number(shiny);
+
+export function consignmentIndex() {
+  return send<PeriodInfo & { now: string; groups: ConsignmentGroup[] }>(consignmentsPath + "?view=index", "GET");
+}
+
+export function consignmentQuotes(groups: string[], period: string, cursor?: string | null) {
+  const query = "?view=quotes&groups=" + encodeURIComponent(groups.join(",")) + "&period=" + encodeURIComponent(period);
+  return send<{ groups: ConsignmentQuotePage[] }>(consignmentsPath + query
+    + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""), "GET");
+}
+
+export function publishConsignments(body: { period: string; profile: Publisher; entries: ConsignmentInput[] }) {
+  return write<{ listings: (ConsignmentListing & { editToken: string })[] }>(consignmentsPath, body);
+}
+
+export function markConsignmentSoldOut(id: string, period: string) {
+  return write<void>(consignmentsPath + "/" + encodeURIComponent(id) + "/sold-out", { period });
 }
