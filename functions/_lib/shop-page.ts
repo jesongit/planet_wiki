@@ -1,13 +1,13 @@
+import { isShopPageData, type ShopPageData } from "../../src/lib/shop-page-shape.ts";
 import { nameSearchQuery } from "../../src/scripts/search-query.ts";
 import { PERSONAL_SHOP_SHELF } from "./catalog.ts";
 import { listShopPage } from "./db.ts";
 import { shopPageCacheKey } from "./list-cache.ts";
 import { shopPeriod } from "./period.ts";
 import { prepareRead, requireCatalog } from "./pipeline.ts";
-import type { MarketContext, PeriodInfo, ShopPage } from "./types.ts";
+import type { MarketContext, ShopPage } from "./types.ts";
 
-type PageData = Omit<ShopPage, keyof PeriodInfo | "now">;
-type CachedPage = { data: PageData; expiresAt: number };
+type CachedPage = { data: unknown; expiresAt: number };
 const CACHE_SECONDS = 60;
 
 export async function readShopPage(ctx: MarketContext, params: URLSearchParams): Promise<ShopPage> {
@@ -27,8 +27,8 @@ export async function readShopPage(ctx: MarketContext, params: URLSearchParams):
       console.warn("[market] shop page KV read failed", error);
       return null;
     });
-    let data: PageData;
-    if (hit && hit.expiresAt > Date.now()) {
+    let data: ShopPageData;
+    if (hit && hit.expiresAt > Date.now() && isShopPageData(hit.data) && hit.data.page === 1) {
       data = hit.data;
     } else {
       const [db, { catalog, itemIds }] = await Promise.all([prepareRead(ctx), requireCatalog(ctx)]);

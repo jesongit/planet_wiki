@@ -2,6 +2,7 @@
 import type { MarketCatalog } from "@/lib/market-catalog";
 import { itemQuality, type IconTier } from "../lib/catalog-quality";
 import type { ConsignmentInput } from "../lib/consignment";
+import { isShopPage } from "../lib/shop-page-shape";
 import { nameSearchQuery, searchQuery } from "./search-query";
 import { openShareImage } from "./share-image";
 import { cropPeriod, shopPeriod } from "../../functions/_lib/period.ts";
@@ -355,7 +356,7 @@ export async function publish<T>(path: string, body: Record<string, unknown>): P
 }
 
 export const fetchCrops = (fresh = false) => request<MarketResponse<CropPost>>(`/api/market/crops${fresh ? "?fresh=1" : ""}`);
-export function fetchShopPage({ page = 1, shelf = "", q = "", seed, fresh = false, signal }: {
+export async function fetchShopPage({ page = 1, shelf = "", q = "", seed, fresh = false, signal }: {
   page?: number;
   shelf?: string;
   q?: string;
@@ -368,7 +369,9 @@ export function fetchShopPage({ page = 1, shelf = "", q = "", seed, fresh = fals
   if (seed !== undefined) params.set("seed", String(seed));
   else if (q) params.set("q", q);
   if (fresh) params.set("fresh", "1");
-  return request<ShopPage>(`/api/market/shop?${params}`, { signal });
+  const data = await request<unknown>(`/api/market/shop?${params}`, { signal });
+  if (!isShopPage(data)) throw new ApiError(502, "商店分页数据格式不符，请刷新页面后再试", "INVALID_SHOP_PAGE");
+  return data;
 }
 export const fetchState = () => request<MarketState>("/api/market/state");
 
@@ -481,6 +484,7 @@ export function readMarketSnapshot<K extends MarketKind>(kind: K): MarketSnapsho
   const cached = readJson<Partial<MarketSnapshotByKind[MarketKind]> & { groups?: unknown; posts?: unknown }>(snapshotKey(kind), {});
   const key = kind === "consignments" ? "groups" : "posts";
   if (cached?.period === current.period && cached.resetAt === current.resetAt && Array.isArray(cached[key])) {
+    if (kind === "shop" && (!isShopPage(cached) || cached.page !== 1)) return;
     return cached as MarketSnapshotByKind[K];
   }
 }
