@@ -2,7 +2,7 @@
 import type { MarketCatalog } from "@/lib/market-catalog";
 import { itemQuality, type IconTier } from "../lib/catalog-quality";
 import type { ConsignmentInput } from "../lib/consignment";
-import { searchQuery } from "./search-query";
+import { nameSearchQuery, searchQuery } from "./search-query";
 import { openShareImage } from "./share-image";
 import { cropPeriod, shopPeriod } from "../../functions/_lib/period.ts";
 import type { ShopPage } from "../../functions/_lib/types.ts";
@@ -840,6 +840,7 @@ export function createCombobox(params: {
   label: string;
   placeholder: string;
   items: ComboOption[];
+  nameOnly?: boolean;
   maxResults?: number;
   minPopupWidth?: number;
   renderOptionDetail?: (item: ComboOption) => HTMLElement | null;
@@ -884,7 +885,8 @@ export function createCombobox(params: {
   };
   const render = () => {
     // 输入框里就是已选项的名字时，展开显示完整列表
-    const { text: query, matches } = searchQuery(current !== undefined && input.value === labelOf(current) ? "" : input.value);
+    const buildQuery = params.nameOnly ? nameSearchQuery : searchQuery;
+    const { text: query, matches } = buildQuery(current !== undefined && input.value === labelOf(current) ? "" : input.value);
     if (query === renderedQuery) return;
     renderedQuery = query;
     visible = [];
