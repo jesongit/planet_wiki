@@ -1,3 +1,5 @@
+import { hanInitials } from "./pinyin-initials.ts";
+
 export interface SearchEntry {
   id: string | number;
   kind: string;
@@ -13,10 +15,39 @@ export interface SearchEntry {
 }
 
 export const searchTerms = (value: string) => value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-export const matchesTerms = (terms: string[], ...values: (string | number | undefined)[]) => {
+const han = /[\u3400-\u9fff]/;
+const hanCharacter = /[\u3400-\u9fff]/g;
+const initialsQuery = /^(?=.*[a-z])[a-z0-9]+$/;
+const initialsCache = new Map<string, string>();
+
+function pinyinInitials(text: string) {
+  let initials = initialsCache.get(text);
+  if (initials === undefined) {
+    initials = text.replace(hanCharacter, char => hanInitials[char.charCodeAt(0) - 0x3400])
+      .toLowerCase().replace(/[^a-z0-9]/g, "");
+    initialsCache.set(text, initials);
+  }
+  return initials;
+}
+
+export function matchesTerms(terms: string[], ...values: (string | number | undefined)[]) {
+  if (!terms.length) return true;
   const text = values.join(" ").toLowerCase();
-  return terms.every(term => text.includes(term));
-};
+  const missing = terms.filter(term => !text.includes(term));
+  if (!missing.length) return true;
+  if (!missing.every(term => initialsQuery.test(term))) return false;
+  const initials = values.filter((value): value is string => typeof value === "string" && han.test(value)).map(pinyinInitials);
+  return missing.every(term => initials.some(value => value.includes(term)));
+}
+
+export function islandSearch(keyword: string) {
+  const text = keyword.trim();
+  const explicit = /^(?:id\s*[:：]|[#＃])\s*/i.exec(text);
+  const value = explicit ? text.slice(explicit[0].length) : text;
+  const terms = searchTerms(text);
+  return (id: number | undefined, ...fields: (string | undefined)[]) =>
+    explicit || /^\d+$/.test(value) ? /^\d+$/.test(value) && Number(value) === id : matchesTerms(terms, ...fields);
+}
 
 export function searchWiki(entries: SearchEntry[], keyword: string, limit = 40) {
   const explicit = /^(?:id\s*[:：]|[#＃])\s*/i.exec(keyword.trim());
@@ -31,9 +62,9 @@ export function searchWiki(entries: SearchEntry[], keyword: string, limit = 40) 
       ? matchId(term)
       : matchesTerms([term], name, en, py, id, sub));
     const compact = terms.join("");
-    if (!matches && (explicit || !/^[a-z]+$/.test(compact) || !py.includes(compact))) continue;
+    if (!matches && (explicit || !initialsQuery.test(compact) || !matchesTerms([compact], name, py))) continue;
     const rank = terms.every(matchId) ? 3 : name.toLowerCase() === terms.join(" ") ? 2
-      : matchesTerms(terms, name) ? 1 : 0;
+      : terms.every(term => name.toLowerCase().includes(term)) ? 1 : 0;
     result.push({ entry, rank });
   }
   return result.sort((a, b) => b.rank - a.rank).slice(0, limit).map(({ entry }) => entry);

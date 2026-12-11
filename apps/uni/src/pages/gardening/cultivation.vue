@@ -10,9 +10,11 @@ import { loadVersionedData } from "../../shared/data";
 import { flowerGrowingGuide, flowerName, type Flower } from "../../shared/gardening";
 import { pageOptions } from "../../shared/routes";
 import { scrollToAnchor } from "../../shared/links";
+import { matchesTerms, searchTerms } from "../../shared/search";
 
 const tab = ref("crops");
 const species = ref("");
+const keyword = ref("");
 type Route = { goal: Flower; steps: Flower[][] };
 const routes = ref<{ species: string; routes: Route[] }[]>([]);
 const plots = [
@@ -21,7 +23,12 @@ const plots = [
 ];
 const plotTones: Record<string, string> = { 红: "red", 白: "white", 紫: "purple", 空: "empty" };
 const status = ref("正在读取杂交路线…");
-const visible = computed(() => routes.value.filter(group => !species.value || group.species === species.value).flatMap(group => group.routes));
+const visible = computed(() => {
+  const terms = searchTerms(keyword.value);
+  return routes.value.filter(group => !species.value || group.species === species.value).flatMap(group => group.routes)
+    .filter(route => matchesTerms(terms, flowerName(route.goal), route.goal.plantId,
+      ...route.steps.flatMap(step => step.map(flowerName))));
+});
 const star = asset("official/star-brown.png");
 // #ifdef H5
 const tips = [
@@ -116,6 +123,7 @@ onLoad(async options => {
         </div>
       </section>
       <div id="flower-routes" class="route-filter filter-group-pills" role="group" aria-label="按花种筛选杂交路线">
+        <input v-model="keyword" class="wiki-input" placeholder="搜索花卉杂交路线" aria-label="搜索花卉杂交路线" />
         <button v-for="name in ['', ...routes.map(group => group.species)]" :key="name" type="button" class="filter-pill"
           :class="{ active: species === name }" :aria-pressed="species === name" @click="species = name">{{ name || '全部' }}</button>
       </div>
@@ -160,6 +168,7 @@ onLoad(async options => {
           </view>
         </view>
         <view id="flower-routes" class="wiki-row">
+          <input v-model="keyword" class="wiki-input" placeholder="搜索花卉杂交路线" aria-label="搜索花卉杂交路线" />
           <FilterPicker v-model="species" label="花种" :options="routes.map(group => group.species)" />
           <text class="wiki-muted">{{ status || '共 ' + visible.length + ' 条杂交路线' }}</text>
         </view>

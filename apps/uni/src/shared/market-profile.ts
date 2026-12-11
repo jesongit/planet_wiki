@@ -74,3 +74,9 @@ export function savePersonalMarket(channel: MarketChannel, personal: PersonalMar
   uni.setStorageSync(personalKeys[channel], personal);
   // #endif
 }
+
+// #ifndef H5
+export function copyCode(data: string) {
+  uni.setClipboardData({ data });
+}
+// #endif

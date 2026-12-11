@@ -1,4 +1,5 @@
 ---
+import "@/styles/market-dialog.css";
 import Pic from "@/components/Pic.astro";
 import MarketFilters from "@/components/MarketFilters.astro";
 import MarketListings from "@/components/MarketListings.astro";
@@ -159,38 +160,6 @@ const seedSections = seedCategories.map(({ id, label }) => {
 </div>
 
 <style>
-  [data-market-page="shop"] {
-    --market-inside-bg: color-mix(in srgb, var(--tier-purple, #9a69d6) 22%, var(--paper-card));
-    --market-outside-bg: var(--paper-soft);
-  }
-  .market-position-legend {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 4px 8px;
-    white-space: nowrap;
-    font-size: 11px;
-    color: var(--ink-muted);
-  }
-  .market-position-legend > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .market-position-legend i {
-    width: 14px;
-    height: 10px;
-    border: 1px solid var(--line-strong);
-    border-radius: 3px;
-  }
-  .market-position-legend [data-position-color="inside"],
-  [data-market-page="shop"] :global(.market-list-row[data-shop-position="inside"]) {
-    background: var(--market-inside-bg);
-  }
-  .market-position-legend [data-position-color="outside"],
-  [data-market-page="shop"] :global(.market-list-row[data-shop-position="outside"]) {
-    background: var(--market-outside-bg);
-  }
   .market-noscript {
     margin-top: 4px;
   }
@@ -286,15 +255,6 @@ const seedSections = seedCategories.map(({ id, label }) => {
     font-size: 12px;
     color: var(--ink-muted);
   }
-  .market-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .market-chips:empty {
-    display: none;
-  }
   .my-shop-group h3 {
     margin: 0;
     font-size: 14px;
@@ -325,42 +285,5 @@ const seedSections = seedCategories.map(({ id, label }) => {
       flex-wrap: wrap;
       justify-content: flex-end;
     }
-  }
-  .market-chips :global(.market-chip) {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 100%;
-    padding: 4px 6px 4px 8px;
-    border-radius: var(--radius-md);
-    background: var(--paper-soft);
-  }
-  :global(.market-chip-name) {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    font-size: 13.5px;
-    font-weight: 800;
-    color: var(--ink);
-  }
-  :global(.market-chip-ref) {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--ink-muted);
-    white-space: nowrap;
-  }
-  :global(.market-chip .icon-btn) {
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    font-size: 12px;
-  }
-  :global(.market-chip .market-chip-inside) {
-    color: var(--ink);
-    border: 1px solid var(--line-strong);
-    font-weight: 800;
-  }
-  :global(.market-chip .market-chip-inside[aria-pressed="true"]) {
-    background: var(--market-inside-bg);
-    border-color: currentColor;
   }
 </style>

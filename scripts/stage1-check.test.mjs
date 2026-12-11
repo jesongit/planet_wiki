@@ -49,7 +49,9 @@ test("H5 顶栏工具使用原站 SVG，星海静态页保留宝箱来源说明"
   assert.deepEqual(app.slice(0, 4), originals);
   const travel = read("../dist-h5/starsea-travel/index.html");
   assert.doesNotMatch(travel, /地图标出禾夏|资源表共收录/);
-  assert.match(travel, /丰饶宝箱的岛屿对应关系/);
+  assert.match(travel, /href="\/starsea-travel\/islands\/"[^>]*>岛屿列表/);
+  const islands = read("../dist-h5/starsea-travel/islands/index.html");
+  assert.match(islands, /丰饶宝箱的岛屿对应关系/);
 });
 
 test("H5 使用浏览器可加载的相对路径导入分享图渲染器", () => {

@@ -376,6 +376,20 @@ async function errorCode(promise, status, code) {
   assert.equal((await response.json()).error.code, code);
 }
 
+test("H5 与小程序拒绝不符合分页格式的商店响应", async t => {
+  const { uni } = localStores(t);
+  const valid = { page: 1, pageSize: 24, matchedItems: 0, itemIds: [], posts: [], totals: { posts: 0, items: 0 },
+    period: "2026-12-07", now: "2026-12-07T04:30:00Z", resetAt: "2026-12-08T00:00:00Z" };
+  let data = valid;
+  t.mock.method(globalThis, "fetch", async () => Response.json(data));
+  uni.request = async () => ({ statusCode: 200, data });
+  for (data of [{ ...valid, itemIds: undefined }, { ...valid, posts: [{}] }, { ...valid, resetAt: "invalid" }]) {
+    const error = { status: 502, code: "INVALID_SHOP_PAGE" };
+    await assert.rejects(h5Market.fetchShopPage(), error);
+    await assert.rejects(mpMarket.fetchShopPage(), error);
+  }
+});
+
 test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、缓存、分享码和旧同步鉴权", async t => {
   const { uni } = localStores(t);
   const { request, env, kv, links } = localMarket(t);
@@ -453,18 +467,23 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   }
   const shelf = lastProduct.tabs[0];
   assert.deepEqual((await mpMarket.fetchShopPage({ shelf, q: "星海种子" })).itemIds, [lastProduct.itemId]);
+  assert.deepEqual((await h5Market.fetchShopPage({ q: "XH ZZ" })).itemIds, [lastProduct.itemId]);
   assert.deepEqual((await h5Market.fetchShopPage({ q: "星海种子", page: 2 })).itemIds, [lastProduct.itemId]);
   assert.deepEqual((await h5Market.fetchShopPage({ shelf, q: "云麦" })).itemIds, []);
   assert.deepEqual((await mpMarket.fetchShopPage({ shelf, seed: lastProduct.itemId, q: "云麦" })).itemIds, [lastProduct.itemId]);
-  const sellerSearch = await h5Market.fetchShopPage({ q: mpProfile.starCode });
-  assert.deepEqual(sellerSearch.itemIds, [201, 202]);
-  assert.equal(sellerSearch.posts.length, 2);
+  for (const q of [mpProfile.starCode, mpProfile.nick, String(lastProduct.itemId), "#" + lastProduct.itemId]) {
+    assert.deepEqual((await h5Market.fetchShopPage({ q })).itemIds, []);
+  }
   const shopKey = shopPageCacheKey(firstShopPage.period);
   const cachedShop = JSON.parse(kv.get(shopKey));
   cachedShop.data.matchedItems = 99;
   kv.set(shopKey, JSON.stringify(cachedShop));
   assert.equal((await h5Market.fetchShopPage()).matchedItems, 99);
   assert.equal((await mpMarket.fetchShopPage({ fresh: true })).matchedItems, 26);
+  for (const data of [{ ...cachedShop.data, page: 2 }, { ...cachedShop.data, itemIds: undefined }]) {
+    kv.set(shopKey, JSON.stringify({ ...cachedShop, data }));
+    assert.equal((await h5Market.fetchShopPage()).matchedItems, 26);
+  }
   t.mock.timers.tick(1);
   const conflict = { ...miniQuote, entries: [{ cropId: 102, price: 51 }] };
   await assert.rejects(mpMarket.publishCrops(conflict), { status: 409, code: "REPLACE_CONFIRM" });
@@ -478,11 +497,16 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   const priceMin = getConsignmentPriceRange(item.basePrice, stars).min;
   const body = { period: periods.shop.period, profile: mpProfile, entries: [{
     itemId: item.id, quantityMin: 1, quantityMax: 1, priceMin, priceMax: priceMin, stars,
-    size: null, sizeTag: null, shiny: false, xianyuPrice: null, xianyuUrl: null,
+    size: null, sizeTag: null, shiny: false,
   }] };
   await errorCode(request("/api/market/consignments", { method: "POST", body, headers: miniHeaders }), 403, "FORBIDDEN_ORIGIN");
   const { listings } = await mpMarket.publishConsignments(body);
-  for (let i = 0; i < 5; i++) await h5Market.publishConsignments({ ...body, profile: { ...profile, uid: String(510 + i) } });
+  assert.equal(listings[0].entry.xianyuPrice, null);
+  assert.equal(listings[0].entry.xianyuUrl, null);
+  const legacyEntry = { ...body.entries[0], xianyuPrice: 12, xianyuUrl: "https://m.tb.cn/h.legacy" };
+  const legacy = await h5Market.publishConsignments({ ...body, profile: { ...profile, uid: "510" }, entries: [legacyEntry] });
+  assert.deepEqual(legacy.listings[0].entry, legacyEntry);
+  for (let i = 1; i < 5; i++) await h5Market.publishConsignments({ ...body, profile: { ...profile, uid: String(510 + i) } });
   const directory = await h5Market.consignmentIndex();
   assert.deepEqual(directory.groups, [{ itemId: item.id, sizeTag: null, shiny: false, count: 6 }]);
   const group = h5Market.consignmentGroupKey(directory.groups[0]);

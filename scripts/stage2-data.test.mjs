@@ -112,9 +112,16 @@ test("页面所需的跨数据关联在构建期完成", () => {
   const home = readVersion("home");
   assert.ok(home.codexHubEntries.length && home.navigation.some(group => group.links.some(([, href]) => href === "/guides/decoration/")));
   assert.ok(home.announcement.entries.length && home.birthdays.some(birthday => birthday.name === "鹊可"));
-  assert.ok(readVersion("starseaTravel").maps.every(map => map.points.length));
-  assert.ok(readVersion("starseaTravel").seeds.some(seed => seed.source === "丰饶宝箱" && seed.quantity > 0));
-  assert.ok(readVersion("starseaTravel").islands.some(island => island.resources?.abundanceChest?.length));
+  const travel = readVersion("starseaTravel");
+  assert.deepEqual(travel.maps.map(map => map.id), ["hexia", "tafa", "hexia-h84"]);
+  assert.ok(travel.maps.every(map => map.points.length === 12 && map.encounters.length === 3));
+  assert.equal(travel.maps[2].background.src, "assets/starsea-map/hexia-h84.png.webp");
+  assert.equal(travel.maps[2].points.find(pin => pin.id === 23).unlockVisits, 8);
+  assert.ok(travel.maps[0].encounters.some(encounter => encounter.note === "家园在禾夏时除外"));
+  assert.ok(travel.islands.some(island => island.id === 88 && island.mapped && island.zone === travel.maps[2].name && island.islandType === "矿石"));
+  assert.ok(travel.islands.some(island => island.id === 81 && !island.mapped && island.zone === travel.maps[2].name && island.region === "友邻相关"));
+  assert.ok(travel.seeds.some(seed => seed.source === "丰饶宝箱" && seed.quantity > 0));
+  assert.ok(travel.islands.some(island => island.resources?.abundanceChest?.length));
   assert.ok(readVersion("cultivation").some(group => group.routes.some(route => route.steps.length > 1)));
   assert.ok(readVersion("decoration").plans.some(plan => plan.requirements.some(rule => rule.candidateKey)));
   assert.equal(readVersion("cookingValue").proficiencyBonuses.length, 4);
@@ -169,6 +176,12 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
     assert.ok(href.startsWith("/") && uniPath.startsWith("/pages/"));
   }
   assert.ok(index.filter(entry => entry.kind === "recipe").every(entry => /^\/cooking\/#recipe-\d+$/.test(entry.href)));
+  const islands = index.filter(entry => entry.kind === "starsea-island");
+  assert.equal(islands.length, 85);
+  for (const { id, href, uniPath } of islands) {
+    assert.equal(href, "/starsea-travel/islands/#island-" + id);
+    assert.equal(uniPath, "/pages/starsea-travel/islands#island-" + id);
+  }
   const koi = index.find(({ kind, id }) => kind === "creature" && id === 41001);
   assert.equal(koi.name, "三色锦鲤");
   assert.equal(koi.displayNumber, 1);

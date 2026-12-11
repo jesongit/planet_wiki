@@ -56,7 +56,7 @@ const results = computed(() => {
     return matchesTerms(terms, row.name, row.en, row.id, row.productId, row.appliance,
       ...row.nameVariants.map(({ name }) => name), ...row.slots.flatMap(slot => slot.options.map(option => option.name)))
       && (!category.value || row.category === category.value) && (!appliance.value || row.appliance === appliance.value)
-      && facetMatches(collect, isCollected("cooking", row.id) ? "done" : "missing")
+      && (!collect || facetMatches(collect, isCollected("cooking", row.id) ? "done" : "missing"))
       && Object.entries(dimensions).every(([key, value]) => facetMatches(value, data[key]));
   })
     .map(row => {

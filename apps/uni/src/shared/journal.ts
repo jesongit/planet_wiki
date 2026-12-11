@@ -1,6 +1,7 @@
 import { reactive, toRaw } from "vue";
 import {
   BackupError, CODE_PATTERN, COOKING_STAR_LEVELS, CREATURE_STAR_LEVELS, JOURNAL_VERSION, REF_PATTERN, SHARE_CODE_LENGTH, TOKEN_PATTERN,
+  effectiveCookingStar, effectiveCreatureStar,
   labels, parseBackup, validJournalField, type CookingStar, type CreatureStar, type Journal, type JournalBackup,
 } from "../../../../src/lib/journal-backup.ts";
 import { decodeBackup, encodeBackup, importLinkValue } from "./journal-backup-codec.ts";
@@ -15,6 +16,38 @@ const keys = {
 const fields = Object.keys(keys) as (keyof Journal)[];
 
 export const state = reactive<Journal>({ collected: {}, craftBag: {}, creatureStars: {}, cookingStars: {} });
+const membership = new Map<string, Set<string>>();
+
+function collection(kind: string) {
+  let ids = membership.get(kind);
+  if (!ids) {
+    ids = reactive(new Set<string>());
+    membership.set(kind, ids);
+  }
+  return ids;
+}
+
+function updateField<K extends keyof Journal>(field: K, value: Journal[K]) {
+  const current = state[field];
+  const next = toRaw(value);
+  for (const key of Object.keys(current)) {
+    if (Object.hasOwn(next, key)) continue;
+    delete current[key];
+    if (field === "collected") membership.get(key)?.clear();
+  }
+  for (const [key, entry] of Object.entries(next)) {
+    const previous = toRaw(current[key]);
+    if (previous === entry) continue;
+    if (Array.isArray(entry)) {
+      if (Array.isArray(previous) && previous.length === entry.length && previous.every((id, index) => id === entry[index])) continue;
+      const ids = new Set<string>(entry);
+      const marked = collection(key);
+      for (const id of marked) if (!ids.has(id)) marked.delete(id);
+      for (const id of ids) marked.add(id);
+    }
+    current[key] = entry;
+  }
+}
 
 export function reloadJournal() {
   for (const field of fields) {
@@ -28,7 +61,7 @@ export function reloadJournal() {
       value = uni.getStorageSync(keys[field]) || undefined;
       // #endif
       value ??= {};
-      if (validJournalField(field, value)) Object.assign(state, { [field]: value });
+      if (validJournalField(field, value)) updateField(field, value);
     } catch {
       // 旧网页手账可能含有损坏的 JSON，或浏览器禁用了存储。
     }
@@ -37,7 +70,7 @@ export function reloadJournal() {
 
 function save<K extends keyof Journal>(field: K, value: Journal[K]) {
   // #ifdef H5
-  window.localStorage.setItem(keys[field], JSON.stringify(value));
+  window.localStorage.setItem(keys[field], JSON.stringify(toRaw(value)));
   // #endif
   // #ifndef H5
   uni.setStorageSync(keys[field], toRaw(value));
@@ -78,7 +111,7 @@ function commitJournal(changes: Partial<Journal>) {
     for (let index = done - 1; index >= 0; index--) rollbackField(changed[index], previous[index]);
     throw error;
   }
-  Object.assign(state, changes);
+  for (const field of changed) updateField(field, changes[field]!);
 }
 
 export function restoreJournal({ collected, creatureStars, cookingStars }: JournalBackup) {
@@ -91,7 +124,10 @@ export function restoreJournal({ collected, creatureStars, cookingStars }: Journ
 
 export function journalSnapshot(dataVersion?: string): JournalBackup {
   const { collected, creatureStars, cookingStars } = state;
-  return { version: JOURNAL_VERSION, dataVersion, collected, creatureStars, cookingStars };
+  return {
+    version: JOURNAL_VERSION, dataVersion,
+    collected: { ...toRaw(collected) }, creatureStars: { ...toRaw(creatureStars) }, cookingStars: { ...toRaw(cookingStars) },
+  };
 }
 
 function compare(label: string, before: Iterable<string>, after: Iterable<string>) {
@@ -113,7 +149,27 @@ export function summarizeBackup(current: Journal, incoming: JournalBackup) {
       Object.keys(current[field]).filter(id => current[field][id] === level),
       Object.keys(incoming[field]).filter(id => incoming[field][id] === level)));
   });
-  return { collections, stars };
+  const progress = collections.reduce((sum, row) => ({
+    label: sum.label, current: sum.current + row.current, incoming: sum.incoming + row.incoming,
+    added: sum.added + row.added, removed: sum.removed + row.removed,
+  }), { label: "标记进度", current: 0, incoming: 0, added: 0, removed: 0 });
+  const starTotals = (kind: "creatures" | "cooking", label: string) => {
+    const before = new Set(current.collected[kind]);
+    const after = new Set(incoming.collected[kind]);
+    const row = { label, current: 0, incoming: 0, added: 0, removed: 0 };
+    for (const id of new Set([...before, ...after])) {
+      const from = kind === "creatures" ? effectiveCreatureStar(before.has(id), current.creatureStars[id])
+        : effectiveCookingStar(before.has(id), current.cookingStars[id]);
+      const to = kind === "creatures" ? effectiveCreatureStar(after.has(id), incoming.creatureStars[id])
+        : effectiveCookingStar(after.has(id), incoming.cookingStars[id]);
+      row.current += from;
+      row.incoming += to;
+      row.added += Math.max(0, to - from);
+      row.removed += Math.max(0, from - to);
+    }
+    return row;
+  };
+  return { collections, stars, totals: [progress, starTotals("creatures", "生物星级（星）"), starTotals("cooking", "菜肴熟练度（星）")] };
 }
 
 export async function resolveShareInput(input: string) {
@@ -138,7 +194,7 @@ export async function createShareCode(backup: JournalBackup) {
 }
 
 export const isCollected = (kind: string, id: string | number) =>
-  state.collected[kind]?.includes(String(id)) ?? false;
+  collection(kind).has(String(id));
 
 export interface CollectionAlias { kind: string; id: string | number }
 
@@ -173,7 +229,7 @@ export function toggleAchievementTier(id: number, levels: number[], selected: nu
     if (clearing && level >= selected) current.delete(`${id}-${level}`);
     if (!clearing && level <= selected) current.add(`${id}-${level}`);
   }
-  commitJournal({ collected: { ...state.collected, [kind]: [...current] } });
+  commitJournal({ collected: { ...toRaw(state.collected), [kind]: [...current] } });
 }
 
 function toggleEntryStar<K extends "creatureStars" | "cookingStars">(
@@ -182,13 +238,13 @@ function toggleEntryStar<K extends "creatureStars" | "cookingStars">(
   const key = String(id);
   const current = toRaw(state.collected);
   const ids = current[kind] ?? [];
-  const stars = { ...state[field] };
+  const stars = { ...toRaw(state[field]) };
   const marked = ids.includes(key);
   const clearing = marked && (stars[key] || 1) === level;
   if (clearing) delete stars[key];
   else stars[key] = level;
   commitJournal({
-    collected: { ...current, [kind]: clearing ? ids.filter(value => value !== key) : marked ? ids : [...ids, key] },
+    ...(!marked || clearing ? { collected: { ...current, [kind]: clearing ? ids.filter(value => value !== key) : [...ids, key] } } : {}),
     [field]: stars,
   });
 }
@@ -202,9 +258,9 @@ export const clearCraftBag = () => commitJournal({ craftBag: {} });
 export function setCraftBagQty(id: string | number, qty: number) {
   const key = String(id);
   if (!/^\d+$/.test(key) || !Number.isSafeInteger(qty) || qty < 0) throw new RangeError("材料 ID 或数量无效");
-  const craftBag = { ...state.craftBag };
+  const craftBag = { ...toRaw(state.craftBag) };
   if (qty === 0) delete craftBag[key];
   else craftBag[key] = qty;
   save("craftBag", craftBag);
-  state.craftBag = craftBag;
+  updateField("craftBag", craftBag);
 }

@@ -90,7 +90,7 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1) {
     .filter(entry => entry.isFile() && entry.name.endsWith(".json"))
     .map(({ parentPath, name }) => join(parentPath, name)).sort();
   const inputs = new Map(inputFiles.map(path => [relative(source, path).split(sep).join("/"), readFileSync(path)]));
-  const model = buildVersionedModel();
+  const model = buildVersionedModel(JSON.parse(inputs.get("starsea-map.json")));
   const { files, contents } = emitVersioned(model);
   const digest = createHash("sha256");
   digest.update(JSON.stringify({ schemaVersion, files }));

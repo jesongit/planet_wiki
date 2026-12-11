@@ -1,15 +1,18 @@
 import type { ConsignmentInput, ConsignmentSizeTag } from "../../../../src/lib/consignment.ts";
-import type { CropPost, CropPriceEntry, MarketChannel, MarketState, PeriodInfo, Publisher, ShopItem, ShopPage, ShopPost } from "../../../../functions/_lib/types.ts";
+import type { CropConflict } from "../../../../functions/_lib/merge.ts";
+import type { CropPost, CropPriceEntry, MarketChannel, MarketState, PeriodInfo, Publisher, ShopItem, ShopPost } from "../../../../functions/_lib/types.ts";
 import { SHARE_ENDPOINT } from "../../../../src/lib/journal-backup.ts";
+import { isShopPage } from "../../../../src/lib/shop-page-shape.ts";
 import { API_BASE } from "../config/env.ts";
 
-type Method = "GET" | "POST";
-type ApiFailure = { error?: { code: string; message: string } };
+type Method = "GET" | "POST" | "PATCH" | "DELETE";
+type ApiFailure = { error?: { code: string; message: string; field?: string; conflicts?: CropConflict[] } };
 type Session = { token: string; expiresAt: number };
 export type MarketList<T> = PeriodInfo & { now: string; posts: T[]; totals: { posts: number; items: number } };
 
 export class MarketApiError extends Error {
-  constructor(readonly status: number, readonly code: string, message: string) {
+  constructor(readonly status: number, readonly code: string, message: string,
+    readonly field?: string, readonly conflicts?: CropConflict[]) {
     super(message);
   }
 }
@@ -29,7 +32,8 @@ async function send<T>(path: string, method: Method, body?: unknown, token?: str
   result = await response.json().catch(() => null);
   // #endif
   // #ifndef H5
-  const reply = await uni.request({ url: API_BASE + path, method, header: headers, data: payload, timeout: 30_000 }).catch(() => {
+  // The PATCH editor is H5-only. WeChat does not include PATCH in uni.request.
+  const reply = await uni.request({ url: API_BASE + path, method: method as Exclude<Method, "PATCH">, header: headers, data: payload, timeout: 30_000 }).catch(() => {
     throw new Error("无法连接服务，请检查网络后重试");
   });
   status = reply.statusCode;
@@ -38,7 +42,7 @@ async function send<T>(path: string, method: Method, body?: unknown, token?: str
   if (status === 204) return undefined as T;
   if (status < 200 || status >= 300 || !result) {
     const error = (result as ApiFailure | null)?.error;
-    throw new MarketApiError(status, error?.code ?? "REQUEST_FAILED", error?.message ?? `服务请求失败（HTTP ${status}）`);
+    throw new MarketApiError(status, error?.code ?? "REQUEST_FAILED", error?.message ?? `服务请求失败（HTTP ${status}）`, error?.field, error?.conflicts);
   }
   return result as T;
 }
@@ -102,13 +106,15 @@ export function shopFiltersFromOptions({ q, shelf, seed }: Record<string, string
   return { q, shelf, seed: seed && /^\d+$/.test(seed) ? Number(seed) : undefined };
 }
 
-export function fetchShopPage({ page = 1, shelf, q, seed, fresh = false }: ShopFilters & { page?: number; fresh?: boolean } = {}) {
+export async function fetchShopPage({ page = 1, shelf, q, seed, fresh = false }: ShopFilters & { page?: number; fresh?: boolean } = {}) {
   let query = `?view=page&page=${page}`;
   if (shelf) query += "&shelf=" + encodeURIComponent(shelf);
   if (seed !== undefined) query += "&seed=" + seed;
   else if (q) query += "&q=" + encodeURIComponent(q);
   if (fresh) query += "&fresh=1";
-  return send<ShopPage>("/api/market/shop" + query, "GET");
+  const data = await send<unknown>("/api/market/shop" + query, "GET");
+  if (!isShopPage(data)) throw new MarketApiError(502, "INVALID_SHOP_PAGE", "商店分页数据格式不符，请刷新页面后再试");
+  return data;
 }
 
 export function publishCrops(body: { profile: Publisher; entries: CropPriceEntry[]; confirmReplace?: true }) {
@@ -147,6 +153,7 @@ export interface ConsignmentListing {
   createdAt: number;
   updatedAt: number;
 }
+export type OwnedConsignment = ConsignmentListing & { editToken: string };
 interface ConsignmentQuotePage {
   key: string;
   listings: ConsignmentListing[];
@@ -166,9 +173,21 @@ export function consignmentQuotes(groups: string[], period: string, cursor?: str
     + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""), "GET");
 }
 
-export function publishConsignments(body: { period: string; profile: Publisher; entries: ConsignmentInput[] }) {
-  return write<{ listings: (ConsignmentListing & { editToken: string })[] }>(consignmentsPath, body);
+type ConsignmentPublishEntry = Omit<ConsignmentInput, "xianyuPrice" | "xianyuUrl" | "sizeTag">;
+
+export function publishConsignments(body: { period: string; profile: Publisher; entries: ConsignmentPublishEntry[] }) {
+  return write<{ listings: OwnedConsignment[] }>(consignmentsPath, body);
 }
+
+// #ifdef H5
+export function updateConsignment({ id, period, profile, editToken }: OwnedConsignment, entry: ConsignmentPublishEntry) {
+  return send<{ listing: ConsignmentListing }>(`${consignmentsPath}/${encodeURIComponent(id)}`, "PATCH", { period, profile, editToken, entry });
+}
+
+export function removeConsignment({ id, period, profile, editToken }: OwnedConsignment) {
+  return send<void>(`${consignmentsPath}/${encodeURIComponent(id)}`, "DELETE", { period, profile, editToken });
+}
+// #endif
 
 export function markConsignmentSoldOut(id: string, period: string) {
   return write<void>(consignmentsPath + "/" + encodeURIComponent(id) + "/sold-out", { period });

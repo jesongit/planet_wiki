@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// #ifdef H5
+import ZoomPhoto from "../../components/ZoomPhoto.vue";
+// #endif
 import { computed, getCurrentInstance, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 // #ifdef H5
@@ -127,11 +130,11 @@ onLoad(options => {
         <div class="grid grid-2 world-chapter-grid">
           <article v-for="chapter in chapters" :id="'chapter-' + chapter.id" :key="chapter.id" class="card season-chapter-card">
             <div v-if="chapterImages(chapter).length === 1" class="season-cover is-contain">
-              <img :src="asset(chapterImages(chapter)[0])" :alt="chapter.title" loading="lazy" />
+              <ZoomPhoto :path="chapterImages(chapter)[0]" :alt="chapter.title" />
             </div>
             <div v-else-if="chapterImages(chapter).length" class="media-grid-2">
               <div v-for="(path, index) in chapterImages(chapter)" :key="path" class="media-card-img is-contain">
-                <img :src="asset(path)" :alt="chapter.title + ' 配图 ' + (index + 1)" loading="lazy" />
+                <ZoomPhoto :path="path" :alt="chapter.title + ' 配图 ' + (index + 1)" />
               </div>
             </div>
             <div class="card-head"><div><span class="tag tag-purple">{{ chapter.volume || '章节' }}</span>
@@ -176,7 +179,7 @@ onLoad(options => {
           <CatalogCard v-for="activity in activities" :id="'activity-' + activity.id" :key="activity.id" :name="activity.name">
             <div v-if="activity.images.length" class="media-grid-2">
               <div v-for="image in activity.images" :key="image.url" class="media-card-img is-contain">
-                <img :src="asset(image.url)" :alt="activity.name + ' 配图'" loading="lazy" />
+                <ZoomPhoto :path="image.url" :alt="activity.name + ' 配图'" />
               </div>
             </div>
             <p class="detail-text wiki-prose">{{ activity.desc || '暂无详细说明' }}</p>

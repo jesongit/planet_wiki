@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, ref, watch } from "vue";
+import { computed, getCurrentInstance, ref, shallowReactive, watch } from "vue";
 import { catalogPageHref, catalogPageRows, catalogPageSize, type CatalogPage } from "../../../../src/lib/catalog-page";
 import { itemQuality } from "../../../../src/lib/catalog-quality";
 // #ifdef H5
 import CatalogFilters from "./CatalogFilters.vue";
-import CatalogItemSummary from "./CatalogItemSummary.vue";
 import WikiIcon from "./WikiIcon.vue";
 // #endif
 import CatalogCard from "./CatalogCard.vue";
-import CatalogItemDetail from "./CatalogItemDetail.vue";
+import CatalogItemSummary from "./CatalogItemSummary.vue";
 import CollectButton from "./CollectButton.vue";
 import FilterPicker from "./FilterPicker.vue";
 import WikiLink from "./WikiLink.vue";
@@ -16,7 +15,7 @@ import WikiPager from "./WikiPager.vue";
 import WikiShell from "./WikiShell.vue";
 import { getCraftBagQty, setCraftBagQty } from "../shared/journal";
 import {
-  catalogCategory, catalogEntryHref, catalogOrder, catalogQuality, catalogTags, catalogTitles, uniqueOptions,
+  catalogCategory, catalogOrder, catalogQuality, catalogTags, catalogTitles, uniqueOptions,
   type CatalogDetail, type CatalogItem, type CatalogKind,
 } from "../shared/catalog";
 import { loadChunk, loadVersionedData } from "../shared/data";
@@ -44,10 +43,8 @@ const collect = ref(options.collect ?? "");
 const order = ref(options.order ?? "");
 const selection = ref<Record<string, string>>({});
 const orders = ["名称", "品质", "物品编号", "未收藏优先"];
-const expanded = ref<number>();
-const detail = ref<CatalogDetail>();
-const detailError = ref(false);
-let detailRequest = 0;
+const details = shallowReactive(new Map<number, CatalogDetail>());
+const failedChunks = shallowReactive(new Set<number>());
 
 const categories = computed(() => uniqueOptions(items.value?.map(catalogCategory) ?? []));
 const tags = computed(() => uniqueOptions(items.value?.flatMap(catalogTags) ?? []));
@@ -55,7 +52,6 @@ const sources = computed(() => uniqueOptions(items.value?.map(item => item.sourc
 const qualities = computed(() => uniqueOptions(items.value?.map(catalogQuality) ?? []));
 const facets = (item: CatalogItem) => ({ category: catalogCategory(item), quality: catalogQuality(item), group: item.group });
 const cards = computed(() => items.value?.map(facets) ?? []);
-const indexById = computed(() => new Map(items.value?.map((item, index) => [item.id, index])));
 const progress = computed(() => {
   const scoped = items.value?.filter(item => item.inHomepageCodex) ?? [];
   return { done: scoped.filter(item => isCollected(kind, item.id)).length, total: scoped.length };
@@ -72,7 +68,7 @@ const matching = computed(() => {
     facetMatches(selection.value.category, catalogCategory(item)) &&
     facetMatches(selection.value.quality, catalogQuality(item)) &&
     facetMatches(selection.value.group, item.group) &&
-    facetMatches(selection.value.collect, isCollected(kind, item.id) ? "done" : "missing") &&
+    (!selection.value.collect || facetMatches(selection.value.collect, isCollected(kind, item.id) ? "done" : "missing")) &&
     (!craft.value || Boolean(item.craftable) === (craft.value === "可制作")) &&
     (!collect.value || isCollected(kind, item.id) === (collect.value === "已收藏")),
   ).sort((a, b) => {
@@ -94,6 +90,25 @@ const matching = computed(() => {
 const pageCount = computed(() => Math.max(1, Math.ceil(matching.value.length / catalogPageSize)));
 const currentPage = computed(() => page.value === "all" ? "all" : Math.min(page.value, pageCount.value));
 const shown = computed(() => catalogPageRows(matching.value, currentPage.value));
+const chunks = computed(() => [...new Set(shown.value.map(item => item.chunk))].sort((a, b) => a - b).join(","));
+async function loadDetail(chunk: number) {
+  try {
+    const rows = await loadChunk<CatalogDetail[]>(kind, chunk);
+    for (const row of rows) details.set(row.id, row);
+    failedChunks.delete(chunk);
+  } catch {
+    failedChunks.add(chunk);
+  }
+}
+watch(chunks, (value, _, onCleanup) => {
+  if (!value) return;
+  let active = true;
+  onCleanup(() => { active = false; });
+  void Promise.all(value.split(",").map(chunk => loadDetail(Number(chunk)))).then(() => {
+    const anchor = options.anchor ?? (options.focus ? "item-" + options.focus : undefined);
+    if (active && anchor) void scrollToAnchor(anchor, owner);
+  });
+});
 const filters = { q: keyword, category, tag, source, quality, craft, collect, order };
 watch([...Object.values(filters), selection], () => { if (page.value !== "all") page.value = 1; }, { flush: "sync" });
 for (const key of ["category", "quality", "group", "collect", "sort"]) {
@@ -110,25 +125,6 @@ function pageHref(next: CatalogPage) {
 
 function cardTags(item: CatalogItem) {
   return uniqueOptions([catalogCategory(item), catalogQuality(item), ...catalogTags(item), item.craftable ? "可制作" : undefined]);
-}
-
-async function expand(item: CatalogItem) {
-  const request = ++detailRequest;
-  expanded.value = item.id;
-  detail.value = undefined;
-  detailError.value = false;
-  await loadChunk<CatalogDetail[]>(kind, item.chunk).then(rows => {
-    if (request === detailRequest) detail.value = rows.find(row => row.id === item.id);
-  }, () => {
-    if (request === detailRequest) detailError.value = true;
-  });
-}
-
-function toggle(item: CatalogItem) {
-  if (expanded.value === item.id) {
-    expanded.value = undefined;
-    detailRequest++;
-  } else expand(item);
 }
 
 async function load() {
@@ -149,9 +145,7 @@ async function load() {
     position = matching.value.findIndex(row => row.id === focus);
   }
   if (page.value !== "all") page.value = Math.floor(position / catalogPageSize) + 1;
-  const request = expand(item);
   await scrollToAnchor("item-" + focus, owner);
-  await request;
 }
 
 load();
@@ -206,11 +200,10 @@ load();
         </view>
         <!-- #endif -->
         <view class="grid compact-grid catalog-grid" :class="{ 'furniture-grid': kind === 'furniture' }">
-          <view v-for="item in shown" :id="'item-' + item.id" :key="item.id" class="catalog-entry"
-            :class="{ 'catalog-entry-open': expanded === item.id }">
+          <view v-for="item in shown" :id="'item-' + item.id" :key="item.id" class="catalog-entry">
             <!-- #ifdef H5 -->
             <CatalogCard :name="item.name" :icon="item.icon" :tier="itemQuality(item.decorQualityRank)?.tier"
-              :tier-label="kind === 'furniture' ? item.group : catalogCategory(item)" :expanded="expanded === item.id" @follow="toggle(item)">
+              :tier-label="kind === 'furniture' ? item.group : catalogCategory(item)">
               <template #sub>
                 <WikiLink v-if="item.setId && item.setName" class="tag tag-xs tag-link tag-purple" :href="setsHref + item.setId + '/'">{{ item.setName }}</WikiLink>
                 <span v-for="property in item.propertyTags" :key="property.text" class="tag tag-xs" :class="property.tone">{{ property.text }}</span>
@@ -226,36 +219,24 @@ load();
                   <CollectButton :kind="kind" :id="item.id" />
                 </div>
               </template>
-              <CatalogItemSummary :item="item" :kind="kind" />
-              <template v-if="expanded === item.id">
-                <CatalogItemDetail v-if="detail" :item="detail" :set-name="item.setName" :set-href="item.setId ? setsHref + item.setId + '/' : undefined" />
-                <button v-else-if="detailError" class="wiki-button" @click="expand(item)">详情加载失败，重试</button>
-                <text v-else class="wiki-muted">正在读取详情…</text>
-              </template>
+              <CatalogItemSummary :item="item" :kind="kind" :detail="details.get(item.id)" />
+              <button v-if="failedChunks.has(item.chunk)" class="btn btn-ghost btn-sm" @click="loadDetail(item.chunk)">重试读取物品资料</button>
             </CatalogCard>
             <!-- #endif -->
             <!-- #ifndef H5 -->
             <CatalogCard :name="item.name" :icon="item.icon" :sub="item.setName || item.en" :tags="cardTags(item)" :tier="itemQuality(item.decorQualityRank)?.tier"
-              :tier-label="catalogQuality(item)"
-              :href="expanded === item.id ? undefined : catalogEntryHref(kind, item.id, indexById.get(item.id)!)"
-              :inline-link="true" @follow="toggle(item)">
+              :tier-label="catalogQuality(item)">
               <template #actions>
                 <CollectButton :kind="kind" :id="item.id" />
               </template>
               <view class="wiki-row">
-                <button class="wiki-button" :aria-expanded="expanded === item.id"
-                  @click="toggle(item)">{{ expanded === item.id ? "收起详情" : "展开详情" }}</button>
                 <button v-if="kind === 'furniture' && item.craftable" class="wiki-button"
                   @click="setCraftBagQty(item.id, getCraftBagQty(item.id) + 1)">
                   {{ getCraftBagQty(item.id) ? '制作清单 ×' + getCraftBagQty(item.id) : '+ 制作清单' }}
                 </button>
               </view>
-              <template v-if="expanded === item.id">
-                <CatalogItemDetail v-if="detail" :item="detail" :set-name="item.setName"
-                  :set-href="item.setId ? setsHref + item.setId + '/' : undefined" />
-                <button v-else-if="detailError" class="wiki-button" @click="expand(item)">详情加载失败，重试</button>
-                <text v-else class="wiki-muted">正在读取详情…</text>
-              </template>
+              <CatalogItemSummary :item="item" :kind="kind" :detail="details.get(item.id)" />
+              <button v-if="failedChunks.has(item.chunk)" class="wiki-button" @click="loadDetail(item.chunk)">重试读取物品资料</button>
             </CatalogCard>
             <!-- #endif -->
           </view>
@@ -266,7 +247,6 @@ load();
 </template>
 
 <style scoped>
-.catalog-grid { align-items: start; }
+.catalog-grid { align-items: stretch; }
 .catalog-entry { min-width: 0; scroll-margin-top: 12px; }
-.catalog-entry-open { grid-column: 1 / -1; }
 </style>

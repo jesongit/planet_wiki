@@ -3,6 +3,7 @@ import { computed, reactive } from "vue";
 import { asset } from "../shared/assets";
 import type { Recipe } from "../shared/cooking";
 import CodexFacts from "./CodexFacts.vue";
+import IndexPicker from "./IndexPicker.vue";
 
 const props = defineProps<{ recipe: Recipe }>();
 const selected = reactive(Object.fromEntries(props.recipe.ingredients.map(slot =>
@@ -18,10 +19,8 @@ const ingredients = computed(() => props.recipe.ingredients.map(slot => ({
     <text v-if="recipe.exactText" class="wiki-muted">已核对配方 · {{ recipe.exactText }}</text>
     <view v-for="slot in ingredients" :key="slot.slot" class="ingredient-slot-card wiki-spec">
       <text class="wiki-bold">{{ slot.rule }}</text>
-      <picker v-if="slot.options.length > 1" :range="slot.options" range-key="name" :value="selected[slot.slot]"
-        @change="selected[slot.slot] = Number($event.detail.value)">
-        <view class="wiki-button">选择食材 ▾</view>
-      </picker>
+      <IndexPicker v-if="slot.options.length > 1" v-model="selected[slot.slot]"
+        :options="slot.options.map(option => option.name)" :label="'选择食材：' + slot.rule" />
       <view v-if="slot.current" class="wiki-row">
         <image v-if="slot.current.icon" :src="asset(slot.current.icon)" class="wiki-thumb" mode="aspectFit" />
         <view class="wiki-grow">

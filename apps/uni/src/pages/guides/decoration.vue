@@ -14,7 +14,8 @@ import { matchesTerms, searchTerms } from "../../shared/search";
 type Guide = ReturnType<typeof loadDecorationGuide>;
 type Plan = Guide["plans"][number];
 const guide = ref<Guide>();
-const kind = ref("home");
+const kinds = [["habitat", "小栖地"], ["home", "友邻家装"]] as const;
+const kind = ref<"home" | "habitat">("habitat");
 const keyword = ref("");
 const active = ref("");
 const status = ref("正在读取装修方案…");
@@ -62,10 +63,11 @@ const categoryIcon = (rule: Plan["requirements"][number]) => categoryIcons[rule.
 onLoad(async options => {
   const { q, anchor } = pageOptions(options);
   keyword.value = q ?? "";
-  if (anchor?.startsWith("habitat-")) kind.value = "habitat";
   active.value = anchor ?? "";
   await loadVersionedData<Guide>("decoration").then(value => {
     guide.value = value;
+    const plan = value.plans.find(plan => planKey(plan) === anchor);
+    if (plan && plan.kind !== "habitat") kind.value = "home";
     status.value = "";
   }, () => { status.value = "装修数据加载失败"; });
   if (anchor) scrollToAnchor(anchor);
@@ -79,7 +81,7 @@ onLoad(async options => {
     <div class="decoration-guide">
       <div class="design-toolbar">
         <div class="guide-switcher" role="group" aria-label="设计分类">
-          <button v-for="[key, label] in [['home', '友邻家装'], ['habitat', '小栖地']]" :key="key" type="button"
+          <button v-for="[key, label] in kinds" :key="key" type="button"
             class="guide-switcher-tab" :aria-pressed="kind === key" @click="kind = key">{{ label }}</button>
         </div>
         <input v-model="keyword" class="market-input design-search" type="search" aria-label="搜索设计名称或友邻" placeholder="搜索设计名称或友邻" />
@@ -152,8 +154,8 @@ onLoad(async options => {
       <view class="filter-bar wiki-stack">
         <text class="wiki-title">家装设计</text>
         <view class="wiki-row">
-          <button class="wiki-button" :class="{ 'wiki-button-active': kind === 'home' }" @click="kind = 'home'">友邻家装</button>
-          <button class="wiki-button" :class="{ 'wiki-button-active': kind === 'habitat' }" @click="kind = 'habitat'">小栖地</button>
+          <button v-for="[key, label] in kinds" :key="key" class="wiki-button"
+            :class="{ 'wiki-button-active': kind === key }" @click="kind = key">{{ label }}</button>
         </view>
         <input v-model="keyword" class="market-input" placeholder="搜索名称、友邻或主题" />
         <text class="wiki-muted">{{ status || '共 ' + results.length + ' 项设计' }}</text>

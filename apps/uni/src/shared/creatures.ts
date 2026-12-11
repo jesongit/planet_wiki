@@ -1,6 +1,7 @@
 import { creatureSizeLabel, creatureScoreLabel, shortRegion, shortHabitat, shortWeather } from "../../../../src/lib/wiki-pure.ts";
 import { creatureQuality } from "../../../../src/lib/creature-quality.ts";
 import { facetMatches } from "./filters.ts";
+import { matchesTerms, searchTerms } from "./search.ts";
 export { creatureQuality };
 
 type CreatureData = (typeof import("../../../../public/data/creatures.json"))[number];
@@ -48,13 +49,11 @@ export const creatureDisplayNumber = (animal: Creature) => animal.creatureDispla
   : undefined;
 
 export function filterCreatures(creatures: Creature[], filters: CreatureFilters, collected: Collected = () => false) {
-  const terms = (filters.keyword ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = searchTerms(filters.keyword ?? "");
   const dimensions = (Object.keys(creatureDimensions) as CreatureDimension[]).filter(key => filters[key]);
   return creatures.filter(animal => {
-    if (!facetMatches(filters.collect, collected(animal.id) ? "done" : "missing")) return false;
-    const search = [animal.name, animal.en, animal.id, creatureDisplayNumber(animal), animal.creatureDisplayNumber?.number]
-      .join(" ").toLowerCase();
-    if (!terms.every(term => search.includes(term))) return false;
+    if (filters.collect && !facetMatches(filters.collect, collected(animal.id) ? "done" : "missing")) return false;
+    if (!matchesTerms(terms, animal.name, animal.en, animal.id, creatureDisplayNumber(animal), animal.creatureDisplayNumber?.number)) return false;
     return dimensions.every(key => {
       const value = creatureDimensions[key].value(animal);
       if (key === "season" && /全年|任意/.test(value)) return facetMatches(filters.season, creatureSeasons);

@@ -80,7 +80,7 @@ const visible = computed(() => {
     return matchesTerms(terms, recipe.name, recipe.en, recipe.id, recipe.productId, recipe.appliance,
       ...recipe.nameVariants.map(v => v.name), ...recipe.ingredients.flatMap(slot => slot.options.map(item => item.name))) &&
     Object.entries(dimensions).every(([key, value]) => facetMatches(value, data[key])) &&
-    facetMatches(collect, collected(recipe.id) ? "done" : "missing") &&
+    (!collect || facetMatches(collect, collected(recipe.id) ? "done" : "missing")) &&
     (!category.value || recipe.category === category.value) &&
     (!appliance.value || recipe.appliance === appliance.value) &&
     (!quality.value || qualityLabel(recipe) === quality.value) &&

@@ -834,6 +834,7 @@ export interface Combobox {
   set(value: number | undefined): void;
   setOptions(items: ComboOption[]): void;
   open(): void;
+  close(): void;
 }
 
 /** 下拉浮层的最大高度（px），超出后在浮层内部滚动 */
@@ -1049,6 +1050,7 @@ export function createCombobox(params: {
     root,
     input,
     open,
+    close,
     get: () => current,
     set(value) {
       if (value === undefined || labelOf(value) === "") clear();

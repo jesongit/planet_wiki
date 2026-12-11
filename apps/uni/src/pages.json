@@ -145,6 +145,10 @@
       "style": { "navigationBarTitleText": "星海旅行" }
     },
     {
+      "path": "pages/starsea-travel/islands",
+      "style": { "navigationBarTitleText": "岛屿列表" }
+    },
+    {
       "path": "pages/gardening/cultivation",
       "style": { "navigationBarTitleText": "种植培育" }
     },

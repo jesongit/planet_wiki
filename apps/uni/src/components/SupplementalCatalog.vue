@@ -75,7 +75,7 @@ const results = computed(() => {
     && facetMatches(filters.value.category, row.category)
     && facetMatches(filters.value.quality, row.quality?.label)
     && facetMatches(filters.value.set, row.group)
-    && facetMatches(filters.value.collect, isCollected(props.kind, row.id) ? "done" : "missing")
+    && (!filters.value.collect || facetMatches(filters.value.collect, isCollected(props.kind, row.id) ? "done" : "missing"))
     && matchesTerms(terms, row.id, row.itemId, row.offerId, row.name, row.en, row.desc, row.source, row.group, row.relatedLabel,
       ...row.sources?.map(source => source.text) ?? [], ...row.rewards?.map(reward => reward.name) ?? []));
   if (field === "name") matched.sort((a, b) => direction * a.name.localeCompare(b.name, "zh-CN"));

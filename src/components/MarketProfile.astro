@@ -1,4 +1,5 @@
 ---
+import "@/styles/market-dialog.css";
 // 互助频道共用的三格身份输入（昵称 / 星空码 / UID）+「历史填写」行。读写与校验在 src/scripts/market-shared.ts 的 initProfile()。
 const { id = "market" } = Astro.props;
 ---
@@ -47,53 +48,3 @@ const { id = "market" } = Astro.props;
   </div>
   <p class="market-hint" data-profile-hint hidden></p>
 </div>
-
-<style is:global>
-  .market-profile {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .market-profile > .market-field {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-  .market-field {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    min-width: 0;
-    margin-top: 0;
-  }
-  .market-field-label {
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--ink-2);
-  }
-  .market-field-label em {
-    margin-left: 4px;
-    font-style: normal;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--ink-muted);
-  }
-  .market-hint,
-  .market-history {
-    flex-basis: 100%;
-  }
-  .market-hint {
-    margin: 0;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--coral-ink);
-  }
-  .market-input.is-invalid {
-    box-shadow: inset 0 0 0 2px var(--coral);
-  }
-  /* 手机：三格各占一整行 */
-  @media (max-width: 560px) {
-    .market-profile > .market-field {
-      flex-basis: 100%;
-    }
-  }
-</style>

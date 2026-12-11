@@ -6,15 +6,26 @@ import { identityKey } from "../../../../functions/_lib/merge";
 import { LIMITS, normalizeProfile } from "../../../../functions/_lib/validate.ts";
 import { asset } from "../shared/assets";
 import { fetchJson } from "../shared/http";
-import { fetchShopPage, marketList, MarketApiError, publishCrops, publishShop, reactToMarket, type ShopFilters } from "../shared/market-api";
+import { fetchShopPage, marketList, MarketApiError, publishCrops, publishShop, type ShopFilters } from "../shared/market-api";
 import { readMarketProfile, readPersonalMarket, saveMarketProfile, savePersonalMarket, type PersonalMarketItem } from "../shared/market-profile";
+// #ifndef H5
+import { copyCode } from "../shared/market-profile";
+// #endif
 import { matchesTerms, searchTerms } from "../shared/search";
+import { quoteTime } from "../shared/market-time";
+import type { IconTier } from "../../../../src/lib/catalog-quality";
 import FilterPicker from "./FilterPicker.vue";
+import IndexPicker from "./IndexPicker.vue";
 import WikiLink from "./WikiLink.vue";
 // #ifdef H5
 import { loadVersionedData } from "../shared/data";
 import type { GardeningData } from "../shared/gardening";
+import MarketCropShopPublish from "./MarketCropShopPublish.vue";
+import MarketDialog from "./MarketDialog.vue";
+import { NativeButton } from "./NativeControls";
 import WikiIcon from "./WikiIcon.vue";
+import MarketIdentity from "./MarketIdentity.vue";
+import MarketListing from "./MarketListing.vue";
 // #endif
 
 const props = defineProps<{ channel: MarketChannel; initialShopFilters?: ShopFilters }>();
@@ -33,6 +44,10 @@ const busy = ref(false);
 const error = ref("");
 const notice = ref("");
 const publishOpen = ref(false);
+let isWeb = false;
+// #ifdef H5
+isWeb = true;
+// #endif
 const seed = ref(props.initialShopFilters?.seed);
 const keyword = ref(seed.value === undefined ? props.initialShopFilters?.q ?? "" : String(seed.value));
 const shelf = ref(props.initialShopFilters?.shelf ?? "");
@@ -78,44 +93,13 @@ let requestedShopQuery = "";
 const personalOnly = ref(false);
 const personal = ref(readPersonalMarket(props.channel, ""));
 const account = ref(0);
+const accounts = computed(() => personal.value.shops.map(({ profile }) => [profile.nick, profile.starCode, profile.uid].filter(Boolean).join(" · ")));
 const itemSearch = ref("");
 const filterIndex = ref(0);
-const cropIndex = ref(-1);
+const cropId = ref<number>();
 const price = ref("");
 const selected = ref<number[]>([]);
 const inside = reactive<Record<number, boolean>>({});
-const actions = { like: ["点赞", "pp_wiki_market_liked"], report: ["举报", "pp_wiki_market_reported"] } as const;
-type Reaction = keyof typeof actions;
-const votes = reactive({ like: readActions("like"), report: readActions("report") });
-
-function readActions(kind: Reaction): Set<string> {
-  const [, key] = actions[kind];
-  try {
-    // #ifdef H5
-    return new Set(JSON.parse(localStorage.getItem(key) ?? "[]"));
-    // #endif
-    // #ifndef H5
-    return new Set(uni.getStorageSync(key) || []);
-    // #endif
-  } catch {
-    return new Set();
-  }
-}
-
-function saveActions(kind: Reaction) {
-  const [, key] = actions[kind];
-  try {
-    // #ifdef H5
-    localStorage.setItem(key, JSON.stringify([...votes[kind]]));
-    // #endif
-    // #ifndef H5
-    uni.setStorageSync(key, [...votes[kind]]);
-    // #endif
-  } catch {
-    // 当前页面仍保留操作状态。
-  }
-}
-
 const cropOptions = computed(() => catalog.value?.crops.crops ?? []);
 const shopOptions = computed(() => (catalog.value?.shop.items ?? []).filter(isShareableShopItem)
   .map(item => ({ ...item, tabs: item.tabs.filter(tab => tab !== PERSONAL_SHOP_SHELF) })));
@@ -123,7 +107,11 @@ const shopById = computed(() => new Map(shopOptions.value.map(item => [item.item
 const shelves = computed(() => [...new Set(shopOptions.value.flatMap(item => item.tabs))]);
 const cropNames = computed(() => cropOptions.value.map(crop => crop.name));
 const filters = computed(() => ["全部作物", ...cropNames.value]);
-const selectedCrop = computed(() => cropOptions.value[cropIndex.value]);
+const cropMatches = computed(() => {
+  const terms = searchTerms(itemSearch.value);
+  return cropOptions.value.filter(crop => matchesTerms(terms, crop.name));
+});
+const selectedCrop = computed(() => cropOptions.value.find(crop => crop.cropId === cropId.value));
 const range = computed(() => {
   const crop = selectedCrop.value;
   if (!crop || !catalog.value) return;
@@ -131,7 +119,7 @@ const range = computed(() => {
 });
 const shopMatches = computed(() => {
   const terms = searchTerms(itemSearch.value);
-  return shopOptions.value.filter(item => matchesTerms(terms, item.name, ...item.tabs, item.itemId));
+  return shopOptions.value.filter(item => matchesTerms(terms, item.name));
 });
 const itemPageSize = 40;
 const itemLimit = ref(itemPageSize);
@@ -139,8 +127,8 @@ const itemLimit = ref(itemPageSize);
 function rankCrops(query = "", cropIndex = 0) {
   const terms = searchTerms(query);
   const selectedId = cropOptions.value[cropIndex - 1]?.cropId;
-  const byItem = new Map<number, MarketGroup>(cropOptions.value.map(({ cropId, name, icon }) =>
-    [cropId, { id: cropId, name, icon, tabs: [], rows: [] }]));
+  const byItem = new Map<number, MarketGroup>(cropOptions.value.map(({ cropId, name, icon, iconTier }) =>
+    [cropId, { id: cropId, name, icon, iconTier, tabs: [], rows: [] }]));
   for (const post of posts.value) {
     for (const entry of post.entries) {
       const id = entry.cropId;
@@ -151,8 +139,7 @@ function rankCrops(query = "", cropIndex = 0) {
     }
   }
   return [...byItem.values()].filter(group => group.rows.length).map(group => {
-    group.rows.sort((a, b) => b.price - a.price || b.entry.likes - a.entry.likes ||
-      a.entry.reports - b.entry.reports || b.entry.updatedAt - a.entry.updatedAt);
+    group.rows.sort((a, b) => b.price - a.price || b.entry.updatedAt - a.entry.updatedAt);
     return group;
   });
 }
@@ -164,11 +151,14 @@ const hasMore = computed(() => {
   return Boolean(page && page.page * page.pageSize < page.matchedItems);
 });
 
-type MarketGroup = { id: number; name: string; icon: string | null; tabs: string[]; rows: MarketRow[] };
+type MarketGroup = {
+  id: number; name: string; icon: string | null; iconTier?: IconTier; qualityRank?: number;
+  price?: number | null; tabs: string[]; rows: MarketRow[];
+};
 type MarketRow = {
   postId: string;
   profile: Publisher;
-  entry: { likes: number; reports: number; updatedAt: number };
+  entry: { updatedAt: number };
   price: number;
   inside?: boolean;
 };
@@ -241,7 +231,7 @@ function showShopPage(page: ShopPage, queryKey: string, previous: MarketGroup[] 
   const byItem = new Map<number, MarketGroup>();
   for (const id of page.itemIds) {
     const item = shopById.value.get(id);
-    if (item) byItem.set(id, { id, name: item.name, icon: item.icon, tabs: item.tabs, rows: [] });
+    if (item) byItem.set(id, { id, name: item.name, icon: item.icon, price: item.price, qualityRank: item.qualityRank, tabs: item.tabs, rows: [] });
   }
   for (const { id: postId, profile, items } of page.posts) {
     for (const entry of items) {
@@ -371,24 +361,43 @@ function publish() {
   });
 }
 
+// #ifdef H5
+function completePublish(post: CropPost | ShopPost) {
+  remember(post);
+  publishOpen.value = false;
+  void refresh().then(() => { notice.value = "发布成功"; });
+}
+const personalItems = computed(() => remaining.value ? personal.value.shops[account.value]?.items ?? [] : []);
+const shopSections = computed(() => [false, true].map(insideShop => ({
+  inside: insideShop, items: personalItems.value.filter(item => Boolean(item.inside) === insideShop),
+})));
+
+function removeLocalShopItem(id: number) {
+  const selectedOwner = personal.value.shops[account.value];
+  const latest = readPersonalMarket("shop", personal.value.period);
+  const key = identityKey(selectedOwner.profile);
+  const shops = latest.shops.map(owner => identityKey(owner.profile) === key
+    ? { ...owner, items: owner.items.filter(item => item.itemId !== id) } : owner);
+  const updated = { ...latest, shops };
+  try {
+    savePersonalMarket("shop", updated);
+    personal.value = updated;
+    account.value = Math.max(0, shops.findIndex(owner => identityKey(owner.profile) === key));
+  } catch {
+    uni.showToast({ title: "无法更新本地商品记录，请稍后重试", icon: "none" });
+  }
+}
+
+function sharePersonalMarket() {
+  return shareMarket(crops ? "我的菜价" : "我的商品", personalItems.value.map(item =>
+    `${item.name} · ${crops ? item.price + ' 碎钱' : item.inside ? '店内' : '店外'}`));
+}
+// #endif
+
 function replaceRequired(error: unknown): error is MarketApiError {
   return error instanceof MarketApiError && error.status === 409 && error.code === "REPLACE_CONFIRM";
 }
 
-function voted(kind: Reaction, postId: string, id: number) {
-  return votes[kind].has(`${postId}:${id}`);
-}
-
-function react(kind: Reaction, row: MarketRow, id: number) {
-  return run(async () => {
-    const key = `${row.postId}:${id}`;
-    const result = await reactToMarket(kind, row.postId, id, !votes[kind].has(key));
-    if (result.active) votes[kind].add(key);
-    else votes[kind].delete(key);
-    row.entry[kind === "like" ? "likes" : "reports"] = result.count;
-    saveActions(kind);
-  });
-}
 </script>
 
 <template>
@@ -410,11 +419,19 @@ function react(kind: Reaction, row: MarketRow, id: number) {
             <!-- #ifdef H5 -->
             <button v-if="crops && catalog" class="btn btn-storybook" @click="shareAllCrops">分享今日菜价</button>
             <!-- #endif -->
+            <!-- #ifdef H5 -->
+            <NativeButton v-if="catalog" type="button" class="btn-storybook" aria-haspopup="dialog" @click="personalOnly = true">{{ crops ? '我的菜价' : '我的商品' }}</NativeButton>
+            <!-- #endif -->
+            <!-- #ifndef H5 -->
             <button v-if="catalog" class="btn btn-storybook" :aria-pressed="personalOnly" @click="personalOnly = !personalOnly">
               {{ personalOnly ? '查看榜单' : crops ? '我的菜价' : '我的商品' }}
             </button>
-            <button v-if="catalog" class="btn btn-storybook btn-storybook-yellow" @click="publishOpen = true">{{ crops ? '发布菜价' : '发布商品' }}</button>
+            <!-- #endif -->
+            <!-- #ifdef H5 -->
+            <NativeButton v-if="catalog" type="button" class="btn-storybook btn-storybook-yellow" aria-haspopup="dialog" @click="publishOpen = true">{{ crops ? '发布菜价' : '发布商品' }}</NativeButton>
+            <!-- #endif -->
             <!-- #ifndef H5 -->
+            <button v-if="catalog" class="btn btn-storybook btn-storybook-yellow" @click="publishOpen = true">{{ crops ? '发布菜价' : '发布商品' }}</button>
             <WikiLink class="btn btn-sm" :href="crops ? '/mutual/shop/' : '/shop/'">{{ crops ? '互助商店' : '商店图鉴' }}</WikiLink>
             <!-- #endif -->
           </view>
@@ -425,12 +442,42 @@ function react(kind: Reaction, row: MarketRow, id: number) {
           <button v-if="!catalog" class="wiki-button" @click="refresh()">重试</button>
         </view>
       </header>
+      <!-- #ifdef H5 -->
+      <MarketDialog v-if="catalog && personalOnly" :panel="crops ? 'market-my-crops' : 'market-my-shop'"
+        :title="crops ? '我的菜价' : '我的商品'"
+        :hint="crops ? '当前时段在此浏览器发布的报价，每天 06:00、12:00、20:00 换价' : '当前时段在此浏览器发布的商品，每天 06:00 换新'"
+        @close="personalOnly = false">
+        <template #title-action>
+          <NativeButton v-if="personalItems.length" class="btn-storybook btn-storybook-yellow" type="button" @click="sharePersonalMarket">分享图片</NativeButton>
+        </template>
+        <select v-if="accounts.length" v-model="account" class="market-input" aria-label="选择发布账号">
+          <option v-for="(name, index) in accounts" :key="index" :value="index">{{ name }}</option>
+        </select>
+        <template v-if="crops">
+          <p v-if="!personalItems.length" class="detail-text">本周期暂无个人发布记录</p>
+          <div v-else class="market-personal-list market-rows">
+            <div v-for="item in personalItems" :key="item.itemId" class="market-crop-row">
+              <span class="market-crop-name"><img v-if="item.icon" :src="asset(item.icon)" class="thumb-sm" alt="" />{{ item.name }}</span>
+              <span class="market-chip-ref">{{ item.price }} 碎钱</span>
+            </div>
+          </div>
+        </template>
+        <section v-for="section in crops ? [] : shopSections" :key="String(section.inside)" class="personal-shop-section">
+          <h3>{{ section.inside ? '内部商品' : '外部商品' }}</h3>
+          <div class="market-chips personal-shop-chips" :class="{ inside: section.inside }">
+            <p v-if="!section.items.length" class="market-chip-ref">暂无商品</p>
+            <div v-for="item in section.items" :key="item.itemId" class="market-chip">
+              <img v-if="item.icon" :src="asset(item.icon)" class="thumb-sm" alt="" />
+              <span class="market-chip-name">{{ item.name }}</span>
+              <NativeButton class="icon-btn" type="button" :aria-label="'移除 ' + item.name" @click="removeLocalShopItem(item.itemId)">✕</NativeButton>
+            </div>
+          </div>
+        </section>
+      </MarketDialog>
+      <!-- #endif -->
+      <!-- #ifndef H5 -->
       <view v-if="catalog && personalOnly" class="detail-sheet wiki-stack">
-        <picker v-if="remaining && personal.shops.length > 1"
-          :range="personal.shops.map(row => [row.profile.nick, row.profile.starCode, row.profile.uid].filter(Boolean).join(' · '))"
-          :value="account" @change="account = Number($event.detail.value)">
-          <view class="wiki-button">选择发布账号 ▾</view>
-        </picker>
+        <IndexPicker v-if="remaining && accounts.length > 1" v-model="account" :options="accounts" label="选择发布账号" />
         <template v-if="remaining && personal.shops[account]?.items.length">
           <text class="wiki-muted">{{ [personal.shops[account].profile.nick, personal.shops[account].profile.starCode, personal.shops[account].profile.uid].filter(Boolean).join(' · ') }}</text>
           <view v-for="item in personal.shops[account].items" :key="item.itemId" class="wiki-row">
@@ -438,18 +485,16 @@ function react(kind: Reaction, row: MarketRow, id: number) {
             <text>{{ item.name }}</text>
             <text class="wiki-tag">{{ crops ? item.price + ' 碎钱' : item.inside ? '店内' : '店外' }}</text>
           </view>
-          <!-- #ifdef H5 -->
-          <button v-if="crops" class="btn btn-storybook" @click="shareMarket('我的菜价', personal.shops[account].items.map(item => `${item.name} · ${item.price} 碎钱`))">分享我的菜价</button>
-          <!-- #endif -->
         </template>
         <text v-else class="wiki-muted">本周期暂无个人发布记录</text>
       </view>
-      <section v-if="catalog && !personalOnly" class="wiki-section" :aria-label="crops ? '菜价榜单' : '在售榜单'">
+      <!-- #endif -->
+      <section v-if="catalog" v-show="!personalOnly || isWeb" class="wiki-section" :aria-label="crops ? '菜价榜单' : '在售榜单'">
         <!-- #ifdef H5 -->
         <div v-if="!crops" class="toolbar filter-panel market-filters">
           <div class="filter-search-row">
-            <div class="filter-search-box"><input class="input-box" v-model="keyword" type="search" aria-label="搜索上架商品"
-              placeholder="搜索物品、发布人、ID 或拼音首字母…" @input="seed = undefined" />
+            <div class="filter-search-box"><input class="input-box" v-model="keyword" type="search" aria-label="搜索上架商品名称或拼音首字母"
+              placeholder="搜索物品名或拼音首字母…" @input="seed = undefined" />
               <button v-if="keyword" type="button" class="filter-clear-btn" @click="clearShopSearch">清除</button>
             </div>
             <div class="filter-quick-tools">
@@ -487,11 +532,9 @@ function react(kind: Reaction, row: MarketRow, id: number) {
         <!-- #endif -->
         <view v-if="!crops || groups.length || keyword || filterIndex" class="market-toolbar">
           <!-- #ifdef H5 --><template v-if="crops"><!-- #endif -->
-          <input class="market-input market-search" v-model="keyword" type="text" :aria-label="crops ? '搜索菜价' : '搜索上架商品'"
-            :placeholder="crops ? '搜索作物名或发布人' : '搜索商品名、ID 或发布人'" @input="seed = undefined" />
-          <picker v-if="crops" :range="filters" :value="filterIndex" @change="filterIndex = Number($event.detail.value)">
-            <view class="wiki-button chip">{{ filters[filterIndex] }} ▾</view>
-          </picker>
+          <input class="market-input market-search" v-model="keyword" type="text" :aria-label="crops ? '搜索菜价' : '搜索上架商品名称或拼音首字母'"
+            :placeholder="crops ? '搜索作物名或发布人' : '搜索物品名或拼音首字母…'" @input="seed = undefined" />
+          <IndexPicker v-if="crops" v-model="filterIndex" :options="filters" label="按作物筛选" />
           <FilterPicker v-else v-model="shelf" label="货架" :options="shelves" />
           <!-- #ifdef H5 --></template><!-- #endif -->
         </view>
@@ -499,6 +542,31 @@ function react(kind: Reaction, row: MarketRow, id: number) {
         <view v-else-if="!groups.length && (crops || visibleShop)" class="detail-sheet market-empty" role="status">
           <p class="detail-text" style="margin:0">{{ keyword || filterIndex || shelf ? '没有符合筛选条件的发布' : crops ? '本时段还没有谷民分享菜价，欢迎发布你的报价。' : '今天还没有谷民分享上架商品，欢迎发布你家商店的货架。' }}</p>
         </view>
+        <!-- #ifdef H5 -->
+        <div v-if="!crops" class="market-list-intro">
+          <div class="market-position-legend" role="group" aria-label="商店位置颜色说明">
+            <strong>颜色说明</strong>
+            <span><i data-position-color="inside" aria-hidden="true"></i>商店内部</span>
+            <span><i data-position-color="outside" aria-hidden="true"></i>商店外部</span>
+          </div>
+        </div>
+        <div class="grid compact-grid market-listings" data-list>
+          <MarketListing v-for="group in groups" :key="group.id" :kind="channel" :name="group.name" :icon="group.icon"
+            :tier="group.iconTier" :quality-rank="group.qualityRank" :price="group.price"
+            :share-lines="group.rows.slice(0, 3).map(quoteLine)">
+            <li v-for="row in group.rows" :key="row.postId" class="market-list-row"
+              :data-shop-position="crops ? undefined : row.inside ? 'inside' : 'outside'"
+              :title="crops ? undefined : row.inside ? '商店内部' : '商店外部'">
+              <span v-if="crops" class="market-price market-cell-price"><span class="market-price-frag">
+                <img class="market-price-icon" :src="asset('standalone/58952.png')" alt="" />{{ row.price.toLocaleString('zh-CN') }}
+              </span></span>
+              <MarketIdentity :profile="row.profile" />
+              <time class="market-list-time" :datetime="new Date(row.entry.updatedAt).toISOString()">{{ quoteTime(row.entry.updatedAt, now) }}</time>
+            </li>
+          </MarketListing>
+        </div>
+        <!-- #endif -->
+        <!-- #ifndef H5 -->
         <view class="grid compact-grid market-listings">
           <article v-for="group in groups" :key="group.id" class="card market-listing"
             :class="crops ? 'market-listing-crops' : 'market-listing-shop'">
@@ -508,10 +576,6 @@ function react(kind: Reaction, row: MarketRow, id: number) {
                 <strong class="card-title">{{ group.name }}</strong>
                 <view class="card-meta"><text v-for="tab in group.tabs" :key="tab" class="tag tag-blue">{{ tab }}</text></view>
               </view>
-              <!-- #ifdef H5 -->
-              <button type="button" class="btn btn-storybook btn-sm" :aria-label="'分享' + group.name"
-                @click="shareMarket(group.name, group.rows.slice(0, 3).map(quoteLine))">分享</button>
-              <!-- #endif -->
             </view>
             <view class="market-list-body"><view class="market-list-viewport">
             <view v-for="row in group.rows" :key="row.postId" class="wiki-list-row market-list-row">
@@ -520,25 +584,26 @@ function react(kind: Reaction, row: MarketRow, id: number) {
                 <text v-else class="tag tag-blue">{{ row.inside ? "店内" : "店外" }}</text>
                 <text>{{ row.profile.nick || '神秘谷民' }}</text>
                 <view class="wiki-muted">
-                  <text v-if="row.profile.starCode" selectable>星空码 {{ row.profile.starCode }} </text>
-                  <text v-if="row.profile.uid" selectable>UID {{ row.profile.uid }}</text>
+                  <text v-if="row.profile.starCode" @click="copyCode(row.profile.starCode)">星空码 {{ row.profile.starCode }} </text>
+                  <text v-if="row.profile.uid" @click="copyCode(row.profile.uid)">UID {{ row.profile.uid }}</text>
                 </view>
               </view>
-              <view class="wiki-row">
-                <button class="wiki-button" :disabled="busy" :aria-pressed="voted('like', row.postId, group.id)"
-                  @click="react('like', row, group.id)">{{ voted('like', row.postId, group.id) ? '撤销点赞' : '点赞' }} {{ row.entry.likes }}</button>
-                <button class="wiki-button" :disabled="busy" :aria-pressed="voted('report', row.postId, group.id)"
-                  @click="react('report', row, group.id)">{{ voted('report', row.postId, group.id) ? '撤销举报' : '举报' }} {{ row.entry.reports }}</button>
-              </view>
+              <text class="market-list-time wiki-muted">{{ quoteTime(row.entry.updatedAt, now) }}</text>
             </view>
             </view></view>
           </article>
         </view>
+        <!-- #endif -->
         <view v-if="hasMore" class="market-more">
           <button class="wiki-button" :disabled="busy" @click="loadMore">{{ busy ? '加载中…' : '加载更多' }}</button>
         </view>
       </section>
 
+      <!-- #ifdef H5 -->
+      <MarketCropShopPublish v-if="publishOpen && catalog" :crops="crops" :catalog="catalog" :posts="posts" :shop="shopOptions"
+        @close="publishOpen = false" @published="completePublish" />
+      <!-- #endif -->
+      <!-- #ifndef H5 -->
       <view v-if="publishOpen" class="wiki-modal-backdrop" @click.self="publishOpen = false">
         <view class="wiki-modal market-dialog journal-panel" role="dialog" aria-modal="true" aria-label="发布互助信息"
           tabindex="-1" @keydown.esc="publishOpen = false">
@@ -566,14 +631,14 @@ function react(kind: Reaction, row: MarketRow, id: number) {
             </view>
             <text class="wiki-muted">星空码和 UID 至少填写一项。</text>
             <template v-if="crops">
-            <picker :range="cropNames" :value="Math.max(0, cropIndex)" @change="cropIndex = Number($event.detail.value)">
-              <view class="wiki-button">{{ selectedCrop?.name ?? '选择作物' }} ▾</view>
-            </picker>
+            <input v-model="itemSearch" class="wiki-input" placeholder="搜索作物名或拼音首字母…" aria-label="搜索作物" @input="cropId = undefined" />
+            <IndexPicker :model-value="cropMatches.findIndex(crop => crop.cropId === cropId)" :options="cropMatches.map(crop => crop.name)"
+              label="作物" :placeholder="cropMatches.length ? '选择作物' : '没有匹配的作物'" @update:model-value="cropId = cropMatches[$event]?.cropId" />
             <input v-model="price" class="wiki-input" type="number" aria-label="报价"
               :placeholder="range ? `报价 ${range.min}–${range.max}` : '输入报价'" />
           </template>
           <template v-else>
-            <input v-model="itemSearch" class="wiki-input" placeholder="搜索商品名或货架" @input="itemLimit = itemPageSize" />
+            <input v-model="itemSearch" class="wiki-input" placeholder="搜索商品名或拼音首字母…" @input="itemLimit = itemPageSize" />
             <view class="wiki-row">
               <text class="wiki-muted wiki-grow">已选 {{ selected.length }} / {{ LIMITS.shopItemsMax }}</text>
               <button v-if="selected.length" class="wiki-button" @click="selected = []">清空选择</button>
@@ -599,6 +664,7 @@ function react(kind: Reaction, row: MarketRow, id: number) {
           </view>
         </view>
       </view>
+      <!-- #endif -->
     </view>
 </template>
 
@@ -616,12 +682,15 @@ function react(kind: Reaction, row: MarketRow, id: number) {
 .market-empty { padding: 26px; text-align: center; }
 .market-toolbar { margin-bottom: 10px; }
 .market-toolbar .market-search { flex: 1 1 185px; max-width: 360px; border-radius: 999px; background: var(--paper-soft); }
-.market-listings { grid-template-columns: repeat(auto-fill, minmax(min(100%, 398px), 1fr)); align-items: start; }
 .market-more { display: flex; justify-content: center; margin-top: 12px; }
+/* #ifndef H5 */
+.market-listings { grid-template-columns: repeat(auto-fill, minmax(min(100%, 398px), 1fr)); align-items: start; }
 .market-item-icon { width: 100%; height: 100%; }
 .market-list-viewport { max-height: 190px; overflow-y: auto; }
 .market-price { margin-right: 8px; color: var(--blue-ink); }
-.market-list-row { flex-wrap: wrap; }
+.market-list-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px; }
+.market-list-row .wiki-grow { overflow-wrap: anywhere; }
+.market-list-time { white-space: nowrap; text-align: left; }
 .market-list-row:nth-child(odd) { background: var(--paper-soft); }
 .market-list-row { padding: 5px 8px; border-radius: 8px; }
 .market-dialog { max-width: 34rem; }
@@ -630,6 +699,7 @@ function react(kind: Reaction, row: MarketRow, id: number) {
 .market-field { display: flex; flex-direction: column; gap: 5px; flex: 1 1 120px; min-width: 0; }
 .market-field-label { font-size: 12px; font-weight: 800; color: var(--ink-2); }
 .market-items { height: 36vh; }
+/* #endif */
 .market-error { color: var(--coral-ink); font-weight: 700; }
 @media (max-width: 760px) {
   .market-hero .section-head { grid-template-columns: minmax(0, 1fr) auto; }
@@ -643,6 +713,13 @@ function react(kind: Reaction, row: MarketRow, id: number) {
   .market-hero-actions { grid-area: 3 / 1 / 4 / -1; justify-content: flex-end; }
 }
 /* #ifdef H5 */
+  .market-personal-list { max-height: 50vh; overflow-y: auto; margin: 0; }
+  .market-personal-list .market-crop-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .personal-shop-section h3 { margin: 0; font-size: 14px; }
+  .personal-shop-chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 26vh; overflow: auto; }
+  .personal-shop-chips .market-chip { flex-wrap: wrap; align-content: flex-start; }
+  .personal-shop-chips.inside .market-chip { background: var(--market-inside-bg); }
+  .personal-shop-chips .icon-btn { margin-inline-start: auto; }
   .shop-seed-checklist {
     min-width: 0;
     margin: 10px 0;

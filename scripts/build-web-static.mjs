@@ -29,8 +29,8 @@ function staticPage(path, html) {
     metadata.push('<meta name="robots" content="noindex">');
   }
   let main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)[0].replace(scripts, "");
-  if (path === "/starsea-travel/") {
-    main = main.replace(/<p class="travel-note"[^>]*>[^<]*<\/p>/, "");
+  if (path === "/mutual/") {
+    main = main.replace(/<span\b[^>]*>闲鱼<\/span>/g, "");
   }
   return {
     metadata: metadata.join("\n  "), header, footer, main,

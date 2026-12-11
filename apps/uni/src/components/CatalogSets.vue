@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// #ifdef H5
+import ZoomPhoto from "./ZoomPhoto.vue";
+// #endif
 import { computed, ref } from "vue";
 import { itemQuality } from "../../../../src/lib/catalog-quality";
 import CatalogCard from "./CatalogCard.vue";
@@ -12,6 +15,7 @@ import { asset } from "../shared/assets";
 import { catalogCategory, catalogEntryHref, catalogOrder, catalogTags, catalogTitles, type CatalogDetail, type CatalogItem, type CatalogKind, type CatalogSet } from "../shared/catalog";
 import { loadChunk, loadVersionedData } from "../shared/data";
 import { isCollected, toggleCatalogSet } from "../shared/journal";
+import { matchesTerms, searchTerms } from "../shared/search";
 
 const props = defineProps<{ kind: CatalogKind; setId?: number }>();
 const { kind, setId } = props;
@@ -24,6 +28,12 @@ const index = ref(new Map<number, number>());
 const members = ref(new Map<number, CatalogItem & CatalogDetail>());
 const status = ref<"loading" | "error" | "ready">("loading");
 const set = computed(() => sets.value?.find(row => row.id === setId));
+const keyword = ref("");
+const matching = computed(() => {
+  const terms = searchTerms(keyword.value);
+  return sets.value?.filter(entry => matchesTerms(terms, entry.name, entry.en, entry.id,
+    ...entry.members.map(item => item.name))) ?? [];
+});
 const count = (entry: CatalogSet) => entry.members.filter(item => isCollected(kind, item.id)).length;
 const progress = (entry: CatalogSet) => `已标记 ${count(entry)} / ${entry.members.length}`;
 const allMarked = (entry: CatalogSet) => entry.members.length > 0 && count(entry) === entry.members.length;
@@ -58,10 +68,11 @@ load();
 </script>
 
 <template>
-  <WikiShell :active="baseHref" v-slot="{ openJournal }">
+  <WikiShell :active="baseHref">
       <view v-if="!detail" class="inline-action-strip">
         <h1 class="sr-only">{{ title }}</h1>
-        <text v-if="sets" class="portal-count-pill">共 {{ sets.length }} 套{{ kind === 'furniture' ? '主题家具' : '风格服装' }}</text>
+        <input v-model="keyword" class="wiki-input" placeholder="搜索套装或单品名称" aria-label="搜索套装或单品名称" />
+        <text v-if="sets" class="portal-count-pill">共 {{ matching.length }} 套{{ kind === 'furniture' ? '主题家具' : '风格服装' }}</text>
         <!-- #ifndef H5 -->
         <WikiLink :href="catalogHref" class="today-block-link">← 返回{{ catalogTitles[kind] }}图鉴</WikiLink>
         <!-- #endif -->
@@ -69,7 +80,7 @@ load();
       <text v-if="status === 'loading'" class="wiki-muted">正在读取套装…</text>
       <view v-else-if="status === 'error'" class="wiki-row"><text>套装加载失败</text><button class="wiki-button" @click="load">重试</button></view>
       <view v-else-if="!detail" class="grid" :class="kind === 'appearance' ? 'grid-4 suit-sets-grid' : 'grid-3'">
-        <CatalogCard v-for="entry in sets" :key="entry.id" :name="entry.name" :cover="entry.icon || entry.iconBig" :suit="kind === 'appearance'"
+        <CatalogCard v-for="entry in matching" :key="entry.id" :name="entry.name" :cover="entry.icon || entry.iconBig" :suit="kind === 'appearance'"
           :tier="itemQuality(entry.decorQualityRank)?.tier"
           :class="{ 'suit-set-card': kind === 'appearance' }" :href="baseHref + entry.id + '/'" :sub="entry.en">
           <template #head-right><text class="tag tag-gold">{{ entry.members.length }} 件</text></template>
@@ -89,7 +100,7 @@ load();
           <view class="set-hero-grid" :class="{ 'is-suit-hero': kind === 'appearance' }">
             <view v-if="set.icon || set.iconBig" class="set-hero-cover" :class="{ 'is-suit': kind === 'appearance' }">
               <!-- #ifdef H5 -->
-              <img :src="asset((set.icon || set.iconBig)!)" :alt="set.name" />
+              <ZoomPhoto :path="(set.icon || set.iconBig)!" :alt="set.name" />
               <!-- #endif -->
               <!-- #ifndef H5 -->
               <image class="set-hero-image" :src="asset((set.icon || set.iconBig)!)" mode="aspectFit" />
@@ -108,7 +119,6 @@ load();
               <view class="set-hero-actions">
                 <text class="kv-label" data-set-progress>{{ progress(set) }}</text>
                 <WikiLink :href="baseHref" class="btn btn-secondary btn-sm">← 返回全部{{ title }}</WikiLink>
-                <button v-if="kind === 'furniture'" type="button" class="btn btn-primary btn-sm" @click="openJournal('materials')">查看制作材料清单</button>
                 <button type="button" class="btn btn-sm set-collect-btn" :class="allMarked(set) ? 'btn-primary' : 'btn-secondary'"
                   :aria-pressed="allMarked(set)" :aria-label="setLabel(set)" :title="setLabel(set)" @click="markSet(set)">
                   {{ setText(set) }}
@@ -119,7 +129,7 @@ load();
             <section v-if="set.frames?.length" class="detail-section set-hero-frames">
               <h3>实机动态展示帧（{{ set.frames.length }}）</h3>
               <div class="media-grid-2"><div v-for="(frame, index) in set.frames" :key="frame" class="media-card-img is-contain">
-                <img :src="asset(frame)" :alt="set.name + '展示 ' + (index + 1)" loading="lazy" />
+                <ZoomPhoto :path="frame" :alt="set.name + '展示 ' + (index + 1)" />
               </div></div>
             </section>
             <!-- #endif -->
@@ -154,9 +164,3 @@ load();
       </template>
   </WikiShell>
 </template>
-
-<style scoped>
-/* #ifdef H5 */
-.set-hero-cover > img { display: block; }
-/* #endif */
-</style>

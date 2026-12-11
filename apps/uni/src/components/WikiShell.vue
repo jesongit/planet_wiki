@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getCurrentInstance, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, getCurrentInstance, onMounted, onUnmounted, ref, watch } from "vue";
 import { CODEX_NAV_LABEL, isNavGroupActive, isNavLinkCurrent, navigation } from "../../../../src/lib/navigation";
 import { SITE_NAME } from "../../../../src/lib/site";
 import { asset } from "../shared/assets";
@@ -12,6 +12,9 @@ import JournalPanel from "./JournalPanel.vue";
 import SearchBar from "./SearchBar.vue";
 import WikiIcon from "./WikiIcon.vue";
 import WikiLink from "./WikiLink.vue";
+// #ifdef H5
+import AnnouncementPanel from "./AnnouncementPanel.vue";
+// #endif
 
 type JournalSection = "progress" | "materials" | "backup";
 const props = defineProps<{ active?: string; journalImport?: string; codex?: boolean }>();
@@ -26,9 +29,14 @@ const metrics = ref<CollectionMetric[]>([]);
 const entries = ref<CollectionMetric[]>([]);
 const version = ref("");
 const desktopNavigation = navigation.filter(({ label }) => label !== CODEX_NAV_LABEL);
+const mobileNavigation = [
+  { label: "", links: navigation.flatMap(({ label, links }) => links.length === 1 ? [[label, links[0][1]] as const] : []) },
+  ...navigation.filter(({ links }) => links.length > 1),
+];
+const craftCount = computed(() => Object.values(state.craftBag).reduce((sum, qty) => sum + qty, 0));
 const tools = [
-  { name: "materials", label: "制作材料清单", section: "materials", count: () => Object.values(state.craftBag).reduce((sum, qty) => sum + qty, 0) },
-  { name: "backup", label: "手账备份", section: "backup", count: () => 0 },
+  { name: "materials", label: "制作材料清单", id: "craftBagBtn" },
+  { name: "backup", label: "手账备份", id: "journalBackupBtn" },
 ] as const;
 
 watch(() => props.journalImport, value => {
@@ -54,6 +62,9 @@ function closeNav() {
 }
 
 function openJournal(section: JournalSection) {
+  // #ifdef H5
+  drawer.value?.close();
+  // #endif
   closeNav();
   journal.value = section;
 }
@@ -70,6 +81,10 @@ loadVersionedData<HomeData>("home").then(data => {
 // #ifdef H5
 const owner = getCurrentInstance()?.proxy;
 const drawer = ref<HTMLDialogElement>();
+const mobileWidth = matchMedia("(max-width: 900px)");
+function onDrawerResize(event: MediaQueryListEvent) {
+  if (!event.matches) closeNav();
+}
 watch(mobileNav, open => {
   if (open) drawer.value?.showModal();
   else drawer.value?.close();
@@ -77,19 +92,22 @@ watch(mobileNav, open => {
 
 function shortcuts(event: KeyboardEvent) {
   if (!owner?.$el?.getClientRects().length) return;
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+  if (!event.defaultPrevented && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
+    if (searchOpen.value || document.querySelector('dialog[data-panel="backup-confirm"][open]')) return;
+    document.querySelector<HTMLDialogElement>("dialog[open]")?.close();
     closeNav();
     searchOpen.value = true;
   }
-  if (event.key === "Escape") {
-    if (searchOpen.value) searchOpen.value = false;
-    else if (journal.value) closeJournal();
-    else closeNav();
-  }
 }
-onMounted(() => window.addEventListener("keydown", shortcuts));
-onUnmounted(() => window.removeEventListener("keydown", shortcuts));
+onMounted(() => {
+  window.addEventListener("keydown", shortcuts);
+  mobileWidth.addEventListener("change", onDrawerResize);
+});
+onUnmounted(() => {
+  window.removeEventListener("keydown", shortcuts);
+  mobileWidth.removeEventListener("change", onDrawerResize);
+});
 // #endif
 
 // #ifndef H5
@@ -103,7 +121,12 @@ onMounted(() => watch(theme, value => {
 </script>
 
 <template>
+  <!-- #ifdef H5 -->
+  <div class="wiki-shell" :data-theme="theme" :class="'theme-' + theme" @click="selected = ''">
+  <!-- #endif -->
+  <!-- #ifndef H5 -->
   <view class="wiki-shell" :data-theme="theme" :class="'theme-' + theme" @click="selected = ''">
+  <!-- #endif -->
     <header class="site-header">
       <view class="header-inner">
         <WikiLink class="brand" href="/" :aria-label="SITE_NAME + '首页'" @follow="closeNav">
@@ -146,56 +169,62 @@ onMounted(() => watch(theme, value => {
             <!-- #endif -->
           </button>
           <view class="journal-tools" role="group" aria-label="手账工具">
-            <button v-for="tool in tools" :key="tool.name" type="button" class="icon-btn" :aria-label="tool.label"
-              :data-journal-tool="tool.name" :title="tool.label" @click="openJournal(tool.section)">
-              <WikiIcon :name="tool.name" /><text v-if="tool.count()" class="badge-dot badge-gold">{{ tool.count() }}</text>
+            <button v-for="tool in tools" :id="tool.id" :key="tool.name" type="button" class="icon-btn" :aria-label="tool.label"
+              :data-journal-tool="tool.name" :data-action="tool.name" :title="tool.label" @click="openJournal(tool.name)">
+              <WikiIcon :name="tool.name" /><text v-if="tool.name === 'materials'" id="craftBagCount" class="badge-dot badge-gold" aria-hidden="true" :hidden="!craftCount">{{ craftCount }}</text>
             </button>
           </view>
           <!-- #ifdef H5 -->
           <a class="icon-btn header-qq-btn" href="https://qm.qq.com/q/daa2LltuqQ" target="_blank" rel="noopener noreferrer"
             title="加入交流 QQ 群：164102240" aria-label="加入交流 QQ 群：164102240"><WikiIcon name="qq" /></a>
           <!-- #endif -->
-          <button id="themeToggle" type="button" class="icon-btn" title="切换白昼谷地 / 星空夜航" aria-label="切换主题" @click="toggleTheme">
+          <button id="themeToggle" type="button" class="icon-btn" data-action="theme" title="切换白昼谷地 / 星空夜航" aria-label="切换主题" @click="toggleTheme">
             <span class="theme-icon" id="themeIcon">{{ theme === "night" ? "☾" : "☀" }}</span>
           </button>
         </view>
         <button type="button" class="icon-btn mobile-journal" aria-label="展开导航菜单" aria-haspopup="dialog"
-          :aria-expanded="mobileNav" @click="mobileNav = !mobileNav">☰</button>
+          aria-controls="mobile-drawer" :aria-expanded="mobileNav" @click.stop="mobileNav = !mobileNav">☰</button>
       </view>
     </header>
 
     <!-- #ifdef H5 -->
-    <dialog ref="drawer" class="mobile-drawer-panel" aria-label="移动端导航" @close="closeNav" @click.self="closeNav">
+    <dialog id="mobile-drawer" ref="drawer" class="mobile-drawer-panel" aria-labelledby="mobile-drawer-title" @close="closeNav" @click.self="closeNav">
     <!-- #endif -->
     <!-- #ifndef H5 -->
     <view v-if="mobileNav" class="mobile-drawer">
       <view class="mobile-drawer-backdrop" @click="closeNav" />
-      <view class="mobile-drawer-panel">
+      <view id="mobile-drawer" class="mobile-drawer-panel">
     <!-- #endif -->
       <nav aria-label="移动端导航">
         <view class="mobile-nav-brand">
+          <!-- #ifdef H5 -->
+          <img class="official-star-bullet" :src="asset('official/star-brown.png')" alt="" />
+          <!-- #endif -->
+          <!-- #ifndef H5 -->
           <image class="official-star-bullet" :src="asset('official/star-brown.png')" mode="aspectFit" />
-          <strong>{{ SITE_NAME }}导航</strong>
+          <!-- #endif -->
+          <strong id="mobile-drawer-title">{{ SITE_NAME }}导航</strong>
           <button type="button" class="icon-btn mobile-drawer-close" aria-label="关闭菜单" autofocus @click="closeNav">✕</button>
         </view>
         <view class="mobile-drawer-scroll">
           <view class="mobile-drawer-tools" role="group" aria-label="快捷工具">
-            <button v-for="tool in tools" :key="tool.name" type="button" class="icon-btn" :aria-label="tool.label" @click="openJournal(tool.section)">
-              <WikiIcon :name="tool.name" /><text v-if="tool.count()" class="badge-dot badge-gold">{{ tool.count() }}</text>
+            <button v-for="tool in tools" :key="tool.name" type="button" class="icon-btn" :aria-label="tool.label" @click="openJournal(tool.name)">
+              <WikiIcon :name="tool.name" /><text v-if="tool.name === 'materials' && craftCount" class="badge-dot badge-gold">{{ craftCount }}</text>
             </button>
-            <button type="button" class="icon-btn" aria-label="切换主题" @click="toggleTheme">{{ theme === "night" ? "☾" : "☀" }}</button>
+            <button type="button" class="icon-btn" aria-label="切换主题" @click="toggleTheme"><span class="theme-icon">{{ theme === "night" ? "☾" : "☀" }}</span></button>
           </view>
           <view class="drawer-nav">
-            <view class="drawer-nav-grid">
-              <WikiLink v-for="group in navigation.filter(item => item.links.length === 1)" :key="group.label"
-                :href="group.links[0][1]" class="drawer-nav-chip" :class="{ active: isNavGroupActive(group, active) }"
-                @follow="closeNav">{{ group.label }}</WikiLink>
-            </view>
-            <view v-for="group in navigation.filter(item => item.links.length > 1)" :key="group.label">
-              <view class="drawer-nav-title">{{ group.label }}</view>
+            <view v-for="group in mobileNavigation" :key="group.label" class="drawer-nav-group">
+              <!-- #ifdef H5 -->
+              <p v-if="group.label" class="drawer-nav-title">{{ group.label }}</p>
+              <!-- #endif -->
+              <!-- #ifndef H5 -->
+              <view v-if="group.label" class="drawer-nav-title">{{ group.label }}</view>
+              <!-- #endif -->
               <view class="drawer-nav-grid">
                 <WikiLink v-for="[label, href] in group.links" :key="href" :href="href" class="drawer-nav-chip"
-                  :class="{ active: isNavLinkCurrent(href, active) }" @follow="closeNav">{{ label }}</WikiLink>
+                  :class="{ active: isNavLinkCurrent(href, active) }" :aria-current="isNavLinkCurrent(href, active) ? 'page' : undefined"
+                  @follow="closeNav">{{ label }}</WikiLink>
               </view>
             </view>
           </view>
@@ -222,6 +251,9 @@ onMounted(() => watch(theme, value => {
     <SearchBar v-if="searchOpen" @close="searchOpen = false" />
     <JournalPanel v-if="journal" :key="journal" :section="journal" :metrics="metrics" :initial-import="journalImportInput"
       @close="closeJournal" @finish-import="finishImport" />
+    <!-- #ifdef H5 -->
+    <AnnouncementPanel :version="version" />
+    <!-- #endif -->
 
     <footer class="site-footer official-bottom-bar">
       <view class="official-bottom-inner">
@@ -250,7 +282,12 @@ onMounted(() => watch(theme, value => {
         </view>
       </view>
     </footer>
+  <!-- #ifdef H5 -->
+  </div>
+  <!-- #endif -->
+  <!-- #ifndef H5 -->
   </view>
+  <!-- #endif -->
 </template>
 
 <style scoped>

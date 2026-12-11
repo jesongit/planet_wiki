@@ -11,10 +11,9 @@ const htmlFiles = async path => (await readdir(new URL(path, root), { recursive:
   .map(file => file.replaceAll("\\", "/")).filter(file => file.endsWith(".html")).sort();
 const h5Files = await htmlFiles("dist-h5/");
 
-test("H5 与 Astro 的 537 个 HTML 路径逐条相同", async () => {
+test("H5 与 Astro 的全部 HTML 路径逐条相同", async () => {
   const astroFiles = await htmlFiles("dist/");
-  assert.equal(astroFiles.length, 537);
-  assert.equal(h5Files.length, 537);
+  assert.ok(astroFiles.includes("starsea-travel/islands/index.html"));
   assert.deepEqual(h5Files, astroFiles);
 });
 
@@ -24,7 +23,8 @@ test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async 
     ["cooking/index.html", "和煦花果茶"], ["neighbors/1005/index.html", "幻雪"],
     ["furniture/sets/3/index.html", "麦田拾穗"], ["appearance/sets/401/index.html", "越桃花开"],
     ["guides/cooking-value/index.html", "熟练度"], ["guides/decoration/index.html", "小栖地"],
-    ["starsea-travel/index.html", "丰饶宝箱"], ["gardening/cultivation/index.html", "杂交路线"],
+    ["starsea-travel/index.html", "沐雪季·禾夏H84"], ["starsea-travel/islands/index.html", "丰饶宝箱"],
+    ["gardening/cultivation/index.html", "杂交路线"],
     ["mutual/index.html", "物品寄售"], ["titles/index.html", "称号"], ["404.html", "手账"],
   ];
   const tags = /<title>[\s\S]*?<\/title>|<meta (?:name="description"|property="og:[^"]+")[^>]*>|<link rel="canonical"[^>]*>/g;

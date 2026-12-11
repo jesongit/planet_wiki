@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// #ifdef H5
+import ZoomPhoto from "../../components/ZoomPhoto.vue";
+// #endif
 import { computed, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import CreatureActions from "./CreatureActions.vue";
@@ -139,7 +142,7 @@ onLoad(options => {
         </view>
         <view class="photo-frame-wrap">
           <!-- #ifdef H5 -->
-          <img class="wiki-plate" :src="asset(animal.gallery)" :alt="animal.name + detail.galleryTitle" />
+          <ZoomPhoto image-class="wiki-plate" :path="animal.gallery" :alt="animal.galleryReferencedItemId ? `展陈配置引用图 ${animal.galleryReferencedItemId}` : animal.name + '图鉴实景'" />
           <!-- #endif -->
           <!-- #ifndef H5 -->
           <image class="gallery" :src="asset(animal.gallery)" mode="widthFix" :aria-label="animal.name + detail.galleryTitle" />

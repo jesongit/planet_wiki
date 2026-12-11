@@ -1,6 +1,10 @@
 <script setup lang="ts">
+// #ifdef H5
+import ZoomPhoto from "../../components/ZoomPhoto.vue";
+// #endif
 import { computed, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
+import { starseaIslandHref } from "../../../../../src/lib/starsea-travel";
 import WikiLink from "../../components/WikiLink.vue";
 import CollectButton from "../../components/CollectButton.vue";
 // #ifdef H5
@@ -68,7 +72,7 @@ onLoad(options => {
                 <WikiLink class="tag tag-link" href="/neighbors/">← 返回友邻档案</WikiLink>
               </view>
               <view class="card-meta">
-                <WikiLink v-if="neighbor.encounterIsland" :href="'/starsea-travel/#island-' + neighbor.encounterIsland.id" class="tag tag-link tag-blue">
+                <WikiLink v-if="neighbor.encounterIsland" :href="starseaIslandHref(neighbor.encounterIsland.id)" class="tag tag-link tag-blue">
                   初遇岛屿 · {{ neighbor.encounterIsland.name }}
                 </WikiLink>
                 <text class="tag tag-gold">亲密度任务 {{ neighbor.affinity.length }} 项</text>
@@ -158,7 +162,7 @@ onLoad(options => {
           <h3>家装委托（{{ neighbor.decor.length }}）</h3>
           <p v-if="!neighbor.decor.length" class="detail-text">暂无收录委托。</p>
           <div v-else class="decor-showcase">
-            <div v-if="neighbor.decorImage" class="photo-frame-wrap"><img class="wiki-plate" :src="asset(neighbor.decorImage)" :alt="neighbor.name + '的家装委托'" loading="lazy" /></div>
+            <div v-if="neighbor.decorImage" class="photo-frame-wrap"><ZoomPhoto image-class="wiki-plate" :path="neighbor.decorImage" :alt="neighbor.name + '的家装委托'" /></div>
             <div class="grid grid-2">
               <div v-for="order in neighbor.decor" :key="order.id" class="kv-item decor-card">
                 <div class="slot-card-head"><strong>{{ order.title }}</strong><span v-if="order.diff" class="tag tag-blue">{{ order.diff }}</span></div>
@@ -178,7 +182,7 @@ onLoad(options => {
           </details></div>
           <div v-if="neighbor.storyImages?.length" class="media-grid-2 neighbor-story-images">
             <div v-for="(image, index) in neighbor.storyImages" :key="image" class="media-card-img is-contain">
-              <img :src="asset(image)" :alt="neighbor.name + '故事插画 ' + (index + 1)" loading="lazy" />
+              <ZoomPhoto :path="image" :alt="neighbor.name + '故事插画 ' + (index + 1)" />
             </div>
           </div>
         </section>

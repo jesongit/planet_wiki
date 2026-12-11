@@ -2,6 +2,7 @@ import { sections } from "../src/lib/navigation.ts";
 import Pinyin from "tiny-pinyin";
 import { catalogSearchHref } from "../src/lib/catalog-search.ts";
 import { catalogPageHref, catalogPageSize } from "../src/lib/catalog-page.ts";
+import { starseaIslandHref, starseaListPath, starseaMapPath } from "../src/lib/starsea-travel.ts";
 import { creatureDetailUrl, creaturePage, resolveLegacyPath } from "../apps/uni/src/shared/routes.ts";
 
 export function buildSearchIndex({ creatures, cooking, furniture, appearance, gardening, neighbors, events, world, achievements, shop, avatar, supplemental, starseaTravel }) {
@@ -102,10 +103,12 @@ export function buildSearchIndex({ creatures, cooking, furniture, appearance, ga
         { en, icon, itemId: typeof id === "number" ? id : undefined, sub: channel || category || titles.get(href) });
     }
   }
-  for (const { id, name, nameEn, region, themeRaw } of starseaTravel.islands) {
-    add("starsea-island", id, name, "/starsea-travel/#island-" + id, undefined, { en: nameEn, sub: [region, themeRaw].filter(Boolean).join(" · ") });
+  for (const { id, name, nameEn, region, zone, islandType, themeRaw } of starseaTravel.islands) {
+    const sub = [...new Set([region, zone, islandType, themeRaw].filter(Boolean))].join(" · ");
+    add("starsea-island", id, name, starseaIslandHref(id), undefined, { en: nameEn, sub });
   }
-  for (const href of ["/guides/cooking-value/", "/guides/decoration/", "/gardening/cultivation/", "/starsea-travel/",
+  titles.set(starseaListPath, "岛屿列表");
+  for (const href of ["/guides/cooking-value/", "/guides/decoration/", "/gardening/cultivation/", starseaMapPath, starseaListPath,
     "/mutual/", ...Object.keys(supplemental).map(kind => "/" + kind + "/")]) {
     add("page", href, titles.get(href), href);
   }

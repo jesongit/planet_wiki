@@ -1,4 +1,5 @@
 import { supplementalCatalogs } from "../../../../src/lib/supplemental-catalogs.ts";
+import { starseaListPath, starseaMapPath } from "../../../../src/lib/starsea-travel.ts";
 
 export const homePage = "/pages/index/index";
 export const notFoundPage = "/pages/errors/not-found";
@@ -39,7 +40,8 @@ export const stage3Routes: Route[] = [
   { web: "/mutual/", uni: "/pages/mutual/index" },
   { web: "/guides/cooking-value/", uni: "/pages/guides/cooking-value" },
   { web: "/guides/decoration/", uni: "/pages/guides/decoration" },
-  { web: "/starsea-travel/", uni: "/pages/starsea-travel/index" },
+  { web: starseaMapPath, uni: "/pages/starsea-travel/index" },
+  { web: starseaListPath, uni: "/pages/starsea-travel/islands" },
   { web: "/gardening/cultivation/", uni: "/pages/gardening/cultivation" },
   { web: "/actions/", uni: "/pages/actions/index" },
   { web: "/design-cards/", uni: "/pages/design-cards/index" },

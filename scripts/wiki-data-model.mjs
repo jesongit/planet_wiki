@@ -316,17 +316,36 @@ function supplementalData() {
   };
 }
 
-function starseaData() {
+function starseaData({ maps: mapData, islandTypes = {} }) {
   const resources = new Map(load("starsea-travel").map(island => [island.id, island]));
+  const zones = new Map();
+  const mapped = new Set();
+  for (const { name, background, islands, encounters = [] } of mapData) {
+    for (const { id, x, y, icon } of islands) {
+      zones.set(id, name);
+      if (background && icon && x !== null && y !== null) mapped.add(id);
+    }
+    for (const { islandId } of encounters) zones.set(islandId, name);
+  }
   const islands = load("world").islands.map(({ id, name, nameEn, region, themeRaw }) => ({
-    id, name, nameEn, region: region === "NPC" ? "友邻相关" : region, themeRaw, resources: resources.get(id),
+    id, name, nameEn, region: region === "NPC" ? "友邻相关" : region, themeRaw,
+    zone: zones.get(id), islandType: islandTypes[id], mapped: mapped.has(id), resources: resources.get(id),
   }));
   const names = new Map(islands.map(({ id, name }) => [id, name]));
-  const maps = load("starsea-map").maps.flatMap(({ name, background, islands }) => background ? [{
-    name, background,
-    points: islands.flatMap(({ id, x, y, icon }) => names.has(id) && icon && x !== null && y !== null
-      ? [{ id, x, y, icon, name: names.get(id) }] : []),
-  }] : []);
+  const neighbors = new Map(load("neighbors").map(({ npcId, name }) => [npcId, name]));
+  const maps = mapData.flatMap(({ id, name, background, islands, encounters = [] }) => {
+    if (!background) return [];
+    const points = islands.flatMap(({ id, x, y, icon, unlockVisits }) => {
+      const name = names.get(id);
+      return name && icon && x !== null && y !== null ? [{ id, name, x, y, icon, unlockVisits }] : [];
+    });
+    if (!points.length) return [];
+    return [{
+      id, name, background, points,
+      encounters: encounters.flatMap(({ neighborId, islandId, note }) => neighbors.has(neighborId) && names.has(islandId)
+        ? [{ neighborId, neighbor: neighbors.get(neighborId), island: names.get(islandId), note }] : []),
+    }];
+  });
   const seeds = islands.flatMap(({ id, name, resources }) =>
     [["plants", "岛屿资源"], ["abundanceChest", "丰饶宝箱"]].flatMap(([key, source]) =>
       (resources?.[key] ?? []).filter(item => item.name.endsWith("种子")).map(item =>
@@ -357,7 +376,7 @@ function cultivationData(gardening) {
     });
 }
 
-export function buildVersionedModel() {
+export function buildVersionedModel(starseaMap) {
   const creatures = readCreatures();
   const cooking = cookingData();
   const neighbors = neighborData();
@@ -368,7 +387,7 @@ export function buildVersionedModel() {
   const shop = shopData();
   const { furniture, appearance } = catalogData(neighbors);
   const supplemental = supplementalData();
-  const starseaTravel = starseaData();
+  const starseaTravel = starseaData(starseaMap);
   const searchIndex = buildSearchIndex({
     supplemental, starseaTravel,
     creatures, cooking, neighbors, gardening, achievements, events, world, shop: shop.products, furniture, appearance, avatar,

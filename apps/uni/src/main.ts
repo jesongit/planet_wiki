@@ -2,9 +2,12 @@
 import App from "./App.vue";
 // #ifdef H5
 import "../../../src/styles/global.css";
+import "../../../src/styles/announcement.css";
 import "../../../src/styles/home.css";
 import "../../../src/styles/planting-layouts.css";
 import "../../../src/styles/market-controls.css";
+import "../../../src/styles/market-dialog.css";
+import "../../../src/styles/market-listings.css";
 import "../../../src/styles/share-image.css";
 import "./styles/h5.css";
 import { notFoundPage, stage3Routes, toLegacyUrl, webLocation } from "./shared/routes";
