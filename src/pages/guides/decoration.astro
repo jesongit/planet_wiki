@@ -16,7 +16,7 @@ const homeLabels = {
 const guideData = JSON.stringify({ items, candidates }).replace(/</g, "\\u003c");
 ---
 
-<BaseLayout title="家装设计" description="查看友邻家装要求和小栖地布景清单，挑选家具并查询制作耗材和获取来源。">
+<BaseLayout title="家装设计" description="查看友邻家装要求和小栖地布景清单，按主题匹配度和格连商店参考价挑选家具。">
   <div class="decoration-guide" data-decoration-guide>
     <div class="design-toolbar">
       <GuideSwitcher name="design-kind" label="设计分类" options={groups} />
@@ -50,7 +50,8 @@ const guideData = JSON.stringify({ items, candidates }).replace(/</g, "\\u003c")
             ];
             return (
               <tr data-design-kind={group} data-design-name={plan.title} data-design-type={homeLabel?.text}
-                data-design-neighbor={plan.neighbor ?? ""} id={`${plan.kind}-${plan.id}`} hidden={group !== "habitat"}>
+                data-design-neighbor={plan.neighbor ?? ""} data-design-theme={plan.theme.join("、") || undefined}
+                id={`${plan.kind}-${plan.id}`} hidden={group !== "habitat"}>
                 <th scope="row">
                   <div>
                     <strong class="design-name" title={plan.request || undefined}>{plan.title}</strong>

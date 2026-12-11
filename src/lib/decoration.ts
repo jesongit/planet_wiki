@@ -1,5 +1,6 @@
 import data from "@/data/decoration.json";
 import { codexHasDaily, loadCodexFacts } from "./codex";
+import { furnitureMaterialTags } from "./furniture-properties";
 import { load, questTitles } from "./wiki";
 
 export interface DesignItem {
@@ -8,6 +9,8 @@ export interface DesignItem {
   craftable: boolean;
   sources: string[];
   icon?: string;
+  themeTags?: string[];
+  shopPrice?: number;
   materials: { id: number; name: string; qty: number; icon?: string | null }[];
 }
 
@@ -37,6 +40,10 @@ export function loadDecorationGuide() {
   const gathering = new Map(garden.gathering.map((item) => [item.id, item]));
   const neighbors = new Map(load("neighbors").map((neighbor) => [neighbor.npcId, neighbor.name]));
   const facts = loadCodexFacts();
+  const shopPrices = new Map<number, number>();
+  for (const { itemId, rawField10: price } of load("shop").rows) {
+    if (price > 0 && price < (shopPrices.get(itemId) ?? Infinity)) shopPrices.set(itemId, price);
+  }
   const tasksByItem = new Map<number, Set<string>>();
   for (const task of load("quests").tasks) {
     if (!task.title) continue;
@@ -93,6 +100,11 @@ export function loadDecorationGuide() {
     }
     return items[id] = {
       id, name, craftable, sources: [...sources],
+      themeTags: item && [...new Set([
+        ...(item.furnitureDetails?.defaultColorTags ?? []),
+        ...furnitureMaterialTags(item.furnitureDetails),
+      ])],
+      shopPrice: shopPrices.get(id),
       icon: item?.icon || entry?.icon || recipe?.icon || material?.icon || gathered?.icon || grown?.icon,
       materials: item?.mats.map(({ id, name, qty, icon }) => ({ id, name, qty, icon: icon || materials[id]?.icon })) ?? [],
     };

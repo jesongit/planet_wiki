@@ -114,8 +114,14 @@ const categoryIcons: Record<string, string | undefined> = {
   }
   .design-select :global(.design-clear) { right: 1.5rem; }
   .design-select :global(.market-combo-option) { min-height: 34px; font-size: .95rem; }
-  .design-select :global(.market-combo-option > span:last-child) {
-    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  .design-select :global(.market-combo-option > span:not(.market-quality-icon, .design-option-detail)) {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .design-select :global(.design-option-detail) {
+    display: grid; flex: none; justify-items: end; gap: 2px;
+  }
+  .design-select :global(.design-option-price) {
+    color: var(--ink-muted); font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   @media (max-width: 640px) {
     .design-requirements { --design-control-height: 42px; }
