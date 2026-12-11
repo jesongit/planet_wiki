@@ -1,4 +1,4 @@
-import { supplementalCatalogs } from "./supplemental-catalogs";
+import { groundPlantingOrder, supplementalCatalogs } from "./supplemental-catalogs";
 
 const cookingDimensions = ["quality", "appliance", "dishTags", "stamina", "effects", "clientTierCn"];
 const cookingCollection = { label: "标记", missing: "未标记", done: "已标记" };
@@ -51,7 +51,8 @@ export function compareFilterOptions(kind: string, key: string, a: string, b: st
   const cooking = kind === "cooking" || kind === "cooking-value";
   if (cooking && key === "stamina") return Number(a) - Number(b);
   const order = key === "category" ? categoryOrders[kind]
-    : key === "dishTags" && cooking ? cookingCategoryOrder : undefined;
+    : key === "dishTags" && cooking ? cookingCategoryOrder
+    : key === "planting" ? groundPlantingOrder : undefined;
   if (!order) return 0;
   const first = order.indexOf(a);
   const second = order.indexOf(b);
@@ -103,6 +104,7 @@ export const names: Record<string, string> = {
   group: "大类",
   shelf: "货架",
   set: "套组",
+  planting: "种植",
 };
 
 export const placeholders: Record<string, string> = {

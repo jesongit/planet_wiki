@@ -139,10 +139,10 @@ for (const [id, material] of Object.entries(materialsById)) {
           {effects.map((effect) => <span class="tag tag-xs tag-green">{effect}</span>)}
           {recipe.appliance && <span class:list={["tag", "tag-xs", tagTone("appliance")]}>{formatOptionLabel("appliance", recipe.appliance)}</span>}
           {recipe.clientTierCn && <span class:list={["tag", "tag-xs", tagTone("tier")]}>{recipe.clientTierCn}</span>}
-          {dishStyles && <span class="tag tag-xs tag-green">菜式：{dishStyles}</span>}
-          {recipe.dishTagsMeatVeg.length > 0 && <span class="tag tag-xs">荤素：{recipe.dishTagsMeatVeg.join("、")}</span>}
-          {quality && <span class="tag tag-xs"><i class:list={["tier-dot", `is-${quality.tier}`]} aria-hidden="true"></i>颜色：{quality.label}</span>}
-          {recipe.taste && <span class="tag tag-xs">调味：{recipe.taste}</span>}
+          {dishStyles && <span class="tag tag-xs tag-green">{dishStyles}</span>}
+          {recipe.dishTagsMeatVeg.length > 0 && <span class="tag tag-xs">{recipe.dishTagsMeatVeg.join("、")}</span>}
+          {quality && <span class="tag tag-xs"><i class:list={["tier-dot", `is-${quality.tier}`]} aria-hidden="true"></i>{quality.label}</span>}
+          {recipe.taste && <span class="tag tag-xs">{recipe.taste}</span>}
         </Fragment>
         <Actions slot="head-right" kind="cooking" id={recipe.id} inline showOnLoad />
 
