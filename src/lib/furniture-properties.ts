@@ -1,6 +1,10 @@
 import type { FurnitureItem } from "./wiki";
 import { tagTone } from "./tag-tones";
 
+export function furnitureMaterialTags(details: FurnitureItem["furnitureDetails"]) {
+  return details?.materialDisplayTags?.length ? details.materialDisplayTags : (details?.materialTags ?? []);
+}
+
 export function furnitureProperties(item: FurnitureItem): [string, string][] {
   const details = item.furnitureDetails;
   if (!details) return [];
@@ -11,8 +15,8 @@ export function furnitureProperties(item: FurnitureItem): [string, string][] {
   fields.push(["尺寸", `${fmt(width)}x${fmt(depth)}`]);
   }
   if (details.defaultColorTags?.length) fields.push(["配置默认颜色", details.defaultColorTags.join("、")]);
-  if (details.materialDisplayTags?.length) fields.push(["材质", details.materialDisplayTags.join("、")]);
-  else if (details.materialTags?.length) fields.push(["配置材质", details.materialTags.join("、")]);
+  const materialTags = furnitureMaterialTags(details);
+  if (materialTags.length) fields.push([details.materialDisplayTags?.length ? "材质" : "配置材质", materialTags.join("、")]);
   return fields;
 }
 

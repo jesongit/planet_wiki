@@ -12,7 +12,11 @@ export async function furnitureFilterSource(
   const response = await fetch(indexUrl, { cache: "no-cache" });
   if (!response.ok) throw Error(`Furniture index response ${response.status}`);
   const rows: FurnitureSearchRow[] = await response.json();
-  if (rows.length !== ids.length || rows.some(([id], index) => String(id) !== ids[index])) {
+  if (!Array.isArray(rows) || rows.length !== ids.length || rows.some((row, index) => {
+    if (!Array.isArray(row) || String(row[0]) !== ids[index]) return true;
+    const [, , , , , , , , , subcategory, color, material] = row;
+    return [subcategory, color, material].some((value) => typeof value !== "string");
+  })) {
     throw new FurnitureCatalogChanged("Furniture index does not match catalog");
   }
 
