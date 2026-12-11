@@ -5724,8 +5724,15 @@ body:has(dialog[open]) {
   margin-top: 14px;
 }
 
+.panel-search-box {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
 .panel-search-box .input-box {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   font-size: 14.5px;
   padding: 11px 15px;
 }
@@ -7323,6 +7330,16 @@ body {
   border-radius: 0;
   font-size: 13px;
   box-shadow: none !important;
+}
+
+.search-submit {
+  flex: none;
+  white-space: nowrap;
+}
+
+.filter-search-box .search-submit {
+  min-height: 30px;
+  padding: 0 12px;
 }
 
 .filter-clear-btn {

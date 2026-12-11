@@ -157,7 +157,9 @@ function boot(root: HTMLElement) {
   const loadError = root.querySelector<HTMLElement>("[data-consignment-error]")!;
   const noMatch = root.querySelector<HTMLElement>("[data-consignment-no-match]")!;
   const filterPanel = root.querySelector<HTMLElement>("[data-market-filters]")!;
-  const search = filterPanel.querySelector<HTMLInputElement>("[data-search]")!;
+  const searchForm = filterPanel.querySelector<HTMLFormElement>(".filter-search-box")!;
+  const search = searchForm.querySelector<HTMLInputElement>("[data-search]")!;
+  const clearSearch = searchForm.querySelector<HTMLButtonElement>("[data-clear-search]")!;
   const tabs = filterPanel.querySelector<HTMLElement>("[data-tabs]")!;
   const pager = filterPanel.querySelector<HTMLElement>("[data-market-pager]")!;
   const pageLabel = pager.querySelector<HTMLElement>("[data-page-label]")!;
@@ -170,6 +172,7 @@ function boot(root: HTMLElement) {
   let feed: Feed | undefined;
   let groups: ListingGroup[] = [];
   let category = FIRST_CATEGORY;
+  let submittedQuery = "";
   let page = 1;
   const selectedTraits = new Set<Trait>();
   let editing: OwnedListing | undefined;
@@ -225,7 +228,7 @@ function boot(root: HTMLElement) {
     button.addEventListener("click", () => {
       category = value;
       search.value = "";
-      changePage(1);
+      submitSearch("");
     });
     tabs.append(button);
     return { value, button };
@@ -244,11 +247,25 @@ function boot(root: HTMLElement) {
     });
     traits.append(button);
   }
-  let searchTimer: number | undefined;
-  search.addEventListener("input", () => {
-    window.clearTimeout(searchTimer);
-    searchTimer = window.setTimeout(() => changePage(1), 160);
+  function syncClearSearch() {
+    clearSearch.hidden = !search.value && !submittedQuery;
+  }
+
+  function submitSearch(query: string) {
+    submittedQuery = query;
+    syncClearSearch();
+    changePage(1);
+  }
+
+  search.addEventListener("input", syncClearSearch);
+  searchForm.addEventListener("submit", () => submitSearch(search.value.trim()));
+  clearSearch.addEventListener("click", () => {
+    search.value = "";
+    submitSearch("");
+    search.focus();
   });
+  window.addEventListener("pageshow", syncClearSearch);
+  syncClearSearch();
   prevPage.addEventListener("click", () => changePage(page - 1, true));
   nextPage.addEventListener("click", () => changePage(page + 1, true));
 
@@ -588,14 +605,13 @@ function boot(root: HTMLElement) {
   }
 
   function render(preview?: ConsignmentQuotePage[]) {
-    const query = search.value.trim();
     for (const { value, button } of categoryButtons) {
-      const active = !query && category === value;
+      const active = !submittedQuery && category === value;
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
     }
-    const { matches: matchesQuery } = nameSearchQuery(query);
-    const matches = groups.filter((group) => (query || group.item.category === category)
+    const { matches: matchesQuery } = nameSearchQuery(submittedQuery);
+    const matches = groups.filter((group) => (submittedQuery || group.item.category === category)
       && matchesQuery(group.item.name)
       && (!selectedTraits.size || [...selectedTraits].some((trait) => hasTrait(group, trait))));
     const pages = Math.ceil(matches.length / PAGE_SIZE);

@@ -18,8 +18,10 @@ export function initCatalogFilters(root: HTMLElement) {
     filters(root);
     return;
   }
-  const input = root.querySelector<HTMLInputElement>('input[type="search"]')!;
-  input.value = catalogSearchQuery(location.search) || input.value;
+  const searchForm = root.querySelector<HTMLFormElement>(".filter-search-box")!;
+  const input = searchForm.querySelector<HTMLInputElement>('input[type="search"]')!;
+  let query = catalogSearchQuery(location.search);
+  if (query) input.value = query;
   const clear = root.querySelector<HTMLButtonElement>(".filter-clear-btn")!;
   const reset = root.querySelector<HTMLButtonElement>(".filter-reset-btn")!;
   const output = root.querySelector<HTMLOutputElement>(".count-badge")!;
@@ -174,12 +176,13 @@ export function initCatalogFilters(root: HTMLElement) {
       const { furnitureFilterSource } = await import("./furniture-filter-source");
       const source = await furnitureFilterSource(indexHref, itemIds, grid, status, retry);
       status.hidden = true;
-      if (!input.value.trim() && !pendingClicks.length) return;
+      if (!query && !pendingClicks.length) return;
       const wasCollapsed = collapsible.hidden;
       root.removeEventListener("click", onClick);
-      input.removeEventListener("input", onInput);
+      input.removeEventListener("input", syncClear);
+      searchForm.removeEventListener("submit", onSubmit);
       window.removeEventListener("hashchange", followHash);
-      filters(root, input.value, undefined, source);
+      filters(root, query, undefined, source);
       if (wasCollapsed !== collapsible.hidden) collapse.click();
       pendingClicks.splice(0).forEach((button) => button.click());
     } catch (error) {
@@ -213,10 +216,11 @@ export function initCatalogFilters(root: HTMLElement) {
       if (!full?.querySelector("[data-name]")) throw Error("Missing catalog entries");
       const wasCollapsed = collapsible.hidden;
       root.removeEventListener("click", onClick);
-      input.removeEventListener("input", onInput);
+      input.removeEventListener("input", syncClear);
+      searchForm.removeEventListener("submit", onSubmit);
       searchAll.remove();
       window.removeEventListener("hashchange", followHash);
-      filters(root, input.value, full);
+      filters(root, query, full);
       if (wasCollapsed !== collapsible.hidden) collapse.click();
       pendingClicks.splice(0).forEach((button) => button.click());
       status.hidden = true;
@@ -233,8 +237,8 @@ export function initCatalogFilters(root: HTMLElement) {
     if (button === collapse) {
       showCollapse(!collapsible.hidden);
     } else if (button === clear || button === reset) {
-      input.value = "";
-      clear.hidden = true;
+      input.value = query = "";
+      syncClear();
       clearSearch();
       input.focus();
     } else if (button?.matches(".filter-pill, .filter-now-btn")) {
@@ -243,19 +247,25 @@ export function initCatalogFilters(root: HTMLElement) {
     }
   }
 
-  function onInput() {
-    clear.hidden = !input.value.trim();
-    if (clear.hidden) clearSearch();
-    else loadAll();
+  function syncClear() {
+    clear.hidden = !input.value.trim() && !query;
+  }
+
+  function onSubmit(event: SubmitEvent) {
+    event.preventDefault();
+    query = input.value.trim();
+    syncClear();
+    if (query) loadAll();
+    else clearSearch();
   }
 
   showCollapse(matchMedia("(max-width: 760px)").matches);
   root.addEventListener("click", onClick);
-  input.addEventListener("input", onInput);
+  input.addEventListener("input", syncClear);
+  searchForm.addEventListener("submit", onSubmit);
   window.addEventListener("hashchange", followHash);
   followHash();
-  const query = input.value.trim();
-  clear.hidden = !query;
+  syncClear();
   if (loading || (kind === "creatures" && new URLSearchParams(location.search).get("now") === "1")) {
     loadAll();
   } else if (query) {

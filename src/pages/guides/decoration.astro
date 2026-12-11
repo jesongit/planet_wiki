@@ -20,8 +20,11 @@ const guideData = JSON.stringify({ items, candidates }).replace(/</g, "\\u003c")
   <div class="decoration-guide" data-decoration-guide>
     <div class="design-toolbar">
       <GuideSwitcher name="design-kind" label="设计分类" options={groups} />
-      <input class="market-input design-search" type="search" data-design-search
-        aria-label="搜索设计名称或友邻" placeholder="搜索设计名称或友邻" />
+      <form class="design-search-form" role="search">
+        <input class="market-input" type="search" data-design-search enterkeyhint="search"
+          aria-label="搜索设计名称或友邻" placeholder="搜索设计名称或友邻" />
+        <button class="btn btn-primary btn-sm search-submit" type="submit">搜索</button>
+      </form>
     </div>
     <div class="design-table-scroll" tabindex="0" role="region" aria-label="家装设计清单">
       <table class="design-table">
@@ -117,7 +120,9 @@ const guideData = JSON.stringify({ items, candidates }).replace(/</g, "\\u003c")
     display: flex; align-items: center; gap: .65rem;
     justify-content: space-between; flex-wrap: wrap; margin-bottom: 1rem;
   }
-  .design-search { width: min(100%, 18rem); }
+  .design-search-form {
+    width: min(100%, 18rem); display: flex; align-items: center; gap: 8px;
+  }
   .design-table-scroll { overflow-x: auto; border: 1px solid var(--line-soft); border-radius: 12px; }
   .design-table {
     width: 100%; min-width: 720px; table-layout: fixed;
@@ -156,7 +161,7 @@ const guideData = JSON.stringify({ items, candidates }).replace(/</g, "\\u003c")
   .design-total-group + .design-total-group { margin-top: .45rem; }
   [hidden] { display: none !important; }
   @media (max-width: 640px) {
-    .design-search { width: 100%; }
+    .design-search-form { width: 100%; }
     .design-material-column { width: 12rem; }
   }
 </style>
