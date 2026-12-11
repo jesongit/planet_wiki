@@ -19,6 +19,7 @@ import { onRequestPost as reportHandler } from "../functions/api/market/report.t
 import { onRequestPost as sessionHandler } from "../functions/api/mp/session.ts";
 import { signMpSession, verifyMpSession } from "../functions/_lib/mp-session.ts";
 import { RATE_LIMIT_WINDOW_MS } from "../functions/_lib/http.ts";
+import { shopPageCacheKey } from "../functions/_lib/list-cache.ts";
 import { resetSchemaCache } from "../functions/_lib/schema.ts";
 
 // 加载 uni 条件编译后的客户端。两套模块各用自己的会话和 Vue 状态。
@@ -85,7 +86,7 @@ const oldV4 = {
   wishlist: [wish], craftBag: { 1001: 4 }, creatureStars: { 1: 1, 2: 2, 3: 3, 4: 0 },
 };
 const packedV4 = [4, oldV4.dataVersion, [["creatures", "BBB"], ["furniture", "pf"]],
-  [], {}, oldV4.creatureStars];
+  [[wish.kind, wish.id, wish.name, wish.sub, wish.href, wish.icon, wish.tags, wish.tagColors]], oldV4.craftBag, oldV4.creatureStars];
 const migratedV4 = {
   version: 5, dataVersion: oldV4.dataVersion, collected: oldV4.collected,
   creatureStars: oldV4.creatureStars, cookingStars: {},
@@ -173,19 +174,48 @@ test("损坏内容、zlib 校验和、无效 UTF-8 和超过 16 MiB 解压上限
   ]))), migrated);
 });
 
+test("双端直接标记星级、更新星级和取消标记，兼容没有星级的旧记录", t => {
+  const { failOn } = localStores(t);
+  for (const client of [h5, mp]) {
+    client.restoreJournal(migrated);
+    client.toggleCreatureStar(1, 1);
+    client.toggleCookingStar(9, 1);
+    assert.equal(client.isCollected("creatures", 1), false);
+    assert.equal(client.isCollected("cooking", 9), false);
+
+    for (const [kind, field, toggle, max] of [
+      ["creatures", "creatureStars", client.toggleCreatureStar, 3],
+      ["cooking", "cookingStars", client.toggleCookingStar, 4],
+    ]) {
+      failOn(field === "creatureStars" ? "pp_wiki_creature_stars" : "pp_wiki_cooking_stars");
+      assert.throws(() => toggle(99, max));
+      client.reloadJournal();
+      assert.equal(client.isCollected(kind, 99), false);
+      toggle(99, max);
+      assert.equal(client.isCollected(kind, 99), true);
+      assert.equal(client.state[field][99], max);
+      toggle(99, 2);
+      assert.equal(client.state[field][99], 2);
+      toggle(99, 2);
+      client.reloadJournal();
+      assert.equal(client.isCollected(kind, 99), false);
+      assert.equal(client.state[field][99], undefined);
+    }
+  }
+});
+
 test("双端文件和链接预览、取消、合并、覆盖与写入回滚", async t => {
   const { web, mini, failOn, uni } = localStores(t);
   uni.chooseMessageFile = async () => ({ tempFiles: [{ size: 512, path: "backup.json" }] });
   uni.getFileSystemManager = () => ({ readFileSync: () => JSON.stringify(v5) });
   for (const [client, panel, storage] of [[h5, h5Panel, web], [mp, mpPanel, mini]]) {
     client.restoreJournal(migrated);
-    client.setCookingStar(9, 2);
+    client.toggleCookingStar(9, 2);
     client.setCraftBagQty(1001, 3);
-    client.toggleWishlist(wish);
     const before = [...storage];
     const snapshot = plain(client.journalSnapshot("1780800"));
     assert.equal(snapshot.version, 5);
-    assert.ok(!("wishlist" in snapshot || "craftBag" in snapshot));
+    assert.ok(!("craftBag" in snapshot));
     if (panel.readFile) {
       panel.readFile({ target: { files: [{ size: 512, text: async () => JSON.stringify(v5) }] } });
       await new Promise(resolve => setImmediate(resolve));
@@ -214,7 +244,6 @@ test("双端文件和链接预览、取消、合并、覆盖与写入回滚", as
     client.reloadJournal();
     assert.deepEqual(journalFields(plain(client.state)), journalFields(v5));
     assert.deepEqual(plain(client.state.craftBag), { 1001: 3 });
-    assert.deepEqual(plain(client.state.wishlist), [wish]);
     panel.mode.value = "merge";
   }
   const profile = { nick: "脱敏谷民", starCode: "STAR", uid: "000123" };
@@ -245,6 +274,9 @@ const handlers = new Map([
   ["GET /api/market/import", sync.onRequestGet], ["POST /api/market/import", sync.onRequestPost],
   ["POST /api/mp/session", sessionHandler],
 ]);
+const lastProduct = { itemId: 226, name: "星海种子", icon: null, price: 30, tabs: ["种子 & 花卉"] };
+const extraProducts = Array.from({ length: 23 }, (_, i) =>
+  ({ itemId: 203 + i, name: `新品 ${i + 1}`, icon: null, price: 30, tabs: ["家具"] }));
 const catalog = {
   version: 1, crops: { priceMin: 1, priceMax: 99, galaxies: [], crops: [
     { cropId: 101, name: "云麦", icon: null, galaxyId: null, priceMin: 10, priceMax: 90 },
@@ -253,6 +285,7 @@ const catalog = {
   shop: { items: [
     { itemId: 201, name: "星灯", icon: null, price: 30, tabs: ["家具"] },
     { itemId: 202, name: "星椅", icon: null, price: 40, tabs: ["家具"] },
+    ...extraProducts, lastProduct,
   ] },
 };
 
@@ -399,9 +432,39 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   assert.ok((await h5Market.marketList("crops")).posts.some(row => row.id === miniPost.id && row.entries[0].price === 29));
   const shopPost = (await mpMarket.publishShop({ profile: mpProfile, items: [{ itemId: 201 }] })).post;
   assert.equal((await mpMarket.publishShop({ profile: mpProfile, items: [{ itemId: 202, inside: true }] })).post.id, shopPost.id);
-  assert.deepEqual((await h5Market.marketList("shop")).posts[0].items.map(item => item.itemId), [201, 202]);
-  assert.deepEqual((await h5Market.marketList("shop")).posts[0].profile, mpProfile);
-  assert.equal((await h5Market.marketList("shop")).posts[0].items.find(item => item.itemId === 202).inside, true);
+  const initialShop = await h5Market.fetchShopPage();
+  assert.deepEqual(initialShop.itemIds, [201, 202]);
+  assert.deepEqual(initialShop.posts[0].items.map(item => item.itemId), [201, 202]);
+  assert.deepEqual(initialShop.posts[0].profile, mpProfile);
+  assert.equal(initialShop.posts[0].items.find(item => item.itemId === 202).inside, true);
+  await h5Market.publishShop({ profile, items: [{ itemId: 201 }, ...extraProducts, lastProduct]
+    .map(({ itemId }) => ({ itemId })) });
+  const firstShopPage = await mpMarket.fetchShopPage();
+  const secondShopPage = await h5Market.fetchShopPage({ page: firstShopPage.page + 1 });
+  assert.equal(firstShopPage.page, 1);
+  assert.equal(firstShopPage.itemIds.length, firstShopPage.pageSize);
+  assert.equal(secondShopPage.page, 2);
+  assert.equal(firstShopPage.matchedItems, 26);
+  assert.equal(secondShopPage.matchedItems, 26);
+  assert.deepEqual(secondShopPage.totals, { posts: 2, items: 26 });
+  assert.deepEqual([...firstShopPage.itemIds, ...secondShopPage.itemIds], catalog.shop.items.map(({ itemId }) => itemId));
+  for (const page of [firstShopPage, secondShopPage]) {
+    assert.deepEqual(new Set(page.posts.flatMap(({ items }) => items.map(({ itemId }) => itemId))), new Set(page.itemIds));
+  }
+  const shelf = lastProduct.tabs[0];
+  assert.deepEqual((await mpMarket.fetchShopPage({ shelf, q: "星海种子" })).itemIds, [lastProduct.itemId]);
+  assert.deepEqual((await h5Market.fetchShopPage({ q: "星海种子", page: 2 })).itemIds, [lastProduct.itemId]);
+  assert.deepEqual((await h5Market.fetchShopPage({ shelf, q: "云麦" })).itemIds, []);
+  assert.deepEqual((await mpMarket.fetchShopPage({ shelf, seed: lastProduct.itemId, q: "云麦" })).itemIds, [lastProduct.itemId]);
+  const sellerSearch = await h5Market.fetchShopPage({ q: mpProfile.starCode });
+  assert.deepEqual(sellerSearch.itemIds, [201, 202]);
+  assert.equal(sellerSearch.posts.length, 2);
+  const shopKey = shopPageCacheKey(firstShopPage.period);
+  const cachedShop = JSON.parse(kv.get(shopKey));
+  cachedShop.data.matchedItems = 99;
+  kv.set(shopKey, JSON.stringify(cachedShop));
+  assert.equal((await h5Market.fetchShopPage()).matchedItems, 99);
+  assert.equal((await mpMarket.fetchShopPage({ fresh: true })).matchedItems, 26);
   t.mock.timers.tick(1);
   const conflict = { ...miniQuote, entries: [{ cropId: 102, price: 51 }] };
   await assert.rejects(mpMarket.publishCrops(conflict), { status: 409, code: "REPLACE_CONFIRM" });
@@ -489,6 +552,10 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   assert.equal(overnight.resetAt, "2026-12-07T22:00:00.000Z");
   t.mock.timers.setTime(Date.parse(overnight.resetAt));
   assert.equal((await mpMarket.marketState()).crop.period, "2026-12-08-0");
+  const newShopPeriod = await mpMarket.fetchShopPage({ page: 2 });
+  assert.notEqual(newShopPeriod.period, firstShopPage.period);
+  assert.equal(newShopPeriod.page, 1);
+  assert.deepEqual(newShopPeriod.itemIds, []);
   await assert.rejects(mpMarket.consignmentQuotes([group], directory.period), { status: 409, code: "PERIOD_CHANGED" });
 });
 

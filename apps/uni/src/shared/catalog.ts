@@ -4,6 +4,9 @@ import { itemQuality } from "../../../../src/lib/catalog-quality";
 export type { CatalogKind };
 
 export interface CodexFacts {
+  points?: number;
+  suite?: { name: string };
+  activity?: string;
   sources: string[];
   objectives: string[];
   milestones: string[];
@@ -34,6 +37,13 @@ export interface CatalogItem extends ItemSummary {
   setName: string;
   decorQualityRank?: number;
   inHomepageCodex: boolean;
+  catalogRank?: number;
+  propertyTags?: { text: string; tone: string }[];
+  acquire?: string[];
+  acquirePending?: boolean;
+  daily?: boolean;
+  shopTitle?: string;
+  mats?: CatalogDetail["mats"];
   chunk: number;
 }
 
@@ -56,11 +66,14 @@ export interface CatalogDetail extends ItemSummary {
 export interface CatalogSet extends ItemSummary {
   desc: string;
   iconBig?: string;
+  decorQualityRank?: number;
   members: ItemSummary[];
+  outsideCount?: number;
+  frames?: string[];
 }
 
 export const catalogOrder = (a: CatalogItem, b: CatalogItem) =>
-  Number(b.inHomepageCodex) - Number(a.inHomepageCodex) || a.id - b.id;
+  (a.catalogRank ?? Infinity) - (b.catalogRank ?? Infinity) || Number(b.inHomepageCodex) - Number(a.inHomepageCodex) || a.id - b.id;
 
 export const catalogCategory = (item: CatalogItem) => item.catalogCategory || item.category || item.group;
 export const catalogQuality = (item: CatalogItem) => itemQuality(item.decorQualityRank)?.label;

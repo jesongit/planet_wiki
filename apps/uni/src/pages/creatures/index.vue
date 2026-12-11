@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import { catalogPageHref, catalogPageSize, catalogPageRows, type CatalogPage } from "../../../../../src/lib/catalog-page";
-import { buildFilterRows } from "../../../../../src/lib/filter-options";
+import { buildFilterRows, type PillData } from "../../../../../src/lib/filter-options";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import CreatureActions from "./CreatureActions.vue";
@@ -13,6 +13,7 @@ import {
 } from "../../shared/creatures";
 import CatalogCard from "../../components/CatalogCard.vue";
 import { loadVersionedData } from "../../shared/data";
+import { filterPillActive, filterPillLabel, filterPillValue } from "../../shared/filters";
 import { gameClock } from "../../shared/home";
 import { isCollected } from "../../shared/journal";
 import { creatureDetailUrl, pageOptions } from "../../shared/routes";
@@ -22,12 +23,11 @@ const loading = ref(true);
 const error = ref(false);
 const keyword = ref("");
 const nowOnly = ref(false);
-const picks = reactive<Record<string, string>>({ collect: "all", sort: "id" });
+const picks = reactive<Record<string, string>>({});
 const filtersOpen = ref(false);
 const page = ref<CatalogPage>(1);
 const routePage = (number: number) => catalogPageHref("creatures", number);
-const filtered = computed(() => Boolean(keyword.value.trim() || nowOnly.value || Object.entries(picks).some(
-  ([key, value]) => value && value !== ({ collect: "all", sort: "id" } as Record<string, string>)[key])));
+const filtered = computed(() => Boolean(keyword.value.trim() || nowOnly.value || Object.values(picks).some(Boolean)));
 watch([keyword, nowOnly, picks], () => { if (page.value !== "all") page.value = 1; }, { flush: "sync" });
 const collected = (id: number) => isCollected("creatures", id);
 const rows = computed(() => buildFilterRows("creatures", creatures.value.map(animal => ({
@@ -42,20 +42,27 @@ const visible = computed(() => {
   const candidates = nowOnly.value ? creatures.value.filter(animal => !collected(animal.id)
     && (!animal.time || /全天|任意/.test(animal.time) || animal.time.includes(clock.period))
     && (!animal.season || /全年|任意/.test(animal.season) || animal.season.includes(clock.season))) : creatures.value;
-  const matching = filterCreatures(candidates, { ...picks, keyword: keyword.value, collect: picks.collect as "all" | "done" | "missing" }, collected);
-  return picks.sort === "id" ? matching : sortCreatures(matching, picks.sort as CreatureSort, undefined, collected);
+  const matching = filterCreatures(candidates, { ...picks, keyword: keyword.value }, collected);
+  const [field, direction] = (picks.sort ?? "").split(":");
+  return field ? sortCreatures(matching, field as CreatureSort, direction === "desc" ? "desc" : "asc", collected) : matching;
 });
 
 const pages = computed(() => Math.ceil(visible.value.length / catalogPageSize));
 
 function toggleNow() {
   nowOnly.value = !nowOnly.value;
-  if (nowOnly.value && picks.collect === "done") picks.collect = "all";
+  if (nowOnly.value && picks.collect === "done") picks.collect = "";
 }
 
-function selectFilter(key: string, value: string) {
-  picks[key] = value;
-  if (key === "collect" && value === "done") nowOnly.value = false;
+function selectFilter(key: string, pill: PillData) {
+  picks[key] = filterPillValue(pill, picks[key]);
+  if (key === "collect" && picks.collect === "done") nowOnly.value = false;
+}
+
+function resetFilters() {
+  keyword.value = "";
+  nowOnly.value = false;
+  for (const dim of Object.keys(picks)) delete picks[dim];
 }
 
 async function load() {
@@ -90,6 +97,7 @@ onLoad(options => {
           <button type="button" class="filter-now-btn" :class="{ active: nowOnly }" :aria-pressed="nowOnly" @click="toggleNow">⚡ 此刻可抓</button>
           <button type="button" class="filter-collapse-btn" :aria-expanded="filtersOpen"
             @click="filtersOpen = !filtersOpen">{{ filtersOpen ? "收起筛选 ▴" : "展开筛选 ▾" }}</button>
+          <button v-if="filtered" type="button" class="filter-reset-btn" @click="resetFilters">重置筛选</button>
           <text v-if="!loading && !error" class="count-badge">共 {{ visible.length }} / {{ creatures.length }}</text>
         </view>
       </view>
@@ -97,8 +105,8 @@ onLoad(options => {
         <text class="filter-group-label">{{ weather.label }}</text>
         <view class="filter-group-pills">
           <button v-for="pill in weather.pills" :key="pill.val" type="button" class="filter-pill"
-            :class="{ active: (picks.weather || '') === pill.val }" :aria-pressed="(picks.weather || '') === pill.val"
-            @click="selectFilter('weather', pill.val)">{{ pill.label }}</button>
+            :class="{ active: filterPillActive(pill, picks.weather) }" :aria-pressed="filterPillActive(pill, picks.weather)"
+            @click="selectFilter('weather', pill)">{{ pill.label }}</button>
         </view>
       </view>
       <view v-if="filtersOpen" class="filter-collapsible" data-ready>
@@ -108,8 +116,8 @@ onLoad(options => {
             <text class="filter-group-label">{{ row.label }}</text>
             <view class="filter-group-pills" :class="{ 'is-many': row.many }" role="group" :aria-label="row.aria">
               <button v-for="pill in row.pills" :key="pill.val" type="button" class="filter-pill"
-                :class="{ active: (picks[row.dim] || '') === pill.val }" :aria-pressed="(picks[row.dim] || '') === pill.val"
-                @click="selectFilter(row.dim, pill.val)"><i v-if="pill.dot" class="tier-dot" :class="pill.dot" />{{ pill.label }}</button>
+                :class="{ active: filterPillActive(pill, picks[row.dim]) }" :aria-pressed="filterPillActive(pill, picks[row.dim])"
+                @click="selectFilter(row.dim, pill)"><i v-if="pill.dot" class="tier-dot" :class="pill.dot" />{{ filterPillLabel(pill, picks[row.dim]) }}</button>
             </view>
           </view>
         </view>
@@ -130,7 +138,7 @@ onLoad(options => {
         <template #sub>
           <text v-for="tag in creatureListTags(animal)" :key="tag" class="tag tag-xs tag-blue">{{ tag }}</text>
         </template>
-        <template #head-right><CreatureActions compact :id="animal.id" :scores="animal.codexStarScores?.totals" /></template>
+        <template #head-right><CreatureActions inline :id="animal.id" :scores="animal.codexStarScores?.totals" :outside-codex="!animal.inHomepageCodex" /></template>
         <p v-if="animal.desc" class="card-desc">{{ animal.desc }}</p>
       </CatalogCard>
     </view>

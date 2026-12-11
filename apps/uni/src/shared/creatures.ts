@@ -1,8 +1,7 @@
 import { creatureSizeLabel, creatureScoreLabel, shortRegion, shortHabitat, shortWeather } from "../../../../src/lib/wiki-pure.ts";
 import { creatureQuality } from "../../../../src/lib/creature-quality.ts";
-import { CREATURE_STAR_LEVELS, type CreatureStar } from "../../../../src/lib/journal-backup.ts";
-
-export { creatureQuality, CREATURE_STAR_LEVELS, type CreatureStar };
+import { facetMatches } from "./filters.ts";
+export { creatureQuality };
 
 type CreatureData = (typeof import("../../../../public/data/creatures.json"))[number];
 type CodexRow = (ReturnType<typeof import("../../../../src/lib/wiki.ts").load<"codex">>)[number];
@@ -41,7 +40,7 @@ type CreatureDimension = keyof typeof creatureDimensions;
 type Collected = (id: number) => boolean;
 type CreatureFilters = Partial<Record<CreatureDimension, string>> & {
   keyword?: string;
-  collect?: "all" | "done" | "missing";
+  collect?: string;
 };
 
 export const creatureDisplayNumber = (animal: Creature) => animal.creatureDisplayNumber
@@ -52,15 +51,14 @@ export function filterCreatures(creatures: Creature[], filters: CreatureFilters,
   const terms = (filters.keyword ?? "").trim().toLowerCase().split(/\s+/).filter(Boolean);
   const dimensions = (Object.keys(creatureDimensions) as CreatureDimension[]).filter(key => filters[key]);
   return creatures.filter(animal => {
-    if (filters.collect === "done" && !collected(animal.id)) return false;
-    if (filters.collect === "missing" && collected(animal.id)) return false;
+    if (!facetMatches(filters.collect, collected(animal.id) ? "done" : "missing")) return false;
     const search = [animal.name, animal.en, animal.id, creatureDisplayNumber(animal), animal.creatureDisplayNumber?.number]
       .join(" ").toLowerCase();
     if (!terms.every(term => search.includes(term))) return false;
     return dimensions.every(key => {
       const value = creatureDimensions[key].value(animal);
-      if (key === "season" && creatureSeasons.includes(filters.season!) && /全年|任意/.test(value)) return true;
-      return value.split("、").includes(filters[key]!);
+      if (key === "season" && /全年|任意/.test(value)) return facetMatches(filters.season, creatureSeasons);
+      return facetMatches(filters[key], value);
     });
   });
 }
@@ -83,10 +81,6 @@ export function sortCreatures(
   }[field];
   const sign = direction === "asc" ? 1 : -1;
   return [...creatures].sort((a, b) => sign * compare(a, b) || a.id - b.id);
-}
-
-export function nextCreatureStar(current: CreatureStar | 0, clicked: CreatureStar): CreatureStar {
-  return current >= clicked ? CREATURE_STAR_LEVELS[clicked - 2] ?? 1 : clicked;
 }
 
 export function creatureListTags(animal: Creature) {

@@ -60,11 +60,6 @@ uni-textarea .uni-textarea-textarea {
   flex: none;
 }
 
-.header-search-pill > svg {
-  width: 15px;
-  height: 15px;
-}
-
 .brand-fallback {
   display: flex;
   align-items: center;
@@ -74,10 +69,6 @@ uni-textarea .uni-textarea-textarea {
 
 @media (max-width: 560px) {
   .brand-fallback { height: 28px; }
-}
-
-.header-tools [data-journal-tool="wishlist"] {
-  display: none;
 }
 
 .codex-hub .codex-hub-icon {
@@ -146,4 +137,38 @@ uni-textarea .uni-textarea-textarea {
 .home-left-codes .today-block-title > uni-image {
   width: 20px;
   height: 20px;
+}
+
+.guide-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem;
+  width: fit-content;
+  margin: 0;
+  padding: .22rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--paper-warm);
+}
+
+.guide-switcher-tab {
+  padding: .4rem .75rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.guide-switcher-tab[aria-pressed="true"] {
+  background: var(--paper-card);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 1px 3px #0002;
+}
+
+@media (max-width: 460px) {
+  [data-filters="flowers"] .filter-search-row { flex-wrap: wrap; }
+  .event-poster .event-poster-hero { min-height: 227.5px; }
 }

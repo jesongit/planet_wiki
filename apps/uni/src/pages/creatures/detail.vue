@@ -17,6 +17,8 @@ const loading = ref(true);
 const error = ref(false);
 const animal = computed(() => creatures.value.find(item => item.id === id.value));
 const detail = computed(() => animal.value && creatureDetail(animal.value, creatures.value));
+const facts = computed(() => animal.value?.codexFacts?.specs.filter(([label]) => label !== "所属套组") ?? []);
+const suite = computed(() => animal.value?.codexFacts?.specs.find(([label]) => label === "所属套组")?.[1]);
 
 async function load() {
   loading.value = true;
@@ -50,18 +52,22 @@ onLoad(options => {
         <view class="detail-hero-grid">
           <view class="detail-hero-media">
             <view class="thumb-box thumb-xl">
-              <image v-if="animal.iconBig || animal.icon" class="wiki-hero-image" :src="asset(animal.iconBig || animal.icon)" mode="aspectFit" />
+              <!-- #ifdef H5 --><img v-if="animal.iconBig || animal.icon" :src="asset(animal.iconBig || animal.icon)" :alt="animal.name" /><!-- #endif -->
+              <!-- #ifndef H5 --><image v-if="animal.iconBig || animal.icon" class="wiki-hero-image" :src="asset(animal.iconBig || animal.icon)" mode="aspectFit" /><!-- #endif -->
             </view>
           </view>
           <view class="detail-hero-info">
             <view class="detail-title-bar">
               <h1 class="detail-entry-title">{{ animal.name }}</h1>
               <text v-if="animal.en" class="detail-entry-en">{{ animal.en }}</text>
-              <view class="detail-action-bar"><CreatureActions :id="animal.id" :scores="animal.codexStarScores?.totals" /></view>
+              <view class="detail-action-bar">
+                <CreatureActions :id="animal.id" :scores="animal.codexStarScores?.totals" :outside-codex="!animal.inHomepageCodex" />
+              </view>
             </view>
             <view class="card-meta">
               <text v-for="(tag, index) in detail.tags" :key="tag" class="tag"
-                :class="['tag-blue', 'tag-green', 'tag-gold', 'tag-purple'][index % 4]">{{ tag }}</text>
+                :class="['tag-blue', 'tag-gold', 'tag-green', 'tag-purple'][index % 4]">{{ tag }}</text>
+              <WikiLink class="tag tag-link" :href="creatureIndexUrl">← 返回动物图鉴</WikiLink>
             </view>
             <blockquote v-if="animal.desc" class="storybook-quote">{{ animal.desc }}</blockquote>
             <view class="kv-grid">
@@ -81,6 +87,24 @@ onLoad(options => {
 
       <section v-if="animal.codexFacts || detail.itemDescription" class="detail-section">
         <h3>拾光收藏</h3>
+        <!-- #ifdef H5 -->
+        <div v-if="facts.length" class="kv-grid">
+          <div v-for="[label, value] in facts" :key="label" class="kv-item"><div class="kv-label">{{ label }}</div>
+            <div class="kv-val codex-fact-lines"><span v-for="line in value.split('；')" :key="line">{{ line }}</span></div>
+          </div>
+        </div>
+        <div v-if="suite" class="card-meta codex-fact-suite"><span class="kv-label">所属套组</span><span class="tag tag-xs tag-purple">{{ suite }}</span></div>
+        <template v-if="animal.codexFacts">
+          <ul v-if="animal.codexFacts.objectives.length" class="detail-text codex-fact-list"><li><strong>研究课题</strong></li>
+            <li v-for="line in animal.codexFacts.objectives" :key="line">{{ line }}</li></ul>
+          <p v-if="animal.codexFacts.objectives.length || animal.codexFacts.milestones.length" class="detail-text codex-fact-note">{{ codexResearchNote }}</p>
+          <ul v-if="animal.codexFacts.milestones.length" class="detail-text codex-fact-list"><li><strong>课题档位</strong></li>
+            <li v-for="line in animal.codexFacts.milestones" :key="line">{{ line }}</li></ul>
+          <ul v-if="animal.codexFacts.researchPools.length" class="detail-text codex-fact-list"><li><strong>研究配置引用的奖励池</strong></li>
+            <li v-for="line in animal.codexFacts.researchPools" :key="line">{{ line }}</li></ul>
+        </template>
+        <!-- #endif -->
+        <!-- #ifndef H5 -->
         <view v-if="animal.codexFacts" class="kv-grid">
           <view v-for="[label, value] in animal.codexFacts.specs" :key="label" class="kv-item">
             <text class="kv-label">{{ label }}</text>
@@ -102,6 +126,7 @@ onLoad(options => {
             <view v-for="text in animal.codexFacts.researchPools" :key="text">{{ text }}</view>
           </view>
         </template>
+        <!-- #endif -->
         <view v-if="detail.itemDescription" class="creature-copy">{{ detail.itemDescription }}</view>
       </section>
 
@@ -149,4 +174,10 @@ onLoad(options => {
 .fact-label { font-weight: 800; }
 .reference { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .gallery { display: block; width: 100%; max-width: 680px; margin: auto; }
+.codex-fact-lines { display: grid; gap: 3px; }
+.codex-fact-suite { margin-top: 10px; align-items: center; }
+.codex-fact-suite .kv-label { margin: 0; }
+.codex-fact-list { margin-top: 12px; padding-left: 18px; list-style: disc; display: grid; gap: 3px; }
+.codex-fact-list strong { color: var(--ink); }
+.codex-fact-note { margin-top: 8px; font-size: 12.5px; color: var(--ink-muted); }
 </style>

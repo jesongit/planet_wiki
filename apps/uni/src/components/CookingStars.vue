@@ -1,18 +1,25 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { COOKING_STAR_LEVELS, effectiveCookingStar } from "../../../../src/lib/journal-backup";
-import { isCollected, setCookingStar, state, toggleCollected } from "../shared/journal";
+import { isCollected, state, toggleCookingStar } from "../shared/journal";
 
-const props = defineProps<{ id: number }>();
+const props = defineProps<{ id: number; outsideCodex?: boolean }>();
 const star = computed(() => effectiveCookingStar(isCollected("cooking", props.id), state.cookingStars[props.id]));
+const label = (level: number) => `将熟练度标记为 ${level} 星`
+  + (props.outsideCodex ? " · 不计入图鉴收藏值" : "")
+  + (star.value === level ? " · 当前星级，再点取消标记" : "");
 </script>
 
 <template>
-  <view class="wiki-row" aria-label="料理熟练度">
-    <button class="wiki-button" :class="{ 'wiki-button-active': star }" @click="toggleCollected('cooking', id)">{{ star ? '已收集' : '收集' }}</button>
-    <picker :range="COOKING_STAR_LEVELS.map(level => level + ' 星')" :value="Math.max(0, star - 1)"
-      @change="setCookingStar(id, COOKING_STAR_LEVELS[Number($event.detail.value)])">
-      <view class="wiki-button">熟练度 {{ star ? star + ' 星' : '未记录' }}</view>
-    </picker>
+  <view class="entry-actions is-inline">
+    <view class="creature-stars" role="group" :aria-label="`菜肴熟练度 · ${star ? `当前 ${star} 星` : '未标记'}`">
+      <button v-for="level in COOKING_STAR_LEVELS" :key="level" type="button" class="entry-icon-btn creature-star"
+        :class="{ 'is-active': star >= level }" :aria-pressed="star >= level" :title="label(level)" :aria-label="label(level)"
+        @click.stop="toggleCookingStar(id, level)">
+        <!-- #ifndef H5 -->
+        {{ star >= level ? '★' : '☆' }}
+        <!-- #endif -->
+      </button>
+    </view>
   </view>
 </template>

@@ -20,7 +20,7 @@ interface ShopOffer {
 
 export interface ShopProduct {
   itemId: number; shelfId: number; shelf: string; name: string; price: number; rowIds: number[];
-  icon?: string; href?: string; quality?: { label: string }; offers: ShopOffer[];
+  icon?: string; href?: string; quality?: { label: string; tier: string }; offers: ShopOffer[];
 }
 
 export interface ShopData {

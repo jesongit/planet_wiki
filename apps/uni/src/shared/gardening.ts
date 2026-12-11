@@ -2,7 +2,7 @@ import type { GardenCrop } from "../../../../src/lib/wiki";
 import type { CodexFacts } from "./catalog";
 
 export interface Crop extends Omit<GardenCrop, "variants"> {
-  variants: (GardenCrop["variants"][number] & { inHomepageCodex: boolean })[];
+  variants: (GardenCrop["variants"][number] & { inHomepageCodex: boolean; suiteId?: number })[];
 }
 
 export interface Flower {
@@ -10,7 +10,7 @@ export interface Flower {
   plantName: string;
   species: string;
   color: string;
-  quality?: { label: string; tier: string };
+  quality?: { label: string; code?: string; tier?: string };
   budId: number | null;
   budName: string;
   materialId: number;
@@ -18,6 +18,8 @@ export interface Flower {
   source: string;
   harvestNote?: string;
   icon: string;
+  materialIcon?: string;
+  suiteId?: number;
   flowerInHomepageCodex: boolean;
 }
 
@@ -73,3 +75,5 @@ export const plainPlantText = (text: string) => text.replace(/<\/?color[^>]*>/g,
 export function flowerName(flower: Flower) {
   return flower.plantName.replace(/株$/, "");
 }
+
+export const comparePlantSuites = (a?: number, b?: number) => (a ?? Number.MAX_SAFE_INTEGER) - (b ?? Number.MAX_SAFE_INTEGER);

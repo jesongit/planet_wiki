@@ -32,12 +32,12 @@ let timer: ReturnType<typeof setInterval> | undefined;
 
 const chapters = computed(() => season.value?.chapters ?? []);
 const chapter = computed(() => chapters.value[chapterIndex.value]);
-const cover = computed(() => {
-  const path = chapter.value?.photoImage || chapter.value?.cardImage;
-  return path ? asset(seasonCover(path)?.full ?? path) : "";
-});
+const coverPath = computed(() => chapter.value?.photoImage || chapter.value?.cardImage);
+const variants = computed(() => seasonCover(coverPath.value));
+const cover = computed(() => coverPath.value ? asset(variants.value?.full ?? coverPath.value) : "");
+const coverSrcset = computed(() => variants.value ? `${asset(variants.value.small)} 720w, ${cover.value} 1100w` : undefined);
 const clock = computed(() => gameClock(new Date(now.value)));
-const codes = computed(() => sortCodes(home.value?.codes.filter(code => isCurrent(code, now.value)) ?? [], now.value));
+const codes = computed(() => sortCodes(home.value?.codes.map(code => ({ ...code, redeemed: isCollected("codes", code.code) })) ?? [], now.value));
 const regionCodes = computed(() => codes.value.filter(code => (code.region === "国服") === (region.value === "国服")));
 const regionCount = (item: string) => codes.value.filter(code => (code.region === "国服") === (item === "国服")).length;
 // #ifdef H5
@@ -123,9 +123,29 @@ async function copyCode(value: string, id: string) {
   // #endif
 }
 
-function copyAll() {
-  const list = codes.value.map(code => [code.code, code.reward].filter(Boolean).join("  "));
-  return copyCode(["星布谷地 兑换码", ...list, SITE_NAME + " https://xbgd.pid.im"].join("\n"), "all");
+async function shareCodes() {
+  const title = `星布谷地 ${region.value}兑换码`;
+  const lines = regionCodes.value.map(code => [code.code, code.reward].filter(Boolean).join("  "));
+  // #ifdef H5
+  const list = codeList.value!;
+  const content = list.parentElement!.cloneNode(false) as HTMLElement;
+  const header = content.cloneNode(false) as HTMLElement;
+  header.className = "today-block-head";
+  const heading = document.createElement("strong");
+  heading.className = "today-block-title";
+  heading.textContent = title;
+  header.append(heading);
+  const cards = list.cloneNode(true) as HTMLElement;
+  cards.style.removeProperty("--code-list-height");
+  cards.querySelectorAll(".home-cn-code-redeem, .home-cn-code-copy-hint").forEach(node => node.remove());
+  cards.querySelectorAll(".is-redeemed").forEach(node => node.classList.remove("is-redeemed"));
+  content.append(header, cards);
+  const { openShareImage } = await import("../../../../../src/scripts/share-image");
+  await openShareImage({ title, lines, content }, title => uni.showToast({ title, icon: "none" }));
+  // #endif
+  // #ifndef H5
+  await copyCode([title, ...lines, SITE_NAME + " https://xbgd.pid.im"].join("\n"), "all");
+  // #endif
 }
 
 function activityStatus(activity: Activity) {
@@ -152,12 +172,12 @@ function activityStatus(activity: Activity) {
           <view id="homeCodesDesk" class="today-desk-codes-block home-left-codes">
             <view class="today-block-head">
               <view class="today-block-title">
-                <image class="official-star-bullet" :src="star" mode="aspectFit" />
+                <image :src="asset('official/mascot-gift.png')" mode="aspectFit" />
                 <text>福利兑换码</text><text v-if="home" class="today-time-pill">核验 {{ home.updatedAt }}</text>
               </view>
               <view class="home-code-actions">
-                <button v-if="codes.length" type="button" class="home-code-region-tab home-code-share"
-                  @click="copyAll">{{ copied === 'all' ? '已复制全部' : '分享全部' }} <span>（{{ region }}）</span></button>
+                <button v-if="regionCodes.length" type="button" class="home-code-region-tab home-code-share"
+                  @click="shareCodes">{{ copied === 'all' ? '已复制全部' : '分享所有兑换码' }} <span>（{{ region }}）</span></button>
                 <view class="home-code-region-tabs" role="group" aria-label="切换区服兑换码">
                   <button v-for="item in ['国服', '国际服']" :key="item" type="button" class="home-code-region-tab"
                     :class="{ 'is-active': region === item }" :aria-pressed="region === item" @click="region = item">{{ item }}{{ regionCount(item) ? " (" + regionCount(item) + ")" : "" }}</button>
@@ -169,7 +189,7 @@ function activityStatus(activity: Activity) {
             <div v-else ref="codeList" class="home-cn-codes-scroll" role="region" aria-label="兑换码列表" tabindex="0">
               <text v-if="!regionCodes.length" class="wiki-muted">暂无有效兑换码</text>
               <article v-for="code in regionCodes" :id="'home-code-' + code.id" :key="code.id" role="button" tabindex="0"
-                class="code-ticket home-cn-code-ticket" :class="{ 'is-redeemed': isCollected('codes', code.code) }"
+                class="home-cn-code-ticket" :class="{ 'is-redeemed': isCollected('codes', code.code) }" :title="'点击复制兑换码 ' + code.code"
                 @click="copyCode(code.code, code.id)" @keydown.enter.self.prevent="copyCode(code.code, code.id)"
                 @keydown.space.self.prevent="copyCode(code.code, code.id)">
                 <view class="home-cn-code-top">
@@ -177,13 +197,13 @@ function activityStatus(activity: Activity) {
                     <code>{{ code.code }}</code>
                     <text v-if="code.validityType !== 'unmarked'" class="card-tier-pill home-cn-code-validity">{{ code.validityType === 'limited' ? '限时' : '长期' }}</text>
                   </view>
-                  <button type="button" class="entry-icon-btn check-btn is-collect home-cn-code-redeem" aria-label="标记已兑换"
-                    :aria-pressed="isCollected('codes', code.code)" @click.stop="toggleCollected('codes', code.code)">✓</button>
+                  <button type="button" class="entry-icon-btn is-collect home-cn-code-redeem" aria-label="标记已兑换" title="标记已兑换"
+                    :aria-pressed="isCollected('codes', code.code)" @click.stop="toggleCollected('codes', code.code)"><WikiIcon name="check" /></button>
                 </view>
                 <text class="home-cn-code-reward">{{ code.reward }}</text>
                 <view class="home-cn-code-sub">
-                  <text class="home-cn-code-hint">{{ code.endTime ? '截止 ' + gameDate(code.endTime) : code.validityType === 'permanent' ? '长期有效' : '截止时间未知' }}</text>
-                  <text class="ticket-copy">{{ copied === code.id ? '已复制' : '复制' }}</text>
+                  <text class="home-cn-code-hint">{{ code.validityType === 'unmarked' ? '截止时间未知' : code.endLabel || '长期有效' }}</text>
+                  <text class="home-cn-code-copy-hint" aria-hidden="true">{{ copied === code.id ? '已复制' : '点击复制' }}</text>
                 </view>
               </article>
             </div>
@@ -198,14 +218,15 @@ function activityStatus(activity: Activity) {
 
         <view class="spread-right-page home-today-desk">
           <view class="right-page-header">
-            <view class="right-page-title"><image class="official-star-bullet" :src="star" mode="aspectFit" />星海奇季</view>
+            <view class="right-page-title"><image class="official-star-bullet" :src="star" mode="aspectFit" />谷地生活便笺</view>
             <WikiLink class="home-catch-pill" href="/creatures/?now=1">此刻可抓 ↗</WikiLink>
           </view>
           <template v-if="chapter && season">
             <view class="scrapbook-photo-card">
               <WikiLink :href="'/world/#chapter-' + chapter.id" class="scrapbook-photo-frame">
                 <!-- #ifdef H5 -->
-                <img v-if="cover" :src="cover" :alt="chapter.title" />
+                <img v-if="cover" :src="cover" :srcset="coverSrcset" sizes="(max-width: 1040px) calc(100vw - 64px), 550px"
+                  fetchpriority="high" :alt="chapter.title" />
                 <!-- #endif -->
                 <!-- #ifndef H5 -->
                 <image v-if="cover" :src="cover" mode="aspectFill" :aria-label="chapter.title" class="chapter-photo" />
@@ -222,8 +243,14 @@ function activityStatus(activity: Activity) {
                 </view>
               </WikiLink>
               <template v-if="chapters.length > 1">
-                <button class="home-season-arrow is-prev" type="button" aria-label="上一章" @click="changeChapter(-1)">‹</button>
-                <button class="home-season-arrow is-next" type="button" aria-label="下一章" @click="changeChapter(1)">›</button>
+                <button class="home-season-arrow is-prev" type="button" aria-label="上一章" title="上一章" @click="changeChapter(-1)">
+                  <!-- #ifdef H5 --><img :src="asset('official/arrow-left.png')" alt="" /><!-- #endif -->
+                  <!-- #ifndef H5 -->‹<!-- #endif -->
+                </button>
+                <button class="home-season-arrow is-next" type="button" aria-label="下一章" title="下一章" @click="changeChapter(1)">
+                  <!-- #ifdef H5 --><img :src="asset('official/arrow-right.png')" alt="" /><!-- #endif -->
+                  <!-- #ifndef H5 -->›<!-- #endif -->
+                </button>
               </template>
             </view>
             <view v-if="chapters.length > 1" class="home-season-dots home-season-dots-under" role="group" aria-label="章节目录"
@@ -245,7 +272,7 @@ function activityStatus(activity: Activity) {
             <view class="section-title-group">
               <image class="official-star-bullet" :src="star" mode="aspectFit" />
               <h2 class="section-title">我的小星球标记进度</h2>
-              <text class="progress-total-pill">{{ totals.done }} / {{ totals.total }} 项</text>
+              <text class="progress-total-pill">{{ totals.done }} / {{ totals.total }} 项可追踪条目</text>
             </view>
             <button class="btn btn-secondary btn-sm" type="button" @click="openJournal('backup')">
               <WikiIcon name="backup" class="progress-export-icon" />
@@ -256,9 +283,14 @@ function activityStatus(activity: Activity) {
             <WikiLink v-for="entry in dashboard" :key="entry.category" :href="entry.href" class="progress-item-card">
               <view class="progress-ring" :style="{ '--p': entry.percent + '%' }"><span>{{ entry.percent }}%</span></view>
               <view class="progress-card-top">
-                <view class="progress-card-label"><image class="official-star-bullet" :src="star" mode="aspectFit" />{{ entry.shortLabel }}</view>
+                <view class="progress-card-label">
+                  <!-- #ifdef H5 --><img :src="star" alt="" /><!-- #endif -->
+                  <!-- #ifndef H5 --><image class="official-star-bullet" :src="star" mode="aspectFit" /><!-- #endif -->
+                  <text>{{ entry.shortLabel }}</text>
+                </view>
                 <view class="progress-card-val">{{ entry.done }}/{{ entry.total }}
                   <text v-if="'scores' in entry && entry.scores" class="collection-score">({{ entry.score }})</text>
+                  <text v-else> ({{ entry.percent }}%)</text>
                 </view>
               </view>
               <view class="flat-bar"><view class="flat-bar-fill" :style="{ width: entry.percent + '%' }" /></view>
@@ -282,22 +314,30 @@ function activityStatus(activity: Activity) {
               <view class="event-poster-scrim" />
               <view class="event-poster-overlay">
                 <view class="card-meta">
-                  <text class="tag" :class="isCurrent(activity, now) ? 'tag-green' : 'tag-gold'">{{ activityStatus(activity) }}</text>
+                  <text class="tag" :class="isCurrent(activity, now) ? 'tag-green' : activityStatus(activity) === '已结束' ? 'tag-gray' : 'tag-blue'">{{ activityStatus(activity) }}</text>
                   <text class="tag tag-blue">{{ [activity.region, activity.category].filter(Boolean).join(' · ') }}</text>
                   <text v-if="activity.badge" class="tag tag-gold">{{ activity.badge }}</text>
                 </view>
                 <view class="event-poster-bottom">
                   <view><h3 class="event-poster-title">{{ activity.title }}</h3>
-                    <view class="event-poster-time">{{ [activity.startTime, activity.endTime].filter(Boolean).map(time => gameDate(time!)).join(' ～ ') }}</view>
+                    <p class="event-poster-time">{{ activity.startLabel }} ～ {{ activity.endLabel }}</p>
                   </view>
+                  <!-- #ifdef H5 -->
+                  <a v-if="activity.url" class="btn btn-primary btn-sm" :href="activity.url" target="_blank" rel="noopener noreferrer">
+                    <span>前往参与 ↗</span><img class="btn-corner-star" :src="asset('official/star-cream.png')" alt="" />
+                  </a>
+                  <!-- #endif -->
+                  <!-- #ifndef H5 -->
                   <WikiLink v-if="activity.url" class="btn btn-primary btn-sm" :href="activity.url">前往参与 ↗</WikiLink>
+                  <!-- #endif -->
                 </view>
               </view>
             </view>
             <view v-if="activity.summary" class="event-poster-body">
               <p class="detail-text">{{ activity.summary }}</p>
-              <view v-if="activity.rewards?.length" class="mat-list">
-                <text v-for="reward in activity.rewards" :key="reward" class="mat-pill">{{ reward }}</text>
+              <view v-if="activity.rewards?.length">
+                <view class="kv-label" style="margin-bottom:6px">活动奖励</view>
+                <view class="mat-list"><text v-for="reward in activity.rewards" :key="reward" class="mat-pill">{{ reward }}</text></view>
               </view>
               <view v-if="activity.rules?.length" class="event-rules-details">
                 <view class="kv-label">官方参与规则与领奖说明</view>
@@ -307,6 +347,7 @@ function activityStatus(activity: Activity) {
           </article>
         </view>
       </section>
+      <!-- #ifndef H5 -->
       <section class="wiki-section home-announcement">
         <button class="wiki-button" :aria-expanded="announcementOpen" @click="announcementOpen = !announcementOpen">
           谷地公告 · {{ home.announcement.date }}
@@ -317,13 +358,13 @@ function activityStatus(activity: Activity) {
           </view>
         </view>
       </section>
+      <!-- #endif -->
     </template>
   </WikiShell>
 </template>
 
 <style scoped>
 .home-codex-hub { margin-top: 10px; }
-.ticket-copy { margin-left: auto; color: var(--blue-ink); }
 .chapter-photo { width: 100%; height: 100%; }
 .progress-section-head { margin: 0; }
 </style>

@@ -5,23 +5,33 @@ import { asset } from "../shared/assets";
 import { loadManifest, loadVersionedData } from "../shared/data";
 import { collectionProgress, type CollectionMetric } from "../shared/home";
 import {
-  createShareCode, journalSnapshot, resolveShareInput, restoreJournal, setCraftBagQty, state, summarizeBackup, toggleWishlist,
+  clearCraftBag, createShareCode, journalSnapshot, resolveShareInput, restoreJournal, setCraftBagQty, state, summarizeBackup,
 } from "../shared/journal";
 import { encodeBackup } from "../shared/journal-backup-codec";
 import type { CatalogItem } from "../shared/catalog";
 import WikiLink from "./WikiLink.vue";
 
-const props = defineProps<{ metrics: CollectionMetric[]; initialImport?: string; section: "progress" | "lists" | "backup" }>();
+type JournalSection = "progress" | "materials" | "backup";
+const props = defineProps<{ metrics: CollectionMetric[]; initialImport?: string; section: JournalSection }>();
 const emit = defineEmits<{ close: []; finishImport: [] }>();
 const input = ref("");
 const pending = ref<JournalBackup>();
 const mode = ref<"merge" | "replace">("merge");
-const section = ref<"progress" | "lists" | "backup">(props.section);
+const section = ref(props.section);
 const busy = ref(false);
 const message = ref("");
 const shareCode = ref("");
 const output = ref("");
-const furniture = ref(new Map<string, string>());
+const furniture = ref(new Map<string, CatalogItem>());
+const materials = computed(() => {
+  const totals = new Map<number, { id: number; name: string; qty: number; icon?: string | null }>();
+  for (const [id, quantity] of Object.entries(state.craftBag)) {
+    for (const { id: materialId, name, qty, icon } of furniture.value.get(id)?.mats ?? []) {
+      totals.set(materialId, { id: materialId, name, icon, qty: (totals.get(materialId)?.qty ?? 0) + qty * quantity });
+    }
+  }
+  return [...totals.values()];
+});
 const importResult = computed(() => pending.value && (mode.value === "merge"
   ? mergeJournalBackup(state, pending.value) : pending.value));
 const preview = computed(() => importResult.value && summarizeBackup(state, importResult.value));
@@ -33,11 +43,11 @@ const progress = computed(() => {
   });
 });
 
-watch(() => section.value === "lists" && Object.keys(state.craftBag).length > 0, async needed => {
+watch(() => section.value === "materials" && Object.keys(state.craftBag).length > 0, async needed => {
   if (needed) await loadVersionedData<CatalogItem[]>("furnitureIndex").then(items => {
-    furniture.value = new Map(items.map(item => [String(item.id), item.name]));
+    furniture.value = new Map(items.map(item => [String(item.id), item]));
   }, () => {});
-});
+}, { immediate: true });
 
 async function run(action: () => void | Promise<void>) {
   busy.value = true;
@@ -76,12 +86,26 @@ function confirmImport() {
   void run(() => {
     restoreJournal(result);
     cancelImport();
-    message.value = "已恢复手账备份";
+    message.value = mode.value === "merge" ? "已合并手账备份" : "已恢复手账备份";
   });
 }
 
 function updateQuantity(id: string, quantity: number) {
   void run(() => setCraftBagQty(id, quantity));
+}
+
+function copyMaterials() {
+  const lines = materials.value.map(({ name, qty }) => `${name} ×${qty}`);
+  return run(async () => {
+    await uni.setClipboardData({ data: ["制作材料清单", ...lines].join("\n") });
+    message.value = "已复制材料汇总";
+  });
+}
+
+function resetMaterials() {
+  return run(async () => {
+    if ((await uni.showModal({ content: "清空所有制作计划？", confirmText: "清空" })).confirm) clearCraftBag();
+  });
 }
 
 async function snapshot() {
@@ -173,29 +197,40 @@ function chooseBackupFile() {
         <view class="wiki-stack journal-content">
           <view class="wiki-row filter-bar" v-if="!pending">
             <button class="wiki-button" :class="{ 'wiki-button-active': section === 'progress' }" @click="section = 'progress'">收集进度</button>
-            <button class="wiki-button" :class="{ 'wiki-button-active': section === 'lists' }" @click="section = 'lists'">心愿与制作</button>
-            <button class="wiki-button" :class="{ 'wiki-button-active': section === 'backup' }" @click="section = 'backup'">导入与导出</button>
+            <button class="wiki-button" :class="{ 'wiki-button-active': section === 'materials' }" @click="section = 'materials'">制作材料清单</button>
+            <button class="wiki-button" :class="{ 'wiki-button-active': section === 'backup' }" @click="section = 'backup'">手账备份</button>
           </view>
           <template v-if="section === 'progress'">
             <view v-for="item in progress" :key="item.label" class="wiki-list-row">
               <text class="wiki-grow">{{ item.label }}</text><text>{{ item.count }}</text>
             </view>
           </template>
-          <template v-else-if="section === 'lists'">
-            <text class="wiki-heading">心愿单</text>
-            <text v-if="!state.wishlist.length" class="wiki-muted">暂无心愿</text>
-            <view v-for="wish in state.wishlist" :key="wish.kind + '/' + wish.id" class="wiki-list-row">
-              <WikiLink :href="wish.href" class="wiki-link wiki-grow" @follow="emit('close')">{{ wish.name }}</WikiLink>
-              <button class="wiki-button" @click="run(() => { toggleWishlist(wish); })">移除</button>
-            </view>
-            <text class="wiki-heading">制作清单</text>
+          <template v-else-if="section === 'materials'">
             <text v-if="!Object.keys(state.craftBag).length" class="wiki-muted">可从家具图鉴添加制作项目</text>
-            <view v-for="(quantity, id) in state.craftBag" :key="id" class="wiki-list-row">
-              <text class="wiki-grow">{{ furniture.get(id) ?? ('物品 #' + id) }}</text>
-              <button class="wiki-button" :aria-label="'减少 ' + (furniture.get(id) ?? id)" @click="updateQuantity(id, quantity - 1)">−</button>
-              <text>{{ quantity }}</text>
-              <button class="wiki-button" :aria-label="'增加 ' + (furniture.get(id) ?? id)" @click="updateQuantity(id, quantity + 1)">+</button>
-            </view>
+            <template v-else>
+              <text class="wiki-heading">已选制作计划</text>
+              <view v-for="(quantity, id) in state.craftBag" :key="id" class="wiki-list-row">
+                <WikiLink :href="'/furniture/?q=' + encodeURIComponent(furniture.get(id)?.name ?? id)" class="wiki-link wiki-grow" @follow="emit('close')">
+                  {{ furniture.get(id)?.name ?? ('物品 #' + id) }} ×{{ quantity }}
+                </WikiLink>
+                <button class="wiki-button" :aria-label="'减少 ' + (furniture.get(id)?.name ?? id)" @click="updateQuantity(id, quantity - 1)">−</button>
+                <button class="wiki-button" :aria-label="'增加 ' + (furniture.get(id)?.name ?? id)" @click="updateQuantity(id, quantity + 1)">+</button>
+                <button class="wiki-button" @click="updateQuantity(id, 0)">移除</button>
+              </view>
+              <template v-if="materials.length">
+                <text class="wiki-heading">所需基础材料汇总</text>
+                <view class="mat-list">
+                  <view v-for="material in materials" :key="material.id" class="mat-pill">
+                    <image v-if="material.icon" :src="asset(material.icon)" class="pill-icon" mode="aspectFit" />
+                    {{ material.name }} ×{{ material.qty }}
+                  </view>
+                </view>
+              </template>
+              <view class="wiki-row">
+                <button class="wiki-button" :disabled="busy || !materials.length" @click="copyMaterials">复制材料汇总</button>
+                <button class="wiki-button" :disabled="busy" @click="resetMaterials">清空材料清单</button>
+              </view>
+            </template>
           </template>
           <template v-else-if="preview">
             <text class="wiki-heading">导入预览</text>

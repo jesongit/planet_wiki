@@ -138,12 +138,12 @@ button::after { border: 0; }
 .tier-purple { border-color: #a48ad2; }
 .tier-gold { border-color: var(--yellow-hover); }
 .tier-prismatic { border-color: var(--coral); }
-.check-btn, .star-btn, .star-pill {
+.check-btn, .creature-star {
   display: inline-flex; align-items: center; justify-content: center; min-width: 27px; min-height: 27px;
   padding: 0 5px; border-radius: 999px; background: var(--paper-warm); color: var(--ink-2);
 }
 .check-btn.is-active, .check-btn[aria-pressed=true] { background: var(--green-soft); color: var(--green-dark); }
-.star-btn.is-active, .star-btn[aria-pressed=true], .star-pill.is-active { background: var(--yellow-soft); color: var(--gold); }
+.creature-star.is-active { background: var(--yellow-soft); color: var(--gold); }
 .creature-stars, .card-meta { display: flex; flex-wrap: wrap; gap: 4px; }
 .detail-sheet { background: var(--paper-card); border-radius: 20px; padding: 15px; margin-bottom: 10px; box-shadow: var(--shadow-card); }
 .detail-hero-grid { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; align-items: start; }

@@ -10,7 +10,7 @@ const title = computed(() => checked.value ? props.checkedLabel || "已收藏" :
 
 <template>
   <button type="button" class="check-btn is-collect" :class="label ? ['wiki-button', { 'wiki-button-active': checked }] : ['entry-icon-btn', { 'is-active': checked }]"
-    :aria-pressed="checked" :aria-label="title" :title="title" @click.stop="toggleCollected(kind, id, undefined, alias)">
+    :aria-pressed="checked" :aria-label="title" :title="title" @click.stop="toggleCollected(kind, id, alias)">
     <text v-if="label">{{ title }}</text><WikiIcon v-else name="check" />
   </button>
 </template>

@@ -20,8 +20,16 @@ test("Astro、H5、微信小程序构建产物齐全并通过发布校验", () =
   execSync("pnpm verify:output", { stdio: "pipe" });
 });
 
-test("搜索补充词表与 Astro 对账", () => {
-  assert.deepEqual(read(data, "search-additions.json"), read(legacy, "search-additions.json"));
+test("全站搜索索引与 Astro 对账", () => {
+  assert.deepEqual(read(data, "search-index.json"), read(legacy, "search-index.json"));
+});
+
+test("H5 静态页使用 48 像素图标并异步加载 Windfonts", () => {
+  for (const file of ["index.html", "creatures/index.html"]) {
+    const html = readFileSync(join("dist-h5", file), "utf8");
+    assert.match(html, /<link\b(?=[^>]*rel="icon")(?=[^>]*sizes="48x48")[^>]*href="\/assets\/official\/hyg-favicon-48\.png"/);
+    assert.match(html, /<link\b(?=[^>]*rel="stylesheet")(?=[^>]*media="print")(?=[^>]*fetchpriority="low")(?=[^>]*onload="this\.media='all'")[^>]*href="https:\/\/cn\.windfonts\.com\/api\/css\?/);
+  }
 });
 
 test("市场词表与 Astro 对账，寄售预构建目录与 Functions 一致", () => {

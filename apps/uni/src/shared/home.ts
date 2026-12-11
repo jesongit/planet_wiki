@@ -1,4 +1,5 @@
 import type { announcement } from "../../../../src/lib/announcement";
+import { effectiveCreatureStar } from "../../../../src/lib/journal-backup.ts";
 import { state } from "./journal";
 
 export interface CollectionMetric {
@@ -21,6 +22,8 @@ export interface Activity {
   coverImage?: string;
   startTime: string | null;
   endTime: string | null;
+  startLabel?: string;
+  endLabel?: string;
   url?: string;
   category?: string;
   color?: string;
@@ -36,6 +39,7 @@ export interface Code {
   reward: string;
   startTime: string | null;
   endTime: string | null;
+  endLabel?: string;
   validityType: string;
 }
 
@@ -80,7 +84,7 @@ export function collectionScore(metric: CollectionMetric) {
   let total = 0;
   for (const id of collectionIds(metric)) {
     const points = scores[id];
-    total += Array.isArray(points) ? points[(state.creatureStars[id] ?? 1) - 1] ?? 0 : points ?? 0;
+    total += Array.isArray(points) ? points[effectiveCreatureStar(true, state.creatureStars[id]) - 1] ?? 0 : points ?? 0;
   }
   return total;
 }

@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { readCreatures } from "./build-web-static.mjs";
 import { catalogPageRows, catalogPageSize } from "../src/lib/catalog-page.ts";
 import {
-  CREATURE_STAR_LEVELS, creatureQuality, creatureScoreLabel, creatureSizeLabel,
-  filterCreatures, nextCreatureStar, sortCreatures,
+  creatureQuality, creatureScoreLabel, creatureSizeLabel, filterCreatures, sortCreatures,
 } from "../apps/uni/src/shared/creatures.ts";
 import { resolveLegacyPath, toLegacyUrl } from "../apps/uni/src/shared/routes.ts";
 
@@ -37,6 +37,26 @@ test("按名称、英文名、ID 和展示编号检索，可叠加筛选", () =>
   const seasonal = creatures.find(animal => animal.season === "春季、夏季");
   assert.deepEqual(filterCreatures([seasonal], { season: "夏季" }), [seasonal]);
   assert.deepEqual(filterCreatures([seasonal], { season: "冬季" }), []);
+  assert.deepEqual(filterCreatures([seasonal], { season: "冬季、夏季" }), [seasonal]);
+});
+
+test("H5 顶栏工具使用原站 SVG，星海静态页保留宝箱来源说明", () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+  const svgs = source => [...source.matchAll(/<svg\b[\s\S]*?<\/svg>/g)]
+    .map(([svg]) => svg.replace(/\s+/g, " ").replace(/\s*>/g, ">"));
+  const originals = svgs(read("../src/components/Tools.astro"));
+  const app = svgs(read("../apps/uni/src/components/WikiIcon.vue"));
+  assert.deepEqual(app.slice(0, 4), originals);
+  const travel = read("../dist-h5/starsea-travel/index.html");
+  assert.doesNotMatch(travel, /地图标出禾夏|资源表共收录/);
+  assert.match(travel, /丰饶宝箱的岛屿对应关系/);
+});
+
+test("H5 使用浏览器可加载的相对路径导入分享图渲染器", () => {
+  const assets = new URL("../dist-h5/assets/", import.meta.url);
+  const share = readdirSync(assets).find(name => name.startsWith("src-scripts-share-image."));
+  assert.ok(share);
+  assert.match(readFileSync(new URL(share, assets), "utf8"), /import\(["']\.\/[^"']*html2canvas/);
 });
 
 test("默认排序优先显示首页图鉴范围，支持名称、品质和收集状态排序", () => {
@@ -56,13 +76,11 @@ test("默认排序优先显示首页图鉴范围，支持名称、品质和收�
   assert.deepEqual(ids(records), [1, 2, 3, 4]);
 });
 
-test("品质、体长、积分与旧站一致，星级最低为 1", () => {
+test("品质、体长和星级积分与原站一致", () => {
   assert.deepEqual([0, 2, 3, 1].map(rank => creatureQuality({ dataRevision: 1, rank })?.label),
     ["白色", "紫色", "金色", undefined]);
   assert.equal(creatureSizeLabel(koi.codexSizeRange), "36.00–72.00 厘米");
   assert.equal(creatureScoreLabel(koi.codexStarScores), "1 星 10 分 / 2 星 26 分 / 3 星 46 分");
-  assert.deepEqual([0, ...CREATURE_STAR_LEVELS].map(current => CREATURE_STAR_LEVELS.map(clicked =>
-    nextCreatureStar(current, clicked))), [[1, 2, 3], [1, 2, 3], [1, 1, 3], [1, 1, 2]]);
 });
 
 test("动物列表及详情的旧 URL 与 uni 页面互转", () => {

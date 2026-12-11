@@ -5,20 +5,27 @@ import type { CatalogSource, SupplementalCatalogEntry, SupplementalCatalogKind }
 import { asset } from "../shared/assets";
 import { loadVersionedData } from "../shared/data";
 import { scrollToAnchor } from "../shared/links";
+import { facetMatches } from "../shared/filters";
 import { matchesTerms, searchTerms } from "../shared/search";
 import CatalogCard from "./CatalogCard.vue";
+// #ifdef H5
+import CatalogFilters from "./CatalogFilters.vue";
+import CatalogPrice from "./CatalogPrice.vue";
+// #endif
 import CollectButton from "./CollectButton.vue";
 import FilterPicker from "./FilterPicker.vue";
 import WikiLink from "./WikiLink.vue";
 import WikiPager from "./WikiPager.vue";
 import WikiShell from "./WikiShell.vue";
+import { isCollected } from "../shared/journal";
 
 interface Entry extends SupplementalCatalogEntry {
   anchor: string;
   anchors?: string[];
   offerId?: number;
   price?: number;
-  currency?: string;
+  currency?: "街乐果冻" | "足迹";
+  tag?: string;
   channel?: string;
   sources?: CatalogSource[];
   quality?: { tier: string; label: string };
@@ -32,11 +39,19 @@ const keyword = ref("");
 const category = ref("");
 const group = ref("");
 const quality = ref("");
+const filters = ref<Record<string, string>>({});
 const page = ref(1);
 const status = ref("");
 const open = ref("");
-const size = 48;
+const size = computed(() => {
+  // #ifdef H5
+  if (props.kind === "gift-boxes") return Math.max(48, rows.value.length);
+  // #endif
+  return 48;
+});
 const href = computed(() => "/" + props.kind + "/");
+const filterKind = computed(() => props.kind === "loomix-shopping" ? "tv-shopping" : props.kind);
+const cards = computed(() => rows.value.map(row => ({ category: row.category, set: row.group, quality: row.quality?.label })));
 const title = computed(() => sections.find(([, path]) => path === href.value)?.[0]);
 function cardId(anchor: string) {
   // #ifdef H5
@@ -52,14 +67,24 @@ const qualities = computed(() => [...new Set(rows.value.flatMap(item => item.qua
 const categories = computed(() => [...new Set(rows.value.map(item => item.category).filter(Boolean))]);
 const results = computed(() => {
   const terms = searchTerms(keyword.value);
-  return rows.value.filter(row => (!category.value || row.category === category.value)
+  const [field, dir] = (filters.value.sort ?? "").split(":");
+  const direction = dir === "desc" ? -1 : 1;
+  const matched = rows.value.filter(row => (!category.value || row.category === category.value)
     && (!group.value || (row.category === "印花" && row.group === group.value))
     && (!quality.value || row.quality?.label === quality.value)
+    && facetMatches(filters.value.category, row.category)
+    && facetMatches(filters.value.quality, row.quality?.label)
+    && facetMatches(filters.value.set, row.group)
+    && facetMatches(filters.value.collect, isCollected(props.kind, row.id) ? "done" : "missing")
     && matchesTerms(terms, row.id, row.itemId, row.offerId, row.name, row.en, row.desc, row.source, row.group, row.relatedLabel,
       ...row.sources?.map(source => source.text) ?? [], ...row.rewards?.map(reward => reward.name) ?? []));
+  if (field === "name") matched.sort((a, b) => direction * a.name.localeCompare(b.name, "zh-CN"));
+  if (field === "price") matched.sort((a, b) => direction * ((a.price ?? 0) - (b.price ?? 0)));
+  if (field === "missing") matched.sort((a, b) => direction * (Number(isCollected(props.kind, a.id)) - Number(isCollected(props.kind, b.id))));
+  return matched;
 });
-const visible = computed(() => results.value.slice((page.value - 1) * size, page.value * size));
-watch([keyword, category, group, quality], () => { page.value = 1; }, { flush: "sync" });
+const visible = computed(() => results.value.slice((page.value - 1) * size.value, page.value * size.value));
+watch([keyword, category, group, quality, filters], () => { page.value = 1; }, { flush: "sync" });
 
 watch(() => props.kind, async kind => {
   if (!kind) return;
@@ -73,7 +98,7 @@ watch(() => props.kind, async kind => {
   const index = results.value.findIndex(row => row.anchor === props.anchor || Boolean(props.anchor && row.anchors?.includes(props.anchor)));
   if (index >= 0) {
     const row = results.value[index];
-    page.value = Math.floor(index / size) + 1;
+    page.value = Math.floor(index / size.value) + 1;
     open.value = row.anchor;
     await scrollToAnchor(cardId(row.anchor), owner);
   }
@@ -87,8 +112,48 @@ function go(next: number) {
 
 <template>
   <WikiShell :active="href">
-    <view class="wiki-stack">
       <h1 class="sr-only">{{ title }}</h1>
+      <!-- #ifdef H5 -->
+      <CatalogFilters id="supplemental-filters" v-model:query="keyword" v-model:values="filters"
+        :kind="filterKind" :cards="cards" :total="rows.length" :shown="results.length">
+        <WikiPager :page="page" :pages="Math.ceil(results.length / size)" :total="results.length" top @change="go" />
+      </CatalogFilters>
+      <p v-if="status" class="wiki-muted">{{ status }}</p>
+      <div class="grid compact-grid supplemental-grid">
+        <CatalogCard v-for="item in visible" :id="cardId(item.anchor)" :key="item.anchor" :name="item.name" :icon="item.icon"
+          :tier="item.quality?.tier" :tier-label="item.tag || (item.category !== title ? item.category : undefined)"
+          :href="['design-cards', 'bazaar-shop'].includes(kind) ? item.relatedHref : undefined">
+          <template #sub>
+            <CatalogPrice v-if="item.price !== undefined" :value="item.price" :currency="item.currency" />
+            <span v-if="item.channel" class="tag tag-xs tag-blue">{{ item.channel }}</span>
+            <span v-if="item.price !== undefined || item.group" class="tag tag-xs tag-purple">{{ item.group || item.category }}</span>
+            <span v-if="kind === 'design-cards' && item.relatedLabel" class="tag tag-xs tag-blue">{{ item.relatedLabel }}</span>
+            <span v-if="item.source" class="tag tag-xs tag-green catalog-source-tag">{{ item.source }}</span>
+            <WikiLink v-if="!item.source && item.relatedLabel && item.relatedHref && !['design-cards', 'bazaar-shop'].includes(kind)"
+              :href="item.relatedHref" class="tag tag-xs tag-green tag-link catalog-source-tag">{{ item.relatedLabel }}</WikiLink>
+            <WikiLink v-for="source in item.sources" :key="source.text" :href="source.href" class="tag tag-xs tag-green catalog-source-tag"
+              :class="{ 'tag-link': source.href }">{{ source.text }}</WikiLink>
+            <span v-if="kind === 'actions' && !item.sources?.length" class="tag tag-xs">获取方式待确认</span>
+          </template>
+          <template v-if="tracksCollection" #head-right><div class="entry-actions is-inline"><CollectButton :kind="kind" :id="item.id" /></div></template>
+          <p v-if="item.desc" class="catalog-description">{{ item.desc }}</p>
+          <template v-if="item.rewards">
+            <details v-if="item.rewards?.length" class="catalog-rewards" :open="open === item.anchor || undefined">
+              <summary>{{ item.choiceCount ? `可自选 ${item.choiceCount} 项` : '可能开出的物品' }}（{{ item.rewards.length }} 个选项）</summary>
+              <ul class="mat-list">
+                <li v-for="reward in item.rewards" :key="reward.id" class="mat-pill mat-pill-sm">
+                  <img v-if="reward.icon" class="pill-icon" :src="asset(reward.icon)" alt="" loading="lazy" />
+                  {{ reward.name }} <strong>×{{ reward.qty }}</strong>
+                </li>
+              </ul>
+            </details>
+            <p v-else class="catalog-source">奖池内容待确认</p>
+          </template>
+          <span v-for="anchor in item.anchors?.slice(1)" :id="anchor" :key="anchor" class="supplemental-anchor" aria-hidden="true" />
+        </CatalogCard>
+      </div>
+      <!-- #endif -->
+      <!-- #ifndef H5 -->
       <view id="supplemental-filters" class="toolbar filter-panel">
         <view class="filter-search-row">
           <view class="filter-search-box"><input v-model="keyword" class="input-box" placeholder="搜索名称、编号或来源" /></view>
@@ -126,11 +191,19 @@ function go(next: number) {
           </view>
         </CatalogCard>
       </view>
+      <!-- #endif -->
       <WikiPager :page="page" :pages="Math.ceil(results.length / size)" :total="results.length" @change="go" />
-    </view>
   </WikiShell>
 </template>
 
 <style scoped>
 .catalog-card-details { display: grid; justify-items: start; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.supplemental-grid :deep(.card-sub-tags .catalog-source-tag.tag) { white-space: normal; overflow-wrap: anywhere; }
+.supplemental-grid :deep(.card) { position: relative; }
+.supplemental-anchor { position: absolute; top: 0; }
+.catalog-description, .catalog-source { margin: 6px 0 0; color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; white-space: pre-line; }
+.catalog-source { color: var(--ink-3); }
+.catalog-rewards { margin-top: 8px; color: var(--ink-2); font-size: 12px; }
+.catalog-rewards summary { cursor: pointer; }
+.catalog-rewards .mat-list { padding: 0; list-style: none; }
 </style>

@@ -1,5 +1,5 @@
 import type { ConsignmentInput, ConsignmentSizeTag } from "../../../../src/lib/consignment.ts";
-import type { CropPost, CropPriceEntry, MarketChannel, MarketState, PeriodInfo, Publisher, ShopItem, ShopPost } from "../../../../functions/_lib/types.ts";
+import type { CropPost, CropPriceEntry, MarketChannel, MarketState, PeriodInfo, Publisher, ShopItem, ShopPage, ShopPost } from "../../../../functions/_lib/types.ts";
 import { SHARE_ENDPOINT } from "../../../../src/lib/journal-backup.ts";
 import { API_BASE } from "../config/env.ts";
 
@@ -90,6 +90,25 @@ export function marketState() {
 
 export function marketList<T extends MarketChannel>(channel: T, fresh = false) {
   return send<MarketList<T extends "crops" ? CropPost : ShopPost>>(`/api/market/${channel}${fresh ? "?fresh=1" : ""}`, "GET");
+}
+
+export interface ShopFilters {
+  shelf?: string;
+  q?: string;
+  seed?: number;
+}
+
+export function shopFiltersFromOptions({ q, shelf, seed }: Record<string, string | undefined>): ShopFilters {
+  return { q, shelf, seed: seed && /^\d+$/.test(seed) ? Number(seed) : undefined };
+}
+
+export function fetchShopPage({ page = 1, shelf, q, seed, fresh = false }: ShopFilters & { page?: number; fresh?: boolean } = {}) {
+  let query = `?view=page&page=${page}`;
+  if (shelf) query += "&shelf=" + encodeURIComponent(shelf);
+  if (seed !== undefined) query += "&seed=" + seed;
+  else if (q) query += "&q=" + encodeURIComponent(q);
+  if (fresh) query += "&fresh=1";
+  return send<ShopPage>("/api/market/shop" + query, "GET");
 }
 
 export function publishCrops(body: { profile: Publisher; entries: CropPriceEntry[]; confirmReplace?: true }) {

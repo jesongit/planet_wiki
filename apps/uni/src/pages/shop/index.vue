@@ -2,6 +2,11 @@
 import { computed, getCurrentInstance, ref, watch } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import { catalogPageHref, catalogPageSize, catalogPageRows, type CatalogPage } from "../../../../../src/lib/catalog-page";
+import { compareFilterOptions, noQualityLabel } from "../../../../../src/lib/filter-config";
+// #ifdef H5
+import CatalogFilters from "../../components/CatalogFilters.vue";
+import CatalogPrice from "../../components/CatalogPrice.vue";
+// #endif
 import CatalogCard from "../../components/CatalogCard.vue";
 import FilterPicker from "../../components/FilterPicker.vue";
 import WikiPager from "../../components/WikiPager.vue";
@@ -10,6 +15,7 @@ import WikiShell from "../../components/WikiShell.vue";
 import { loadVersionedData } from "../../shared/data";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";
+import { facetMatches } from "../../shared/filters";
 import { matchesTerms, searchTerms } from "../../shared/search";
 import { shopConditionText, type ShopData } from "../../shared/shop";
 
@@ -19,24 +25,34 @@ const failed = ref(false);
 const keyword = ref("");
 const shelf = ref(0);
 const group = ref("");
+const filters = ref<Record<string, string>>({});
 const open = ref("");
-const filtered = computed(() => Boolean(keyword.value.trim() || shelf.value || group.value));
+const filtered = computed(() => Boolean(keyword.value.trim() || shelf.value || group.value || Object.values(filters.value).some(Boolean)));
 const page = ref<CatalogPage>(1);
 const pageHref = (number: number) => catalogPageHref("shop", number);
 const groups = computed(() => shop.value?.groups.filter(entry => !shelf.value || entry.shelfId === shelf.value) ?? []);
+const cards = computed(() => shop.value?.products.map(row => ({ shelf: row.shelf, quality: row.quality?.label ?? noQualityLabel })) ?? []);
 const results = computed(() => {
   const terms = searchTerms(keyword.value);
-  return shop.value?.products.flatMap(product => {
+  const [field, dir] = (filters.value.sort ?? "").split(":");
+  const direction = dir === "desc" ? -1 : 1;
+  const rows = shop.value?.products.flatMap(product => {
     if (shelf.value && shelf.value !== product.shelfId) return [];
+    if (!facetMatches(filters.value.shelf, product.shelf)) return [];
+    if (!facetMatches(filters.value.quality, product.quality?.label ?? noQualityLabel)) return [];
     const offers = group.value ? product.offers.filter(offer => String(offer.groupId) === group.value) : product.offers;
     return offers.length && matchesTerms(terms, product.name, product.shelf, product.itemId,
       ...offers.map(offer => offer.groupId), ...offers.map(offer => offer.rowId))
       ? [{ ...product, offers, key: product.itemId + ':' + product.shelfId }] : [];
   }) ?? [];
+  if (field === "name") rows.sort((a, b) => direction * a.name.localeCompare(b.name, "zh-CN"));
+  if (field === "price") rows.sort((a, b) => direction * (a.price - b.price));
+  if (field === "quality") rows.sort((a, b) => -direction * compareFilterOptions("shop", "quality", a.quality?.label ?? noQualityLabel, b.quality?.label ?? noQualityLabel));
+  return rows;
 });
 const pages = computed(() => Math.ceil(results.value.length / catalogPageSize));
 const visible = computed(() => catalogPageRows(results.value, page.value));
-watch([keyword, shelf, group], () => { if (page.value !== "all") page.value = 1; open.value = ""; }, { flush: "sync" });
+watch([keyword, shelf, group, filters], () => { if (page.value !== "all") page.value = 1; open.value = ""; }, { flush: "sync" });
 
 function selectShelf(id: number) {
   shelf.value = id;
@@ -62,8 +78,17 @@ onLoad(options => {
 
 <template>
   <WikiShell active="/shop/" codex>
-    <view class="wiki-stack">
       <h1 class="sr-only">格连商店图鉴</h1>
+      <!-- #ifdef H5 -->
+      <CatalogFilters v-model:query="keyword" v-model:values="filters" kind="shop" :cards="cards" :total="cards.length" :shown="results.length">
+        <template #tools>
+          <WikiLink v-if="page === 'all'" class="filter-quick-link" :href="catalogPageHref('shop', 1)">返回分页</WikiLink>
+        </template>
+        <WikiPager v-if="page !== 'all'" :page="page" :pages="pages" :total="results.length" :href="filtered ? undefined : pageHref"
+          top @change="page = $event; open = ''" />
+      </CatalogFilters>
+      <!-- #endif -->
+      <!-- #ifndef H5 -->
       <view class="toolbar filter-panel">
         <view class="filter-search-row">
           <view class="filter-search-box">
@@ -91,15 +116,22 @@ onLoad(options => {
         <WikiPager v-if="page !== 'all'" :page="page" :pages="pages" :total="results.length" :href="filtered ? undefined : pageHref"
           top @change="page = $event; open = ''" />
       </view>
-      <text id="shop-products" class="wiki-muted" role="status">{{ failed ? "商店数据加载失败" : shop ? `共 ${results.length} 件商品` : "正在读取格连商店…" }}</text>
+      <!-- #endif -->
+      <text v-if="!shop" id="shop-products" class="wiki-muted" role="status">{{ failed ? "商店数据加载失败" : "正在读取格连商店…" }}</text>
       <view class="grid compact-grid">
         <CatalogCard v-for="product in visible" :id="String(product.rowIds[0])" :key="product.key"
           :name="product.name" :href="product.href" :icon="product.icon" :tier="product.quality?.tier"
-          :tier-label="product.quality?.label" :tags="[product.shelf]" tags-in-header>
+          :tier-label="product.quality?.label ?? noQualityLabel">
+          <!-- #ifdef H5 -->
+          <template #sub><span class="tag tag-xs">{{ product.shelf }}</span><CatalogPrice :value="product.price" /></template>
+          <!-- #endif -->
+          <!-- #ifndef H5 -->
+          <template #sub><text class="tag tag-xs">{{ product.shelf }}</text></template>
           <view class="wiki-row shop-card-tools">
             <text class="compact-meta-line">参考价 {{ group ? Math.min(...product.offers.map(offer => offer.price)) : product.price }} 碎钱</text>
             <button class="wiki-button" :aria-expanded="open === product.key" @click="open = open === product.key ? '' : product.key">解锁与售卖条件</button>
           </view>
+          <!-- #endif -->
           <view v-if="open === product.key" class="wiki-stack">
             <view v-for="offer in product.offers" :key="offer.rowId">
               <text class="wiki-bold">分组 {{ offer.groupId }} · {{ offer.daily ? "每日刷新" : "固定售卖" }} · {{ offer.price }} 碎钱</text>
@@ -110,9 +142,10 @@ onLoad(options => {
       </view>
       <WikiPager v-if="page !== 'all'" :page="page" :pages="pages" :total="results.length"
         :href="filtered ? undefined : pageHref" @change="page = $event; open = ''" />
+      <!-- #ifndef H5 -->
       <WikiLink v-if="pages > 1" :href="catalogPageHref('shop', page === 'all' ? 1 : 'all')"
         class="filter-quick-link shop-all">{{ page === 'all' ? '返回分页' : '查看全部' }}</WikiLink>
-    </view>
+      <!-- #endif -->
   </WikiShell>
 </template>
 

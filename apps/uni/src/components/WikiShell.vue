@@ -13,7 +13,7 @@ import SearchBar from "./SearchBar.vue";
 import WikiIcon from "./WikiIcon.vue";
 import WikiLink from "./WikiLink.vue";
 
-type JournalSection = "progress" | "lists" | "backup";
+type JournalSection = "progress" | "materials" | "backup";
 const props = defineProps<{ active?: string; journalImport?: string; codex?: boolean }>();
 const emit = defineEmits<{ importFinished: [] }>();
 const journal = ref<JournalSection>();
@@ -27,9 +27,8 @@ const entries = ref<CollectionMetric[]>([]);
 const version = ref("");
 const desktopNavigation = navigation.filter(({ label }) => label !== CODEX_NAV_LABEL);
 const tools = [
-  { name: "materials", label: "制作材料清单", section: "lists", count: () => Object.keys(state.craftBag).length },
+  { name: "materials", label: "制作材料清单", section: "materials", count: () => Object.values(state.craftBag).reduce((sum, qty) => sum + qty, 0) },
   { name: "backup", label: "手账备份", section: "backup", count: () => 0 },
-  { name: "wishlist", label: "心愿单", section: "lists", count: () => state.wishlist.length },
 ] as const;
 
 watch(() => props.journalImport, value => {
@@ -140,7 +139,7 @@ onMounted(() => watch(theme, value => {
         </nav>
 
         <view class="header-tools header-actions">
-          <button type="button" class="header-search-pill" aria-label="全局搜索" @click="searchOpen = true">
+          <button type="button" class="header-search-pill" aria-label="全局搜索" title="全局快搜 (Ctrl+K)" @click="searchOpen = true">
             <WikiIcon name="search" /><text class="header-search-text">搜索图鉴</text>
             <!-- #ifdef H5 -->
             <kbd class="header-search-kbd">Ctrl K</kbd>
@@ -154,10 +153,10 @@ onMounted(() => watch(theme, value => {
           </view>
           <!-- #ifdef H5 -->
           <a class="icon-btn header-qq-btn" href="https://qm.qq.com/q/daa2LltuqQ" target="_blank" rel="noopener noreferrer"
-            aria-label="加入交流 QQ 群"><WikiIcon name="qq" /></a>
+            title="加入交流 QQ 群：164102240" aria-label="加入交流 QQ 群：164102240"><WikiIcon name="qq" /></a>
           <!-- #endif -->
-          <button id="themeToggle" type="button" class="icon-btn" aria-label="切换主题" @click="toggleTheme">
-            <text class="theme-icon">{{ theme === "night" ? "☾" : "☀" }}</text>
+          <button id="themeToggle" type="button" class="icon-btn" title="切换白昼谷地 / 星空夜航" aria-label="切换主题" @click="toggleTheme">
+            <span class="theme-icon" id="themeIcon">{{ theme === "night" ? "☾" : "☀" }}</span>
           </button>
         </view>
         <button type="button" class="icon-btn mobile-journal" aria-label="展开导航菜单" aria-haspopup="dialog"

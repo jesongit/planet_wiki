@@ -4,14 +4,17 @@ import { onLoad } from "@dcloudio/uni-app";
 import ConsignmentBoard from "../../components/ConsignmentBoard.vue";
 import MarketBoard from "../../components/MarketBoard.vue";
 import WikiShell from "../../components/WikiShell.vue";
+import { shopFiltersFromOptions, type ShopFilters } from "../../shared/market-api";
 import { pageOptions } from "../../shared/routes";
 
 const channel = ref("crops");
+const shopFilters = ref<ShopFilters>();
 const tabs = [["crops", "今日菜价"], ["consignments", "物品寄售"], ["shop", "格连商店"]] as const;
 function syncChannel(options?: Record<string, string | undefined>) {
   const params = pageOptions(options);
-  const choice = params.anchor || params["market-tab"];
-  channel.value = tabs.find(([id]) => id === choice)?.[0] ?? "crops";
+  shopFilters.value = shopFiltersFromOptions(params);
+  channel.value = tabs.find(([id]) => id === params.anchor)?.[0]
+    ?? tabs.find(([id]) => id === params["market-tab"])?.[0] ?? "crops";
 }
 
 function selectChannel(id: string) {
@@ -42,7 +45,8 @@ onUnmounted(() => window.removeEventListener("hashchange", syncHash));
       </p>
     </view>
     <ConsignmentBoard v-if="channel === 'consignments'" />
-    <MarketBoard v-else :key="channel" :channel="channel === 'shop' ? 'shop' : 'crops'" />
+    <MarketBoard v-else :key="channel" :channel="channel === 'shop' ? 'shop' : 'crops'"
+      :initial-shop-filters="channel === 'shop' ? shopFilters : undefined" />
   </WikiShell>
 </template>
 

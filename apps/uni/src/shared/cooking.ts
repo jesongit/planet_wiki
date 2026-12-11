@@ -26,6 +26,8 @@ export interface Recipe {
   regionFlavor: string;
   taste: string;
   clientTierCn: string;
+  dishTags: string[];
+  dishTagsMeatVeg: string[];
   nameVariants: { name: string }[];
   effects: { name: string }[];
   rewardGroupsText: string;
@@ -39,6 +41,7 @@ export interface Recipe {
     qty: number;
     rule: string;
     defaultId?: number;
+    fixed?: boolean;
     unverified: boolean;
     options: Ingredient[];
   }[];

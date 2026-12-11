@@ -31,7 +31,7 @@ const hooks = registerHooks({
   },
 });
 const { buildVersionedModel, readCreatures } = await import("./wiki-data-model.mjs");
-const { GET: searchAdditions } = await import("../src/pages/data/search-additions.json.ts");
+const { GET: siteSearchIndex } = await import("../src/pages/data/search-index.json.ts");
 const { GET: marketCatalog } = await import("../src/pages/data/market/catalog.json.ts");
 const { load } = await import("../src/lib/wiki.ts");
 hooks.deregister();
@@ -50,12 +50,16 @@ function emitVersioned(model) {
     files[key] = emit(filename, data);
   }
   for (const [kind, { sets, items }] of [["furniture", furniture], ["appearance", appearance]]) {
-    files[kind + "Sets"] = emit(`${kind}-sets.json`, sets);
+    const outside = new Set(items.filter(item => !item.inHomepageCodex).map(item => item.id));
+    files[kind + "Sets"] = emit(`${kind}-sets.json`, sets.map(set => ({
+      ...set, outsideCount: set.members.filter(({ id }) => outside.has(id)).length,
+    })));
     files[kind + "Index"] = emit(`${kind}-index.json`,
       items.map(({ id, name, en, icon, tag, tag2, category, catalogCategory, group, source, craftable, setId, setName,
-        decorQualityRank, inHomepageCodex }, i) =>
+        decorQualityRank, inHomepageCodex, catalogRank, propertyTags, acquire, acquirePending, daily, shopTitle, mats }, i) =>
         ({ id, name, en, icon, tag, tag2, category, catalogCategory, group, source, craftable, setId, setName,
-          decorQualityRank, inHomepageCodex, chunk: Math.floor(i / chunkSize) })));
+          decorQualityRank, inHomepageCodex, catalogRank, propertyTags, acquire, acquirePending, daily, shopTitle,
+          mats: craftable ? mats : undefined, chunk: Math.floor(i / chunkSize) })));
     files[kind + "Chunks"] = [];
     for (let offset = 0; offset < items.length; offset += chunkSize) {
       const name = `${kind}-chunk-${offset / chunkSize}.json`;
@@ -119,7 +123,8 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1) {
   const renamed = pngRenames(existsSync(assets) ? readdirSync(assets, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
     .map(({ parentPath, name }) => "assets/" + relative(assets, join(parentPath, name)).split(sep).join("/")) : []);
-  writeFileSync(join(output, "search-additions.json"), rewritePngUrls(await searchAdditions().text(), renamed));
+  writeFileSync(join(output, "search-index.json"), rewritePngUrls(await siteSearchIndex().text(), renamed));
+  rmSync(join(output, "search-additions.json"), { force: true });
   mkdirSync(join(output, "market"), { recursive: true });
   writeFileSync(join(output, "market/catalog.json"), rewritePngUrls(await marketCatalog().text(), renamed));
   const pending = join(output, `.manifest-${randomUUID()}.tmp`);

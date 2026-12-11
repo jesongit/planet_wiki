@@ -22,12 +22,14 @@ loadVersionedData<GardeningData>("gardening").then(data => { garden.value = data
 
 <template>
   <WikiShell active="/gardening/">
-    <view class="wiki-stack">
       <h1 class="sr-only">采集与种植</h1>
       <view class="portal-grid portal-grid-compact">
         <WikiLink v-for="entry in links" :key="entry.href" :href="entry.href" class="portal-card portal-card-compact">
           <view class="portal-compact-head">
-            <view class="portal-icon-box"><image v-if="entry.icon" class="portal-image" :src="asset(entry.icon)" mode="aspectFit" /></view>
+            <view class="portal-icon-box">
+              <!-- #ifdef H5 --><img v-if="entry.icon" :src="asset(entry.icon)" alt="" /><!-- #endif -->
+              <!-- #ifndef H5 --><image v-if="entry.icon" class="portal-image" :src="asset(entry.icon)" mode="aspectFit" /><!-- #endif -->
+            </view>
             <view class="portal-compact-title">
               <h3>{{ entry.title }}</h3><text v-if="entry.count !== undefined" class="portal-count-pill">{{ entry.count }} {{ entry.unit }}</text>
             </view>
@@ -35,6 +37,7 @@ loadVersionedData<GardeningData>("gardening").then(data => { garden.value = data
           <p>{{ entry.desc }}</p>
         </WikiLink>
       </view>
+      <!-- #ifndef H5 -->
       <view v-if="garden" class="staples-drawer">
         <button type="button" class="staples-head" :aria-expanded="notesOpen" @click="notesOpen = !notesOpen">
           肥料、浇水档位与种植提示 <text class="staples-toggle-hint">{{ notesOpen ? "收起" : "展开" }} ▾</text>
@@ -67,7 +70,8 @@ loadVersionedData<GardeningData>("gardening").then(data => { garden.value = data
         </view>
       </view>
       <text v-else role="status">{{ failed ? "种植数据加载失败" : "正在读取种植数据…" }}</text>
-    </view>
+      <!-- #endif -->
+      <!-- #ifdef H5 --><p v-if="failed" role="status">种植数据加载失败</p><!-- #endif -->
   </WikiShell>
 </template>
 

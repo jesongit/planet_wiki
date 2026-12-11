@@ -1,13 +1,15 @@
 import { COOKING_STAR_LEVELS } from "../src/lib/journal-backup.ts";
 import { announcement } from "../src/lib/announcement.ts";
 import { creatureCodexFacts } from "../apps/uni/src/shared/creatures.ts";
-import { loadCodexFacts } from "../src/lib/codex.ts";
+import { codexHasDaily, codexShopTitle, loadCodexFacts } from "../src/lib/codex.ts";
 import { flowerInHomepageCodex, homepageMetrics, homepageOtherIds, inHomepageCodex } from "../src/lib/codex-homepage.ts";
-import { appearanceCatalogCategory, furnitureCatalogCategory } from "../src/lib/catalog-order.ts";
+import { appearanceCatalogCards, creatureCatalogItems, furnitureCatalogCards, furnitureCatalogCategory } from "../src/lib/catalog-order.ts";
+import { appearancePropertyTags } from "../src/lib/appearance-properties.ts";
+import { furniturePropertyTags } from "../src/lib/furniture-properties.ts";
 import { itemQuality } from "../src/lib/catalog-quality.ts";
-import { creatureCatalogItems } from "../src/lib/catalog-order.ts";
 import { catalogSearchHref } from "../src/lib/catalog-search.ts";
 import { cookingInfo, cookingRewardSource } from "../src/lib/cooking-info.ts";
+import { codexSuiteId } from "../src/lib/codex-order.ts";
 import { orderCookingRecipes } from "../src/lib/cooking-order.ts";
 import { loadDecorationGuide } from "../src/lib/decoration.ts";
 import { neighborEncounters } from "../src/lib/neighbor-encounters.ts";
@@ -113,6 +115,7 @@ function gardeningData() {
   const { crops, flowers, gathering, wateringTiers, sourceTexts, ...garden } = load("gardening");
   const codexIds = homepageOtherIds();
   const facts = loadCodexFacts();
+  const materials = load("materials");
   const ranks = new Map(load("codex").filter(item => item.category === "materials" && !item.homepageExclusion)
     .map(({ id, materialQualityRank }) => [id, materialQualityRank]));
   return {
@@ -120,13 +123,14 @@ function gardeningData() {
     crops: crops.map(crop => ({
       ...crop,
       variants: crop.variants.map(variant => ({
-        ...variant, inHomepageCodex: inHomepageCodex(variant.fruitId, "plants"),
+        ...variant, inHomepageCodex: inHomepageCodex(variant.fruitId, "plants"), suiteId: codexSuiteId(variant.fruitId),
       })),
     })),
     gathering: gathering.map(item => ({
-      ...item, inCodex: codexIds.has(item.id), quality: itemQuality(ranks.get(item.id)), codexFacts: facts.get(item.id),
+      ...item, inCodex: codexIds.has(item.id), quality: itemQuality(["野草", "野果与蘑菇"].includes(item.category) ? 0 : ranks.get(item.id)), codexFacts: facts.get(item.id),
     })).sort((a, b) => Number(b.inCodex) - Number(a.inCodex) || a.id - b.id),
-    flowers: flowerCards.map(flower => ({ ...flower, flowerInHomepageCodex: flowerInHomepageCodex(flower) })),
+    flowers: flowerCards.map(flower => ({ ...flower, flowerInHomepageCodex: flowerInHomepageCodex(flower),
+      suiteId: codexSuiteId(flower.materialId), materialIcon: materials[flower.materialId]?.icon })),
     flowerRecipes: flowerRouteGroups.map(({ species, recipes }) => ({
       species,
       recipes: recipes.map(({ parentA, parentB, result }) => ({
@@ -147,7 +151,7 @@ function resolveTasks(ids) {
 
 function worldData(creatures) {
   const { season, ...world } = load("world");
-  const byId = new Map(creatures.map(({ id, name, en }) => [id, { name, en }]));
+  const byId = new Map(creatures.map(({ id, name, en, icon }) => [id, { name, en, icon }]));
   return {
     ...world,
     islands: world.islands.map(island => ({
@@ -205,14 +209,24 @@ function catalogData(neighbors) {
   const byNpc = new Map(neighbors.map(neighbor => [neighbor.npcId, neighbor]));
   const furniture = load("furniture");
   const appearance = load("appearance");
+  function cardSources(item, tasks = [], rewards = []) {
+    const fact = facts.get(item.id);
+    const shopTitle = fact && fact.shopTabs.length ? codexShopTitle(fact) : undefined;
+    const source = item.source && !rewards.some(row => row.sourceText === item.source) ? item.source : undefined;
+    return {
+      shopTitle,
+      daily: Boolean(fact && codexHasDaily(fact)),
+      acquire: [...new Set([source, ...tasks.map(row => `任务 · ${row.title}`), ...rewards.map(row => row.label),
+        shopTitle && "格连商店购买"].filter(Boolean))],
+      acquirePending: item.status === "未核实" || (!item.source && !tasks.length && !rewards.length),
+    };
+  }
   return {
     furniture: {
       sets: furniture.sets,
-      items: furniture.items.map(item => ({
-        ...item,
-        catalogCategory: furnitureCatalogCategory(item),
-        questTitles: resolveTasks((item.questSources ?? []).map(({ taskId }) => taskId)),
-        neighborSources: (item.neighborSources ?? []).flatMap(source => {
+      items: furnitureCatalogCards().map(({ item, category, inCodex }, catalogRank) => {
+        const questTitles = resolveTasks((item.questSources ?? []).map(({ taskId }) => taskId));
+        const neighborSources = (item.neighborSources ?? []).flatMap(source => {
           const neighbor = byNpc.get(source.npcId);
           return neighbor ? [{
             ...source,
@@ -220,17 +234,21 @@ function catalogData(neighbors) {
             label: source.kind === "其他" ? source.sourceText : neighbor.name + source.kind,
             href: `/neighbors/${source.npcId}/`,
           }] : [];
-        }),
-        inHomepageCodex: inHomepageCodex(item.id, "furniture"),
-        codexFacts: facts.get(item.id),
-      })),
+        });
+        return { ...item, catalogRank, catalogCategory: category, questTitles, neighborSources,
+          propertyTags: furniturePropertyTags(item), ...cardSources(item, questTitles, neighborSources),
+          inHomepageCodex: inCodex, codexFacts: facts.get(item.id) };
+      }),
     },
     appearance: {
       sets: appearance.sets,
-      items: appearance.items.map(item => ({
+      items: appearanceCatalogCards().map(({ item, category, inCodex }, catalogRank) => ({
         ...item,
-        catalogCategory: appearanceCatalogCategory(item),
-        inHomepageCodex: inHomepageCodex(item.id, "appearance"),
+        catalogRank,
+        catalogCategory: category,
+        propertyTags: appearancePropertyTags(item),
+        ...cardSources(item),
+        inHomepageCodex: inCodex,
         codexFacts: facts.get(item.id),
       })),
     },
@@ -258,8 +276,8 @@ function homeData(events, neighbors) {
     activities: events.activities,
     milestones: events.milestones,
     redeemGuide: events.redeemGuide,
-    codes: events.codes.map(({ id, code, region, reward, startTime, endTime, validityType }) =>
-      ({ id, code, region, reward, startTime, endTime, validityType })),
+    codes: events.codes.map(({ id, code, region, reward, startTime, endTime, endLabel, validityType }) =>
+      ({ id, code, region, reward, startTime, endTime, endLabel, validityType })),
   };
 }
 

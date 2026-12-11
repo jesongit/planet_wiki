@@ -34,8 +34,25 @@ function wikiPublicData(): Plugin {
   };
 }
 
+function fixH5ChunkNames(): Plugin {
+  return {
+    name: "wiki-h5-chunk-names",
+    apply: "build",
+    enforce: "post",
+    outputOptions(options) {
+      const chunkFileNames = options.chunkFileNames;
+      if (typeof chunkFileNames !== "function") return;
+      // Uni 用 ..- 表示 ../，但浏览器会把以 ..- 开头的导入路径当成包名。
+      return {
+        ...options,
+        chunkFileNames: chunk => chunkFileNames(chunk).replace(/(^|\/)(?:\.\.-)+/g, "$1"),
+      };
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [uni(), wikiPublicData()],
+  plugins: [uni(), wikiPublicData(), ...(process.env.UNI_PLATFORM === "h5" ? [fixH5ChunkNames()] : [])],
   publicDir: false,
   build: {
     outDir: resolve(root, process.env.UNI_PLATFORM === "mp-weixin" ? "dist-mp-weixin" : "dist-h5"),

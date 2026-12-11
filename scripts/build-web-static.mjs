@@ -28,7 +28,10 @@ function staticPage(path, html) {
   if (path === "/404.html" && !metadata.some(tag => tag.includes('name="robots"'))) {
     metadata.push('<meta name="robots" content="noindex">');
   }
-  const main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)[0].replace(scripts, "");
+  let main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)[0].replace(scripts, "");
+  if (path === "/starsea-travel/") {
+    main = main.replace(/<p class="travel-note"[^>]*>[^<]*<\/p>/, "");
+  }
   return {
     metadata: metadata.join("\n  "), header, footer, main,
     fallbackStyles: (head.match(styles) ?? []).filter(tag => tag.includes('href="/_astro/')).join("\n"),
@@ -65,7 +68,7 @@ async function buildStaticPages(stage1) {
   const index = await readFile(join(viteOutput, "index.html"), "utf8");
   const entryScripts = (index.match(scripts) ?? []).filter(tag => /\bsrc=/.test(tag));
   const entryStyles = index.match(styles) ?? [];
-  const headLinks = index.match(/<link\b[^>]*\brel=["'](?:icon|preconnect)["'][^>]*>/gi) ?? [];
+  const headLinks = index.match(/<link\b[^>]*\brel=["']icon["'][^>]*>/gi) ?? [];
   const themeScript = index.match(/<script id="wiki-theme">[\s\S]*?<\/script>/)?.[0];
   if (!entryScripts.length || !entryStyles.some(tag => tag.includes('href="/assets/')) || !themeScript) {
     throw new Error("H5 构建入口缺少 JavaScript 或样式资源");

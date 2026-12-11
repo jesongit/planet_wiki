@@ -22,6 +22,9 @@ function createPreview() {
         <button class="btn-storybook" type="button" data-copy-text>复制文案</button>
       </div>
     </div>`;
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog || event.target === dialog.querySelector("[data-close]")) dialog.close();
+  });
   document.body.append(dialog);
   return dialog;
 }
@@ -40,7 +43,7 @@ async function writeImage(blob: Promise<Blob>) {
   await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
 }
 
-function showFallback(data: ShareImage, message: string, file?: File, canCopy = false, canShare = false) {
+function showFallback(data: ShareImage, notify: (message: string) => void, message: string, file?: File, canCopy = false, canShare = false) {
   const dialog = preview ??= createPreview();
   const isCurrent = () => dialog.open;
   const title = dialog.querySelector("h2")!;
@@ -97,7 +100,7 @@ function showFallback(data: ShareImage, message: string, file?: File, canCopy = 
     try {
       await writeImage(Promise.resolve(file));
       if (isCurrent()) dialog.close();
-      toast("已复制图片，可直接粘贴到聊天窗口。");
+      notify("已复制图片，可直接粘贴到聊天窗口。");
     } catch {
       if (isCurrent()) status.textContent = "复制图片失败，可以重试或保存图片。";
     }
@@ -108,7 +111,7 @@ function cancelledShare(error: unknown) {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
-export async function openShareImage(data: ShareImage) {
+export async function openShareImage(data: ShareImage, notify = toast) {
   if (sharing) return;
   sharing = true;
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
@@ -120,7 +123,7 @@ export async function openShareImage(data: ShareImage) {
     const automaticCopy = canCopy ? writeImage(blob).then(() => true, () => false) : undefined;
     const png = await blob;
     if (await automaticCopy) {
-      toast("已复制图片，可直接粘贴到聊天窗口。");
+      notify("已复制图片，可直接粘贴到聊天窗口。");
       return;
     }
 
@@ -138,9 +141,9 @@ export async function openShareImage(data: ShareImage) {
     const message = canShare ? "请点系统分享，也可以保存图片后发送。"
       : canCopy ? "复制图片失败，可以重试或保存图片。"
       : "可以保存图片后发送。";
-    showFallback(data, message, file, canCopy, canShare);
+    showFallback(data, notify, message, file, canCopy, canShare);
   } catch {
-    showFallback(data, "暂时无法生成分享图，可以复制文案。");
+    showFallback(data, notify, "暂时无法生成分享图，可以复制文案。");
   } finally {
     sharing = false;
   }

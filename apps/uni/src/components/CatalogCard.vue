@@ -4,7 +4,9 @@ import WikiLink from "./WikiLink.vue";
 
 defineProps<{
   name: string; icon?: string; sub?: string; tags?: string[]; tagTones?: string[]; href?: string;
-  inlineLink?: boolean; tier?: string; tierLabel?: string; cover?: string; suit?: boolean; tagsInHeader?: boolean;
+  inlineLink?: boolean; tier?: string; tierLabel?: string; cover?: string; suit?: boolean; tagsInHeader?: boolean; hidePlaceholder?: boolean;
+  thumbSize?: "sm" | "md" | "lg";
+  expanded?: boolean;
 }>();
 defineEmits<{ follow: [] }>();
 const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag-coral"];
@@ -23,12 +25,20 @@ const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag
     </WikiLink>
     <view class="card-head">
       <WikiLink :href="href" :inline="inlineLink" class="card-title-row card-heading" @follow="$emit('follow')">
-        <view v-if="icon || !cover" class="thumb-box thumb-md" :class="icon ? 'card-tier-orb' : 'thumb-placeholder'">
+        <view v-if="icon || (!cover && !hidePlaceholder)" class="thumb-box" :class="['thumb-' + (thumbSize ?? 'md'), icon ? 'card-tier-orb' : 'thumb-placeholder']" :data-icon-tier="icon ? tier : undefined">
+          <!-- #ifdef H5 -->
+          <img v-if="icon" class="catalog-icon" :src="asset(icon)" alt="" loading="lazy" decoding="async" />
+          <!-- #endif -->
+          <!-- #ifndef H5 -->
           <image v-if="icon" class="catalog-icon" :src="asset(icon)" mode="aspectFit" lazy-load />
-          <text v-else class="thumb-placeholder-text">{{ name.slice(0, 2) }}</text>
+          <!-- #endif -->
+          <text v-if="!icon" class="thumb-placeholder-text" :data-chars="Math.min(name.length, 2)">{{ name.slice(0, 2) }}</text>
         </view>
         <view class="card-title-text">
-          <view class="card-title-line"><strong class="card-title">{{ name }}</strong>
+          <view class="card-title-line">
+            <button v-if="expanded !== undefined" class="card-title card-title-toggle" type="button" :aria-expanded="expanded"
+              :title="expanded ? '收起详情' : '展开详情'" @click="$emit('follow')">{{ name }}</button>
+            <strong v-else class="card-title">{{ name }}</strong>
             <text v-if="tierLabel" class="card-tier-pill">{{ tierLabel }}</text>
           </view>
           <view v-if="$slots.sub" class="card-sub-tags"><slot name="sub" /></view>
@@ -51,7 +61,7 @@ const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag
 </template>
 
 <style scoped>
-.catalog-icon { display: block; width: 100%; height: 100%; }
+.catalog-icon { display: block; width: 100%; height: 100%; object-fit: contain; }
 .set-cover-img { width: 100%; height: 130px; }
 .card-head-right { width: auto; flex: none; }
 .card-title-line, .card-sub-tags { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
@@ -59,4 +69,6 @@ const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag
 .card-title-line .card-tier-pill { flex: none; margin-top: 0; }
 .card-sub-tags { gap: 4px; margin-top: 3px; }
 .card-sub-tags :deep(.tag) { max-width: 100%; white-space: nowrap; }
+.card-title-toggle { max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; text-align: start; }
+.card-title-toggle:hover, .card-title-toggle:focus-visible { text-decoration: underline; }
 </style>
