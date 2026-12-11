@@ -15,6 +15,8 @@ export const islandResourceGroups = [
   ["abundanceChest", "丰饶宝箱"],
 ] as const;
 
+export const islandResourceColors = { flowers: "pink", plants: "green", creatures: "blue", other: "purple", abundanceChest: "gold" };
+
 export type IslandResources = {
   id: number;
   name: string;
@@ -25,9 +27,13 @@ export interface StarseaMap {
   id: string;
   name: string;
   background: { src: string; width: number; height: number; source: string } | null;
-  islands: { id: number; name: string; x: number | null; y: number | null; icon?: string }[];
+  islands: { id: number; name: string; x: number | null; y: number | null; icon?: string; unlockVisits?: 0 | 8 }[];
+  encounters?: { neighborId: number; islandId: number; note?: string }[];
   geometrySource: "official" | "screenshot-approximation" | null;
+  sourceHref?: string;
   sourceNote?: string;
 }
 
-export const starseaIslandHref = (id: number) => `/starsea-travel/#island-${id}`;
+export const starseaMapPath = "/starsea-travel/";
+export const starseaListPath = "/starsea-travel/islands/";
+export const starseaIslandHref = (id: number) => `${starseaListPath}#island-${id}`;

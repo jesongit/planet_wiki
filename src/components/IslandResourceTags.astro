@@ -1,0 +1,30 @@
+---
+import { islandResourceColors, type IslandResource } from "@/lib/starsea-travel";
+
+type ResourceGroup = keyof typeof islandResourceColors;
+interface Props {
+  group: ResourceGroup;
+  items?: IslandResource[];
+  theme?: string;
+}
+const { group, items, theme } = Astro.props;
+const specialty = group === "plants" ? theme?.replace(/^覆雪\./, "") : undefined;
+---
+
+{items?.length ? (
+  <div class="travel-resources">
+    {items.map(({ href, name, detail, quantity }) => {
+      const Tag = href ? "a" : "span";
+      return <Tag class:list={["tag tag-xs", specialty && name.includes(specialty) ? "travel-specialty" : `tag-${islandResourceColors[group]}`]}
+        href={href} title={detail}>{name}{quantity !== undefined && ` ×${quantity}`}</Tag>;
+    })}
+  </div>
+) : "—"}
+
+<style>
+  .travel-resources { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { white-space: nowrap; text-decoration: none; }
+  .travel-specialty.tag { background: #a63812; color: #fff8ef; font-weight: 800; }
+  :global([data-theme="night"]) .travel-specialty.tag { background: #ffad70; color: #451c0d; }
+  a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .14em; }
+</style>

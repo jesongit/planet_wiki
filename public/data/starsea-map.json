@@ -2,8 +2,28 @@
   "coordinateSpace": {
     "unit": "fraction",
     "origin": "top-left",
-    "referenceWidth": 1664,
-    "referenceHeight": 1568
+    "referenceWidth": 1440,
+    "referenceHeight": 1200
+  },
+  "islandTypeSource": "客户端 ed.obb 表 667 字段 17 关联表 641 字段 0，类型名称取表 641 字段 1 的简体中文本地化。表 667 字段 25 另记岛屿细主题。",
+  "islandTypes": {
+    "1": "昆虫", "3": "河鱼", "4": "玩法", "5": "矿石", "9": "海岸生物",
+    "10": "PLUS河海鱼", "11": "昆虫", "14": "昆虫", "16": "PLUS昆虫", "18": "河鱼",
+    "20": "作物", "21": "特产岛2", "22": "玩法", "23": "PLUS河海鱼", "24": "海鱼",
+    "26": "特产岛1", "27": "海岸生物", "28": "矿石", "29": "特产岛2", "30": "海鱼",
+    "31": "PLUS赶海", "32": "昆虫", "33": "昆虫", "34": "昆虫", "35": "河鱼",
+    "36": "河鱼", "37": "昆虫", "38": "PLUS昆虫", "39": "河鱼", "40": "玩法",
+    "41": "海岸生物", "42": "PLUS河海鱼", "43": "河鱼", "44": "海岸生物", "47": "特产岛1",
+    "49": "海岸生物", "50": "海岸生物", "51": "PLUS赶海", "63": "作物", "65": "PLUS昆虫",
+    "67": "昆虫", "68": "玩法", "69": "玩法", "72": "作物", "75": "PLUS玩法",
+    "76": "NPC岛", "79": "NPC岛", "81": "NPC岛", "83": "NPC岛", "85": "昆虫",
+    "86": "海岸生物", "87": "特产岛1", "88": "矿石", "89": "矿石", "90": "河鱼",
+    "91": "海鱼", "92": "昆虫", "93": "特产岛1", "94": "作物", "95": "矿石",
+    "97": "河鱼", "100": "矿石", "102": "玩法", "104": "PLUS玩法", "107": "特产岛1",
+    "108": "玩法", "113": "NPC岛", "114": "NPC岛", "116": "作物", "117": "PLUS玩法",
+    "118": "特产岛1", "119": "作物", "120": "昆虫", "121": "海鱼", "122": "海岸生物",
+    "123": "矿石", "124": "PLUS赶海", "125": "作物", "126": "作物", "127": "玩法",
+    "128": "矿石", "129": "特产岛2", "131": "NPC岛", "132": "NPC岛", "133": "NPC岛"
   },
   "maps": [
     {
@@ -11,25 +31,31 @@
       "name": "禾夏H83",
       "background": {
         "src": "assets/starsea-map/hexia-h83.png.webp",
-        "width": 1664,
-        "height": 1568,
-        "source": "禾夏H83.png"
+        "width": 1440,
+        "height": 1200,
+        "source": "本站自绘星图，轮廓参考小铭同学qaQ233 的 v2.2 星域参考图。"
       },
       "geometrySource": "screenshot-approximation",
-      "sourceNote": "区划来自客户端 ed.obb 表 665 的禾夏 H83（场景 1001）。岛名和编号来自表 667，岛屿主题图标由表 667 的主题字段关联到表 641。两区各收录 v2.2 参考图（小铭同学qaQ233）标注的 12 个岛屿，点位以对应区划裁切图左上角为原点，按宽高归一化。",
+      "sourceNote": "禾夏 H83（场景 1001）的 12 岛来自客户端 ed.obb 表 665 字段 6，与表 664 的星域槽位和岛屿 ID 核对一致。初遇关系和家园限制取自表 666，并与 Planet Tender 交叉核对。岛名、编号和开放条件取自表 667，主题图标由表 667 字段 17 关联表 641。以上配置核对了基础包 1661945 和资源 1796635（数据 1799978）。点位按小铭同学qaQ233 的 v2.2 星域参考图估算，沿用以左上角为原点并按宽高归一化的坐标。",
+      "sourceHref": "https://planettender.com/zh/starsea-map/hexia-zone-h83",
+      "encounters": [
+        {"neighborId": 11, "islandId": 131},
+        {"neighborId": 1009, "islandId": 76, "note": "家园在禾夏时除外"},
+        {"neighborId": 1011, "islandId": 79}
+      ],
       "islands": [
-        {"id": 97, "sceneId": 710000013, "name": "湖心屿", "x": 0.527043, "y": 0.375, "icon": "assets/starsea-map/freshwater-fish.png"},
-        {"id": 21, "sceneId": 710000026, "name": "秋风屿", "x": 0.656851, "y": 0.452806, "icon": "assets/starsea-map/local-specialties.png"},
-        {"id": 28, "sceneId": 100109, "name": "灰矿屿", "x": 0.524639, "y": 0.560587, "icon": "assets/starsea-map/ore.png"},
-        {"id": 9, "sceneId": 710000034, "name": "双滩屿", "x": 0.686899, "y": 0.624362, "icon": "assets/starsea-map/seafood.png"},
-        {"id": 87, "sceneId": 10000073, "name": "竹夜屿", "x": 0.457332, "y": 0.745536, "icon": "assets/starsea-map/local-specialties.png"},
-        {"id": 125, "sceneId": 10000084, "name": "蒜园屿", "x": 0.286659, "y": 0.740434, "icon": "assets/starsea-map/crops.png"},
-        {"id": 24, "sceneId": 710000029, "name": "篝夜屿", "x": 0.16226, "y": 0.578444, "icon": "assets/starsea-map/sea-fish.png"},
-        {"id": 67, "sceneId": 710000053, "name": "海滨屿", "x": 0.232572, "y": 0.475128, "icon": "assets/starsea-map/insect.png"},
-        {"id": 10, "sceneId": 710000035, "name": "水车屿", "x": 0.391631, "y": 0.431236, "icon": "assets/starsea-map/special-fish.png"},
-        {"id": 31, "sceneId": 710000069, "name": "礁石屿", "x": 0.222633, "y": 0.346012, "icon": "assets/starsea-map/seafood.png"},
-        {"id": 16, "sceneId": 710000021, "name": "小屋屿", "x": 0.698665, "y": 0.225050, "icon": "assets/starsea-map/insect.png"},
-        {"id": 117, "sceneId": 10000076, "name": "花园之屿", "x": 0.623842, "y": 0.790000, "icon": "assets/starsea-map/gameplay.png"}
+        {"id": 97, "sceneId": 710000013, "name": "湖心屿", "x": 0.527043, "y": 0.375, "icon": "assets/starsea-map/freshwater-fish.png", "unlockVisits": 0},
+        {"id": 21, "sceneId": 710000026, "name": "秋风屿", "x": 0.656851, "y": 0.452806, "icon": "assets/starsea-map/local-specialties.png", "unlockVisits": 0},
+        {"id": 28, "sceneId": 100109, "name": "灰矿屿", "x": 0.524639, "y": 0.560587, "icon": "assets/starsea-map/ore.png", "unlockVisits": 0},
+        {"id": 9, "sceneId": 710000034, "name": "双滩屿", "x": 0.686899, "y": 0.624362, "icon": "assets/starsea-map/seafood.png", "unlockVisits": 0},
+        {"id": 87, "sceneId": 10000073, "name": "竹夜屿", "x": 0.457332, "y": 0.745536, "icon": "assets/starsea-map/local-specialties.png", "unlockVisits": 0},
+        {"id": 125, "sceneId": 10000084, "name": "蒜园屿", "x": 0.286659, "y": 0.740434, "icon": "assets/starsea-map/crops.png", "unlockVisits": 0},
+        {"id": 24, "sceneId": 710000029, "name": "篝夜屿", "x": 0.16226, "y": 0.578444, "icon": "assets/starsea-map/sea-fish.png", "unlockVisits": 0},
+        {"id": 67, "sceneId": 710000053, "name": "海滨屿", "x": 0.232572, "y": 0.475128, "icon": "assets/starsea-map/insect.png", "unlockVisits": 0},
+        {"id": 10, "sceneId": 710000035, "name": "水车屿", "x": 0.391631, "y": 0.431236, "icon": "assets/starsea-map/special-fish.png", "unlockVisits": 8},
+        {"id": 31, "sceneId": 710000069, "name": "礁石屿", "x": 0.222633, "y": 0.346012, "icon": "assets/starsea-map/seafood.png", "unlockVisits": 8},
+        {"id": 16, "sceneId": 710000021, "name": "小屋屿", "x": 0.698665, "y": 0.225050, "icon": "assets/starsea-map/insect.png", "unlockVisits": 8},
+        {"id": 117, "sceneId": 10000076, "name": "花园之屿", "x": 0.623842, "y": 0.790000, "icon": "assets/starsea-map/gameplay.png", "unlockVisits": 8}
       ]
     },
     {
@@ -37,25 +63,63 @@
       "name": "塔法T31",
       "background": {
         "src": "assets/starsea-map/tafa-t31.png.webp",
-        "width": 1664,
-        "height": 1568,
-        "source": "塔法T31.png"
+        "width": 1440,
+        "height": 1200,
+        "source": "本站自绘星图，轮廓参考小铭同学qaQ233 的 v2.2 星域参考图。"
       },
       "geometrySource": "screenshot-approximation",
-      "sourceNote": "区划来自客户端 ed.obb 表 665 的塔法 T31（场景 2001）。岛名和编号来自表 667，岛屿主题图标由表 667 的主题字段关联到表 641。两区各收录 v2.2 参考图（小铭同学qaQ233）标注的 12 个岛屿，点位以对应区划裁切图左上角为原点，按宽高归一化。",
+      "sourceNote": "塔法 T31（场景 2001）的 12 岛来自客户端 ed.obb 表 665 字段 6，与表 664 的星域槽位和岛屿 ID 核对一致。初遇关系和家园限制取自表 666，并与 Planet Tender 交叉核对。岛名、编号和开放条件取自表 667，主题图标由表 667 字段 17 关联表 641。以上配置核对了基础包 1661945 和资源 1796635（数据 1799978）。点位按小铭同学qaQ233 的 v2.2 星域参考图估算，沿用以左上角为原点并按宽高归一化的坐标。",
+      "sourceHref": "https://planettender.com/zh/starsea-map/taffeh-zone-t31",
+      "encounters": [
+        {"neighborId": 1013, "islandId": 83, "note": "家园在塔法时除外"},
+        {"neighborId": 1017, "islandId": 114},
+        {"neighborId": 1018, "islandId": 132}
+      ],
       "islands": [
-        {"id": 47, "sceneId": 10000215, "name": "夜岸屿", "x": 0.465144, "y": 0.239796, "icon": "assets/starsea-map/local-specialties.png"},
-        {"id": 89, "sceneId": 10000250, "name": "矿谷屿", "x": 0.525841, "y": 0.427296, "icon": "assets/starsea-map/ore.png"},
-        {"id": 129, "sceneId": 10000088, "name": "掌刺屿", "x": 0.667067, "y": 0.502551, "icon": "assets/starsea-map/local-specialties.png"},
-        {"id": 33, "sceneId": 10000201, "name": "栅栏屿", "x": 0.460938, "y": 0.635204, "icon": "assets/starsea-map/insect.png"},
-        {"id": 35, "sceneId": 10000203, "name": "高瀑屿", "x": 0.269832, "y": 0.541454, "icon": "assets/starsea-map/freshwater-fish.png"},
-        {"id": 42, "sceneId": 10000210, "name": "小罐屿", "x": 0.173678, "y": 0.601403, "icon": "assets/starsea-map/special-fish.png"},
-        {"id": 121, "sceneId": 10000080, "name": "港岸屿", "x": 0.199519, "y": 0.413265, "icon": "assets/starsea-map/sea-fish.png"},
-        {"id": 94, "sceneId": 10000254, "name": "果园屿", "x": 0.321514, "y": 0.258929, "icon": "assets/starsea-map/crops.png"},
-        {"id": 51, "sceneId": 10000219, "name": "蓝洞屿", "x": 0.404469, "y": 0.550996, "icon": "assets/starsea-map/seafood.png"},
-        {"id": 38, "sceneId": 10000206, "name": "夜虫屿", "x": 0.641397, "y": 0.234649, "icon": "assets/starsea-map/insect.png"},
-        {"id": 41, "sceneId": 10000209, "name": "夜市屿", "x": 0.679782, "y": 0.357828, "icon": "assets/starsea-map/seafood.png"},
-        {"id": 75, "sceneId": 10000224, "name": "陶罐之屿", "x": 0.706254, "y": 0.718967, "icon": "assets/starsea-map/gameplay.png"}
+        {"id": 47, "sceneId": 10000215, "name": "夜岸屿", "x": 0.465144, "y": 0.239796, "icon": "assets/starsea-map/local-specialties.png", "unlockVisits": 0},
+        {"id": 89, "sceneId": 10000250, "name": "矿谷屿", "x": 0.525841, "y": 0.427296, "icon": "assets/starsea-map/ore.png", "unlockVisits": 0},
+        {"id": 129, "sceneId": 10000088, "name": "掌刺屿", "x": 0.667067, "y": 0.502551, "icon": "assets/starsea-map/local-specialties.png", "unlockVisits": 0},
+        {"id": 33, "sceneId": 10000201, "name": "栅栏屿", "x": 0.460938, "y": 0.635204, "icon": "assets/starsea-map/insect.png", "unlockVisits": 0},
+        {"id": 35, "sceneId": 10000203, "name": "高瀑屿", "x": 0.269832, "y": 0.541454, "icon": "assets/starsea-map/freshwater-fish.png", "unlockVisits": 0},
+        {"id": 42, "sceneId": 10000210, "name": "小罐屿", "x": 0.173678, "y": 0.601403, "icon": "assets/starsea-map/special-fish.png", "unlockVisits": 0},
+        {"id": 121, "sceneId": 10000080, "name": "港岸屿", "x": 0.199519, "y": 0.413265, "icon": "assets/starsea-map/sea-fish.png", "unlockVisits": 0},
+        {"id": 94, "sceneId": 10000254, "name": "果园屿", "x": 0.321514, "y": 0.258929, "icon": "assets/starsea-map/crops.png", "unlockVisits": 0},
+        {"id": 51, "sceneId": 10000219, "name": "蓝洞屿", "x": 0.404469, "y": 0.550996, "icon": "assets/starsea-map/seafood.png", "unlockVisits": 8},
+        {"id": 38, "sceneId": 10000206, "name": "夜虫屿", "x": 0.641397, "y": 0.234649, "icon": "assets/starsea-map/insect.png", "unlockVisits": 8},
+        {"id": 41, "sceneId": 10000209, "name": "夜市屿", "x": 0.679782, "y": 0.357828, "icon": "assets/starsea-map/seafood.png", "unlockVisits": 8},
+        {"id": 75, "sceneId": 10000224, "name": "陶罐之屿", "x": 0.706254, "y": 0.718967, "icon": "assets/starsea-map/gameplay.png", "unlockVisits": 8}
+      ]
+    },
+    {
+      "id": "hexia-h84",
+      "name": "沐雪季·禾夏H84",
+      "background": {
+        "src": "assets/starsea-map/hexia-h84.png.webp",
+        "width": 1440,
+        "height": 1200,
+        "source": "本站自绘星图，轮廓参考客户端距离场 Img_MaterialStarExplore_saiji01_SDF.png 及 Planet Tender 星域参考图。"
+      },
+      "geometrySource": "screenshot-approximation",
+      "sourceNote": "沐雪季·禾夏 H84（场景 1002）的 12 岛来自客户端 ed.obb 表 665 字段 6，与表 664 的星域槽位和岛屿 ID 核对一致。初遇关系和家园限制取自表 666，并与 Planet Tender 交叉核对。岛名、编号和开放条件取自表 667，主题图标由表 667 字段 17 关联表 641。以上配置核对了基础包 1661945 和资源 1796635（数据 1799978）。星域轮廓参考本地归档的客户端距离场与 Planet Tender 的星域参考图。点位来自该星域参考图，沿用以左上角为原点并按宽高归一化的坐标。",
+      "sourceHref": "https://planettender.com/zh/starsea-map/season-of-snowfall-hexia-zone-h84",
+      "encounters": [
+        {"neighborId": 12, "islandId": 81},
+        {"neighborId": 1008, "islandId": 113},
+        {"neighborId": 1019, "islandId": 133}
+      ],
+      "islands": [
+        {"id": 88, "sceneId": 10000074, "name": "雪矿屿", "x": 0.5776, "y": 0.3262, "icon": "assets/starsea-map/ore.png", "unlockVisits": 0},
+        {"id": 116, "sceneId": 10000075, "name": "雪莓屿", "x": 0.669, "y": 0.5947, "icon": "assets/starsea-map/crops.png", "unlockVisits": 0},
+        {"id": 26, "sceneId": 710000054, "name": "雪泉屿", "x": 0.5422, "y": 0.7162, "icon": "assets/starsea-map/local-specialties.png", "unlockVisits": 0},
+        {"id": 30, "sceneId": 710000058, "name": "路之屿", "x": 0.4822, "y": 0.862, "icon": "assets/starsea-map/sea-fish.png", "unlockVisits": 0},
+        {"id": 37, "sceneId": 10000205, "name": "田园屿", "x": 0.6976, "y": 0.7417, "icon": "assets/starsea-map/insect.png", "unlockVisits": 0},
+        {"id": 3, "sceneId": 710000014, "name": "小湖屿", "x": 0.3819, "y": 0.7709, "icon": "assets/starsea-map/freshwater-fish.png", "unlockVisits": 0},
+        {"id": 29, "sceneId": 710000063, "name": "松泉屿", "x": 0.2502, "y": 0.6579, "icon": "assets/starsea-map/local-specialties.png", "unlockVisits": 0},
+        {"id": 86, "sceneId": 10000072, "name": "海滩屿", "x": 0.2148, "y": 0.551, "icon": "assets/starsea-map/seafood.png", "unlockVisits": 0},
+        {"id": 23, "sceneId": 710000028, "name": "雪涛屿", "x": 0.4742, "y": 0.4484, "icon": "assets/starsea-map/special-fish.png", "unlockVisits": 8},
+        {"id": 104, "sceneId": 710000018, "name": "雪栈之屿", "x": 0.6528, "y": 0.4644, "icon": "assets/starsea-map/gameplay.png", "unlockVisits": 8},
+        {"id": 65, "sceneId": 710000068, "name": "雪原屿", "x": 0.3866, "y": 0.5955, "icon": "assets/starsea-map/insect.png", "unlockVisits": 8},
+        {"id": 124, "sceneId": 10000083, "name": "龙虾屿", "x": 0.8173, "y": 0.653, "icon": "assets/starsea-map/seafood.png", "unlockVisits": 8}
       ]
     }
   ]
