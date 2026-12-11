@@ -30,7 +30,7 @@ import {
   type ConsignmentQuotePage,
 } from "./market-shared";
 import { initMarketAccountPicker, sameMarketOwner } from "./market-personal";
-import { searchQuery } from "./search-query";
+import { nameSearchQuery } from "./search-query";
 
 type OwnedListing = Listing & { editToken: string };
 type Feed = Awaited<ReturnType<typeof fetchConsignments>>;
@@ -254,7 +254,8 @@ function boot(root: HTMLElement) {
 
   const combo = createCombobox({
     label: "选择寄售物品",
-    placeholder: "搜索物品名、ID 或拼音首字母…",
+    placeholder: "搜索物品名或拼音首字母…",
+    nameOnly: true,
     maxResults: options.length,
     items: options.filter((option) => option.category === FIRST_CATEGORY),
     onSelect(id) {
@@ -593,9 +594,9 @@ function boot(root: HTMLElement) {
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
     }
-    const { matches: matchesQuery } = searchQuery(query);
+    const { matches: matchesQuery } = nameSearchQuery(query);
     const matches = groups.filter((group) => (query || group.item.category === category)
-      && matchesQuery(group.item.name, "", group.itemId)
+      && matchesQuery(group.item.name)
       && (!selectedTraits.size || [...selectedTraits].some((trait) => hasTrait(group, trait))));
     const pages = Math.ceil(matches.length / PAGE_SIZE);
     page = Math.max(1, Math.min(page, pages));

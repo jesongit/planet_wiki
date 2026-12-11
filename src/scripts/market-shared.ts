@@ -2,7 +2,8 @@
 import type { MarketCatalog } from "@/lib/market-catalog";
 import { itemQuality, type IconTier } from "../lib/catalog-quality";
 import type { ConsignmentInput } from "../lib/consignment";
-import { searchQuery } from "./search-query";
+import { isShopPage } from "../lib/shop-page-shape";
+import { nameSearchQuery, searchQuery } from "./search-query";
 import { openShareImage } from "./share-image";
 import { cropPeriod, shopPeriod } from "../../functions/_lib/period.ts";
 import type { ShopPage } from "../../functions/_lib/types.ts";
@@ -355,7 +356,7 @@ export async function publish<T>(path: string, body: Record<string, unknown>): P
 }
 
 export const fetchCrops = (fresh = false) => request<MarketResponse<CropPost>>(`/api/market/crops${fresh ? "?fresh=1" : ""}`);
-export function fetchShopPage({ page = 1, shelf = "", q = "", seed, fresh = false, signal }: {
+export async function fetchShopPage({ page = 1, shelf = "", q = "", seed, fresh = false, signal }: {
   page?: number;
   shelf?: string;
   q?: string;
@@ -368,7 +369,9 @@ export function fetchShopPage({ page = 1, shelf = "", q = "", seed, fresh = fals
   if (seed !== undefined) params.set("seed", String(seed));
   else if (q) params.set("q", q);
   if (fresh) params.set("fresh", "1");
-  return request<ShopPage>(`/api/market/shop?${params}`, { signal });
+  const data = await request<unknown>(`/api/market/shop?${params}`, { signal });
+  if (!isShopPage(data)) throw new ApiError(502, "商店分页数据格式不符，请刷新页面后再试", "INVALID_SHOP_PAGE");
+  return data;
 }
 export const fetchState = () => request<MarketState>("/api/market/state");
 
@@ -481,6 +484,7 @@ export function readMarketSnapshot<K extends MarketKind>(kind: K): MarketSnapsho
   const cached = readJson<Partial<MarketSnapshotByKind[MarketKind]> & { groups?: unknown; posts?: unknown }>(snapshotKey(kind), {});
   const key = kind === "consignments" ? "groups" : "posts";
   if (cached?.period === current.period && cached.resetAt === current.resetAt && Array.isArray(cached[key])) {
+    if (kind === "shop" && (!isShopPage(cached) || cached.page !== 1)) return;
     return cached as MarketSnapshotByKind[K];
   }
 }
@@ -840,6 +844,7 @@ export function createCombobox(params: {
   label: string;
   placeholder: string;
   items: ComboOption[];
+  nameOnly?: boolean;
   maxResults?: number;
   minPopupWidth?: number;
   renderOptionDetail?: (item: ComboOption) => HTMLElement | null;
@@ -884,7 +889,8 @@ export function createCombobox(params: {
   };
   const render = () => {
     // 输入框里就是已选项的名字时，展开显示完整列表
-    const { text: query, matches } = searchQuery(current !== undefined && input.value === labelOf(current) ? "" : input.value);
+    const buildQuery = params.nameOnly ? nameSearchQuery : searchQuery;
+    const { text: query, matches } = buildQuery(current !== undefined && input.value === labelOf(current) ? "" : input.value);
     if (query === renderedQuery) return;
     renderedQuery = query;
     visible = [];

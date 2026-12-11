@@ -8,7 +8,7 @@ import { designAcquisitionList, designMaterialList } from "@/lib/decoration-mate
 import "@/styles/market-controls.css";
 
 const { plans, items, candidates } = loadDecorationGuide();
-const groups = [["home", "友邻家装"], ["habitat", "小栖地"]] as const;
+const groups = [["habitat", "小栖地"], ["home", "友邻家装"]] as const;
 const homeLabels = {
   basic: { text: "基础家装", color: "tag-blue" },
   wish: { text: "心愿家装", color: "tag-pink" },
@@ -33,8 +33,8 @@ const guideData = JSON.stringify({ items, candidates }).replace(/</g, "\\u003c")
         <thead>
           <tr>
             <th scope="col">设计</th>
-            <th scope="col" data-home-heading>家装清单</th>
-            <th scope="col" data-habitat-heading hidden>布景清单</th>
+            <th scope="col" data-home-heading hidden>家装清单</th>
+            <th scope="col" data-habitat-heading>布景清单</th>
             <th scope="col">材料清单</th>
           </tr>
         </thead>
@@ -47,7 +47,7 @@ const guideData = JSON.stringify({ items, candidates }).replace(/</g, "\\u003c")
             ];
             return (
               <tr data-design-kind={group} data-design-name={plan.title} data-design-type={homeLabel?.text}
-                data-design-neighbor={plan.neighbor ?? ""} id={`${plan.kind}-${plan.id}`} hidden={group === "habitat"}>
+                data-design-neighbor={plan.neighbor ?? ""} id={`${plan.kind}-${plan.id}`} hidden={group !== "habitat"}>
                 <th scope="row">
                   <div>
                     <strong class="design-name" title={plan.request || undefined}>{plan.title}</strong>

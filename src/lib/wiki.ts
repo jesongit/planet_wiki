@@ -107,7 +107,7 @@ type Datasets = {
   neighbors: typeof import("../../public/data/neighbors.json");
   world: typeof import("../../public/data/world.json");
   "starsea-travel": IslandResources[];
-  "starsea-map": { maps: StarseaMap[] };
+  "starsea-map": { maps: StarseaMap[]; islandTypes?: Record<number, string> };
   "tv-shopping": typeof import("../../public/data/tv-shopping.json");
   "design-card-icons": typeof import("../../public/data/design-card-icons.json");
   currencies: typeof import("../../public/data/currencies.json");

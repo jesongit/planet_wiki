@@ -1,0 +1,97 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import FilterBarSkeleton from "@/components/FilterBarSkeleton.astro";
+import IslandResourceTags from "@/components/IslandResourceTags.astro";
+import { buildFilterRows } from "@/lib/filter-options";
+import { islandResourceColors, islandResourceGroups, starseaMapPath } from "@/lib/starsea-travel";
+import { load } from "@/lib/wiki";
+
+const resources = new Map(load("starsea-travel").map((island) => [island.id, island]));
+const { maps, islandTypes = {} } = load("starsea-map");
+const mappedIslands = new Set<number>();
+const zonesByIsland = new Map<number, string>();
+for (const { name, background, islands, encounters = [] } of maps) {
+  for (const { id, icon, x, y } of islands) {
+    zonesByIsland.set(id, name);
+    if (background && icon && x !== null && y !== null) mappedIslands.add(id);
+  }
+  for (const { islandId } of encounters) zonesByIsland.set(islandId, name);
+}
+const entries = load("world").islands.map((island) => ({
+  ...island,
+  region: island.region === "NPC" ? "友邻相关" : island.region,
+  zone: zonesByIsland.get(island.id),
+  islandType: islandTypes[island.id],
+  resource: resources.get(island.id),
+}));
+const rows = buildFilterRows("starsea-travel", entries.map(({ zone, region, islandType, themeRaw }) => ({
+  starseaZone: zone ?? "未确认星域", area: region, islandType, theme: themeRaw,
+})));
+---
+
+<BaseLayout title="岛屿列表" activeNav={starseaMapPath} description="按岛名、区域、主题或资源查找星海旅行的岛屿。">
+  <FilterBarSkeleton kind="starsea-travel" count={entries.length} unpaginated rows={rows}>
+    <a slot="quick-tools" class="filter-quick-link" href={starseaMapPath}>星海地图</a>
+  </FilterBarSkeleton>
+
+  <div class="travel-legend" role="group" aria-label="资源标签颜色说明">
+    <span class="tag tag-xs travel-specialty">特产</span>
+    {islandResourceGroups.map(([group, label]) => <span class={`tag tag-xs tag-${islandResourceColors[group]}`}>{label}</span>)}
+  </div>
+  <div class="travel-table-scroll" tabindex="0" role="region" aria-label="岛屿资源表">
+    <table class="travel-table" aria-label="岛屿资源">
+      <thead>
+        <tr>
+          <th scope="col">岛屿</th>
+          <th scope="col">区域 / 星域</th>
+          <th scope="col">类型 / 主题</th>
+          {islandResourceGroups.map(([, label]) => <th scope="col">{label}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {entries.map(({ id, name, nameEn, region, zone, islandType, themeRaw, resource }) => (
+          <tr id={`island-${id}`} data-id={id} data-name={name} data-en={nameEn} data-area={region} data-theme={themeRaw}
+            data-starsea-zone={zone ?? "未确认星域"} data-island-type={islandType}>
+            <th scope="row">{name}</th>
+            <td>
+              {region}
+              {zone && <small class="travel-secondary">
+                {mappedIslands.has(id) ? <a href={`${starseaMapPath}#island-${id}`}>{zone}</a> : zone}
+              </small>}
+            </td>
+            <td>
+              {islandType || themeRaw || "—"}
+              {islandType && themeRaw && themeRaw !== islandType && <small class="travel-secondary">{themeRaw}</small>}
+            </td>
+            {islandResourceGroups.map(([group, label]) => (
+              <td>
+                {group === "abundanceChest" && resource?.[group]?.length && <span class="sr-only">{label}</span>}
+                <IslandResourceTags {group} items={resource?.[group]} theme={themeRaw} />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="travel-note">丰饶宝箱的岛屿对应关系及「每箱仅能开启一次」来自阿城整理的参考图，奖励数量来自客户端配置。</p>
+</BaseLayout>
+
+<style>
+  .travel-table-scroll { overflow-x: auto; border: 1px solid var(--line-soft); border-radius: 12px; }
+  .travel-table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; color: var(--ink); font-size: .83rem; }
+  .travel-table tr { scroll-margin-top: 24px; }
+  .travel-table th, .travel-table td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft); line-height: 1.6; }
+  .travel-table thead th { background: var(--paper-warm); white-space: nowrap; }
+  .travel-table tbody tr { background: var(--paper-card); }
+  .travel-table tbody tr:nth-child(even) { background: var(--paper-soft); }
+  .travel-table tbody tr:target { background: var(--yellow-soft); }
+  .travel-table th:first-child { position: sticky; left: 0; background: inherit; white-space: nowrap; }
+  .travel-table thead th:first-child { background: var(--paper-warm); }
+  .travel-table tbody th, .travel-table tbody td:nth-child(2), .travel-table tbody td:nth-child(3) { white-space: nowrap; }
+  .travel-secondary { display: block; color: var(--ink-muted); }
+  .travel-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .travel-note { margin: 8px 0 0; font-size: .83rem; }
+  .travel-specialty.tag { background: #a63812; color: #fff8ef; font-weight: 800; }
+  :global([data-theme="night"]) .travel-specialty.tag { background: #ffad70; color: #451c0d; }
+</style>

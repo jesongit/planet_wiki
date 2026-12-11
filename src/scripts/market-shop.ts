@@ -160,7 +160,8 @@ async function boot() {
 
   const combo = createCombobox({
     label: "搜索并选择商品",
-    placeholder: "商品名、ID 或拼音首字母…",
+    placeholder: "商品名或拼音首字母…",
+    nameOnly: true,
     items: productOptions,
     onSelect: (itemId) => {
       const item = itemId === undefined ? undefined : itemById.get(itemId);
