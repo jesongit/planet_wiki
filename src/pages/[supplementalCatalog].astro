@@ -22,14 +22,18 @@ interface Props {
 const { catalog } = Astro.props;
 const { kind, title, description } = catalog;
 const entries = load(kind);
-const rows = buildFilterRows(kind, entries.map(({ category, group }) => ({ category, set: category === "印花" ? group : undefined })));
+const rows = buildFilterRows(kind, entries.map(({ category, group, planting }) => ({
+  category,
+  planting,
+  set: category === "印花" ? group : undefined,
+})));
 ---
 
 <BaseLayout title={title} description={description}>
   <FilterBarSkeleton kind={kind} count={entries.length} clientPager={entries.length} rows={rows} />
 
   <div class="grid compact-grid">
-    {entries.map(({ id, name, en, icon, category, group, desc, source, itemId, relatedHref, relatedLabel, rewards, choiceCount }) => {
+    {entries.map(({ id, name, en, icon, category, group, planting, desc, source, itemId, relatedHref, relatedLabel, rewards, choiceCount }) => {
       const sourceText = source || relatedLabel;
       const showUnknownSource = kind === "titles" && !sourceText;
       return <Card
@@ -41,6 +45,7 @@ const rows = buildFilterRows(kind, entries.map(({ category, group }) => ({ categ
         data-name={name}
         data-en={en}
         data-category={category}
+        data-planting={planting}
         data-set={category === "印花" ? group : undefined}
         data-search-ids={itemId ?? undefined}
       >
