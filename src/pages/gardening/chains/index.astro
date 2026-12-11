@@ -35,13 +35,18 @@ const chainCounts = {
   <section class="wiki-section farming-section" id="chains">
     <div class="detail-sheet chains-toolbar-sheet">
       <div class="chains-toolbar">
-        <input
-          type="search"
-          id="chains-query"
-          class="chains-search-input"
-          placeholder="搜索生长阶段、ID 或拼音首字母…"
-          aria-label="筛选植物生长链"
-        />
+        <form class="chains-search-form" role="search">
+          <input
+            type="search"
+            id="chains-query"
+            name="q"
+            class="chains-search-input"
+            enterkeyhint="search"
+            placeholder="搜索生长阶段、ID 或拼音首字母…"
+            aria-label="筛选植物生长链"
+          />
+          <button class="btn btn-primary btn-sm search-submit" type="submit">搜索</button>
+        </form>
         <div class="flat-tabs" role="group" aria-label="按植物类型筛选生长链">
           <button type="button" class="flat-tab is-active" data-chain-filter="all">
             全部 ({chainCounts.all})
@@ -116,9 +121,10 @@ const chainCounts = {
   const chainBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-chain-filter]"));
   const chainEmptyEl = document.querySelector<HTMLElement>("#chains-empty");
   let activeChainType = "all";
+  let submittedQuery = catalogSearchQuery(location.search);
 
   function filterChains() {
-    const { matches } = searchQuery(chainQuery!.value);
+    const { matches } = searchQuery(submittedQuery);
     let visible = 0;
     for (const card of chainCards) {
       const matchTerm = matches(card.dataset.searchNames!, card.dataset.search, card.dataset.searchIds);
@@ -131,9 +137,13 @@ const chainCounts = {
   }
 
   if (chainQuery) {
-    chainQuery.value = catalogSearchQuery(location.search);
-    if (chainQuery.value) filterChains();
-    chainQuery.addEventListener("input", filterChains);
+    chainQuery.value = submittedQuery;
+    if (submittedQuery) filterChains();
+    chainQuery.form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submittedQuery = chainQuery.value;
+      filterChains();
+    });
   }
   for (const btn of chainBtns) {
     btn.addEventListener("click", () => {
@@ -173,9 +183,17 @@ const chainCounts = {
     align-items: center;
     gap: 10px 14px;
   }
-  .chains-search-input {
+  .chains-search-form {
     flex: 1 1 220px;
+    min-width: 0;
     max-width: 340px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chains-search-input {
+    flex: 1;
+    min-width: 0;
     height: 38px;
     padding: 0 16px;
     border: none;

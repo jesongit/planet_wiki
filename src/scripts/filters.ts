@@ -176,7 +176,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   // 1. 顶部搜索栏 + 收起展开按钮（优先复用静态预渲染骨架，无则现场创建）
   const prerendered = Boolean(root.querySelector(".filter-search-row"));
   let searchRow = root.querySelector<HTMLDivElement>(".filter-search-row")!;
-  let searchWrap = root.querySelector<HTMLDivElement>(".filter-search-box")!;
+  let searchForm = root.querySelector<HTMLFormElement>(".filter-search-box")!;
   let input = root.querySelector<HTMLInputElement>(".filter-search-box input")!;
   let clearBtn = root.querySelector<HTMLButtonElement>(".filter-clear-btn")!;
   let quickTools = root.querySelector<HTMLDivElement>(".filter-quick-tools")!;
@@ -188,8 +188,10 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     searchRow = el("div");
     searchRow.className = "filter-search-row";
 
-    searchWrap = el("div");
-    searchWrap.className = "filter-search-box";
+    searchForm = el("form");
+    searchForm.className = "filter-search-box";
+    searchForm.setAttribute("role", "search");
+    input.enterKeyHint = "search";
 
     input = el("input");
     input.type = "search";
@@ -218,16 +220,20 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     output = el("output");
     output.className = "count-badge";
 
-    searchWrap.append(input, clearBtn);
+    const submitBtn = el("button", "搜索");
+    submitBtn.type = "submit";
+    submitBtn.className = "btn btn-primary btn-sm search-submit";
+    searchForm.append(input, clearBtn, submitBtn);
     quickTools.append(toggleBtn, resetBtn, output);
-    searchRow.append(searchWrap, quickTools);
+    searchRow.append(searchForm, quickTools);
     root.append(searchRow);
   }
 
-  input.value = inputValue ?? (linkedQuery || input.value);
+  if (inputValue === undefined && linkedQuery) input.value = linkedQuery;
+  let query = inputValue ?? linkedQuery;
+  const syncClear = () => { clearBtn.hidden = !input.value.trim() && !query.trim(); };
   clearBtn.onclick = () => {
-    input.value = "";
-    clearBtn.hidden = true;
+    input.value = query = "";
     input.focus();
     update();
   };
@@ -534,8 +540,7 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   };
 
   resetBtn.onclick = () => {
-    input.value = "";
-    clearBtn.hidden = true;
+    input.value = query = "";
     nowOnly = false;
     sortField = defaultSort;
     sortDir = "asc";
@@ -842,8 +847,8 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   }
 
   function update(keepPage = false) {
-    const { text: q, matches } = searchQuery(input.value);
-    clearBtn.hidden = q.length === 0;
+    const { text: q, matches } = searchQuery(query);
+    syncClear();
     const ctx = nowOnly ? getLocalTimeContext() : null;
     const collect = selectedPills.get("collect");
 
@@ -889,11 +894,12 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     output.textContent = matched.length ? `共 ${matched.length} / ${cards.length}` : "0 匹配";
   }
 
-  let pendingFrame = 0;
-  input.oninput = () => {
-    cancelAnimationFrame(pendingFrame);
-    pendingFrame = requestAnimationFrame(() => update());
-  };
+  input.addEventListener("input", syncClear);
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    query = input.value;
+    update();
+  });
   document.addEventListener("journalchange", () => {
     // pageshow reloads journal state after fragment navigation. Keep the selected page.
     if (selectedPills.get("collect")?.size === 1 || nowOnly || sortField === "missing" || sortField === "proficiency") update(true);

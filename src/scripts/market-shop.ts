@@ -33,7 +33,6 @@ type Item = MarketCatalog["shop"]["items"][number];
 type Entry = ShopPost["items"][number];
 type Owner = { post: ShopPost; entry: Entry };
 
-const SEARCH_DELAY_MS = 180;
 const SEED_CHECKLIST_KEY = "planet:market:shop:seed-checklist";
 
 function initSeedChecklist(checklist: HTMLElement) {
@@ -104,7 +103,9 @@ async function boot() {
   const listBox = root!.querySelector<HTMLElement>("[data-list]")!;
   const cardTemplate = root!.querySelector<HTMLTemplateElement>("[data-market-card]")!;
   const tabsBox = root!.querySelector<HTMLElement>("[data-tabs]")!;
-  const searchInput = root!.querySelector<HTMLInputElement>("[data-search]")!;
+  const searchForm = root!.querySelector<HTMLFormElement>(".filter-search-box")!;
+  const searchInput = searchForm.querySelector<HTMLInputElement>("[data-search]")!;
+  const clearSearchButton = searchForm.querySelector<HTMLButtonElement>("[data-clear-search]")!;
   const filterCount = root!.querySelector<HTMLOutputElement>("[data-filter-count]")!;
   const resetFilters = root!.querySelector<HTMLButtonElement>("[data-reset-filters]")!;
   const catalogError = root!.querySelector<HTMLElement>("[data-catalog-error]")!;
@@ -118,6 +119,39 @@ async function boot() {
   const pageNumbers = pager.querySelector<HTMLOListElement>("[data-page-numbers]")!;
   const prevPage = pager.querySelector<HTMLButtonElement>("[data-page-prev]")!;
   const nextPage = pager.querySelector<HTMLButtonElement>("[data-page-next]")!;
+
+  let activeTab = "";
+  let submittedQuery = "";
+  let selectedSeed: number | undefined;
+  let filtersReady = false;
+
+  function syncSearchControls() {
+    clearSearchButton.hidden = !searchInput.value && !submittedQuery;
+    resetFilters.hidden = !activeTab && clearSearchButton.hidden && selectedSeed === undefined;
+  }
+
+  function submitSearch(query: string) {
+    selectedSeed = undefined;
+    submittedQuery = query;
+    if (filtersReady) filterChanged();
+    else syncSearchControls();
+  }
+
+  function clearSearch() {
+    searchInput.value = "";
+    submitSearch("");
+    searchInput.focus();
+  }
+
+  searchInput.addEventListener("input", syncSearchControls);
+  searchForm.addEventListener("submit", () => submitSearch(searchInput.value.trim()));
+  clearSearchButton.addEventListener("click", clearSearch);
+  resetFilters.addEventListener("click", () => {
+    activeTab = "";
+    clearSearch();
+  });
+  window.addEventListener("pageshow", syncSearchControls);
+  syncSearchControls();
 
   const syncSeedPeriod = initSeedChecklist(root!.querySelector<HTMLElement>("[data-seed-checklist]")!);
   const countdown = createMarketCountdown(countdownEl, "shop");
@@ -237,8 +271,6 @@ async function boot() {
 
   // ---------- 状态 ----------
   let period = "";
-  let activeTab = "";
-  let selectedSeed: number | undefined;
   const seedFilters = root!.querySelectorAll<HTMLButtonElement>("[data-seed-filter]");
   let page = 1;
   let busy = false;
@@ -275,7 +307,7 @@ async function boot() {
     for (const button of seedFilters) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.seedFilter) === selectedSeed));
     }
-    resetFilters.hidden = !activeTab && !searchInput.value;
+    syncSearchControls();
   }
 
   function changePage(number: number) {
@@ -345,14 +377,14 @@ async function boot() {
     noMatchEl.hidden = data.totals.items === 0 || data.matchedItems > 0;
   }
 
-  function filterChanged(delay = 0) {
+  function filterChanged() {
     page = 1;
     syncFilters();
     pager.hidden = true;
     filterCount.hidden = true;
     noMatchEl.hidden = true;
     listBox.replaceChildren();
-    void refresh({ delay });
+    void refresh();
   }
 
   prevPage.addEventListener("click", () => changePage(shownPage - 1));
@@ -361,24 +393,14 @@ async function boot() {
     button.addEventListener("click", () => {
       const id = Number(button.dataset.seedFilter);
       selectedSeed = selectedSeed === id ? undefined : id;
-      searchInput.value = selectedSeed === undefined ? "" : button.dataset.seedName!;
+      submittedQuery = selectedSeed === undefined ? "" : button.dataset.seedName!.trim();
+      searchInput.value = submittedQuery;
       activeTab = "";
       filterChanged();
     });
   }
-  searchInput.addEventListener("input", (event) => {
-    if (event instanceof InputEvent && event.isComposing) return;
-    selectedSeed = undefined;
-    filterChanged(SEARCH_DELAY_MS);
-  });
-  resetFilters.addEventListener("click", () => {
-    activeTab = "";
-    searchInput.value = "";
-    searchInput.dispatchEvent(new Event("input", { bubbles: true }));
-    searchInput.focus();
-  });
 
-  const isFirstPage = () => page === 1 && !activeTab && selectedSeed === undefined && !searchInput.value.trim();
+  const isFirstPage = () => page === 1 && !activeTab && selectedSeed === undefined && !submittedQuery;
   let shownAt = -Infinity;
   let shownPage = 1;
   function showList(data: ShopPage) {
@@ -391,10 +413,9 @@ async function boot() {
 
   let refreshId = 0;
   let pendingFetch: AbortController | undefined;
-  async function refresh({ initial, fresh = false, delay = 0, focusPage = false }: {
+  async function refresh({ initial, fresh = false, focusPage = false }: {
     initial?: Promise<ShopPage>;
     fresh?: boolean;
-    delay?: number;
     focusPage?: boolean;
   } = {}) {
     const id = ++refreshId;
@@ -403,12 +424,10 @@ async function boot() {
     const { signal } = pendingFetch;
     listBox.setAttribute("aria-busy", "true");
     loadError.hidden = true;
-    if (delay) await new Promise((resolve) => window.setTimeout(resolve, delay));
-    if (signal.aborted) return;
     const cacheable = isFirstPage();
     try {
       const data = await (initial ?? fetchShopPage({
-        page, shelf: activeTab, q: searchInput.value.trim(), seed: selectedSeed, fresh, signal,
+        page, shelf: activeTab, q: submittedQuery, seed: selectedSeed, fresh, signal,
       }));
       if (id !== refreshId) return;
       if (!initial || Date.parse(data.now) > shownAt) {
@@ -471,6 +490,7 @@ async function boot() {
   }
 
   tabsBox.append(...shelfButtons.map(({ button }) => button));
+  filtersReady = true;
   syncFilters();
   countdown.onReset = () => {
     syncSeedPeriod();

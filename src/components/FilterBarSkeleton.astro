@@ -47,10 +47,11 @@ const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerP
   class="toolbar filter-panel"
 >
   <div class="filter-search-row">
-    <div class="filter-search-box">
-      <input type="search" class="input-box" placeholder={placeholders[kind] ?? "输入关键词筛选..."} aria-label="按关键词、ID 或拼音首字母筛选" />
+    <form class="filter-search-box" role="search">
+      <input type="search" class="input-box" enterkeyhint="search" placeholder={placeholders[kind] ?? "输入关键词筛选..."} aria-label="按关键词、ID 或拼音首字母筛选" />
       <button class="filter-clear-btn" type="button" hidden>清除</button>
-    </div>
+      <button class="btn btn-primary btn-sm search-submit" type="submit">搜索</button>
+    </form>
     <div class="filter-quick-tools">
       {now && <button class="filter-now-btn" type="button" title="当前时段出没且未标记" aria-pressed="false">⚡ 此刻可抓</button>}
       <slot name="quick-tools" />

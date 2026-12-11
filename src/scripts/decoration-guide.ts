@@ -17,6 +17,7 @@ if (guide) {
   const homeHeading = guide.querySelector<HTMLElement>("[data-home-heading]")!;
   const habitatHeading = guide.querySelector<HTMLElement>("[data-habitat-heading]")!;
   const initialized = new WeakSet<HTMLElement>();
+  let submittedQuery = "";
 
   function initializeChoices(plan: HTMLElement) {
     if (initialized.has(plan)) return;
@@ -115,7 +116,7 @@ if (guide) {
     const isHabitat = kind === "habitat";
     homeHeading.hidden = isHabitat;
     habitatHeading.hidden = !isHabitat;
-    const { matches } = searchQuery(search.value);
+    const { matches } = searchQuery(submittedQuery);
     let count = 0;
     for (const plan of plans) {
       const { designKind, designName, designNeighbor, designType = "" } = plan.dataset;
@@ -130,6 +131,10 @@ if (guide) {
   }
 
   categories.forEach((category) => category.addEventListener("change", filterPlans));
-  search.addEventListener("input", filterPlans);
+  search.form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submittedQuery = search.value;
+    filterPlans();
+  });
   filterPlans();
 }

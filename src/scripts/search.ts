@@ -15,19 +15,24 @@ function loadIndex() {
 }
 
 export function search(root: HTMLElement, initialQuery = "") {
-  const inputWrap = el("div");
-  inputWrap.className = "panel-search-box";
+  const searchForm = el("form");
+  searchForm.className = "panel-search-box";
+  searchForm.setAttribute("role", "search");
   const input = el("input");
   input.type = "search";
+  input.enterKeyHint = "search";
   input.className = "input-box";
   input.placeholder = "搜索名称、ID、拼音首字母或兑换码…";
   input.setAttribute("aria-label", "搜索关键词");
   input.value = initialQuery;
-  inputWrap.append(input);
+  const submit = el("button", "搜索");
+  submit.type = "submit";
+  submit.className = "btn btn-primary btn-sm search-submit";
+  searchForm.append(input, submit);
 
   const results = el("div");
   results.className = "journal-results";
-  root.replaceChildren(inputWrap, results);
+  root.replaceChildren(searchForm, results);
   input.focus();
   if (initialQuery) input.select();
 
@@ -35,6 +40,7 @@ export function search(root: HTMLElement, initialQuery = "") {
   let loading = false;
   let failed = false;
   let limit = 12;
+  let query = initialQuery;
 
   async function load() {
     loading = true;
@@ -45,11 +51,11 @@ export function search(root: HTMLElement, initialQuery = "") {
     } finally {
       loading = false;
     }
-    if (inputWrap.parentElement === root) render();
+    if (searchForm.parentElement === root) render();
   }
 
   function render() {
-    const { text: q, rank } = searchQuery(input.value);
+    const { text: q, rank } = searchQuery(query);
     results.replaceChildren();
     if (!q) {
       const hint = el("div");
@@ -121,18 +127,17 @@ export function search(root: HTMLElement, initialQuery = "") {
     }
   }
 
-  input.oninput = () => {
+  searchForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    query = input.value;
+    failed = false;
     limit = 12;
     render();
-  };
+  });
   root.onkeydown = (e) => {
     if (e.isComposing) return;
     const links = all<HTMLAnchorElement>("a", results);
     if (!links.length) return;
-    if (e.key === "Enter" && e.target === input) {
-      e.preventDefault();
-      links[0].click();
-    }
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
     const i = links.indexOf(document.activeElement as HTMLAnchorElement);
