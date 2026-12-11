@@ -7,6 +7,7 @@ import CatalogCard from "../../components/CatalogCard.vue";
 import CatalogFilters from "../../components/CatalogFilters.vue";
 // #endif
 import FilterPicker from "../../components/FilterPicker.vue";
+import SearchField from "../../components/SearchField.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
@@ -27,6 +28,7 @@ const owner = getCurrentInstance()?.proxy;
 const records = ref<Achievement[]>();
 const failed = ref(false);
 const keyword = ref("");
+const draft = ref(keyword.value);
 const major = ref("");
 const minor = ref("");
 const filters = ref<Record<string, string>>({});
@@ -82,7 +84,7 @@ function trackerNote(record: Achievement) {
 
 onLoad(options => {
   const { q, anchor } = pageOptions(options);
-  keyword.value = q ?? "";
+  draft.value = keyword.value = q ?? "";
   loadVersionedData<Achievement[]>("achievements").then(data => {
     records.value = data;
     if (anchor) {
@@ -138,7 +140,8 @@ onLoad(options => {
       <view class="filter-bar wiki-stack">
         <text class="wiki-title" role="heading" aria-level="1">成就</text>
         <text v-if="records" class="wiki-muted">成就档位标记进度 {{ progress.marked }} / {{ progress.total }}</text>
-        <input v-model="keyword" class="wiki-input" placeholder="搜索成就、分类或达成条件" aria-label="搜索成就" />
+        <SearchField v-model="draft" input-class="wiki-input" label="搜索成就" placeholder="搜索成就、分类或达成条件"
+          @submit="keyword = $event" />
         <view class="wiki-row">
           <FilterPicker :model-value="major" label="大类" :options="majorOptions" @update:model-value="selectMajor" />
           <FilterPicker v-model="minor" label="小类" :options="minorOptions" />

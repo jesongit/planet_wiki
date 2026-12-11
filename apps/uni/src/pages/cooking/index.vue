@@ -14,6 +14,7 @@ import RecipeDetails from "../../components/RecipeDetails.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import FilterPicker from "../../components/FilterPicker.vue";
+import SearchField from "../../components/SearchField.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
 import { type CookingData, type Recipe } from "../../shared/cooking";
@@ -27,6 +28,7 @@ import { matchesTerms, searchTerms } from "../../shared/search";
 const data = ref<CookingData>();
 const failed = ref(false);
 const keyword = ref("");
+const draft = ref(keyword.value);
 const category = ref("");
 const appliance = ref("");
 const quality = ref("");
@@ -126,7 +128,7 @@ function go(next: number) {
 
 onLoad(options => {
   const params = pageOptions(options);
-  keyword.value = params.q ?? "";
+  draft.value = keyword.value = params.q ?? "";
   anchor = params.anchor ?? "";
   load();
 });
@@ -163,9 +165,8 @@ onLoad(options => {
       <view id="cooking-filters" class="toolbar filter-panel">
         <text v-if="data" class="sr-only">拾光收藏 {{ progress.done }} / {{ progress.total }}</text>
         <view class="filter-search-row">
-          <view class="filter-search-box">
-            <input v-model="keyword" class="input-box" placeholder="搜索菜谱名称、英文名或 ID" aria-label="搜索菜谱" />
-          </view>
+          <SearchField v-model="draft" class="filter-search-box" label="搜索菜谱"
+            placeholder="搜索菜谱名称、英文名或 ID" @submit="keyword = $event" />
           <WikiLink href="/guides/cooking-value/" class="filter-quick-link">菜价计算 →</WikiLink>
         </view>
         <view class="wiki-row">

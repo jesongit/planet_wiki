@@ -2,22 +2,22 @@
 import { computed, onMounted, ref } from "vue";
 import { asset } from "../shared/assets";
 import { loadVersionedData } from "../shared/data";
-import { navigateToUni } from "../shared/routes";
 import { searchKindLabels, searchWiki, type SearchEntry } from "../shared/search";
+import SearchField from "./SearchField.vue";
 import WikiLink from "./WikiLink.vue";
 // #ifdef H5
-import { NativeButton, NativeInput } from "./NativeControls";
+import { NativeButton } from "./NativeControls";
 // #endif
 
 const emit = defineEmits<{ close: [] }>();
 const loading = ref(false);
 const error = ref(false);
 const entries = ref<SearchEntry[]>();
+const draft = ref("");
 const keyword = ref("");
 const results = computed(() => searchWiki(entries.value ?? [], keyword.value));
 // #ifdef H5
 const dialog = ref<HTMLDialogElement>();
-const searchInput = ref<InstanceType<typeof NativeInput>>();
 const resultsRoot = ref<HTMLElement>();
 const limit = ref(12);
 const groups = computed(() => {
@@ -31,25 +31,11 @@ const groups = computed(() => {
   return [...grouped];
 });
 
-function updateKeyword(event: Event) {
-  keyword.value = (event.target as HTMLInputElement).value;
-  limit.value = 12;
-  if (keyword.value.trim() && !error.value) void show();
-}
-
 function moveFocus(event: KeyboardEvent) {
-  if (event.isComposing || !["Enter", "ArrowDown", "ArrowUp"].includes(event.key)) return;
+  if (event.isComposing || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
   const links = [...(resultsRoot.value?.querySelectorAll<HTMLAnchorElement>("a.search-item") ?? [])];
   if (!links.length) return;
-  const input = searchInput.value?.$el;
-  if (event.key === "Enter") {
-    if (event.target === input) {
-      event.preventDefault();
-      links[0].click();
-    }
-    return;
-  }
-  if (event.target !== input && !links.includes(event.target as HTMLAnchorElement)) return;
+  if (!(event.target instanceof HTMLInputElement) && !links.includes(event.target as HTMLAnchorElement)) return;
   event.preventDefault();
   const index = links.indexOf(document.activeElement as HTMLAnchorElement);
   const next = event.key === "ArrowDown" ? (index + 1) % links.length : index <= 0 ? links.length - 1 : index - 1;
@@ -72,18 +58,17 @@ async function show() {
   loading.value = false;
 }
 
-function select(entry: SearchEntry) {
-  emit("close");
-  navigateToUni(entry.uniPath);
+function submitSearch(query: string) {
+  keyword.value = query;
+  // #ifdef H5
+  limit.value = 12;
+  // #endif
+  if (query) void show();
 }
 
 onMounted(() => {
   // #ifdef H5
   dialog.value?.showModal();
-  searchInput.value?.$el.focus();
-  // #endif
-  // #ifndef H5
-  void show();
   // #endif
 });
 </script>
@@ -104,10 +89,8 @@ onMounted(() => {
         <NativeButton class="icon-btn" type="button" aria-label="关闭" @click="dialog?.close()">✕</NativeButton>
       </header>
       <div data-panel-content="search" @keydown="moveFocus">
-        <div class="panel-search-box">
-          <NativeInput ref="searchInput" type="search" class="input-box" autofocus aria-label="搜索关键词"
-            placeholder="搜索名称、ID、拼音首字母或兑换码…" @input="updateKeyword" />
-        </div>
+        <SearchField v-model="draft" class="panel-search-box" label="搜索关键词"
+          placeholder="搜索名称、ID、拼音首字母或兑换码…" autofocus @submit="submitSearch" />
         <div ref="resultsRoot" class="journal-results">
           <div v-if="!keyword.trim()" class="search-empty-hint">输入关键词即可跨全站检索，例如：<strong>三色锦鲤</strong>、<strong>ssjl</strong>、<strong>41001</strong>、<strong>XBGD1204</strong></div>
           <template v-else-if="error">
@@ -144,11 +127,8 @@ onMounted(() => {
         </view>
         <button class="icon-btn" aria-label="关闭" @click="emit('close')">✕</button>
       </view>
-      <view class="wiki-row panel-search-box">
-        <input v-model="keyword" class="wiki-input input-box search-field" focus confirm-type="search"
-          placeholder="名称、ID、图鉴编号或拼音" aria-label="全站搜索"
-          @confirm="results.length && select(results[0])" />
-      </view>
+      <SearchField v-model="draft" class="panel-search-box" input-class="wiki-input input-box"
+        label="全站搜索" placeholder="名称、ID、图鉴编号或拼音首字母" autofocus @submit="submitSearch" />
       <view v-if="loading" class="wiki-muted search-status">正在加载搜索索引…</view>
       <view v-else-if="error" class="search-status"><button class="wiki-button" @click="show">加载失败，重试</button></view>
       <view v-else-if="keyword.trim() && !results.length" class="wiki-muted search-status">没有匹配结果</view>
@@ -180,7 +160,6 @@ onMounted(() => {
 /* #ifndef H5 */
 .search-dialog { max-width: 44rem; }
 .panel-search-box { margin-top: 14px; }
-.search-field { flex: 1; }
 .search-status { padding-top: 12px; }
 .search-results { height: min(50vh, 28rem); }
 .search-result { margin-bottom: 4px; }

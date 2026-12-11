@@ -11,9 +11,9 @@ import { resolveLegacyPath, toLegacyUrl } from "../apps/uni/src/shared/routes.ts
 const creatures = readCreatures();
 const koi = creatures.find(({ id }) => id === 41001);
 
-test("1780800 生物保留首页范围、配置展示编号和星积分", () => {
+test("1799978 生物保留首页范围、配置展示编号和星积分", () => {
   assert.equal(creatures.length, 322);
-  assert.equal(creatures.filter(animal => animal.inHomepageCodex).length, 269);
+  assert.equal(creatures.filter(animal => animal.inHomepageCodex).length, 317);
   assert.equal(koi.creatureDisplayNumber.number, 1);
   assert.equal(koi.codexStarScores.rank, 2);
 });

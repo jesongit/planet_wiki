@@ -3,6 +3,7 @@ import { computed, reactive, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import type { loadDecorationGuide } from "../../../../../src/lib/decoration";
 import { designAcquisitionList, designMaterialList } from "../../../../../src/lib/decoration-materials";
+import SearchField from "../../components/SearchField.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import { asset } from "../../shared/assets";
@@ -17,6 +18,7 @@ const guide = ref<Guide>();
 const kinds = [["habitat", "小栖地"], ["home", "友邻家装"]] as const;
 const kind = ref<"home" | "habitat">("habitat");
 const keyword = ref("");
+const draft = ref("");
 const active = ref("");
 const status = ref("正在读取装修方案…");
 const selected = reactive<Record<string, number>>({});
@@ -62,7 +64,7 @@ const categoryIcon = (rule: Plan["requirements"][number]) => categoryIcons[rule.
 
 onLoad(async options => {
   const { q, anchor } = pageOptions(options);
-  keyword.value = q ?? "";
+  draft.value = keyword.value = q ?? "";
   active.value = anchor ?? "";
   await loadVersionedData<Guide>("decoration").then(value => {
     guide.value = value;
@@ -84,7 +86,8 @@ onLoad(async options => {
           <button v-for="[key, label] in kinds" :key="key" type="button"
             class="guide-switcher-tab" :aria-pressed="kind === key" @click="kind = key">{{ label }}</button>
         </div>
-        <input v-model="keyword" class="market-input design-search" type="search" aria-label="搜索设计名称或友邻" placeholder="搜索设计名称或友邻" />
+        <SearchField v-model="draft" class="design-search" input-class="market-input" label="搜索设计名称或友邻"
+          @submit="keyword = $event" />
       </div>
       <p v-if="status" class="wiki-muted">{{ status }}</p>
       <div v-else class="design-table-scroll" tabindex="0" role="region" aria-label="家装设计清单">
@@ -157,7 +160,8 @@ onLoad(async options => {
           <button v-for="[key, label] in kinds" :key="key" class="wiki-button"
             :class="{ 'wiki-button-active': kind === key }" @click="kind = key">{{ label }}</button>
         </view>
-        <input v-model="keyword" class="market-input" placeholder="搜索名称、友邻或主题" />
+        <SearchField v-model="draft" input-class="market-input" label="搜索名称、友邻或主题"
+          @submit="keyword = $event" />
         <text class="wiki-muted">{{ status || '共 ' + results.length + ' 项设计' }}</text>
       </view>
       <view v-for="plan in results" :id="planKey(plan)" :key="planKey(plan)" class="staples-drawer">
@@ -202,7 +206,7 @@ onLoad(async options => {
     display: flex; align-items: center; gap: .65rem;
     justify-content: space-between; flex-wrap: wrap; margin-bottom: 1rem;
   }
-  .design-search { width: min(100%, 18rem); }
+  .design-search { width: min(100%, 18rem); align-items: center; }
   .design-table-scroll { overflow-x: auto; border: 1px solid var(--line-soft); border-radius: 12px; }
   .design-table {
     width: 100%; min-width: 720px; table-layout: fixed;

@@ -5,6 +5,7 @@ import { onLoad } from "@dcloudio/uni-app";
 import CatalogCard from "../../components/CatalogCard.vue";
 // #endif
 import FilterPicker from "../../components/FilterPicker.vue";
+import SearchField from "../../components/SearchField.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
@@ -18,6 +19,7 @@ const owner = getCurrentInstance()?.proxy;
 const chains = ref<(GardeningData["chains"][number] & { type: string })[]>();
 const failed = ref(false);
 const keyword = ref("");
+const draft = ref("");
 const type = ref("");
 const types = ["花卉花株", "树木果树", "灌木草本"];
 const tones = ["tag-purple", "tag-gold", "tag-green"];
@@ -31,7 +33,7 @@ const results = computed(() => {
 
 onLoad(options => {
   const { q, anchor } = pageOptions(options);
-  keyword.value = q ?? "";
+  draft.value = keyword.value = q ?? "";
   loadVersionedData<GardeningData>("gardening").then(data => {
     chains.value = data.chains.map(chain => ({
       ...chain, type: chain.initialEffect === "ITEM_USE_EFFECT_PLANT_TREE_SEEDLING" ? types[1] : chain.flower ? types[0] : types[2],
@@ -47,7 +49,8 @@ onLoad(options => {
     <h1 class="sr-only">植物生长链</h1>
     <section id="chains" class="wiki-section farming-section">
       <div class="detail-sheet chains-toolbar-sheet"><div class="chains-toolbar">
-        <input v-model="keyword" type="search" class="chains-search-input" placeholder="搜索生长阶段、ID 或拼音首字母…" aria-label="筛选植物生长链" />
+        <SearchField v-model="draft" class="chains-search-form" input-class="chains-search-input" label="筛选植物生长链"
+          placeholder="搜索生长阶段、ID 或拼音首字母…" @submit="keyword = $event" />
         <div class="flat-tabs" role="group" aria-label="按植物类型筛选生长链">
           <button type="button" class="flat-tab" :class="{ 'is-active': !type }" :aria-pressed="!type" @click="type = ''">全部 ({{ chains?.length ?? 0 }})</button>
           <button v-for="(label, index) in types" :key="label" type="button" class="flat-tab" :class="{ 'is-active': type === label }"
@@ -75,7 +78,8 @@ onLoad(options => {
       <view class="detail-sheet chains-toolbar-sheet chains-toolbar wiki-stack">
         <WikiLink href="/gardening/" class="wiki-link">← 种植总览</WikiLink>
         <text class="wiki-title" role="heading" aria-level="1">植物生长链</text>
-        <input v-model="keyword" class="wiki-input chains-search-input" placeholder="搜索生长阶段、开花产物或 ID" aria-label="搜索植物生长链" />
+        <SearchField v-model="draft" input-class="wiki-input" label="搜索植物生长链"
+          placeholder="搜索生长阶段、开花产物或 ID" @submit="keyword = $event" />
         <view class="wiki-row">
           <FilterPicker v-model="type" label="植物类型" :options="types" />
           <text v-if="chains" class="wiki-muted">{{ results.length }} / {{ chains.length }} 条</text>
@@ -122,9 +126,12 @@ onLoad(options => {
     align-items: center;
     gap: 10px 14px;
   }
-  .chains-search-input {
+  .chains-search-form {
     flex: 1 1 220px;
     max-width: 340px;
+    align-items: center;
+  }
+  .chains-search-form :deep(.chains-search-input) {
     height: 38px;
     padding: 0 16px;
     border: none;
@@ -137,7 +144,7 @@ onLoad(options => {
     box-shadow: inset 0 0 0 1.5px var(--line-soft);
     transition: box-shadow 0.16s ease, background-color 0.16s ease;
   }
-  .chains-search-input:focus {
+  .chains-search-form :deep(.chains-search-input:focus) {
     background: var(--paper-card);
     box-shadow: inset 0 0 0 2px var(--yellow-hover);
   }

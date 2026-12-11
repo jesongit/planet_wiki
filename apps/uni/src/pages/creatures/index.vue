@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import { catalogPageHref, catalogPageSize, catalogPageRows, type CatalogPage } from "../../../../../src/lib/catalog-page";
 import { buildFilterRows, type PillData } from "../../../../../src/lib/filter-options";
+import SearchField from "../../components/SearchField.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import CreatureActions from "./CreatureActions.vue";
@@ -22,6 +23,7 @@ const creatures = ref<Creature[]>([]);
 const loading = ref(true);
 const error = ref(false);
 const keyword = ref("");
+const draft = ref("");
 const nowOnly = ref(false);
 const picks = reactive<Record<string, string>>({});
 const filtersOpen = ref(false);
@@ -60,7 +62,7 @@ function selectFilter(key: string, pill: PillData) {
 }
 
 function resetFilters() {
-  keyword.value = "";
+  draft.value = keyword.value = "";
   nowOnly.value = false;
   for (const dim of Object.keys(picks)) delete picks[dim];
 }
@@ -75,7 +77,7 @@ async function load() {
 onLoad(options => {
   const query = pageOptions(options);
   filtersOpen.value = uni.getSystemInfoSync().windowWidth > 760;
-  keyword.value = query.q ?? "";
+  draft.value = keyword.value = query.q ?? "";
   page.value = query.page === "all" ? "all" : Number(query.page) || 1;
   nowOnly.value = query.now === "1";
   load();
@@ -89,10 +91,8 @@ onLoad(options => {
     <text v-if="!loading && !error" class="sr-only">已收集 {{ marked }} / {{ scoped.length }}</text>
     <view class="toolbar filter-panel">
       <view class="filter-search-row">
-        <view class="filter-search-box">
-          <input v-model="keyword" class="input-box" placeholder="搜索名称、英文名、ID 或图鉴编号" aria-label="搜索动物" />
-          <button v-if="keyword" type="button" class="filter-clear-btn" @click="keyword = ''">清除</button>
-        </view>
+        <SearchField v-model="draft" class="filter-search-box" label="搜索动物"
+          placeholder="搜索名称、英文名、ID 或图鉴编号" clearable :active="Boolean(keyword)" @submit="keyword = $event" />
         <view class="filter-quick-tools">
           <button type="button" class="filter-now-btn" :class="{ active: nowOnly }" :aria-pressed="nowOnly" @click="toggleNow">⚡ 此刻可抓</button>
           <button type="button" class="filter-collapse-btn" :aria-expanded="filtersOpen"

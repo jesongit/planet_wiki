@@ -10,6 +10,7 @@ import CatalogFilters from "../../components/CatalogFilters.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
 import CookingStars from "../../components/CookingStars.vue";
 import FilterPicker from "../../components/FilterPicker.vue";
+import SearchField from "../../components/SearchField.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -30,6 +31,7 @@ const selected = reactive<Record<string, number>>({});
 const page = ref(1);
 const size = 48;
 const keyword = ref("");
+const draft = ref(keyword.value);
 const category = ref("");
 const appliance = ref("");
 const order = ref("");
@@ -81,7 +83,7 @@ watch(pages, count => { page.value = Math.min(page.value, Math.max(1, count)); }
 const coin = asset("standalone/58952.png");
 
 onLoad(async options => {
-  keyword.value = pageOptions(options).q ?? "";
+  draft.value = keyword.value = pageOptions(options).q ?? "";
   await Promise.all([loadVersionedData<CookingData>("cooking"), loadVersionedData<CookingPrices>("cookingValue")])
     .then(([{ recipes }, { ingredientPrices, proficiencyBonuses }]) => {
       bonuses.value = proficiencyBonuses;
@@ -170,7 +172,7 @@ onLoad(async options => {
       <h1 class="sr-only">菜价计算</h1>
       <view class="toolbar filter-panel">
         <view class="filter-search-row">
-          <view class="filter-search-box"><input v-model="keyword" class="input-box" placeholder="搜索菜名或编号" /></view>
+          <SearchField v-model="draft" class="filter-search-box" label="搜索菜名或编号" @submit="keyword = $event" />
           <text class="count-badge">{{ status || '共 ' + results.length + ' 道菜谱' }}</text>
         </view>
         <view class="wiki-row">

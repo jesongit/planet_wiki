@@ -10,6 +10,7 @@ import CatalogFilters from "../../components/CatalogFilters.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
 import CollectButton from "../../components/CollectButton.vue";
 import FilterPicker from "../../components/FilterPicker.vue";
+import SearchField from "../../components/SearchField.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -25,6 +26,7 @@ const owner = getCurrentInstance()?.proxy;
 const flowers = ref<Flower[]>();
 const failed = ref(false);
 const keyword = ref("");
+const draft = ref(keyword.value);
 const species = ref("");
 const color = ref("");
 const quality = ref("");
@@ -70,7 +72,7 @@ watch([keyword, species, color, quality, collection, filters], () => { page.valu
 
 onLoad(options => {
   const { q, anchor } = pageOptions(options);
-  keyword.value = q ?? "";
+  draft.value = keyword.value = q ?? "";
   loadVersionedData<GardeningData>("gardening").then(data => {
     flowers.value = [...data.flowers].sort((a, b) => Number(b.flowerInHomepageCodex) - Number(a.flowerInHomepageCodex)
       || (a.flowerInHomepageCodex ? comparePlantSuites(a.suiteId, b.suiteId) : 0) || a.plantId - b.plantId);
@@ -105,7 +107,8 @@ onLoad(options => {
         <WikiLink href="/gardening/" class="wiki-link">← 种植总览</WikiLink>
         <text class="page-title wiki-title" role="heading" aria-level="1">花卉图鉴</text>
         <text v-if="flowers" class="wiki-muted">图鉴进度 {{ scoped.filter(marked).length }} / {{ scoped.length }}</text>
-        <input v-model="keyword" class="wiki-input input-box" placeholder="搜索花株、花苞、花材或来源" aria-label="搜索花卉" />
+        <SearchField v-model="draft" input-class="wiki-input input-box" label="搜索花卉"
+          placeholder="搜索花株、花苞、花材或来源" @submit="keyword = $event" />
         <view class="wiki-row">
           <FilterPicker v-model="species" label="品种" :options="options.species" />
           <FilterPicker v-model="color" label="颜色" :options="options.color" />

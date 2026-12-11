@@ -16,6 +16,7 @@ import { quoteTime } from "../shared/market-time";
 import type { IconTier } from "../../../../src/lib/catalog-quality";
 import FilterPicker from "./FilterPicker.vue";
 import IndexPicker from "./IndexPicker.vue";
+import SearchField from "./SearchField.vue";
 import WikiLink from "./WikiLink.vue";
 // #ifdef H5
 import { loadVersionedData } from "../shared/data";
@@ -50,7 +51,14 @@ isWeb = true;
 // #endif
 const seed = ref(props.initialShopFilters?.seed);
 const keyword = ref(seed.value === undefined ? props.initialShopFilters?.q ?? "" : String(seed.value));
+const draft = ref(keyword.value);
 const shelf = ref(props.initialShopFilters?.shelf ?? "");
+function submitSearch(query: string) {
+  const previous = shopQueryKey.value;
+  seed.value = undefined;
+  keyword.value = query;
+  if (!crops && shopQueryKey.value === previous) void refresh(false);
+}
 // #ifdef H5
 const showFilters = ref(!matchMedia("(max-width: 760px)").matches);
 const garden = ref<GardeningData>();
@@ -71,9 +79,14 @@ const seedGroups = computed(() => {
 });
 function selectSeed(id: number, name: string) {
   seed.value = seed.value === id ? undefined : id;
-  keyword.value = seed.value === undefined ? "" : name;
+  draft.value = keyword.value = seed.value === undefined ? "" : name;
+  shelf.value = "";
 }
-function clearShopSearch() { keyword.value = ""; seed.value = undefined; }
+function resetShopFilters() {
+  shelf.value = "";
+  draft.value = "";
+  submitSearch("");
+}
 function markBought(id: number) {
   if (!period.value) return;
   bought.value = bought.value.includes(id) ? bought.value.filter(value => value !== id) : [...bought.value, id];
@@ -277,10 +290,8 @@ function loadMore() {
 }
 
 if (!crops) {
-  watch([shopQueryKey, busy], ([queryKey, loading], _, onCleanup) => {
-    if (loading || queryKey === requestedShopQuery) return;
-    const pending = setTimeout(() => void refresh(false), 180);
-    onCleanup(() => clearTimeout(pending));
+  watch([shopQueryKey, busy], ([queryKey, loading]) => {
+    if (!loading && queryKey !== requestedShopQuery) void refresh(false);
   });
 }
 
@@ -493,13 +504,11 @@ function replaceRequired(error: unknown): error is MarketApiError {
         <!-- #ifdef H5 -->
         <div v-if="!crops" class="toolbar filter-panel market-filters">
           <div class="filter-search-row">
-            <div class="filter-search-box"><input class="input-box" v-model="keyword" type="search" aria-label="搜索上架商品名称或拼音首字母"
-              placeholder="搜索物品名或拼音首字母…" @input="seed = undefined" />
-              <button v-if="keyword" type="button" class="filter-clear-btn" @click="clearShopSearch">清除</button>
-            </div>
+            <SearchField v-model="draft" class="filter-search-box" label="搜索上架商品名称或拼音首字母"
+              placeholder="搜索物品名或拼音首字母…" clearable :active="Boolean(keyword)" @submit="submitSearch" />
             <div class="filter-quick-tools">
               <button type="button" class="filter-collapse-btn" :aria-expanded="showFilters" @click="showFilters = !showFilters">{{ showFilters ? '收起筛选 ▴' : '展开筛选 ▾' }}</button>
-              <button v-if="shelf || keyword" type="button" class="filter-reset-btn" @click="clearShopSearch(); shelf = ''">重置筛选</button>
+              <button v-if="shelf || keyword || draft.trim()" type="button" class="filter-reset-btn" @click="resetShopFilters">重置筛选</button>
             </div>
           </div>
           <div v-show="showFilters" class="filter-collapsible" data-ready>
@@ -532,8 +541,9 @@ function replaceRequired(error: unknown): error is MarketApiError {
         <!-- #endif -->
         <view v-if="!crops || groups.length || keyword || filterIndex" class="market-toolbar">
           <!-- #ifdef H5 --><template v-if="crops"><!-- #endif -->
-          <input class="market-input market-search" v-model="keyword" type="text" :aria-label="crops ? '搜索菜价' : '搜索上架商品名称或拼音首字母'"
-            :placeholder="crops ? '搜索作物名或发布人' : '搜索物品名或拼音首字母…'" @input="seed = undefined" />
+          <SearchField v-model="draft" class="market-search" input-class="market-input" clearable :active="Boolean(keyword)"
+            :label="crops ? '搜索菜价' : '搜索上架商品名称或拼音首字母'"
+            :placeholder="crops ? '搜索作物名或发布人' : '搜索物品名或拼音首字母…'" @submit="submitSearch" />
           <IndexPicker v-if="crops" v-model="filterIndex" :options="filters" label="按作物筛选" />
           <FilterPicker v-else v-model="shelf" label="货架" :options="shelves" />
           <!-- #ifdef H5 --></template><!-- #endif -->
@@ -681,7 +691,7 @@ function replaceRequired(error: unknown): error is MarketApiError {
 .market-hero ~ .wiki-section { margin-top: 10px; }
 .market-empty { padding: 26px; text-align: center; }
 .market-toolbar { margin-bottom: 10px; }
-.market-toolbar .market-search { flex: 1 1 185px; max-width: 360px; border-radius: 999px; background: var(--paper-soft); }
+.market-toolbar .market-search { flex: 1 1 185px; max-width: 360px; }
 .market-more { display: flex; justify-content: center; margin-top: 12px; }
 /* #ifndef H5 */
 .market-listings { grid-template-columns: repeat(auto-fill, minmax(min(100%, 398px), 1fr)); align-items: start; }

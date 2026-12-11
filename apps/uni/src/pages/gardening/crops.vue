@@ -11,6 +11,7 @@ import CatalogFilters from "../../components/CatalogFilters.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
 import CollectButton from "../../components/CollectButton.vue";
 import FilterPicker from "../../components/FilterPicker.vue";
+import SearchField from "../../components/SearchField.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -26,6 +27,7 @@ const owner = getCurrentInstance()?.proxy;
 const garden = ref<GardeningData>();
 const failed = ref(false);
 const keyword = ref("");
+const draft = ref(keyword.value);
 const cropName = ref("");
 const form = ref("");
 const quality = ref("");
@@ -79,10 +81,10 @@ watch([keyword, cropName, form, quality, days, filters], () => { page.value = 1;
 
 onLoad(options => {
   const { q, anchor } = pageOptions(options);
-  keyword.value = q ?? "";
+  draft.value = keyword.value = q ?? "";
   loadVersionedData<GardeningData>("gardening").then(data => {
     garden.value = data;
-    if (anchor?.startsWith("crop-")) keyword.value = anchor.slice(5);
+    if (anchor?.startsWith("crop-")) draft.value = keyword.value = anchor.slice(5);
     else if (anchor) {
       const index = results.value.findIndex(({ variant }) => "fruit-" + variant.fruitId === anchor);
       if (index >= 0) page.value = Math.floor(index / catalogPageSize) + 1;
@@ -105,9 +107,8 @@ onLoad(options => {
       <!-- #ifndef H5 -->
       <view class="toolbar filter-panel">
         <view class="filter-search-row">
-          <view class="filter-search-box">
-            <input v-model="keyword" class="input-box" placeholder="搜索种子、果实名称或 ID" aria-label="搜索作物" />
-          </view>
+          <SearchField v-model="draft" class="filter-search-box" label="搜索作物"
+            placeholder="搜索种子、果实名称或 ID" @submit="keyword = $event" />
           <WikiLink href="/gardening/cultivation/#crops" class="filter-quick-link">果王培育 →</WikiLink>
           <text v-if="garden" class="count-badge">{{ results.length }} 项</text>
         </view>

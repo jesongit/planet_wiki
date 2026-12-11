@@ -10,6 +10,7 @@ import CodexFacts from "../../components/CodexFacts.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
 import CollectButton from "../../components/CollectButton.vue";
 import FilterPicker from "../../components/FilterPicker.vue";
+import SearchField from "../../components/SearchField.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -30,6 +31,7 @@ const items = ref<(GatheringItem & { major: string; regions: string[]; sources: 
 const all = ref(false);
 const failed = ref(false);
 const keyword = ref("");
+const draft = ref(keyword.value);
 const major = ref("");
 const category = ref("");
 const region = ref("");
@@ -80,7 +82,7 @@ watch([keyword, major, category, region, source, collection, order, filters], ()
 
 onLoad(options => {
   const { q, view, anchor } = pageOptions(options);
-  keyword.value = q ?? "";
+  draft.value = keyword.value = q ?? "";
   all.value = view === "all";
   uni.setNavigationBarTitle({ title: title.value });
   loadVersionedData<GardeningData>("gardening").then(data => {
@@ -118,7 +120,8 @@ onLoad(options => {
           <WikiLink :href="all ? '/gathering/' : '/gathering/all/'" class="wiki-link">{{ all ? "其他图鉴" : "野外采集大全" }} →</WikiLink>
           <text v-if="items" class="wiki-muted">图鉴进度 {{ scope.filter(marked).length }} / {{ scope.length }}</text>
         </view>
-        <input v-model="keyword" class="wiki-input input-box" placeholder="搜索采集物名称、分类、地区或来源" aria-label="搜索采集物" />
+        <SearchField v-model="draft" input-class="wiki-input input-box" label="搜索采集物"
+          placeholder="搜索采集物名称、分类、地区或来源" @submit="keyword = $event" />
         <view class="wiki-row">
           <FilterPicker v-model="major" label="大类" :options="choices.major" />
           <FilterPicker v-model="category" label="分类" :options="choices.category" />

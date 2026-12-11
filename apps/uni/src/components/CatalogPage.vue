@@ -10,6 +10,7 @@ import CatalogCard from "./CatalogCard.vue";
 import CatalogItemSummary from "./CatalogItemSummary.vue";
 import CollectButton from "./CollectButton.vue";
 import FilterPicker from "./FilterPicker.vue";
+import SearchField from "./SearchField.vue";
 import WikiLink from "./WikiLink.vue";
 import WikiPager from "./WikiPager.vue";
 import WikiShell from "./WikiShell.vue";
@@ -34,6 +35,7 @@ const items = ref<CatalogItem[]>();
 const failed = ref(false);
 const page = ref<CatalogPage>(options.page === "all" ? "all" : Math.max(1, Number(options.page) || 1));
 const keyword = ref(options.q ?? "");
+const draft = ref(keyword.value);
 const category = ref(options.category ?? "");
 const tag = ref(options.tag ?? "");
 const source = ref(options.source ?? "");
@@ -172,9 +174,8 @@ load();
         </view>
         <text v-if="items" class="wiki-muted">拾光收藏 {{ progress.done }} / {{ progress.total }}</text>
         <view class="filter-search-row">
-          <view class="filter-search-box">
-            <input v-model="keyword" class="input-box" :placeholder="'搜索' + title + '、套装或 ID'" :aria-label="'搜索' + title" />
-          </view>
+          <SearchField v-model="draft" class="filter-search-box" :label="'搜索' + title"
+            :placeholder="'搜索' + title + '、套装或 ID'" @submit="keyword = $event" />
         </view>
         <view class="wiki-row">
           <FilterPicker v-model="category" label="分类" :options="categories" />

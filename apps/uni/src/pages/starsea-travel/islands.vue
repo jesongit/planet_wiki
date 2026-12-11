@@ -10,6 +10,7 @@ import CatalogFilters from "../../components/CatalogFilters.vue";
 // #endif
 // #ifndef H5
 import FilterPicker from "../../components/FilterPicker.vue";
+import SearchField from "../../components/SearchField.vue";
 import { names } from "../../../../../src/lib/filter-config";
 // #endif
 import { loadVersionedData } from "../../shared/data";
@@ -21,6 +22,7 @@ import type { TravelData } from "../../shared/starsea";
 
 const data = ref<TravelData>();
 const keyword = ref("");
+const draft = ref(keyword.value);
 const anchor = ref("");
 const error = ref(false);
 const filters = ref<Record<string, string>>({});
@@ -50,7 +52,7 @@ const seeds = computed(() => {
 });
 function selectSeedIsland(id: number) {
   filters.value = {};
-  keyword.value = "";
+  draft.value = keyword.value = "";
   scrollToAnchor("island-" + id);
 }
 // #endif
@@ -58,7 +60,7 @@ function selectSeedIsland(id: number) {
 onLoad(async options => {
   const page = pageOptions(options);
   anchor.value = page.anchor ?? "";
-  keyword.value = page.q ?? "";
+  draft.value = keyword.value = page.q ?? "";
   await loadVersionedData<TravelData>("starseaTravel").then(value => { data.value = value; }, () => { error.value = true; });
   if (anchor.value) scrollToAnchor(anchor.value);
 });
@@ -76,7 +78,7 @@ onLoad(async options => {
     <!-- #ifndef H5 -->
     <view class="toolbar filter-panel">
       <view class="filter-search-row">
-        <view class="filter-search-box"><input v-model="keyword" class="input-box" placeholder="搜索岛屿名称、编号或资源..." /></view>
+        <SearchField v-model="draft" class="filter-search-box" label="搜索岛屿名称、编号或资源" @submit="keyword = $event" />
         <text class="count-badge">共 {{ islands.length }} / {{ cards.length }}</text>
       </view>
       <view class="wiki-row">

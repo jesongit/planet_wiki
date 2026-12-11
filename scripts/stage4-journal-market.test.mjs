@@ -205,6 +205,7 @@ test("双端直接标记星级、更新星级和取消标记，兼容没有星�
 });
 
 test("双端文件和链接预览、取消、合并、覆盖与写入回滚", async t => {
+  const dataVersion = "1799978";
   const { web, mini, failOn, uni } = localStores(t);
   uni.chooseMessageFile = async () => ({ tempFiles: [{ size: 512, path: "backup.json" }] });
   uni.getFileSystemManager = () => ({ readFileSync: () => JSON.stringify(v5) });
@@ -213,8 +214,9 @@ test("双端文件和链接预览、取消、合并、覆盖与写入回滚", as
     client.toggleCookingStar(9, 2);
     client.setCraftBagQty(1001, 3);
     const before = [...storage];
-    const snapshot = plain(client.journalSnapshot("1780800"));
+    const snapshot = plain(client.journalSnapshot(dataVersion));
     assert.equal(snapshot.version, 5);
+    assert.equal(snapshot.dataVersion, dataVersion);
     assert.ok(!("craftBag" in snapshot));
     if (panel.readFile) {
       panel.readFile({ target: { files: [{ size: 512, text: async () => JSON.stringify(v5) }] } });
@@ -233,7 +235,7 @@ test("双端文件和链接预览、取消、合并、覆盖与写入回滚", as
     panel.confirmImport();
     assert.match(panel.message.value, /无法写入手账/);
     assert.deepEqual([...storage], before);
-    assert.deepEqual(plain(client.journalSnapshot("1780800")), snapshot);
+    assert.deepEqual(plain(client.journalSnapshot(dataVersion)), snapshot);
     panel.confirmImport();
     assert.deepEqual(plain(client.state.collected.cooking), ["9", "10"]);
     assert.deepEqual(plain(client.state.cookingStars), { 9: 2, 10: 4 });

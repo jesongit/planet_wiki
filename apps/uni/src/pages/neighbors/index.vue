@@ -6,6 +6,7 @@ import CatalogFilters from "../../components/CatalogFilters.vue";
 import NeighborGifts from "../../components/NeighborGifts.vue";
 // #endif
 import FilterPicker from "../../components/FilterPicker.vue";
+import SearchField from "../../components/SearchField.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
@@ -18,6 +19,7 @@ import { matchesTerms, searchTerms } from "../../shared/search";
 const neighbors = ref<Neighbor[]>();
 const failed = ref(false);
 const keyword = ref("");
+const draft = ref(keyword.value);
 const filter = ref("");
 const filters = ref<Record<string, string>>({});
 const filterCards = computed(() => neighbors.value?.map(({ encounterArea }) => ({ encounterArea })) ?? []);
@@ -41,7 +43,7 @@ function load() {
   }, () => { failed.value = true; });
 }
 onLoad(options => {
-  keyword.value = pageOptions(options).q ?? "";
+  draft.value = keyword.value = pageOptions(options).q ?? "";
   load();
 });
 </script>
@@ -55,7 +57,8 @@ onLoad(options => {
       <!-- #ifndef H5 -->
       <view class="filter-bar wiki-stack">
         <text class="wiki-title" role="heading" aria-level="1">友邻档案</text>
-        <input v-model="keyword" class="wiki-input" placeholder="搜索友邻、ID 或偏好礼物" aria-label="搜索友邻" />
+        <SearchField v-model="draft" input-class="wiki-input" label="搜索友邻" placeholder="搜索友邻、ID 或偏好礼物"
+          @submit="keyword = $event" />
         <view class="wiki-row"><FilterPicker v-model="filter" label="档案筛选" :options="preferenceFilters" /></view>
       </view>
       <!-- #endif -->

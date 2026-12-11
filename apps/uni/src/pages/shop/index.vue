@@ -9,6 +9,7 @@ import CatalogPrice from "../../components/CatalogPrice.vue";
 // #endif
 import CatalogCard from "../../components/CatalogCard.vue";
 import FilterPicker from "../../components/FilterPicker.vue";
+import SearchField from "../../components/SearchField.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -23,6 +24,7 @@ const owner = getCurrentInstance()?.proxy;
 const shop = ref<ShopData>();
 const failed = ref(false);
 const keyword = ref("");
+const draft = ref(keyword.value);
 const shelf = ref(0);
 const group = ref("");
 const filters = ref<Record<string, string>>({});
@@ -61,7 +63,7 @@ function selectShelf(id: number) {
 
 onLoad(options => {
   const { q, anchor, page: requested } = pageOptions(options);
-  keyword.value = q ?? "";
+  draft.value = keyword.value = q ?? "";
   page.value = requested === "all" ? "all" : Number(requested) || 1;
   loadVersionedData<ShopData>("shop").then(data => {
     shop.value = data;
@@ -91,9 +93,8 @@ onLoad(options => {
       <!-- #ifndef H5 -->
       <view class="toolbar filter-panel">
         <view class="filter-search-row">
-          <view class="filter-search-box">
-            <input v-model="keyword" class="input-box" placeholder="搜索商品名称、编号或分组" aria-label="搜索格连商店商品" />
-          </view>
+          <SearchField v-model="draft" class="filter-search-box" label="搜索格连商店商品"
+            placeholder="搜索商品名称、编号或分组" @submit="keyword = $event" />
           <WikiLink href="/mutual/shop/" class="filter-quick-link">互助商店 →</WikiLink>
         </view>
         <view v-if="shop" class="wiki-stack">

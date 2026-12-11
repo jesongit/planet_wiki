@@ -26,7 +26,7 @@ export function privateOutputFiles(files) {
   });
 }
 
-export async function auditDataImages(output, files = undefined, tracked = trackedAssets()) {
+export async function auditDataImages(output, files = undefined, tracked = trackedAssets(), { includeHtml = false } = {}) {
   const optimizedPaths = new Set([
     ...Object.keys(optimized.images), ...Object.values(optimized.images),
     ...Object.entries(optimized.covers).flatMap(([path, { full, small }]) => [path, full, small]),
@@ -36,9 +36,10 @@ export async function auditDataImages(output, files = undefined, tracked = track
   const published = new Set(files ?? await outputFiles(output));
   const hasImage = asset => published.has(asset) || tracked.has(asset);
   for (const file of published) {
-    if (!file.startsWith("data/") || !file.endsWith(".json")) continue;
-    const json = await readFile(join(output, file), "utf8");
-    for (const [asset] of json.matchAll(imagePath)) {
+    const isData = file.startsWith("data/") && file.endsWith(".json");
+    if (!isData && !(includeHtml && file.endsWith(".html"))) continue;
+    const content = await readFile(join(output, file), "utf8");
+    for (const [asset] of content.matchAll(imagePath)) {
       // 旧数据同时保留了原包纹理标识（path/container）和浏览器使用的 url。
       if (/^assets\/moleres\//i.test(asset)) clientPaths.add(asset);
       else if (!refs.has(asset)) refs.set(asset, file);
@@ -50,19 +51,21 @@ export async function auditDataImages(output, files = undefined, tracked = track
 }
 
 export async function compareDataImages(output, baseline = astro, files, tracked = trackedAssets()) {
-  const result = await auditDataImages(output, files, tracked);
+  const published = files ?? await outputFiles(output);
+  const manifest = "data/manifest.json";
+  // Astro 只包含当次构建的数据。保留的旧哈希供缓存清单使用，没有同版 Astro 基线。
+  const { hash } = published.includes(manifest) ? JSON.parse(await readFile(join(output, manifest), "utf8")) : {};
+  const currentFiles = hash ? published.filter(file => !file.startsWith("data/v/") || file.startsWith(`data/v/${hash}/`)) : published;
+  const result = await auditDataImages(output, currentFiles, tracked);
   if (!result.missing.length || ![...tracked.values()].some(Boolean)) {
     return { ...result, newMissing: result.missing };
   }
 
-  const baselineData = (await outputFiles(baseline)).filter(file => file.startsWith("data/"));
-  const { missing } = await auditDataImages(baseline, baselineData, tracked);
-  const known = new Set(missing.map(([path]) => path));
-  // Astro 在装饰搭配页面内嵌目录，H5 从独立 JSON 读取同一批数据。
-  const decoration = await readFile(join(baseline, "guides/decoration/index.html"), "utf8");
-  const decorationPaths = new Set([...decoration.matchAll(imagePath)].map(([path]) => path.replace(/\.png\.webp$/, ".png")));
-  const newMissing = result.missing.filter(([path, file]) => !known.has(path)
-    && !(file.endsWith("/guides/decoration.json") && decorationPaths.has(path.replace(/\.png\.webp$/, ".png"))));
+  // Astro 将部分目录（例如家装设计候选项）内嵌在 HTML 中。
+  const { missing } = await auditDataImages(baseline, undefined, tracked, { includeHtml: true });
+  const originalPath = path => path.replace(/\.png\.webp$/, ".png");
+  const known = new Set(missing.map(([path]) => originalPath(path)));
+  const newMissing = result.missing.filter(([path]) => !known.has(originalPath(path)));
   return { ...result, newMissing };
 }
 
@@ -88,7 +91,7 @@ export async function verifyH5(output = h5, baseline = astro) {
   const { checked, clientPaths, missing, newMissing } = await compareDataImages(output, baseline, files, tracked);
   if (newMissing.length) throw new Error(`检查 ${checked} 个图片引用，新增缺失 ${newMissing.length} 个：\n` +
     newMissing.map(([path, file]) => `${path} (${file})`).join("\n"));
-  console.log(`H5 数据图片：检查 ${checked} 个路径，0 新增断图，${missing.length} 个沿用 Astro 基线；另有 ${clientPaths.size} 个游戏原包纹理标识。`);
+  console.log(`H5 当前版本数据图片：检查 ${checked} 个路径，0 新增断图，${missing.length} 个沿用 Astro 基线；另有 ${clientPaths.size} 个游戏原包纹理标识。`);
 }
 
 async function verifyMiniProgram(output) {

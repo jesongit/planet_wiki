@@ -107,7 +107,8 @@ button::after { border: 0; }
 .toolbar.filter-panel { display: grid; gap: 8px; margin-bottom: 9px; padding: 9px; border-radius: 14px; background: var(--paper-card); }
 .filter-search-row, .filter-quick-tools, .filter-group-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .filter-search-box { flex: 1 1 125px; min-width: 0; display: flex; align-items: center; }
-.filter-search-box .input-box { width: 100%; height: 32px; padding: 0 9px; border-radius: 999px; background: var(--paper-soft); }
+.filter-search-box .input-box { height: 32px; padding: 0 9px; border-radius: 999px; background: var(--paper-soft); }
+.search-submit { flex: none; min-height: 32px; padding: 0 12px; white-space: nowrap; }
 .filter-panel-rows, .filter-group-row { display: grid; gap: 5px; }
 .filter-pill, .filter-now-btn, .filter-collapse-btn, .filter-clear-btn, .filter-quick-link {
   padding: 3px 8px; border-radius: 999px; background: var(--paper-soft); font-size: 12px;

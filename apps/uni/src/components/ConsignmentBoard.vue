@@ -14,6 +14,7 @@ import { quoteTime } from "../shared/market-time";
 import { matchesTerms, searchTerms } from "../shared/search";
 import CatalogCard from "./CatalogCard.vue";
 import FilterPicker from "./FilterPicker.vue";
+import SearchField from "./SearchField.vue";
 import IndexPicker from "./IndexPicker.vue";
 import WikiPager from "./WikiPager.vue";
 // #ifdef H5
@@ -38,6 +39,7 @@ let clock: ReturnType<typeof setInterval>;
 const error = ref("");
 const busy = ref(false);
 const keyword = ref("");
+const draft = ref("");
 const category = ref("作物果实");
 const refreshCount = ref(0);
 const page = ref(1);
@@ -72,7 +74,13 @@ const choices = computed(() => {
 
 function selectCategory(value: string) {
   category.value = value;
-  keyword.value = "";
+  draft.value = "";
+  submitSearch("");
+}
+
+function submitSearch(query: string) {
+  keyword.value = query;
+  page.value = 1;
 }
 
 async function load() {
@@ -110,7 +118,6 @@ async function quotes(keys: string[], cursor?: string | null) {
   }
 }
 
-watch([keyword, category], () => { page.value = 1; }, { flush: "sync" });
 watch([() => visible.value.map(row => row.key).join(","), refreshCount], async ([key]) => {
   const missing = key ? key.split(",").filter(entry => !offers.value[entry]) : [];
   if (missing.length) {
@@ -345,8 +352,8 @@ function shareLine({ entry, profile }: ConsignmentListing) {
     <!-- #ifdef H5 -->
     <div class="toolbar filter-panel market-filters consignment-filters">
       <div class="filter-search-row">
-        <div class="filter-search-box"><input v-model="keyword" class="input-box" type="search" placeholder="搜索物品名或拼音首字母…" aria-label="搜索寄售物品名称或拼音首字母" />
-          <button v-if="keyword" class="filter-clear-btn" type="button" @click="keyword = ''">清除</button></div>
+        <SearchField v-model="draft" class="filter-search-box" label="搜索寄售物品名称或拼音首字母"
+          placeholder="搜索物品名或拼音首字母…" clearable :active="Boolean(keyword)" @submit="submitSearch" />
         <div class="filter-quick-tools"><button type="button" class="filter-collapse-btn" :aria-expanded="showFilters" @click="showFilters = !showFilters">{{ showFilters ? '收起筛选 ▴' : '展开筛选 ▾' }}</button></div>
       </div>
       <div v-show="showFilters" class="filter-collapsible" data-ready>
@@ -363,7 +370,8 @@ function shareLine({ entry, profile }: ConsignmentListing) {
     <!-- #endif -->
     <!-- #ifndef H5 -->
     <view class="filter-bar wiki-row">
-      <input v-model="keyword" class="wiki-input" placeholder="搜索物品名或拼音首字母…" />
+      <SearchField v-model="draft" input-class="wiki-input" label="搜索寄售物品名称或拼音首字母"
+        placeholder="搜索物品名或拼音首字母…" clearable :active="Boolean(keyword)" @submit="submitSearch" />
       <FilterPicker :model-value="listingTerms.length ? '' : category" label="分类" :options="categories" @update:model-value="selectCategory" />
     </view>
     <text v-if="!results.length" class="wiki-muted">{{ busy ? '正在读取寄售…' : '当前没有匹配的寄售' }}</text>

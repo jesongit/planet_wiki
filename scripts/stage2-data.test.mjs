@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, execSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { outputFiles, publishedDataFiles, sourceOnlyFiles } from "./pages-assets.mjs";
 import consignmentCatalog from "../src/data/consignment-catalog.ts";
@@ -18,6 +18,12 @@ test("Astro、H5、微信小程序构建产物齐全并通过发布校验", () =
     assert.ok(existsSync(file), `缺少构建产物 ${file}`);
   }
   execSync("pnpm verify:output", { stdio: "pipe" });
+});
+
+test("微信小程序搜索组件同时编译键盘确认与搜索按钮", () => {
+  const template = readFileSync("dist-mp-weixin/components/SearchField.wxml", "utf8");
+  assert.match(template, /<input\b(?=[^>]*confirm-type="search")(?=[^>]*bindconfirm=)/);
+  assert.match(template, /<button\b[^>]*bindtap=[^>]*>搜索<\/button>/);
 });
 
 test("全站搜索索引与 Astro 对账", () => {
@@ -50,7 +56,7 @@ test("manifest 清单与分块完整，目录 ID 唯一", () => {
   const current = manifest();
   const { schemaVersion, dataVersion, hash, basePath, files } = current;
   assert.equal(schemaVersion, 1);
-  assert.equal(dataVersion, "1780800");
+  assert.equal(dataVersion, "1799978");
   assert.match(hash, /^[a-f0-9]{10}$/);
   assert.equal(basePath, `/data/v/${hash}`);
   assert.deepEqual(Object.keys(files).sort(), [
@@ -111,6 +117,9 @@ test("页面所需的跨数据关联在构建期完成", () => {
   assert.ok(koi.inHomepageCodex && koi.codexFacts.specs.length);
   const home = readVersion("home");
   assert.ok(home.codexHubEntries.length && home.navigation.some(group => group.links.some(([, href]) => href === "/guides/decoration/")));
+  assert.deepEqual(Object.fromEntries(home.codexHubEntries.map(({ category, total }) => [category, total])), {
+    creatures: 317, "crop-variants": 85, flowers: 93, cooking: 157, furniture: 953, appearance: 684, materials: 40,
+  });
   assert.ok(home.announcement.entries.length && home.birthdays.some(birthday => birthday.name === "鹊可"));
   const travel = readVersion("starseaTravel");
   assert.deepEqual(travel.maps.map(map => map.id), ["hexia", "tafa", "hexia-h84"]);
@@ -160,6 +169,31 @@ test("图片引用有资源可用，原包纹理标识与旧站一致", async t 
   t.diagnostic(`H5 检查 ${h5.checked} 个发布图片路径，${h5.missing.length} 断图；` +
     `${h5.clientPaths.size} 个原包纹理标识同 Astro，旧站有 ${astro.missing.length} 个缺失的发布图片路径。`);
   assert.deepEqual(h5.newMissing, []);
+});
+
+test("稀疏检出按当前版本对照 Astro 的 JSON 和 HTML，仍拒绝新增断图", async t => {
+  const directory = mkdtempSync("dist-h5-image-audit-");
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const output = join(directory, "h5");
+  const baseline = join(directory, "astro");
+  const current = "data/v/aaaaaaaaaa/guides/decoration.json";
+  const previous = "data/v/bbbbbbbbbb/guides/decoration.json";
+  for (const dir of [dirname(join(output, current)), dirname(join(output, previous)), join(baseline, "data"), join(baseline, "guides", "other")]) {
+    mkdirSync(dir, { recursive: true });
+  }
+  const json = (dir, path, value) => writeFileSync(join(dir, path), JSON.stringify(value));
+  json(output, "data/manifest.json", { hash: "aaaaaaaaaa" });
+  json(output, current, ["assets/tracked.png", "assets/from-data.png", "assets/from-page.png", "assets/new.png"]);
+  json(output, previous, ["assets/previous.png"]);
+  json(baseline, "data/legacy.json", ["assets/from-data.png"]);
+  writeFileSync(join(baseline, "guides/other/index.html"), '<img src="/assets/from-page.png.webp">');
+
+  const sparse = new Map([["assets/tracked.png", true]]);
+  const result = await compareDataImages(output, baseline, undefined, sparse);
+  assert.equal(result.checked, 4);
+  assert.deepEqual(result.newMissing, [["assets/new.png", current]]);
+  const complete = await compareDataImages(output, baseline, undefined, new Map([["assets/tracked.png", false]]));
+  assert.deepEqual(complete.newMissing, complete.missing);
 });
 
 test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索", () => {

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { buildFilterRows, type OptionCard, type PillData } from "../../../../src/lib/filter-options";
 import { placeholders } from "../../../../src/lib/filter-config";
 import { filterPillActive, filterPillLabel, filterPillValue } from "../shared/filters";
+import SearchField from "./SearchField.vue";
 
 const props = defineProps<{ kind: string; cards: OptionCard[]; total: number; shown: number }>();
 const query = defineModel<string>("query", { required: true });
+const draft = ref(query.value);
+watch(query, value => { draft.value = value; });
 const values = defineModel<Record<string, string>>("values", { required: true });
 const expanded = ref(!matchMedia("(max-width: 760px)").matches);
 const rows = computed(() => buildFilterRows(props.kind, props.cards));
@@ -18,7 +21,7 @@ function select(dim: string, pill: PillData) {
 }
 
 function reset() {
-  query.value = "";
+  draft.value = query.value = "";
   values.value = {};
 }
 </script>
@@ -26,11 +29,8 @@ function reset() {
 <template>
   <div class="toolbar filter-panel" :data-filters="kind">
     <div class="filter-search-row">
-      <div class="filter-search-box">
-        <input v-model="query" type="search" class="input-box" :placeholder="placeholders[kind] ?? '输入关键词筛选...'"
-          aria-label="按关键词、ID 或拼音首字母筛选" />
-        <button v-if="query" type="button" class="filter-clear-btn" @click="query = ''">清除</button>
-      </div>
+      <SearchField v-model="draft" class="filter-search-box" label="按关键词、ID 或拼音首字母筛选"
+        :placeholder="placeholders[kind] ?? '输入关键词筛选...'" clearable :active="Boolean(query)" @submit="query = $event" />
       <div class="filter-quick-tools">
         <slot name="tools" />
         <button v-if="canCollapse" type="button" class="filter-collapse-btn" :class="{ 'has-active': !expanded && activeCount }"

@@ -14,6 +14,7 @@ import CatalogPrice from "./CatalogPrice.vue";
 // #endif
 import CollectButton from "./CollectButton.vue";
 import FilterPicker from "./FilterPicker.vue";
+import SearchField from "./SearchField.vue";
 import WikiLink from "./WikiLink.vue";
 import WikiPager from "./WikiPager.vue";
 import WikiShell from "./WikiShell.vue";
@@ -36,6 +37,7 @@ const props = defineProps<{ kind: CatalogKind; query?: string; anchor?: string }
 const owner = getCurrentInstance()?.proxy;
 const rows = ref<Entry[]>([]);
 const keyword = ref("");
+const draft = ref(keyword.value);
 const category = ref("");
 const group = ref("");
 const quality = ref("");
@@ -89,7 +91,7 @@ watch([keyword, category, group, quality, filters], () => { page.value = 1; }, {
 watch(() => props.kind, async kind => {
   if (!kind) return;
   status.value = "正在读取图鉴…";
-  keyword.value = props.query ?? "";
+  draft.value = keyword.value = props.query ?? "";
   rows.value = await loadVersionedData<Entry[]>(kind).catch(() => {
     status.value = "图鉴加载失败";
     return [];
@@ -156,7 +158,7 @@ function go(next: number) {
       <!-- #ifndef H5 -->
       <view id="supplemental-filters" class="toolbar filter-panel">
         <view class="filter-search-row">
-          <view class="filter-search-box"><input v-model="keyword" class="input-box" placeholder="搜索名称、编号或来源" /></view>
+          <SearchField v-model="draft" class="filter-search-box" label="搜索名称、编号或来源" @submit="keyword = $event" />
           <text class="count-badge">{{ status || '共 ' + results.length + ' 条' }}</text>
         </view>
         <view class="wiki-row">
