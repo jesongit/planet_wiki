@@ -9,6 +9,8 @@ import { copyFirstIcons } from '../apps/uni/scripts/copy-first-icons.mjs';
 import { buildWikiData } from "./build-wiki-data.mjs";
 import { outputFiles, rewritePngOutput, sourceOnlyFiles } from "./pages-assets.mjs";
 import { verifyH5 } from "./verify-pages-output.mjs";
+import { installThumbnails } from './build-thumbnails.mjs';
+import { buildPwa } from './build-pwa.mjs';
 
 export { readCreatures } from "./build-wiki-data.mjs";
 
@@ -103,12 +105,16 @@ async function routeHints(manifest) {
   };
 }
 
-function shell(page, resources) {
+function shell(page, release, resources) {
   return `<!doctype html>
 <html lang="zh-CN" data-theme="day">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="wiki-release" content="${release}">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/pwa/starnote-180.png">
+  <meta name="theme-color" content="#126365">
   <link rel="preload" as="fetch" href="/data/manifest.json" crossorigin="anonymous">
   ${page.metadata}
   ${resources}
@@ -148,7 +154,10 @@ async function buildStaticPages(stage1) {
     (!stage1 || /^(?:index\.html|404\.html|creatures\/(?:\d+\/)?index\.html)$/.test(file)));
 
   const data = join(output, "data");
-  const hints = await routeHints(await buildWikiData(data));
+  const manifest = await buildWikiData(data);
+  const hints = await routeHints(manifest);
+  const release = `${manifest.hash}-${entryScripts.join('').match(/src="\/assets\/([^"/]+)"/)[1]}`;
+  const routes = {};
 
   for (const entry of await readdir(output)) {
     if (entry !== "data") await rm(join(output, entry), { recursive: true });
@@ -179,7 +188,10 @@ async function buildStaticPages(stage1) {
     const redirect = ["/creatures/weather/", "/gardening/flowers/crossbreeding/", "/mutual/crops/", "/mutual/shop/"].includes(path);
     // 市场脚本须位于阻塞样式之前，避免浏览器等 CSS 下载后才发出行情请求。
     const preload = redirect ? '' : hints(path);
-    const body = redirect ? html : shell(staticPage(path, html), preload.startsWith('<script>')
+    if (!redirect && path !== '/404.html' && !path.startsWith('/mutual/')) {
+      routes[path] = [...preload.matchAll(/href="(\/data\/v\/[^"?]+)"/g)].map(match => match[1]);
+    }
+    const body = redirect ? html : shell(staticPage(path, html), release, preload.startsWith('<script>')
       ? preload + '\n  ' + resources : resources + '\n  ' + preload);
     await writeFile(target, body);
     const head = body.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? body;
@@ -194,6 +206,9 @@ async function buildStaticPages(stage1) {
     excludedFromSitemap.has(url) ? "" : entry));
   copyFirstIcons(output);
   await rewritePngOutput(output, await outputFiles(output));
+  // 为清单和 worker 留出两个文件。缩略图会改写数据清单，必须先完成安装。
+  if (!stage1) await installThumbnails(output, fileURLToPath(new URL('scripts/inputs/thumbnails-v1.json', root)), 2);
+  await buildPwa(output, routes, release);
   await verifyH5(output, astroOutput);
   console.log(`H5 静态输出 ${htmlFiles.length} 个 HTML`);
 }

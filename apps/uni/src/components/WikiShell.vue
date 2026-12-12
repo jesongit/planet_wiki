@@ -74,7 +74,10 @@ loadManifest().then(data => {
 }, () => {});
 // The collection sidebar is hidden below 1131px. On phones only the journal needs these totals.
 const sidebarVisible = ref(false);
+let enablePwa = false;
 // #ifdef H5
+import PwaControls from './PwaControls.vue';
+enablePwa = true;
 const sidebarWidth = matchMedia("(min-width: 1131px)");
 const syncSidebar = () => { sidebarVisible.value = sidebarWidth.matches; };
 syncSidebar();
@@ -235,6 +238,7 @@ onMounted(() => watch(theme, value => {
             <small v-if="version" class="bottom-brand-sub">数据版本 {{ version }}</small>
           </view>
         </view>
+        <PwaControls v-if="enablePwa" @backup="openJournal('backup')" />
         <view class="bottom-social-row" aria-label="站长个人主页">
           <WikiLink class="bottom-social-icon" href="https://space.bilibili.com/34941738" aria-label="Bilibili 主页"><WikiIcon name="bilibili" /></WikiLink>
           <WikiLink class="bottom-social-icon" href="https://github.com/jesongit/planet_wiki" aria-label="GitHub 仓库"><WikiIcon name="github" /></WikiLink>

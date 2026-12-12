@@ -17,7 +17,7 @@
     "sync:market:once": "node media_archive/local-workspace/scripts/market-sync-once.mjs",
     "test:functions": "node --test media_archive/local-workspace/functions/_lib/*.test.ts",
     "dev:h5": "pnpm --filter @planet/uni exec uni -p h5 --port 5175 --strictPort",
-    "build:h5": "pnpm --filter @planet/uni exec uni build -p h5 --outDir dist/h5 && node scripts/build-web-static.mjs && node scripts/build-thumbnails.mjs install scripts/inputs/thumbnails-v1.json",
+    "build:h5": "pnpm --filter @planet/uni exec uni build -p h5 --outDir dist/h5 && node scripts/build-web-static.mjs",
     "build:mp-weixin": "node apps/uni/scripts/build-weixin.mjs",
     "build:data": "node scripts/build-wiki-data.mjs",
     "verify:output": "node scripts/verify-pages-output.mjs"

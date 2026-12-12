@@ -86,13 +86,13 @@ export async function prepareThumbnails(dir, pack, archiveAssets = join(archive,
   }
 }
 
-export async function installThumbnails(dir, pack) {
+export async function installThumbnails(dir, pack, reservedFiles = 0) {
   const { manifest, paths } = await catalog(dir);
   if (manifest.thumbnails) throw new Error("请在新的 H5 构建输出上安装");
   const entries = await json(pack);
   if (!Array.isArray(entries) || !entries.length || entries.length > maxIcons) throw new Error("无效缩略图包");
   const files = await outputFiles(dir);
-  const budget = Math.min(maxIcons, 20_000 - files.length);
+  const budget = Math.min(maxIcons, 20_000 - files.length - reservedFiles);
   const icons = {};
   const images = new Map();
   for (const { path, source, webp } of entries) {

@@ -3,6 +3,7 @@ import App from "./App.vue";
 // #ifdef H5
 import "./styles/design.css";
 import "./styles/h5.css";
+import './shared/pwa';
 import { notFoundPage, onWebNavigate, stage3Routes, toLegacyUrl, webLocation } from "./shared/routes";
 import { webEntry } from './shared/web-entry';
 import { loadCookingCalculator, loadListData, loadMarketCatalog, loadVersionedData } from './shared/data';

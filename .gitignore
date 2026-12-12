@@ -10,6 +10,9 @@
 /scripts/*
 !/scripts/pages-assets.mjs
 !/scripts/build-web-static.mjs
+!/scripts/build-pwa.mjs
+!/scripts/pwa-worker.js
+!/scripts/pwa.test.mjs
 !/scripts/stage1-check.test.mjs
 !/scripts/build-wiki-data.mjs
 !/scripts/detail-projections.mjs
