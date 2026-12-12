@@ -17,11 +17,13 @@ if (guide) {
   const homeHeading = guide.querySelector<HTMLElement>("[data-home-heading]")!;
   const habitatHeading = guide.querySelector<HTMLElement>("[data-habitat-heading]")!;
   const initialized = new WeakSet<HTMLElement>();
+  const priceFormat = new Intl.NumberFormat("zh-CN");
   let submittedQuery = "";
 
   function initializeChoices(plan: HTMLElement) {
     if (initialized.has(plan)) return;
     initialized.add(plan);
+    const themes = plan.dataset.designTheme?.split("、") ?? [];
     const rows = plan.querySelectorAll<HTMLElement>("[data-design-row]");
     const totals = plan.querySelectorAll<HTMLOutputElement>("[data-design-material-total]");
     function updateMaterials() {
@@ -70,6 +72,9 @@ if (guide) {
       clear.setAttribute("aria-label", `清除选择 · ${label}`);
       clear.hidden = true;
       const options = candidates[slot.dataset.designSelect!];
+      const matchesById = new Map(options.map((id) => [id, themes.filter((theme) => items[id].themeTags?.includes(theme))]));
+      const sortedOptions = [...options].sort((a, b) => matchesById.get(b)!.length - matchesById.get(a)!.length
+        || (items[a].shopPrice ?? Number.MAX_VALUE) - (items[b].shopPrice ?? Number.MAX_VALUE));
       const icon = row.querySelector<HTMLImageElement>("[data-design-category-icon] img");
       const categoryIcon = icon?.getAttribute("src");
       function showSelection(id?: number) {
@@ -87,8 +92,32 @@ if (guide) {
         updateMaterials();
       }
       const combo = createCombobox({
-        label, placeholder, maxResults: options.length, minPopupWidth: 260,
-        items: options.map((id) => ({ value: id, label: items[id].name, icon: items[id].icon })),
+        label, placeholder, maxResults: options.length, minPopupWidth: 310,
+        items: sortedOptions.map((id) => ({ value: id, label: items[id].name, icon: items[id].icon })),
+        renderOptionDetail: ({ value: id }) => {
+          const { shopPrice } = items[id];
+          if (!themes.length && shopPrice === undefined) return null;
+          const detail = document.createElement("span");
+          detail.className = "design-option-detail";
+          if (themes.length) {
+            const matched = matchesById.get(id)!;
+            const status = document.createElement("span");
+            const [text, tone] = matched.length === themes.length ? ["完全符合要求", "green"]
+              : matched.length ? ["部分符合要求", "gold"] : ["不符合要求", "gray"];
+            status.className = `tag tag-xs tag-${tone}`;
+            status.textContent = text;
+            status.title = matched.length ? `符合 ${matched.join("、")}` : `主题要求 ${themes.join("、")}`;
+            detail.append(status);
+          }
+          if (shopPrice !== undefined) {
+            const price = document.createElement("span");
+            price.className = "design-option-price";
+            price.textContent = `${priceFormat.format(shopPrice)} 碎钱`;
+            price.title = "格连商店参考价";
+            detail.append(price);
+          }
+          return detail;
+        },
         onSelect: showSelection,
       });
       combo.input.addEventListener("focus", () => combo.input.select());

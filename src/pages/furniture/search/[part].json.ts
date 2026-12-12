@@ -37,11 +37,12 @@ function cardText(html: string) {
 
 export const GET: APIRoute = async ({ params }) => {
   if (params.part === "index") {
-    const rows = await Promise.all(cards.map(async ({ item, category, inCodex }, index): Promise<FurnitureSearchRow> => {
+    const rows = await Promise.all(cards.map(async ({ item, category, filterValues, inCodex }, index): Promise<FurnitureSearchRow> => {
       const quality = itemQuality(item.decorQualityRank);
       const text = [item.en, "", cardText(await renderCard(index))].join(" ").toLowerCase();
+      const { subcategory, color, material } = filterValues;
       return [item.id, item.name, category, quality?.label ?? "", quality?.tier ?? "", item.group,
-        item.craftable ? 1 : 0, inCodex ? 0 : 1, text];
+        item.craftable ? 1 : 0, inCodex ? 0 : 1, text, subcategory, color, material];
     }));
     return Response.json(rows);
   }

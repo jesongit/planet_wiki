@@ -11,7 +11,7 @@ import ItemSources from "./_ItemSources.astro";
 interface Props {
   card: ReturnType<typeof furnitureCatalogCards>[number];
 }
-const { card: { item, category, inCodex } } = Astro.props;
+const { card: { item, category, filterValues, inCodex } } = Astro.props;
 const quality = itemQuality(item.decorQualityRank);
 ---
 
@@ -30,6 +30,9 @@ const quality = itemQuality(item.decorQualityRank);
   data-craftable={String(item.craftable)}
   data-group={item.group}
   data-category={category}
+  data-subcategory={filterValues.subcategory || undefined}
+  data-color={filterValues.color || undefined}
+  data-material={filterValues.material || undefined}
   data-quality={quality?.label}
   data-outside-codex={inCodex ? undefined : ""}
 >

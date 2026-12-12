@@ -15,4 +15,7 @@ export type FurnitureSearchRow = [
   craftable: 0 | 1,
   outside: 0 | 1,
   text: string,
+  subcategory: string,
+  color: string,
+  material: string,
 ];

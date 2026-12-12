@@ -19,7 +19,7 @@ const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).jo
   activeNav={'/furniture/'}
   noindex={page === "all"}
   title="家具图鉴"
-  description="查询家具分类、套组及制作材料和获取来源。"
+  description="按分类、小类、颜色或材质查找家具，查看套组、制作材料和获取来源。"
 >
   <FilterBarSkeleton count={cards.length}
     kind="furniture"
@@ -27,8 +27,9 @@ const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).jo
     catalogItemIds={itemIds}
     rows={buildFilterRows(
       "furniture",
-      cards.map(({ item, category }) => ({
+      cards.map(({ item, category, filterValues }) => ({
         category,
+        ...filterValues,
         quality: itemQuality(item.decorQualityRank)?.label,
         group: item.group,
       })),

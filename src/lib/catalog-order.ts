@@ -1,9 +1,13 @@
+import decorationData from "@/data/decoration.json";
 import { inHomepageCodex } from "./codex-homepage";
 import { codexSuiteId } from "./codex-order";
 import { compareFilterOptions, furnitureCategoryOrder } from "./filter-config";
+import { furnitureMaterialTags } from "./furniture-properties";
 import { load, type AppearanceItem, type FurnitureItem } from "./wiki";
 
 const furnitureCategories = new Set(furnitureCategoryOrder);
+const dailyDecoration = decorationData.homeCategories["30075"];
+const dailyDecorationIds = new Set(dailyDecoration.ids);
 
 export function furnitureCatalogCategory({ tag2, group }: FurnitureItem) {
   const primaryTag = tag2.split(",")[0];
@@ -44,10 +48,18 @@ export function furnitureCatalogCards() {
   const codexById = new Map(load("codex").filter((row) => row.category === "furniture").map((row) => [row.id, row]));
   const cards = catalogCards("furniture", load("furniture").items, furnitureCatalogCategory).map((card) => {
     const entry = codexById.get(card.item.id);
-    const [, subcategory = ""] = card.item.tag2.split(",");
+    const { tag, tag2, furnitureDetails } = card.item;
+    const [, subcategory = ""] = tag2.split(",");
+    const subcategories = new Set([subcategory, ...tag.split(",")].map((value) => value.trim()).filter(Boolean));
+    if (dailyDecorationIds.has(card.item.id)) subcategories.add(dailyDecoration.label);
     return {
       ...card,
       subcategory,
+      filterValues: {
+        subcategory: [...subcategories].join("、"),
+        color: furnitureDetails?.defaultColorTags?.join("、") ?? "",
+        material: furnitureMaterialTags(furnitureDetails).map((value) => value === "纸制" ? "纸质" : value).join("、"),
+      },
       activity: Boolean(entry?.activityReference),
       points: entry?.fixedCollectionPoints?.points ?? -1,
     };

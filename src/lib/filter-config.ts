@@ -9,7 +9,7 @@ export const pillDimensions: Record<string, string[]> = {
   cooking: cookingDimensions,
   "cooking-value": cookingDimensions,
   // 「来源」（craftable）不再是家具图鉴的筛选维度；卡片仍输出 data-craftable 供操作按钮使用
-  furniture: ["category", "quality", "group"],
+  furniture: ["category", "subcategory", "quality", "color", "material", "group"],
   appearance: ["category", "quality"],
   shop: ["shelf", "quality"],
   "tv-shopping": ["category", "quality"],
@@ -48,6 +48,7 @@ const categoryOrders: Record<string, readonly string[]> = {
 
 export function compareFilterOptions(kind: string, key: string, a: string, b: string) {
   if (key === "quality") return (qualityOrder[a] ?? 99) - (qualityOrder[b] ?? 99);
+  if (key === "subcategory") return a.localeCompare(b, "zh-CN");
   const cooking = kind === "cooking" || kind === "cooking-value";
   if (cooking && key === "stamina") return Number(a) - Number(b);
   const order = key === "category" ? categoryOrders[kind]
@@ -100,6 +101,8 @@ export const names: Record<string, string> = {
   crop: "品种",
   flower: "品种",
   color: "颜色",
+  material: "材质",
+  subcategory: "小类",
   source: "来源",
   group: "大类",
   shelf: "货架",

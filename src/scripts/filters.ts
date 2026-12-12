@@ -144,9 +144,11 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   }
 
   const cards = furniture
-    ? furniture.rows.map(([id, name, category, quality, tier, group, craftable, outside, text], index) =>
-        cardData(index, { id: String(id), name, category, quality, tier, group, craftable: String(Boolean(craftable)) },
-          undefined, outside, text))
+    ? furniture.rows.map(([id, name, category, quality, tier, group, craftable, outside, text, subcategory, color, material], index) =>
+        cardData(index, {
+          id: String(id), name, category, quality, tier, group, craftable: String(Boolean(craftable)),
+          subcategory, color, material,
+        }, undefined, outside, text))
     : all("[data-name]", scope).map((node, index) =>
         cardData(index, node.dataset, node, node.hasAttribute("data-outside-codex") ? 1 : 0));
   let markedFurniture = new Set<string>();
