@@ -10,6 +10,7 @@ const pathname = file => "/" + file.replace(/(^|\/)index\.html$/, "$1");
 const htmlFiles = async path => (await readdir(new URL(path, root), { recursive: true }))
   .map(file => file.replaceAll("\\", "/")).filter(file => file.endsWith(".html")).sort();
 const h5Files = await htmlFiles("dist-h5/");
+const rendered = "apps/uni/dist/static-astro/";
 
 test('网页并行加载当前页脚本和数据，静态图片仅在禁用脚本时出现', async () => {
   const manifest = JSON.parse(await read('dist-h5/data/manifest.json'));
@@ -59,8 +60,8 @@ test("微信页尾与移动 Web 保持相同入口，弹窗保留搜索分组、
   assert.match(await component("WikiDialog"), /wiki-shade[^>]+catchtouchmove[\s\S]+aria-modal="true"[\s\S]+<slot/);
 });
 
-test("H5 与 Astro 的全部 HTML 路径逐条相同", async () => {
-  const astroFiles = await htmlFiles("dist/");
+test("H5 保留静态渲染生成的全部 HTML 路径", async () => {
+  const astroFiles = await htmlFiles(rendered);
   assert.ok(astroFiles.includes("starsea-travel/islands/index.html"));
   assert.deepEqual(h5Files, astroFiles);
 });
@@ -77,7 +78,7 @@ test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async 
   ];
   const tags = /<title>[\s\S]*?<\/title>|<meta (?:name="description"|property="og:[^"]+")[^>]*>|<link rel="canonical"[^>]*>/g;
   for (const [file, content] of samples) {
-    const [astro, html] = await Promise.all([read("dist/" + file), read("dist-h5/" + file)]);
+    const [astro, html] = await Promise.all([read(rendered + file), read("dist-h5/" + file)]);
     const head = value => value.match(/<head>[\s\S]*?<\/head>/)[0];
     const expectedHead = file === "guides/cooking-value/index.html" ? head(astro).replaceAll("菜价计算", "烹饪菜肴") : head(astro);
     assert.deepEqual(head(html).match(tags), expectedHead.match(tags), file);
@@ -92,7 +93,7 @@ test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async 
     const html = await read("dist-h5/" + file);
     assert.match(html, /name="robots" content="noindex"/);
     assert.match(html, /http-equiv="refresh"/);
-    assert.equal(html, await read("dist/" + file));
+    assert.equal(html, await read(rendered + file));
   }
 });
 
@@ -119,12 +120,12 @@ test("H5 和微信小程序的烹饪和杂交入口共用筛选栏样式且没�
 
 test("H5 站点地图继承 Astro 并排除 noindex 和规范地址别名", async () => {
   for (const file of ["sitemap-index.xml", "robots.txt", "_headers"]) {
-    assert.equal(await read("dist-h5/" + file), await read("dist/" + file));
+    assert.equal(await read("dist-h5/" + file), await read(rendered + file));
   }
   const urls = value => [...value.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
   const omitted = ["/creatures/page/all/", "/shop/page/all/", "/furniture/page/all/", "/appearance/page/all/",
     "/creatures/weather/", "/gardening/flowers/crossbreeding/", "/mutual/crops/", "/mutual/shop/", "/gathering/all/", "/404.html"];
-  const expected = urls(await read("dist/sitemap-0.xml")).filter(url => !omitted.includes(new URL(url).pathname));
+  const expected = urls(await read(rendered + "sitemap-0.xml")).filter(url => !omitted.includes(new URL(url).pathname));
   assert.deepEqual(urls(await read("dist-h5/sitemap-0.xml")), expected);
   for (const path of omitted.filter(path => path.includes("/page/"))) {
     assert.match(await read("dist-h5" + path + "index.html"), /name="robots" content="noindex"/);

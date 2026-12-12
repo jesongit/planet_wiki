@@ -8,14 +8,16 @@ import { outputFiles, publishedDataFiles, sourceOnlyFiles } from "./pages-assets
 import consignmentCatalog from "../src/data/consignment-catalog.ts";
 import { auditDataImages, compareDataImages, privateOutputFiles } from "./verify-pages-output.mjs";
 
-const legacy = "dist/data";
+const rendered = "apps/uni/dist/static-astro";
+const staticData = join(rendered, "data");
+const starterData = "apps/uni/dist/starter/data";
 const data = "dist-h5/data";
 const read = (directory, file) => JSON.parse(readFileSync(join(directory, file), "utf8"));
 const manifest = () => read(data, "manifest.json");
 const versionDir = ({ hash }) => join(data, "v", hash);
 
-test("Astro、H5、微信小程序构建产物齐全并通过发布校验", () => {
-  for (const file of ["dist/index.html", "dist-h5/index.html", "dist-mp-weixin/app.json"]) {
+test("H5 及微信小程序构建产物齐全并通过发布校验", () => {
+  for (const file of [join(rendered, "index.html"), join(starterData, "manifest.json"), "dist-h5/index.html", "dist-mp-weixin/app.json"]) {
     assert.ok(existsSync(file), `缺少构建产物 ${file}`);
   }
   execSync("pnpm verify:output", { stdio: "pipe" });
@@ -27,8 +29,8 @@ test("微信小程序搜索组件同时编译键盘确认与搜索按钮", () =>
   assert.match(template, /<button\b[^>]*bindtap=[^>]*>搜索<\/button>/);
 });
 
-test("全站搜索索引与 Astro 对账", () => {
-  assert.deepEqual(read(data, "search-index.json"), read(legacy, "search-index.json"));
+test("全站搜索索引与静态渲染数据对账", () => {
+  assert.deepEqual(read(data, "search-index.json"), read(staticData, "search-index.json"));
 });
 
 test("H5 静态页使用 48 像素图标并异步加载 Windfonts", () => {
@@ -39,9 +41,9 @@ test("H5 静态页使用 48 像素图标并异步加载 Windfonts", () => {
   }
 });
 
-test("市场词表与 Astro 对账，寄售预构建目录与 Functions 一致", () => {
-  for (const file of readdirSync(join(legacy, "market")).filter(file => file.endsWith(".json"))) {
-    assert.deepEqual(read(data, "market/" + file), read(legacy, "market/" + file));
+test("市场词表与静态渲染数据对账，寄售预构建目录与 Functions 一致", () => {
+  for (const file of readdirSync(join(staticData, "market")).filter(file => file.endsWith(".json"))) {
+    assert.deepEqual(read(data, "market/" + file), read(staticData, "market/" + file));
   }
   const current = manifest();
   assert.deepEqual(read(versionDir(current), current.files.consignmentCatalog),
@@ -49,13 +51,15 @@ test("市场词表与 Astro 对账，寄售预构建目录与 Functions 一致",
 });
 
 test("九份公开数据继续使用原有内容与路径", () => {
-  for (const file of publishedDataFiles) assert.deepEqual(read(data, file), read(legacy, file), file);
+  for (const file of publishedDataFiles) assert.deepEqual(read(data, file), read(staticData, file), file);
   assert.ok(!("inHomepageCodex" in read(data, "creatures.json")[0]));
 });
 
 test("manifest 清单与分块完整，目录 ID 唯一", () => {
   const current = manifest();
-  assert.deepEqual(read(legacy, "manifest.json"), current, "Pages 与 H5 应提供同版小程序清单");
+  const { thumbnails, ...shared } = current;
+  assert.equal(thumbnails.hash, current.hash);
+  assert.deepEqual(read(starterData, "manifest.json"), shared, "微信启动数据与 H5 应使用同版清单");
   const { schemaVersion, dataVersion, hash, basePath, files } = current;
   assert.equal(schemaVersion, 1);
   assert.equal(dataVersion, "1799978");
@@ -76,7 +80,7 @@ test("manifest 清单与分块完整，目录 ID 唯一", () => {
   const contents = new Map(names.map(name => {
     assert.match(name, /^(?:[\w-]+\/)*[\w-]+\.json$/);
     const content = read(directory, name);
-    assert.deepEqual(read(join(legacy, "v", hash), name), content, `Pages 分片 ${name}`);
+    assert.deepEqual(read(join(starterData, "v", hash), name), content, `微信构建与 H5 数据分片 ${name}`);
     return [name, content];
   }));
   const uniqueIds = (rows, name, field = "id") => {
@@ -99,7 +103,7 @@ test("manifest 清单与分块完整，目录 ID 唯一", () => {
   uniqueIds(contents.get(files.achievements), "achievements");
 
   for (const kind of ["furniture", "appearance"]) {
-    const source = read(legacy, kind + ".json");
+    const source = read(staticData, kind + ".json");
     const index = contents.get(files[kind + "Index"]);
     const sets = contents.get(files[kind + "Sets"]);
     const chunks = files[kind + "Chunks"].map((name, i) => {
@@ -168,7 +172,7 @@ test("页面所需的跨数据关联在构建期完成", () => {
 test("家具索引的小类、颜色和材质及默认顺序与 Astro 一致", () => {
   const current = manifest();
   const furniture = read(versionDir(current), current.files.furnitureIndex);
-  const astro = read("dist", "furniture/search/index.json");
+  const astro = read(rendered, "furniture/search/index.json");
   assert.deepEqual(furniture.map(({ id, filterValues }) => [id, filterValues]),
     astro.map(row => [row[0], { subcategory: row[9], color: row[10], material: row[11] }]));
   assert.ok(furniture.some(({ filterValues }) => filterValues.subcategory.split("、").includes("日用装饰")));
@@ -219,12 +223,12 @@ test("发布数据边界与格连商店视图模型", async () => {
   assert.doesNotMatch(JSON.stringify(shop), /"(?:evidence|rawField10|itemFallbacks|cond17|cond23|parameterRaw|conditionTree)"\s*:/);
 });
 
-test("图片引用有资源可用，原包纹理标识与旧站一致", async t => {
-  const [h5, astro] = await Promise.all([compareDataImages("dist-h5"), auditDataImages("dist")]);
+test("图片引用有资源可用，原包纹理标识与静态渲染数据一致", async t => {
+  const [h5, astro] = await Promise.all([compareDataImages("dist-h5"), auditDataImages(rendered)]);
   assert.ok(h5.checked > 0);
   assert.deepEqual(h5.clientPaths, astro.clientPaths);
   t.diagnostic(`H5 检查 ${h5.checked} 个发布图片路径，${h5.missing.length} 断图；` +
-    `${h5.clientPaths.size} 个原包纹理标识同 Astro，旧站有 ${astro.missing.length} 个缺失的发布图片路径。`);
+    `${h5.clientPaths.size} 个原包纹理标识同 Astro，静态基线有 ${astro.missing.length} 个缺失的发布图片路径。`);
   assert.deepEqual(h5.newMissing, []);
 });
 

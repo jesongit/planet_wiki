@@ -125,11 +125,10 @@ export async function installThumbnails(dir, pack, reservedFiles = 0) {
 
 // Node 22.18 之前尚无 import.meta.main。
 if (import.meta.main ?? (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url))) {
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: { astro: { type: "boolean" } } });
+  const { positionals } = parseArgs({ allowPositionals: true });
   const [action, pack] = positionals;
   if (!pack || positionals.length !== 2 || !["prepare", "install"].includes(action)) {
-    throw new Error("node scripts/build-thumbnails.mjs prepare|install <预制包路径> [--astro]");
+    throw new Error("node scripts/build-thumbnails.mjs prepare|install <预制包路径>");
   }
-  const dir = values.astro ? join(root, "dist") : output;
-  await (action === "prepare" ? prepareThumbnails : installThumbnails)(dir, resolve(pack));
+  await (action === "prepare" ? prepareThumbnails : installThumbnails)(output, resolve(pack));
 }

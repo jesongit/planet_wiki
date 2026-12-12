@@ -7,7 +7,7 @@ import optimized from "../src/lib/optimized-assets.json" with { type: "json" };
 import { checkPagesLimits, outputFiles, pngRedirects, pngRenames, sourceOnlyFiles } from "./pages-assets.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const astro = join(root, "dist");
+const astro = join(root, "apps/uni/dist/static-astro");
 const h5 = join(root, "dist-h5");
 const miniProgram = join(root, "dist-mp-weixin");
 const imagePath = /\bassets\/[\w%./-]+\.(?:png|jpe?g|webp|avif|gif|svg|ico)(?![\w./-])/gi;

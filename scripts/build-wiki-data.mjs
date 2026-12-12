@@ -4,7 +4,7 @@ import { registerHooks } from "node:module";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { checkPagesLimits, outputFiles, pngRenames, publishedDataFiles, rewritePngUrls, sourceOnlyFiles } from "./pages-assets.mjs";
+import { pngRenames, publishedDataFiles, rewritePngUrls, sourceOnlyFiles } from "./pages-assets.mjs";
 
 import { compactCreatures, compactNeighbors } from './detail-projections.mjs';
 import { buildRecipeIndex } from '../apps/uni/src/shared/recipe-index.ts';
@@ -190,13 +190,7 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versio
 
 if (import.meta.main) {
   const { values } = parseArgs({
-    options: { astro: { type: "boolean" }, out: { type: "string" }, "keep-previous": { type: "string", default: "1" } },
+    options: { out: { type: "string" }, "keep-previous": { type: "string", default: "1" } },
   });
-  if (values.astro) {
-    const dist = fileURLToPath(new URL("dist/", root));
-    await buildWikiData(join(dist, "data"), 0, { versionOnly: true });
-    await checkPagesLimits(dist, await outputFiles(dist));
-  } else {
-    await buildWikiData(values.out, Number(values["keep-previous"]));
-  }
+  await buildWikiData(values.out, Number(values["keep-previous"]));
 }

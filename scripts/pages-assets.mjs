@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { appendFile, readFile, readdir, stat, unlink, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,19 +99,6 @@ export default function pagesAssets() {
   return {
     name: "pages-assets",
     hooks: {
-      "astro:server:setup": ({ server }) => {
-        server.middlewares.use((request, response, next) => {
-          const pathname = new URL(request.url, "http://localhost").pathname;
-          if (/^\/assets\/(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.png$/i.test(pathname)) {
-            const webp = `${pathname}.webp`;
-            if (existsSync(join(server.config.publicDir, webp.slice(1)))) {
-              response.writeHead(302, { Location: webp }).end();
-              return;
-            }
-          }
-          next();
-        });
-      },
       "astro:build:done": async ({ dir, logger }) => {
         const output = fileURLToPath(dir);
         const published = [];
