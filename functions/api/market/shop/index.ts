@@ -10,7 +10,7 @@ import { readShopPage } from "../../../_lib/shop-page.ts";
 export const onRequestGet = (ctx: MarketContext): Promise<Response> => handle(async () => {
   const params = new URL(ctx.request.url).searchParams;
   return json(await (params.get("view") === "page" ? readShopPage(ctx, params) : readRankedMarket(ctx, "shop")));
-});
+}, "shop.read");
 
 export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(async () => {
   const at = Date.now();

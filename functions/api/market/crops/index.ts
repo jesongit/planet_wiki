@@ -8,7 +8,7 @@ import { clearRankedCache, readRankedMarket } from "../../../_lib/list-cache.ts"
 import { cropConflictMessage } from "../../../_lib/merge.ts";
 
 export const onRequestGet = (ctx: MarketContext): Promise<Response> =>
-  handle(async () => json(await readRankedMarket(ctx, "crops")));
+  handle(async () => json(await readRankedMarket(ctx, "crops")), "crops.read");
 
 export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(async () => {
   const at = Date.now();

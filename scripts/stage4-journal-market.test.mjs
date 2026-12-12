@@ -21,6 +21,7 @@ import { signMpSession, verifyMpSession } from "../functions/_lib/mp-session.ts"
 import { RATE_LIMIT_WINDOW_MS } from "../functions/_lib/http.ts";
 import { shopPageCacheKey } from "../functions/_lib/list-cache.ts";
 import { resetSchemaCache } from "../functions/_lib/schema.ts";
+import { resetCatalogCache } from "../functions/_lib/catalog.ts";
 
 // 加载 uni 条件编译后的客户端。两套模块各用自己的会话和 Vue 状态。
 const app = new URL("../apps/uni/src/", import.meta.url);
@@ -28,6 +29,11 @@ const hooks = registerHooks({
   resolve(specifier, context, next) {
     const parent = context.parentURL && new URL(context.parentURL);
     if (parent?.href.startsWith(app.href) && specifier.startsWith(".")) {
+      if (parent.pathname.endsWith('/market-warmup.ts') && specifier === './data') {
+        const stub = `export const loadMarketCatalog = () => fetch('/data/market/catalog.json');
+          export const loadVersionedData = key => fetch('/data/' + key);`;
+        return { url: 'data:text/javascript,' + encodeURIComponent(stub), shortCircuit: true };
+      }
       const url = new URL(specifier, parent);
       if (!/\.[^/]+$/.test(url.pathname)) url.pathname += ".ts";
       if (url.href.startsWith(app.href)) {
@@ -87,6 +93,7 @@ const [h5, mp, miniCodec, h5Market, mpMarket, h5Panel, mpPanel, h5Profile, mpPro
   appImport("shared/market-profile.ts", "h5"), appImport("shared/market-profile.ts", "mp"),
 ]);
 const { createBoard } = await appImport("components/MarketBoard.vue", "h5");
+const [webWarmup, mpWarmup] = await Promise.all(['h5', 'mp'].map(target => appImport('shared/market-warmup.ts', target)));
 hooks.deregister();
 
 const wish = {
@@ -428,6 +435,116 @@ async function errorCode(promise, status, code) {
   assert.equal(response.status, status);
   assert.equal((await response.json()).error.code, code);
 }
+
+test('首页和频道预热仅拉取静态目录，不并发请求三份市场榜单', async t => {
+  const networkCalls = [];
+  const original = globalThis.uni;
+  t.after(() => { globalThis.uni = original; });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.getter(globalThis, 'navigator', () => ({ onLine: true }));
+  t.mock.method(globalThis, 'fetch', async url => { networkCalls.push(url); return Response.json({}); });
+  let networkType = '4g';
+  globalThis.uni = {
+    getNetworkType: ({ success }) => success({ networkType }),
+    request: async ({ url }) => { networkCalls.push(url); return { statusCode: 200, data: {} }; },
+  };
+  for (const warmup of [mpWarmup, mpWarmup, webWarmup]) {
+    warmup.warmMarkets();
+    t.mock.timers.tick(500);
+    await new Promise(resolve => setImmediate(resolve));
+    if (networkType === '4g') assert.deepEqual(networkCalls, []);
+    networkType = 'wifi';
+  }
+  assert.deepEqual(networkCalls, ['/data/consignmentCatalog', '/data/consignmentCatalog', '/data/market/catalog.json']);
+});
+
+test("市场冷启动时单次 D1 故障不传染并发请求，正常读榜不清理限流表", async t => {
+  const { env, request } = localMarket(t);
+  delete env.MARKET_DEV;
+  const prepare = env.DB.prepare;
+  const logs = [];
+  t.mock.method(console, "error", (...args) => logs.push(args));
+  const first = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  let checks = 0, deletes = 0;
+  env.DB.prepare = sql => {
+    if (/DELETE FROM rate_limits/.test(sql)) deletes++;
+    if (/SELECT name FROM sqlite_master/.test(sql) && ++checks === 1) {
+      return { bind: () => ({ all() { started.resolve(); return first.promise; } }) };
+    }
+    return prepare(sql);
+  };
+  const crop = request('/api/market/crops?fresh=1');
+  await started.promise;
+  const page = request('/api/market/shop?view=page&page=1&fresh=1');
+  first.reject(new Error('D1_ERROR: database is overloaded test-private-value'));
+  await errorCode(crop, 500, 'INTERNAL');
+  assert.equal((await page).status, 200);
+  assert.equal((await request('/api/market/crops?fresh=1')).status, 200);
+  assert.equal(checks, 2);
+  assert.equal(deletes, 0);
+  assert.equal(logs.length, 1);
+  assert.doesNotMatch(JSON.stringify(logs), /test-private-value/);
+  assert.match(JSON.stringify(logs), /d1_overloaded/);
+  const result = await request('/api/market/crops', { method: 'POST', headers: { origin },
+    body: { profile: { uid: '12345' }, entries: [{ cropId: 101, price: 25 }] } });
+  assert.equal(result.status, 201);
+  assert.equal(deletes, 1);
+});
+
+test('并发商店请求只共享成功的目录，不复用失败的在途 ASSETS 请求', async t => {
+  resetCatalogCache();
+  t.after(resetCatalogCache);
+  const { env, request } = localMarket(t);
+  const first = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const logs = [];
+  t.mock.method(console, 'error', (...args) => logs.push(args));
+  let calls = 0;
+  env.ASSETS.fetch = async () => {
+    if (++calls > 1) return Response.json(catalog);
+    started.resolve();
+    return first.promise;
+  };
+  const read = () => request('/api/market/shop?view=page&page=1&fresh=1');
+  const failed = read();
+  await started.promise;
+  const concurrent = read();
+  first.reject(new Error('test-private-value'));
+  await errorCode(failed, 503, 'CATALOG_UNAVAILABLE');
+  assert.equal((await concurrent).status, 200);
+  assert.equal((await read()).status, 200);
+  assert.equal(calls, 2);
+  assert.equal(logs.length, 1);
+  assert.doesNotMatch(JSON.stringify(logs), /test-private-value/);
+});
+
+test('仅有互动写入时仍清理过期限流桶，一分钟内不重复，清理失败记录分类', async t => {
+  const { env, request, db } = localMarket(t);
+  delete env.MARKET_DEV;
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const logs = [];
+  t.mock.method(console, 'error', (...args) => logs.push(args));
+  const interact = kind => request('/api/market/' + kind, { method: 'POST', headers: { origin }, body: {} });
+  assert.equal((await interact('like')).status, 400);
+  db.prepare('INSERT INTO rate_limits VALUES (?, 1, 0)').run('expired');
+  const stale = () => db.prepare('SELECT count(*) AS n FROM rate_limits WHERE key = ?').get('expired').n;
+  assert.equal((await interact('report')).status, 400);
+  assert.equal(stale(), 1);
+  t.mock.timers.tick(60_000);
+  assert.equal((await interact('consignments/abcdefghijklmnop/sold-out')).status, 400);
+  assert.equal(stale(), 0);
+  t.mock.timers.tick(60_000);
+  const prepare = env.DB.prepare;
+  env.DB.prepare = sql => {
+    if (/DELETE FROM rate_limits/.test(sql)) throw new Error('D1_ERROR: timeout test-private-value');
+    return prepare(sql);
+  };
+  assert.equal((await interact('like')).status, 400);
+  assert.equal(logs.length, 1);
+  assert.match(JSON.stringify(logs), /d1_timeout/);
+  assert.doesNotMatch(JSON.stringify(logs), /test-private-value/);
+});
 
 test("商店只回写本次更新的商品，换期失败清空旧榜并可重试", async t => {
   localStores(t);

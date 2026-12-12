@@ -97,7 +97,6 @@ interface CacheEntry {
 
 // 模块级缓存（每个 isolate 一份）
 let cache: CacheEntry | null = null;
-let inflight: Promise<CatalogIndex> | null = null;
 
 /**
  * 目录读取所需的最小接口：只声明用到的成员，
@@ -119,35 +118,27 @@ export interface CatalogFetcher {
  */
 export async function getCatalog(fetcher: CatalogFetcher | undefined, origin: string, now: number = Date.now()): Promise<CatalogIndex> {
   if (cache && now - cache.at < CATALOG_TTL_MS) return cache.index;
-  if (inflight) return inflight;
-  inflight = (async () => {
-    if (!fetcher || typeof fetcher.fetch !== "function") throw new CatalogError("目录服务未配置");
-    let res: CatalogMinResponse;
-    try {
-      // ASSETS.fetch 需要绝对 URL：相对路径在 workerd 里会抛 TypeError
-      res = await fetcher.fetch(origin + CATALOG_PATH);
-    } catch (err) {
-      throw new CatalogError(`目录请求失败：${err instanceof Error ? err.message : String(err)}`);
-    }
-    if (!res.ok) throw new CatalogError(`目录读取失败（HTTP ${res.status}）`);
-    let raw: unknown;
-    try {
-      raw = await res.json();
-    } catch {
-      // 例如 Pages 回落了 HTML 404 页
-      throw new CatalogError("目录内容不是合法 JSON");
-    }
-    const index = buildCatalogIndex(assertCatalogShape(raw));
-    cache = { at: now, index };
-    return index;
-  })().finally(() => {
-    inflight = null;
-  });
-  return inflight;
+  // ASSETS 的在途请求属于当前调用，只共享成功解析好的索引。
+  if (!fetcher || typeof fetcher.fetch !== "function") throw new CatalogError("目录服务未配置");
+  let res: CatalogMinResponse;
+  try {
+    res = await fetcher.fetch(origin + CATALOG_PATH);
+  } catch (err) {
+    throw new CatalogError(`目录请求失败：${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (!res.ok) throw new CatalogError(`目录读取失败（HTTP ${res.status}）`);
+  let raw: unknown;
+  try {
+    raw = await res.json();
+  } catch {
+    throw new CatalogError("目录内容不是合法 JSON");
+  }
+  const index = buildCatalogIndex(assertCatalogShape(raw));
+  if (!cache || cache.at <= now) cache = { at: now, index };
+  return index;
 }
 
 /** 仅测试用：清空缓存 */
 export function resetCatalogCache(): void {
   cache = null;
-  inflight = null;
 }

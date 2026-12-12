@@ -53,8 +53,8 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 
 const TABLES = ["market_posts", "market_items", "market_reports", "market_likes", "rate_limits"] as const;
 
-// 模块级缓存（每个 isolate 一份）。
-let confirmed: Promise<void> | null = null;
+// 只共享已完成的校验。正在进行的 D1 I/O 归发起请求所有，不能让并发请求继承它的失败。
+let confirmed = false;
 
 async function verify(db: D1Database): Promise<void> {
   const placeholders = TABLES.map(() => "?").join(",");
@@ -85,18 +85,14 @@ export function statements(): string[] {
   return SCHEMA_SQL.split(";").map((sql) => sql.trim()).filter(Boolean);
 }
 
-/** 确保表存在。失败时清空缓存，后续请求可重试。 */
-export function ensureSchema(db: D1Database): Promise<void> {
-  if (!confirmed) {
-    confirmed = verify(db).catch((err) => {
-      confirmed = null;
-      throw err;
-    });
-  }
-  return confirmed;
+/** 冷启动校验和迁移是幂等的，任一请求成功后即可复用结果。 */
+export async function ensureSchema(db: D1Database): Promise<void> {
+  if (confirmed) return;
+  await verify(db);
+  confirmed = true;
 }
 
 /** 仅供单测使用。 */
 export function resetSchemaCache(): void {
-  confirmed = null;
+  confirmed = false;
 }

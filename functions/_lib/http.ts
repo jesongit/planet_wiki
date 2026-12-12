@@ -74,17 +74,35 @@ export async function readJsonBody(request: Request): Promise<unknown> {
   }
 }
 
+// 仅输出固定分类。错误原文、堆栈、URL 参数可能含 SQL、搜索词或访问凭证。
+export function failureKind(error: unknown) {
+  if (!(error instanceof Error)) return "unknown";
+  const text = error.message + (error.cause instanceof Error ? ` ${error.cause.message}` : "");
+  if (/different request|another request|I\/O on behalf/i.test(text)) return "request_context";
+  if (/D1_|SQLITE_|database/i.test(text)) {
+    if (/overload|SQLITE_BUSY|database is locked/i.test(text)) return "d1_overloaded";
+    if (/timeout|timed out/i.test(text)) return "d1_timeout";
+    if (/no such (column|table)/i.test(text)) return "d1_schema";
+    if (/quota|limit exceeded/i.test(text)) return "d1_limit";
+    return "d1_other";
+  }
+  if (/^KV /i.test(text)) return "kv";
+  if (error instanceof TypeError) return "type";
+  if (error instanceof SyntaxError) return "syntax";
+  return "other";
+}
+
 /**
  * 统一错误出口：
  * - HttpError → 对应状态码
  * - 其他未捕获异常 → 500，响应里不带任何内部信息，仅在服务端日志里记录
  */
-export async function handle(fn: () => Promise<Response>): Promise<Response> {
+export async function handle(fn: () => Promise<Response>, operation: "crops.read" | "shop.read" | "other" = "other"): Promise<Response> {
   try {
     return await fn();
   } catch (err) {
     if (err instanceof HttpError) return json(err.toBody(), err.status);
-    console.error("[market] unexpected error", err);
+    console.error("[market] unexpected error", { operation, kind: failureKind(err) });
     return json({ error: { code: "INTERNAL", message: "服务暂时出了点问题，请稍后再试" } }, 500);
   }
 }
