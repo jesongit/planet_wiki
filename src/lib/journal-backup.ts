@@ -1,6 +1,6 @@
 export const JOURNAL_VERSION = 5;
-const LEGACY_JOURNAL_VERSION = 3;
-const CREATURE_STARS_JOURNAL_VERSION = 4;
+export const LEGACY_JOURNAL_VERSION = 3;
+export const CREATURE_STARS_JOURNAL_VERSION = 4;
 export const CREATURE_STAR_LEVELS = [1, 2, 3] as const;
 export type CreatureStar = (typeof CREATURE_STAR_LEVELS)[number];
 export const COOKING_STAR_LEVELS = [1, 2, 3, 4] as const;
@@ -19,7 +19,7 @@ export const SHARE_ENDPOINT = "/api/journal-share";
 export const SHARE_CODE_LENGTH = 6;
 export const MAX_DIRECT_LINK = 4000;
 export const MAX_BACKUP_BYTES = 16 * 1024 * 1024;
-const MAX_COMPRESSED_BYTES = MAX_BACKUP_BYTES + 128 * 1024;
+export const MAX_COMPRESSED_BYTES = MAX_BACKUP_BYTES + 128 * 1024;
 export const MAX_TOKEN_LENGTH = Math.ceil(MAX_COMPRESSED_BYTES * 4 / 3) + 1;
 export const TOKEN_PATTERN = /^z[\w-]+$/;
 export const REF_PATTERN = /^@[a-f0-9]{32}$/;
@@ -68,6 +68,7 @@ export function mergeJournalBackup(current: Journal, backup: JournalBackup): Jou
 
 const record = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const knownKind = (kind: string) => Object.prototype.hasOwnProperty.call(labels, kind);
 
 export function validJournalField<K extends keyof Journal>(field: K, value: unknown): value is Journal[K] {
   if (!record(value)) return false;
@@ -78,7 +79,7 @@ export function validJournalField<K extends keyof Journal>(field: K, value: unkn
     return Object.entries(value).every(([id, level]) =>
       /^[1-9]\d*$/.test(id) && (level === 0 || levels.some(star => star === level)));
   }
-  return Object.entries(value).every(([k, ids]) => Object.hasOwn(labels, k) && Array.isArray(ids)
+  return Object.entries(value).every(([k, ids]) => knownKind(k) && Array.isArray(ids)
     && ids.every(id => typeof id === "string") && new Set(ids).size === ids.length);
 }
 
@@ -117,7 +118,8 @@ export function importLink(value: string) {
   return IMPORT_PREFIX + value;
 }
 
-export function importValue(url: URL) {
+export function importValue(url: Pick<URL, "origin" | "pathname" | "username" | "password" | "hash">
+  & { searchParams: Pick<URLSearchParams, "get"> }) {
   if (url.origin !== IMPORT_ORIGIN || url.pathname !== "/" || url.username || url.password) return null;
   const value = url.searchParams.get("import");
   return value === "z" && url.hash ? value + url.hash.slice(1) : value;
@@ -173,12 +175,12 @@ function unpackIds(packed: string, invalid: () => BackupError) {
   return ids;
 }
 
-function compactBackup(backup: JournalBackup) {
+export function compactBackup(backup: JournalBackup) {
   const groups = Object.entries(backup.collected).map(([kind, ids]) => [kind, packIds(ids)]);
   return [backup.version, backup.dataVersion ?? null, groups, backup.creatureStars, backup.cookingStars];
 }
 
-function expandBackup(data: unknown): JournalBackup {
+export function expandBackup(data: unknown): JournalBackup {
   const invalid = () => new BackupError("压缩备份格式有误或内容不完整");
   if (!Array.isArray(data) || data.length !== (data[0] === CREATURE_STARS_JOURNAL_VERSION ? 6 : 5)) throw invalid();
   const [version, dataVersion, groups] = data;

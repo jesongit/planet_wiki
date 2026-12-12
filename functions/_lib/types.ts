@@ -2,7 +2,7 @@
  * 互助频道后端共用类型。
  *
  * 说明：
- * - 没有登录与令牌：身份键见 merge.ts 的 identityKey，每个身份每周期一条记录，再次发布即合并。
+ * - 发布身份键见 merge.ts 的 identityKey，每个身份每周期一条记录，再次发布即合并。
  * - 运行时类型（D1Database）通过 `import type` 从 `@cloudflare/workers-types` 取，
  *   这是纯类型导入，Node 的类型剥离会直接擦除，因此 `node --test` 无需安装运行时依赖。
  * - 不引用 `cloudflare:workers`，避免 Node 单测环境缺少该模块。
@@ -128,6 +128,9 @@ export interface MarketEnv {
   MARKET_SYNC_API_TOKEN?: string;
   /** 仅在本地显式设为 1 时免除写接口的 IP 限流。 */
   MARKET_DEV?: string;
+  MP_SESSION_SECRET?: string;
+  WX_APPID?: string;
+  WX_APP_SECRET?: string;
 }
 
 /**

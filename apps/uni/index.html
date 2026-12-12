@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="day">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>星布谷星笺</title>
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/official/hyg-favicon-48.png" />
+    <link rel="stylesheet"
+      href="https://cn.windfonts.com/api/css?family=wenfeng-zyytrhr&amp;weight=regular&amp;subset=zh"
+      media="print" fetchpriority="low" onload="this.media='all'" />
+    <script id="wiki-theme">
+      try {
+        const saved = localStorage.getItem("pp_wiki_theme");
+        document.documentElement.dataset.theme = saved === "night" || saved === "dark" ? "night" : "day";
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

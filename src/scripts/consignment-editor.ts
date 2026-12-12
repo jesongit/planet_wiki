@@ -101,7 +101,7 @@ function createXianyuFields(name: string, previous?: ConsignmentInput) {
   return { root, read: () => validate(true) };
 }
 
-export function createConsignmentEditor(item: ConsignmentItem, previous: ConsignmentInput | undefined, onRemove?: () => void) {
+export function createConsignmentEditor(item: ConsignmentItem, previous: ConsignmentInput | undefined, onRemove?: () => void, includeXianyu = true) {
   const row = el("article", "market-consignment-entry");
   const head = el("div", "market-consignment-entry-head");
   const quantity = createSlider("数量", "个", item.name);
@@ -208,8 +208,8 @@ export function createConsignmentEditor(item: ConsignmentItem, previous: Consign
   const ranges = el("div", "market-consignment-ranges");
   ranges.append(quantity.root, price.root);
   row.append(ranges);
-  const xianyu = createXianyuFields(item.name, previous);
-  row.append(xianyu.root);
+  const xianyu = includeXianyu ? createXianyuFields(item.name, previous) : undefined;
+  if (xianyu) row.append(xianyu.root);
 
   return {
     row,
@@ -218,8 +218,8 @@ export function createConsignmentEditor(item: ConsignmentItem, previous: Consign
         size.focus();
         return null;
       }
-      const xianyuFields = xianyu.read();
-      if (!xianyuFields) return null;
+      const xianyuFields = xianyu?.read();
+      if (xianyuFields === null) return null;
       return {
         ...xianyuFields,
         itemId: item.id,

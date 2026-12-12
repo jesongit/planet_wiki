@@ -1,4 +1,8 @@
 # pnpm 11 的构建脚本白名单：wrangler 依赖 esbuild / workerd，需允许其安装脚本
+packages: ["apps/uni"]
+
 allowBuilds:
+  core-js: false
+  core-js-pure: false
   esbuild: true
   workerd: true

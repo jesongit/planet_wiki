@@ -1,0 +1,76 @@
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import sirv from "sirv";
+import { defineConfig, type Plugin } from "vite";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const { default: uni } = createRequire(import.meta.url)("@dcloudio/vite-plugin-uni") as typeof import("@dcloudio/vite-plugin-uni");
+
+function wikiPublicData(): Plugin {
+  return {
+    name: "wiki-public-data",
+    configureServer(server) {
+      const data = resolve(root, "apps/uni/dist/dev-data");
+      execFileSync(process.execPath, ["scripts/build-wiki-data.mjs", "--out", data], { cwd: root, stdio: "inherit" });
+      server.middlewares.use("/data", sirv(data, { dev: true }));
+
+      const assets = resolve(root, "public/assets");
+      if (existsSync(assets)) {
+        server.middlewares.use("/assets", (request, response, next) => {
+          const path = request.url?.split("?")[0] ?? "";
+          if (/^\/(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.png$/i.test(path)
+            && existsSync(resolve(assets, path.slice(1) + ".webp"))) {
+            response.writeHead(302, { Location: "/assets" + path + ".webp" }).end();
+            return;
+          }
+          next();
+        });
+        server.middlewares.use("/assets", sirv(assets, { dev: true }));
+      }
+    },
+  };
+}
+
+function fixH5ChunkNames(): Plugin {
+  return {
+    name: "wiki-h5-chunk-names",
+    apply: "build",
+    enforce: "post",
+    outputOptions(options) {
+      const chunkFileNames = options.chunkFileNames;
+      if (typeof chunkFileNames !== "function") return;
+      // Uni 用 ..- 表示 ../，但浏览器会把以 ..- 开头的导入路径当成包名。
+      return {
+        ...options,
+        chunkFileNames: chunk => chunkFileNames(chunk).replace(/(^|\/)(?:\.\.-)+/g, "$1"),
+      };
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [uni(), wikiPublicData(), ...(process.env.UNI_PLATFORM === "h5" ? [fixH5ChunkNames()] : [])],
+  publicDir: false,
+  server: {
+    proxy: {
+      // 开发预览只读取公开榜单，禁止把本地发布、登录或互动转发到生产库。
+      "^/api/market/(state|crops|shop|consignments)(\\?|$)": {
+        target: "https://xbgd.pid.im",
+        changeOrigin: true,
+        bypass(request) {
+          if (request.method !== "GET") return false;
+          delete request.headers.cookie;
+          delete request.headers.authorization;
+        },
+      },
+    },
+  },
+  build: {
+    outDir: resolve(root, process.env.UNI_PLATFORM === "mp-weixin" ? "dist-mp-weixin" : "dist-h5"),
+    emptyOutDir: true,
+    terserOptions: { maxWorkers: 2 },
+  },
+});

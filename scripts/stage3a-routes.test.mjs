@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolveLegacyPath, stage3Routes, toLegacyUrl } from "../apps/uni/src/shared/routes.ts";
+import { navigation } from "../src/lib/navigation.ts";
+import { filterCreatures } from "../apps/uni/src/shared/creatures.ts";
+import { islandSearch, matchesTerms, searchTerms, searchWiki } from "../apps/uni/src/shared/search.ts";
+
+const { parse } = createRequire(new URL("../apps/uni/package.json", import.meta.url))("vue/compiler-sfc");
+const componentSource = name => readFileSync(new URL("../apps/uni/src/components/" + name + ".vue", import.meta.url), "utf8");
+const readJSON = path => JSON.parse(readFileSync(new URL("../dist-h5/data/" + path, import.meta.url), "utf8"));
+
+test("阶段 3A 旧地址与 uni 页面双向匹配，保留查询参数和锚点", () => {
+  const cases = [
+    ["/", "/pages/index/index"], ["/404.html", "/pages/errors/not-found"],
+    ["/creatures/", "/pages/creatures/index"], ["/creatures/41001/", "/pages/creatures/detail?id=41001"],
+    ["/cooking/", "/pages/cooking/index"],
+    ["/mutual/", "/pages/mutual/index"], ["/guides/decoration/", "/pages/guides/decoration"],
+    ["/guides/cooking-value/", "/pages/guides/cooking-value"], ["/starsea-travel/", "/pages/starsea-travel/index"],
+    ["/starsea-travel/islands/", "/pages/starsea-travel/islands"],
+    ["/gardening/cultivation/", "/pages/gardening/cultivation"],
+    ...["gift-boxes", "planet-decorations", "avatars", "titles", "building-blueprints", "ground-designs"]
+      .map(kind => [`/${kind}/`, `/pages/catalog/supplemental?view=${kind}`]),
+    ...["creatures", "shop"].flatMap(kind => ["2", "all"].map(page =>
+      [`/${kind}/page/${page}/`, `/pages/${kind}/index?page=${page}`])),
+    ["/neighbors/", "/pages/neighbors/index"], ["/neighbors/1009/", "/pages/neighbors/detail?id=1009"],
+    ...["furniture", "appearance"].flatMap(kind => [
+      [`/${kind}/`, `/pages/${kind}/index`],
+      [`/${kind}/page/2/`, `/pages/${kind}/index?page=2`],
+      [`/${kind}/page/all/`, `/pages/${kind}/index?page=all`],
+      [`/${kind}/sets/`, `/pages/${kind}/sets`],
+      [`/${kind}/sets/44/`, `/pages/${kind}/set-detail?id=44`],
+    ]),
+  ];
+  for (const [web, uni] of cases) {
+    for (const [params, hash] of [["", ""], ["q=%E7%81%AF+test&focus=1200&tag=a&tag=b", "#item-1200"]]) {
+      const oldUrl = web + (params ? "?" + params : "") + hash;
+      const uniUrl = uni + (params ? (uni.includes("?") ? "&" : "?") + params : "") + hash;
+      assert.equal(resolveLegacyPath(oldUrl), uniUrl);
+      assert.equal(toLegacyUrl(uniUrl), oldUrl);
+    }
+  }
+  assert.equal(toLegacyUrl("/pages/furniture/index?page=nope"), "/furniture/?page=nope");
+  assert.equal(resolveLegacyPath("/furniture/page/nope/"), undefined);
+  assert.equal(resolveLegacyPath("/neighbors/1009x/"), undefined);
+  assert.equal(resolveLegacyPath("/appearance/sets/44/nope"), undefined);
+  assert.equal(resolveLegacyPath("/cooking/2110024/"), undefined);
+  assert.equal(resolveLegacyPath("/cooking/#recipe-2110024"), "/pages/cooking/index#recipe-2110024");
+  assert.equal(resolveLegacyPath("/furniture/?page=2&focus=1160#item-1160"), "/pages/furniture/index?page=2&focus=1160#item-1160");
+});
+
+test("阶段 3A 页面注册齐全，后续专题支持旧地址直达", () => {
+  const { pages } = JSON.parse(readFileSync("apps/uni/src/pages.json", "utf8").replace(/^\uFEFF/, ""));
+  assert.equal(pages[0].path, "pages/index/index");
+  for (const { uni } of stage3Routes) assert.ok(pages.some(({ path }) => "/" + path === uni), uni);
+  for (const [, href] of navigation.flatMap(group => group.links)) {
+    const path = resolveLegacyPath(href);
+    assert.ok(path && pages.some(page => "/" + page.path === path.split("?")[0]), href);
+  }
+});
+
+test("全站搜索可混合名称、英文、拼音、ID 和展示编号", () => {
+  const koi = { id: 41001, name: "三色锦鲤", py: "ssjl sansejinli", en: "Calico Koi", displayNumber: 1 };
+  const duplicate = { id: 410010, name: "其他锦鲤", py: "qtjl qitajinli", en: "Koi", displayNumber: 10 };
+  for (const query of ["三色", "calico koi", "Calico 41001", "三色 001", "ss jl", "sansejinli", "id：41001", "#001"]) {
+    assert.deepEqual(searchWiki([duplicate, koi], query), [koi], query);
+  }
+});
+
+test("列表和选择器的首拼匹配覆盖版本数据与市场目录", () => {
+  const { hash, files } = readJSON("manifest.json");
+  const data = key => readJSON("v/" + hash + "/" + files[key]);
+  const market = readJSON("market/catalog.json");
+  const koi = data("creatures").find(row => row.name === "三色锦鲤");
+  assert.ok(filterCreatures(data("creatures"), { keyword: "SSJL " }).some(row => row.id === koi.id));
+  const cases = [
+    [data("furnitureIndex"), "花野栖居摇摇椅", "hyqjyyy"],
+    [data("furnitureSets"), "麦田拾穗", "mtss"],
+    [data("cooking").recipes, "炒鲜蔬", "cxs"],
+    [data("neighbors"), "伊佐奇", "yzq"],
+    [market.crops.crops, "小麦", "xm"],
+    [market.shop.items, "布艺小方凳", "byxfd"],
+    [data("consignmentCatalog").items, "小麦", "xm"],
+  ];
+  for (const [rows, name, initials] of cases) {
+    const terms = searchTerms(initials);
+    assert.ok(rows.filter(row => matchesTerms(terms, row.name)).some(row => row.name === name), name);
+  }
+  assert.equal(matchesTerms(searchTerms("yzq 1009"), "伊佐奇", 1009), true);
+  assert.equal(matchesTerms(searchTerms("yzq 1009"), "伊佐奇", 1005), false);
+  assert.equal(matchesTerms(searchTerms("xm"), "番茄"), false);
+  const islands = data("starseaTravel").islands;
+  for (const query of ["qtcyzy", "ID：001"]) {
+    assert.deepEqual(islands.filter(island => islandSearch(query)(island.id, island.name))
+      .map(({ name }) => name), ["且听虫吟之屿"]);
+  }
+});
+
+test("市场行独立渲染相对时间，保留复制、分享和售罄按钮", () => {
+  for (const board of ["MarketBoard", "ConsignmentBoard"]) {
+    const source = componentSource(board);
+    assert.doesNotMatch(source, /点赞|举报|⋯|reactToMarket|market-list-activity/);
+    assert.match(source, /<MarketIdentity[^>]*\/>[\s\S]*?<time class="market-list-time"[^>]*>\{\{ quoteTime/);
+  }
+  const listing = componentSource("MarketListing");
+  assert.match(listing, /\["time", "时间"\]/);
+  assert.match(listing, /@click="share"/);
+  assert.match(componentSource("MarketIdentity"), /@click="copyMarketText/);
+  assert.match(componentSource("ConsignmentBoard"), /确认售罄/);
+});
+
+test("家具卡片模板保留材料和来源，去除尺寸", () => {
+  const { descriptor, errors } = parse(componentSource("CatalogItemSummary"));
+  assert.deepEqual(errors, []);
+  assert.match(descriptor.template.content, /mat\.name/);
+  assert.match(descriptor.template.content, /获取/);
+  assert.doesNotMatch(descriptor.template.content, /尺寸|catalog-size|size\.width|size\.depth/);
+  for (const board of ["CatalogPage", "CatalogSets"]) {
+    assert.match(componentSource(board), /<CatalogItemSummary\b/);
+  }
+});

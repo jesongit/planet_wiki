@@ -1,0 +1,153 @@
+import { existsSync } from "node:fs";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { dirname, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { cookingGuideTitle } from "../src/lib/navigation.ts";
+import { buildWikiData } from "./build-wiki-data.mjs";
+import { outputFiles, rewritePngOutput, sourceOnlyFiles } from "./pages-assets.mjs";
+import { verifyH5 } from "./verify-pages-output.mjs";
+
+export { readCreatures } from "./build-wiki-data.mjs";
+
+const root = new URL("../", import.meta.url);
+const publicDir = fileURLToPath(new URL("public/", root));
+const output = fileURLToPath(new URL("dist-h5/", root));
+const astroSite = "https://xbgd.pid.im";
+const viteOutput = fileURLToPath(new URL("apps/uni/dist/h5/", root));
+const astroOutput = fileURLToPath(new URL("apps/uni/dist/static-astro/", root));
+
+const scripts = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
+const styles = /<link\b[^>]*\brel=["'](?:stylesheet|modulepreload)["'][^>]*>/gi;
+
+function styleGuideLink(main, sourceClass, label) {
+  const link = new RegExp(`(<a\\b[^>]*\\bclass="filter-quick-link )${sourceClass}\\b([^"]*"[^>]*>)[\\s\\S]*?<\\/a>`);
+  return main.replace(link, `$1guide-quick-link$2${label}</a>`);
+}
+
+function staticPage(path, html) {
+  const header = html.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0].replace(scripts, "");
+  const footer = html.match(/<footer class="official-bottom-bar">[\s\S]*?<\/footer>/)?.[0]
+    .replace('class="official-bottom-bar"', 'class="site-footer official-bottom-bar"');
+  const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? html;
+  let metadata = head.match(/<title>[\s\S]*?<\/title>|<meta (?:name="description"|property="og:[^"]+"|name="robots"|http-equiv="refresh")[^>]*>|<link rel="canonical"[^>]*>/g) ?? [];
+  if (path === "/404.html" && !metadata.some(tag => tag.includes('name="robots"'))) {
+    metadata.push('<meta name="robots" content="noindex">');
+  }
+  let main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)[0].replace(scripts, "");
+  if (path === "/mutual/") {
+    main = main.replace(/<span\b[^>]*>闲鱼<\/span>/g, "");
+  }
+  if (path === "/cooking/") {
+    main = styleGuideLink(main, "cooking-price-link", cookingGuideTitle)
+      .replace(/<details\b[^>]*\bclass="[^"]*\bcooking-staples\b[^"]*"[^>]*>[\s\S]*?<\/details>\s*/, "");
+  }
+  if (path === "/gardening/flowers/") {
+    main = styleGuideLink(main, "flower-route-link", "杂交路线");
+  }
+  if (path === "/guides/cooking-value/") {
+    metadata = metadata.map(tag => tag.replace("菜价计算", cookingGuideTitle));
+    main = main.replace(">菜价计算</h1>", `>${cookingGuideTitle}</h1>`)
+      .replace('aria-label="菜价计算器"', 'aria-label="烹饪菜肴收益计算"');
+  }
+  return {
+    metadata: metadata.join("\n  "), header, footer, main,
+    fallbackStyles: (head.match(styles) ?? []).filter(tag => tag.includes('href="/_astro/')).join("\n"),
+  };
+}
+
+function shell(page, resources) {
+  return `<!doctype html>
+<html lang="zh-CN" data-theme="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  ${page.metadata}
+  ${resources}
+  <noscript>${page.fallbackStyles}
+    <style>
+      .static-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; max-width: 72rem; margin: auto; padding: 1rem; }
+      .static-nav a { text-decoration: underline; }
+      .app-main { min-width: 0; }
+    </style>
+  </noscript>
+</head>
+<body>
+  <div id="app">${page.header ?? ""}
+    ${page.main}
+    ${page.footer ?? ""}
+  </div>
+</body>
+</html>
+`;
+}
+
+async function buildStaticPages(stage1) {
+  const index = await readFile(join(viteOutput, "index.html"), "utf8");
+  const entryScripts = (index.match(scripts) ?? []).filter(tag => /\bsrc=/.test(tag));
+  const entryStyles = index.match(styles) ?? [];
+  const headLinks = index.match(/<link\b[^>]*\brel=["']icon["'][^>]*>/gi) ?? [];
+  const themeScript = index.match(/<script id="wiki-theme">[\s\S]*?<\/script>/)?.[0];
+  if (!entryScripts.length || !entryStyles.some(tag => tag.includes('href="/assets/')) || !themeScript) {
+    throw new Error("H5 构建入口缺少 JavaScript 或样式资源");
+  }
+  const resources = [themeScript, ...headLinks, ...entryStyles, ...entryScripts].join("\n  ");
+
+  // 使用当前源码渲染正文和分享信息，避免 H5 与 Astro 各自维护同一批静态模板。
+  const { build } = await import("astro");
+  await build({ root, outDir: astroOutput, logLevel: "warn" });
+  const files = await outputFiles(astroOutput);
+  const htmlFiles = files.filter(file => file.endsWith(".html") &&
+    (!stage1 || /^(?:index\.html|404\.html|creatures\/(?:\d+\/)?index\.html)$/.test(file)));
+
+  const data = join(output, "data");
+  await buildWikiData(data);
+
+  for (const entry of await readdir(output)) {
+    if (entry !== "data") await rm(join(output, entry), { recursive: true });
+  }
+  await cp(viteOutput, output, { recursive: true });
+  if (existsSync(join(publicDir, "assets"))) {
+    await cp(join(publicDir, "assets"), join(output, "assets"), {
+      recursive: true,
+      filter: path => !sourceOnlyFiles.has(relative(publicDir, path).split(sep).join("/")),
+    });
+  }
+  if (existsSync(join(publicDir, "_redirects"))) await cp(join(publicDir, "_redirects"), join(output, "_redirects"));
+  await Promise.all([
+    ...["robots.txt", "_headers", "sitemap-index.xml", "sitemap-0.xml"].map(file => cp(join(astroOutput, file), join(output, file))),
+    ...files.filter(file => /^_astro\/.*\.(css|woff2?|ttf|otf)$/.test(file)).map(async file => {
+      const target = join(output, file);
+      await mkdir(dirname(target), { recursive: true });
+      await cp(join(astroOutput, file), target);
+    }),
+  ]);
+
+  const excludedFromSitemap = new Set();
+  for (const file of htmlFiles.sort()) {
+    const path = "/" + file.replace(/(^|\/)index\.html$/, "$1");
+    const html = await readFile(join(astroOutput, file), "utf8");
+    const target = join(output, file);
+    await mkdir(dirname(target), { recursive: true });
+    const redirect = ["/creatures/weather/", "/gardening/flowers/crossbreeding/", "/mutual/crops/", "/mutual/shop/"].includes(path);
+    const body = redirect ? html : shell(staticPage(path, html), resources);
+    await writeFile(target, body);
+    const head = body.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? body;
+    const canonical = head.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    if (/name="robots" content="noindex"/.test(head) || (canonical && new URL(canonical, astroSite).pathname !== path)) {
+      excludedFromSitemap.add(astroSite + path);
+    }
+  }
+  const sitemapPath = join(output, "sitemap-0.xml");
+  const sitemap = await readFile(sitemapPath, "utf8");
+  await writeFile(sitemapPath, sitemap.replace(/<url><loc>([^<]+)<\/loc>[\s\S]*?<\/url>/g, (entry, url) =>
+    excludedFromSitemap.has(url) ? "" : entry));
+  await rewritePngOutput(output, await outputFiles(output));
+  await verifyH5(output, astroOutput);
+  console.log(`H5 静态输出 ${htmlFiles.length} 个 HTML`);
+}
+
+if (import.meta.main) {
+  const { values } = parseArgs({ options: { stage1: { type: "boolean" } } });
+  await buildStaticPages(values.stage1);
+}

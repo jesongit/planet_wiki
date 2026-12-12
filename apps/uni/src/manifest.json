@@ -1,0 +1,16 @@
+{
+  "name": "星布谷星笺",
+  "appid": "",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "vueVersion": "3",
+  "h5": {
+    "router": { "mode": "history" }
+  },
+  "mp-weixin": {
+    "appid": "",
+    "mergeVirtualHostAttributes": true,
+    "lazyCodeLoading": "requiredComponents",
+    "setting": { "urlCheck": true }
+  }
+}

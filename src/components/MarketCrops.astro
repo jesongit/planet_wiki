@@ -1,4 +1,5 @@
 ---
+import "@/styles/market-dialog.css";
 import MarketListings from "@/components/MarketListings.astro";
 import MarketProfile from "@/components/MarketProfile.astro";
 import MarketPublish from "@/components/MarketPublish.astro";
@@ -67,15 +68,6 @@ import MarketPublish from "@/components/MarketPublish.astro";
   .market-noscript {
     margin-top: 4px;
   }
-  .market-editor {
-    min-width: 0;
-  }
-  .market-rows {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
-    gap: 8px;
-    margin-top: 8px;
-  }
   [data-my-crop-quotes] {
     max-height: 50vh;
     margin-top: 0;
@@ -84,9 +76,6 @@ import MarketPublish from "@/components/MarketPublish.astro";
   [data-my-crop-quotes] :global(.market-crop-row) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .market-rows:empty {
-    display: none;
-  }
   .market-empty {
     padding: 26px;
     text-align: center;
@@ -94,35 +83,5 @@ import MarketPublish from "@/components/MarketPublish.astro";
   .market-load-error {
     padding: 0 4px;
     color: var(--coral-ink);
-  }
-  .market-rows :global(.market-crop-row) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 72px 32px;
-    align-items: center;
-    gap: 4px 8px;
-    padding: 6px 8px 6px 10px;
-    border-radius: var(--radius-md);
-    background: var(--paper-soft);
-  }
-  :global(.market-crop-row .market-crop-name) {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    overflow-wrap: anywhere;
-    font-size: 13.5px;
-    font-weight: 800;
-  }
-  :global(.market-crop-row .market-price-input) {
-    padding: 0 6px;
-    background: var(--paper-card);
-    text-align: center;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
-  :global(.market-crop-row .icon-btn) {
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    font-size: 12px;
   }
 </style>

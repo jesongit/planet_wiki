@@ -1,6 +1,7 @@
-import { supplementalCatalogs } from "./supplemental-catalogs";
+import { supplementalCatalogs } from "./supplemental-catalogs.ts";
 
 const supplementalLinks = supplementalCatalogs.map(({ kind, title }) => [title, `/${kind}/`] as const);
+export const cookingGuideTitle = "烹饪菜肴";
 
 // sections：全站路径表，供 BaseLayout 面包屑（父级）与下方 navigation 取链接使用。
 // 菜单上已移除的父级条目仍需保留在此，以便子页生成正确的面包屑。
@@ -22,7 +23,7 @@ export const sections = [
   ["星海奇季", "/world/"],
   ["络米购物", "/loomix-shopping/"],
   ["种植培育", "/gardening/cultivation/"],
-  ["菜价计算", "/guides/cooking-value/"],
+  [cookingGuideTitle, "/guides/cooking-value/"],
   ["家装设计", "/guides/decoration/"],
   ["格连商店", "/shop/"],
   ["创想卡", "/design-cards/"],

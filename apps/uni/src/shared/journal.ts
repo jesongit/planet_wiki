@@ -1,0 +1,266 @@
+import { reactive, toRaw } from "vue";
+import {
+  BackupError, CODE_PATTERN, COOKING_STAR_LEVELS, CREATURE_STAR_LEVELS, JOURNAL_VERSION, REF_PATTERN, SHARE_CODE_LENGTH, TOKEN_PATTERN,
+  effectiveCookingStar, effectiveCreatureStar,
+  labels, parseBackup, validJournalField, type CookingStar, type CreatureStar, type Journal, type JournalBackup,
+} from "../../../../src/lib/journal-backup.ts";
+import { decodeBackup, encodeBackup, importLinkValue } from "./journal-backup-codec.ts";
+import { journalShareValue, postJournalShare } from "./market-api.ts";
+
+const keys = {
+  collected: "pp_wiki_collected",
+  craftBag: "pp_wiki_craft_bag",
+  creatureStars: "pp_wiki_creature_stars",
+  cookingStars: "pp_wiki_cooking_stars",
+} satisfies Record<keyof Journal, string>;
+const fields = Object.keys(keys) as (keyof Journal)[];
+
+export const state = reactive<Journal>({ collected: {}, craftBag: {}, creatureStars: {}, cookingStars: {} });
+const membership = new Map<string, Set<string>>();
+
+function collection(kind: string) {
+  let ids = membership.get(kind);
+  if (!ids) {
+    ids = reactive(new Set<string>());
+    membership.set(kind, ids);
+  }
+  return ids;
+}
+
+function updateField<K extends keyof Journal>(field: K, value: Journal[K]) {
+  const current = state[field];
+  const next = toRaw(value);
+  for (const key of Object.keys(current)) {
+    if (Object.hasOwn(next, key)) continue;
+    delete current[key];
+    if (field === "collected") membership.get(key)?.clear();
+  }
+  for (const [key, entry] of Object.entries(next)) {
+    const previous = toRaw(current[key]);
+    if (previous === entry) continue;
+    if (Array.isArray(entry)) {
+      if (Array.isArray(previous) && previous.length === entry.length && previous.every((id, index) => id === entry[index])) continue;
+      const ids = new Set<string>(entry);
+      const marked = collection(key);
+      for (const id of marked) if (!ids.has(id)) marked.delete(id);
+      for (const id of ids) marked.add(id);
+    }
+    current[key] = entry;
+  }
+}
+
+export function reloadJournal() {
+  for (const field of fields) {
+    try {
+      let value: unknown;
+      // #ifdef H5
+      const raw = window.localStorage.getItem(keys[field]);
+      value = raw === null ? undefined : JSON.parse(raw);
+      // #endif
+      // #ifndef H5
+      value = uni.getStorageSync(keys[field]) || undefined;
+      // #endif
+      value ??= {};
+      if (validJournalField(field, value)) updateField(field, value);
+    } catch {
+      // 旧网页手账可能含有损坏的 JSON，或浏览器禁用了存储。
+    }
+  }
+}
+
+function save<K extends keyof Journal>(field: K, value: Journal[K]) {
+  // #ifdef H5
+  window.localStorage.setItem(keys[field], JSON.stringify(toRaw(value)));
+  // #endif
+  // #ifndef H5
+  uni.setStorageSync(keys[field], toRaw(value));
+  // #endif
+}
+
+function storedValue(field: keyof Journal) {
+  // #ifdef H5
+  return window.localStorage.getItem(keys[field]);
+  // #endif
+  // #ifndef H5
+  return uni.getStorageSync(keys[field]);
+  // #endif
+}
+
+function rollbackField(field: keyof Journal, previous: unknown) {
+  const key = keys[field];
+  // #ifdef H5
+  if (previous === null) window.localStorage.removeItem(key);
+  else window.localStorage.setItem(key, previous as string);
+  // #endif
+  // #ifndef H5
+  if (previous === "") uni.removeStorageSync(key);
+  else uni.setStorageSync(key, previous);
+  // #endif
+}
+
+function commitJournal(changes: Partial<Journal>) {
+  const changed = fields.filter(field => Object.prototype.hasOwnProperty.call(changes, field));
+  const previous = changed.map(storedValue);
+  let done = 0;
+  try {
+    for (const field of changed) {
+      save(field, changes[field]!);
+      done++;
+    }
+  } catch (error) {
+    for (let index = done - 1; index >= 0; index--) rollbackField(changed[index], previous[index]);
+    throw error;
+  }
+  for (const field of changed) updateField(field, changes[field]!);
+}
+
+export function restoreJournal({ collected, creatureStars, cookingStars }: JournalBackup) {
+  try {
+    commitJournal({ collected, creatureStars, cookingStars });
+  } catch {
+    throw new BackupError("无法写入手账，请检查存储权限和剩余空间");
+  }
+}
+
+export function journalSnapshot(dataVersion?: string): JournalBackup {
+  const { collected, creatureStars, cookingStars } = state;
+  return {
+    version: JOURNAL_VERSION, dataVersion,
+    collected: { ...toRaw(collected) }, creatureStars: { ...toRaw(creatureStars) }, cookingStars: { ...toRaw(cookingStars) },
+  };
+}
+
+function compare(label: string, before: Iterable<string>, after: Iterable<string>) {
+  const current = new Set(before);
+  const incoming = new Set(after);
+  return {
+    label, current: current.size, incoming: incoming.size,
+    added: [...incoming].filter(id => !current.has(id)).length,
+    removed: [...current].filter(id => !incoming.has(id)).length,
+  };
+}
+
+export function summarizeBackup(current: Journal, incoming: JournalBackup) {
+  const collections = Object.entries(labels).map(([kind, label]) =>
+    compare(label, current.collected[kind] ?? [], incoming.collected[kind] ?? []));
+  const stars = (["creatureStars", "cookingStars"] as const).flatMap(field => {
+    const [label, levels] = field === "creatureStars" ? ["生物", CREATURE_STAR_LEVELS] : ["料理", COOKING_STAR_LEVELS];
+    return levels.map(level => compare(label + " " + level + " 星",
+      Object.keys(current[field]).filter(id => current[field][id] === level),
+      Object.keys(incoming[field]).filter(id => incoming[field][id] === level)));
+  });
+  const progress = collections.reduce((sum, row) => ({
+    label: sum.label, current: sum.current + row.current, incoming: sum.incoming + row.incoming,
+    added: sum.added + row.added, removed: sum.removed + row.removed,
+  }), { label: "标记进度", current: 0, incoming: 0, added: 0, removed: 0 });
+  const starTotals = (kind: "creatures" | "cooking", label: string) => {
+    const before = new Set(current.collected[kind]);
+    const after = new Set(incoming.collected[kind]);
+    const row = { label, current: 0, incoming: 0, added: 0, removed: 0 };
+    for (const id of new Set([...before, ...after])) {
+      const from = kind === "creatures" ? effectiveCreatureStar(before.has(id), current.creatureStars[id])
+        : effectiveCookingStar(before.has(id), current.cookingStars[id]);
+      const to = kind === "creatures" ? effectiveCreatureStar(after.has(id), incoming.creatureStars[id])
+        : effectiveCookingStar(after.has(id), incoming.cookingStars[id]);
+      row.current += from;
+      row.incoming += to;
+      row.added += Math.max(0, to - from);
+      row.removed += Math.max(0, from - to);
+    }
+    return row;
+  };
+  return { collections, stars, totals: [progress, starTotals("creatures", "生物星级（星）"), starTotals("cooking", "菜肴熟练度（星）")] };
+}
+
+export async function resolveShareInput(input: string) {
+  const value = input.trim();
+  if (value.startsWith("{") || value.startsWith("[")) return parseBackup(value);
+
+  let token = value;
+  if (/^https?:\/\//i.test(value)) {
+    token = importLinkValue(value) ?? "";
+  } else if (CODE_PATTERN.test(value) && (value.length === SHARE_CODE_LENGTH || !TOKEN_PATTERN.test(value))) {
+    ({ token } = await journalShareValue({ code: value }));
+  }
+  if (REF_PATTERN.test(token)) ({ token } = await journalShareValue({ ref: token }));
+  if (!TOKEN_PATTERN.test(token)) throw new BackupError("请输入有效的导入链接、分享码或 JSON 备份");
+  return decodeBackup(token);
+}
+
+export async function createShareCode(backup: JournalBackup) {
+  const { code } = await postJournalShare(await encodeBackup(backup));
+  if (typeof code !== "string" || !CODE_PATTERN.test(code)) throw new BackupError("分享码服务返回了无效的分享码");
+  return code;
+}
+
+export const isCollected = (kind: string, id: string | number) =>
+  collection(kind).has(String(id));
+
+export interface CollectionAlias { kind: string; id: string | number }
+
+export function toggleCatalogSet(kind: "furniture" | "appearance", itemIds: number[]) {
+  const set = new Set(itemIds.map(String));
+  const current = state.collected[kind] ?? [];
+  const changed = [...set].filter(id => !current.includes(id)).length;
+  const clear = changed === 0;
+  const ids = clear
+    ? current.filter(id => !set.has(id)) : [...new Set([...current, ...set])];
+  commitJournal({ collected: { ...toRaw(state.collected), [kind]: ids } });
+  return { clear, changed };
+}
+
+export function toggleCollected(kind: string, id: string | number, alias?: CollectionAlias) {
+  const key = String(id);
+  const ids = state.collected[kind] ?? [];
+  const had = ids.includes(key) || (alias && isCollected(alias.kind, alias.id));
+  const collected = { ...toRaw(state.collected), [kind]: had ? ids.filter(value => value !== key) : [...ids, key] };
+  if (alias && had && collected[alias.kind]) {
+    collected[alias.kind] = collected[alias.kind].filter(value => value !== String(alias.id));
+  }
+  commitJournal({ collected });
+  return !had;
+}
+
+export function toggleAchievementTier(id: number, levels: number[], selected: number) {
+  const kind = "achievement-tiers";
+  const current = new Set(state.collected[kind]);
+  const clearing = current.has(`${id}-${selected}`);
+  for (const level of levels) {
+    if (clearing && level >= selected) current.delete(`${id}-${level}`);
+    if (!clearing && level <= selected) current.add(`${id}-${level}`);
+  }
+  commitJournal({ collected: { ...toRaw(state.collected), [kind]: [...current] } });
+}
+
+function toggleEntryStar<K extends "creatureStars" | "cookingStars">(
+  kind: "creatures" | "cooking", field: K, id: string | number, level: Journal[K][string],
+) {
+  const key = String(id);
+  const current = toRaw(state.collected);
+  const ids = current[kind] ?? [];
+  const stars = { ...toRaw(state[field]) };
+  const marked = ids.includes(key);
+  const clearing = marked && (stars[key] || 1) === level;
+  if (clearing) delete stars[key];
+  else stars[key] = level;
+  commitJournal({
+    ...(!marked || clearing ? { collected: { ...current, [kind]: clearing ? ids.filter(value => value !== key) : [...ids, key] } } : {}),
+    [field]: stars,
+  });
+}
+
+export const toggleCreatureStar = (id: string | number, level: CreatureStar) => toggleEntryStar("creatures", "creatureStars", id, level);
+export const toggleCookingStar = (id: string | number, level: CookingStar) => toggleEntryStar("cooking", "cookingStars", id, level);
+
+export const getCraftBagQty = (id: string | number) => state.craftBag[String(id)] ?? 0;
+export const clearCraftBag = () => commitJournal({ craftBag: {} });
+
+export function setCraftBagQty(id: string | number, qty: number) {
+  const key = String(id);
+  if (!/^\d+$/.test(key) || !Number.isSafeInteger(qty) || qty < 0) throw new RangeError("材料 ID 或数量无效");
+  const craftBag = { ...toRaw(state.craftBag) };
+  if (qty === 0) delete craftBag[key];
+  else craftBag[key] = qty;
+  save("craftBag", craftBag);
+  updateField("craftBag", craftBag);
+}

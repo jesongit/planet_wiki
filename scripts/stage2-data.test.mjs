@@ -1,0 +1,295 @@
+import assert from "node:assert/strict";
+import { execFileSync, execSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { decorationChoices } from "../apps/uni/src/shared/decoration.ts";
+import { outputFiles, publishedDataFiles, sourceOnlyFiles } from "./pages-assets.mjs";
+import consignmentCatalog from "../src/data/consignment-catalog.ts";
+import { auditDataImages, compareDataImages, privateOutputFiles } from "./verify-pages-output.mjs";
+
+const legacy = "dist/data";
+const data = "dist-h5/data";
+const read = (directory, file) => JSON.parse(readFileSync(join(directory, file), "utf8"));
+const manifest = () => read(data, "manifest.json");
+const versionDir = ({ hash }) => join(data, "v", hash);
+
+test("Astro、H5、微信小程序构建产物齐全并通过发布校验", () => {
+  for (const file of ["dist/index.html", "dist-h5/index.html", "dist-mp-weixin/app.json"]) {
+    assert.ok(existsSync(file), `缺少构建产物 ${file}`);
+  }
+  execSync("pnpm verify:output", { stdio: "pipe" });
+});
+
+test("微信小程序搜索组件同时编译键盘确认与搜索按钮", () => {
+  const template = readFileSync("dist-mp-weixin/components/SearchField.wxml", "utf8");
+  assert.match(template, /<input\b(?=[^>]*confirm-type="search")(?=[^>]*bindconfirm=)/);
+  assert.match(template, /<button\b[^>]*bindtap=[^>]*>搜索<\/button>/);
+});
+
+test("全站搜索索引与 Astro 对账", () => {
+  assert.deepEqual(read(data, "search-index.json"), read(legacy, "search-index.json"));
+});
+
+test("H5 静态页使用 48 像素图标并异步加载 Windfonts", () => {
+  for (const file of ["index.html", "creatures/index.html"]) {
+    const html = readFileSync(join("dist-h5", file), "utf8");
+    assert.match(html, /<link\b(?=[^>]*rel="icon")(?=[^>]*sizes="48x48")[^>]*href="\/assets\/official\/hyg-favicon-48\.png"/);
+    assert.match(html, /<link\b(?=[^>]*rel="stylesheet")(?=[^>]*media="print")(?=[^>]*fetchpriority="low")(?=[^>]*onload="this\.media='all'")[^>]*href="https:\/\/cn\.windfonts\.com\/api\/css\?/);
+  }
+});
+
+test("市场词表与 Astro 对账，寄售预构建目录与 Functions 一致", () => {
+  for (const file of readdirSync(join(legacy, "market")).filter(file => file.endsWith(".json"))) {
+    assert.deepEqual(read(data, "market/" + file), read(legacy, "market/" + file));
+  }
+  const current = manifest();
+  assert.deepEqual(read(versionDir(current), current.files.consignmentCatalog),
+    { dataRevision: consignmentCatalog.dataRevision, items: consignmentCatalog.items });
+});
+
+test("九份公开数据继续使用原有内容与路径", () => {
+  for (const file of publishedDataFiles) assert.deepEqual(read(data, file), read(legacy, file), file);
+  assert.ok(!("inHomepageCodex" in read(data, "creatures.json")[0]));
+});
+
+test("manifest 清单与分块完整，目录 ID 唯一", () => {
+  const current = manifest();
+  assert.deepEqual(read(legacy, "manifest.json"), current, "Pages 与 H5 应提供同版小程序清单");
+  const { schemaVersion, dataVersion, hash, basePath, files } = current;
+  assert.equal(schemaVersion, 1);
+  assert.equal(dataVersion, "1799978");
+  assert.match(hash, /^[a-f0-9]{10}$/);
+  assert.equal(basePath, `/data/v/${hash}`);
+  assert.deepEqual(Object.keys(files).sort(), [
+    "home", "searchIndex", "creatures", "cooking", "neighbors", "gardening", "achievements", "events", "world", "shop",
+    "furnitureSets", "furnitureIndex", "furnitureChunks", "appearanceSets", "appearanceIndex", "appearanceChunks",
+    "actions", "bazaar-shop", "design-cards", "loomix-shopping", "gift-boxes", "planet-decorations", "avatars",
+    "titles", "building-blueprints", "ground-designs", "starseaTravel", "cultivation", "decoration", "cookingValue", "consignmentCatalog",
+  ].sort());
+
+  const directory = versionDir(current);
+  const names = Object.values(files).flat();
+  assert.equal(new Set(names).size, names.length);
+  assert.deepEqual(readdirSync(directory, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
+    .map(entry => join(entry.parentPath, entry.name).slice(directory.length + 1).replaceAll("\\", "/")).sort(), [...names].sort());
+  const contents = new Map(names.map(name => {
+    assert.match(name, /^(?:[\w-]+\/)*[\w-]+\.json$/);
+    const content = read(directory, name);
+    assert.deepEqual(read(join(legacy, "v", hash), name), content, `Pages 分片 ${name}`);
+    return [name, content];
+  }));
+  const uniqueIds = (rows, name, field = "id") => {
+    assert.ok(rows.length > 0, name);
+    assert.ok(rows.every(row => Number.isInteger(row[field])), name);
+    assert.equal(new Set(rows.map(row => row[field])).size, rows.length, name);
+  };
+  uniqueIds(contents.get(files.creatures), "creatures");
+  uniqueIds(contents.get(files.cooking).recipes, "recipes");
+  uniqueIds(contents.get(files.cooking).otherFoods, "otherFoods");
+  uniqueIds(contents.get(files.neighbors), "neighbors", "npcId");
+  uniqueIds(contents.get(files.achievements), "achievements");
+
+  for (const kind of ["furniture", "appearance"]) {
+    const source = read(legacy, kind + ".json");
+    const index = contents.get(files[kind + "Index"]);
+    const sets = contents.get(files[kind + "Sets"]);
+    const chunks = files[kind + "Chunks"].map((name, i) => {
+      assert.equal(name, `${kind}-chunk-${i}.json`);
+      return contents.get(name);
+    });
+    const items = chunks.flat();
+    uniqueIds(sets, kind + " sets");
+    uniqueIds(items, kind + " items");
+    uniqueIds(index, kind + " index");
+    assert.equal(sets.length, source.sets.length);
+    assert.equal(items.length, source.items.length);
+    assert.deepEqual(index.map(({ id, chunk }) => [id, chunk]),
+      chunks.flatMap((rows, i) => rows.map(({ id }) => [id, i])));
+    for (const chunk of chunks.slice(0, -1)) assert.equal(chunk.length, 120);
+    assert.ok(chunks.at(-1).length > 0 && chunks.at(-1).length <= 120);
+  }
+});
+
+test("页面所需的跨数据关联在构建期完成", () => {
+  const current = manifest();
+  const { files } = current;
+  const version = versionDir(current);
+  const readVersion = key => read(version, files[key]);
+  const koi = readVersion("creatures").find(({ id }) => id === 41001);
+  assert.equal(koi.creatureDisplayNumber.number, 1);
+  assert.ok(koi.inHomepageCodex && koi.codexFacts.specs.length);
+  const home = readVersion("home");
+  assert.ok(home.codexHubEntries.length && home.navigation.some(group => group.links.some(([, href]) => href === "/guides/decoration/")));
+  assert.deepEqual(Object.fromEntries(home.codexHubEntries.map(({ category, total }) => [category, total])), {
+    creatures: 317, "crop-variants": 85, flowers: 93, cooking: 157, furniture: 953, appearance: 684, materials: 40,
+  });
+  assert.ok(home.announcement.entries.length && home.birthdays.some(birthday => birthday.name === "鹊可"));
+  const travel = readVersion("starseaTravel");
+  assert.deepEqual(travel.maps.map(map => map.id), ["hexia", "tafa", "hexia-h84"]);
+  assert.ok(travel.maps.every(map => map.points.length === 12 && map.encounters.length === 3));
+  assert.equal(travel.maps[2].background.src, "assets/starsea-map/hexia-h84.png.webp");
+  assert.equal(travel.maps[2].points.find(pin => pin.id === 23).unlockVisits, 8);
+  assert.ok(travel.maps[0].encounters.some(encounter => encounter.note === "家园在禾夏时除外"));
+  assert.ok(travel.islands.some(island => island.id === 88 && island.mapped && island.zone === travel.maps[2].name && island.islandType === "矿石"));
+  assert.ok(travel.islands.some(island => island.id === 81 && !island.mapped && island.zone === travel.maps[2].name && island.region === "友邻相关"));
+  assert.ok(travel.seeds.some(seed => seed.source === "丰饶宝箱" && seed.quantity > 0));
+  assert.ok(travel.islands.some(island => island.resources?.abundanceChest?.length));
+  assert.ok(readVersion("cultivation").some(group => group.routes.some(route => route.steps.length > 1)));
+  assert.ok(readVersion("decoration").plans.some(plan => plan.requirements.some(rule => rule.candidateKey)));
+  assert.equal(readVersion("cookingValue").proficiencyBonuses.length, 4);
+  assert.deepEqual(readVersion("cooking").starLevels, [1, 2, 3, 4]);
+  assert.ok(readVersion("design-cards").every(card => card.relatedHref.startsWith("/furniture/")));
+  assert.ok(readVersion("cooking").recipes.some(recipe => recipe.ingredients
+    .some(slot => slot.options.some(item => item.icon && item.source))));
+  assert.ok(readVersion("neighbors").some(neighbor => neighbor.avatar && neighbor.prefs.like.some(gift => gift.href)));
+  const garden = readVersion("gardening");
+  assert.ok(garden.flowers.some(flower => flower.flowerInHomepageCodex));
+  const flowerIds = new Set(garden.flowers.map(({ plantId }) => plantId));
+  assert.ok(garden.flowerRecipes.length && garden.flowerRecipes.every(({ recipes }) =>
+    recipes.every(({ parentA, parentB, result }) => [parentA, parentB, result].every(id => flowerIds.has(id)))));
+  assert.ok(readVersion("world").season.chapters.some(chapter => chapter.questTitles.length));
+  const furniture = files.furnitureChunks.flatMap(name => read(version, name));
+  assert.ok(furniture.some(item => item.questTitles.length));
+  assert.ok(furniture.some(item => item.neighborSources.some(source => source.href)));
+  assert.ok(furniture.some(item => item.codexFacts));
+});
+
+test("家具索引的小类、颜色和材质及默认顺序与 Astro 一致", () => {
+  const current = manifest();
+  const furniture = read(versionDir(current), current.files.furnitureIndex);
+  const astro = read("dist", "furniture/search/index.json");
+  assert.deepEqual(furniture.map(({ id, filterValues }) => [id, filterValues]),
+    astro.map(row => [row[0], { subcategory: row[9], color: row[10], material: row[11] }]));
+  assert.ok(furniture.some(({ filterValues }) => filterValues.subcategory.split("、").includes("日用装饰")));
+  assert.ok(furniture.some(({ filterValues }) => filterValues.material.split("、").includes("纸质")));
+  assert.ok(furniture.some(({ filterValues }) => filterValues.color.includes("、")));
+});
+
+test("家装候选保留主题标签和最低正价，先比较匹配数量再比较价格", () => {
+  const current = manifest();
+  const { plans, items, candidates } = read(versionDir(current), current.files.decoration);
+  const prices = new Map();
+  for (const { itemId, rawField10: price } of read("public/data", "shop.json").rows) {
+    if (price > 0 && price < (prices.get(itemId) ?? Infinity)) prices.set(itemId, price);
+  }
+  assert.ok(Object.values(items).some(item => item.shopPrice && item.themeTags?.length));
+  for (const item of Object.values(items)) assert.equal(item.shopPrice, prices.get(item.id), item.name);
+  assert.ok(plans.some(({ theme, requirements }) => theme.length > 1 && requirements.some(({ candidateKey }) =>
+    decorationChoices(candidates[candidateKey] ?? [], items, theme).some(choice => choice.status.label === "部分符合要求"))));
+
+  const sample = {
+    1: { name: "木椅", themeTags: ["木制"], shopPrice: 40 },
+    2: { name: "绿木椅", themeTags: ["绿色", "木制"], shopPrice: 1200 },
+    3: { name: "绿木灯", themeTags: ["绿色", "木制"], shopPrice: 100 },
+    4: { name: "木桌", themeTags: ["木制"] },
+    5: { name: "玻璃灯", themeTags: ["玻璃"], shopPrice: 10 },
+    6: { name: "木灯", themeTags: ["木制"], shopPrice: 40 },
+  };
+  const ids = [2, 6, 5, 4, 3, 1];
+  const choices = decorationChoices(ids, sample, ["绿色", "木制"]);
+  assert.deepEqual(choices.map(({ value }) => value), [3, 2, 6, 1, 4, 5]);
+  assert.deepEqual(choices.map(({ status }) => status.label), [
+    "完全符合要求", "完全符合要求", "部分符合要求", "部分符合要求", "部分符合要求", "不符合要求",
+  ]);
+  assert.equal(choices[1].pickerLabel, "绿木椅 · 完全符合要求 · 1,200 碎钱");
+  assert.equal(choices[4].price, undefined);
+  assert.deepEqual(decorationChoices(ids, sample, []).map(({ value, status }) => [value, status]),
+    [5, 6, 1, 3, 2, 4].map(id => [id, undefined]));
+});
+
+test("发布数据边界与格连商店视图模型", async () => {
+  const files = await outputFiles("dist-h5");
+  assert.deepEqual(privateOutputFiles(files), []);
+  for (const path of sourceOnlyFiles) assert.ok(!existsSync(join("dist-h5", path)), path);
+  const current = manifest();
+  const shop = read(versionDir(current), current.files.shop);
+  assert.deepEqual(Object.keys(shop).sort(), ["groups", "products", "shelves"]);
+  assert.ok(shop.products.some(product => product.offers.some(offer => offer.conditions.length)));
+  assert.doesNotMatch(JSON.stringify(shop), /"(?:evidence|rawField10|itemFallbacks|cond17|cond23|parameterRaw|conditionTree)"\s*:/);
+});
+
+test("图片引用有资源可用，原包纹理标识与旧站一致", async t => {
+  const [h5, astro] = await Promise.all([compareDataImages("dist-h5"), auditDataImages("dist")]);
+  assert.ok(h5.checked > 0);
+  assert.deepEqual(h5.clientPaths, astro.clientPaths);
+  t.diagnostic(`H5 检查 ${h5.checked} 个发布图片路径，${h5.missing.length} 断图；` +
+    `${h5.clientPaths.size} 个原包纹理标识同 Astro，旧站有 ${astro.missing.length} 个缺失的发布图片路径。`);
+  assert.deepEqual(h5.newMissing, []);
+});
+
+test("稀疏检出按当前版本对照 Astro 的 JSON 和 HTML，仍拒绝新增断图", async t => {
+  const directory = mkdtempSync("dist-h5-image-audit-");
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const output = join(directory, "h5");
+  const baseline = join(directory, "astro");
+  const current = "data/v/aaaaaaaaaa/guides/decoration.json";
+  const previous = "data/v/bbbbbbbbbb/guides/decoration.json";
+  for (const dir of [dirname(join(output, current)), dirname(join(output, previous)), join(baseline, "data"), join(baseline, "guides", "other")]) {
+    mkdirSync(dir, { recursive: true });
+  }
+  const json = (dir, path, value) => writeFileSync(join(dir, path), JSON.stringify(value));
+  json(output, "data/manifest.json", { hash: "aaaaaaaaaa" });
+  json(output, current, ["assets/tracked.png", "assets/from-data.png", "assets/from-page.png", "assets/new.png"]);
+  json(output, previous, ["assets/previous.png"]);
+  json(baseline, "data/legacy.json", ["assets/from-data.png"]);
+  writeFileSync(join(baseline, "guides/other/index.html"), '<img src="/assets/from-page.png.webp">');
+
+  const sparse = new Map([["assets/tracked.png", true]]);
+  const result = await compareDataImages(output, baseline, undefined, sparse);
+  assert.equal(result.checked, 4);
+  assert.deepEqual(result.newMissing, [["assets/new.png", current]]);
+  const complete = await compareDataImages(output, baseline, undefined, new Map([["assets/tracked.png", false]]));
+  assert.deepEqual(complete.newMissing, complete.missing);
+});
+
+test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索", () => {
+  const current = manifest();
+  const index = read(versionDir(current), current.files.searchIndex);
+  const kinds = new Set(index.map(({ kind }) => kind));
+  for (const kind of ["creature", "recipe", "other-food", "furniture", "furniture-set", "appearance", "appearance-set",
+    "crop", "crop-variant", "flower", "growth-chain", "gathering", "neighbor", "achievement", "event", "redeem-code",
+    "world-activity", "world-island", "shop", "starsea-island", "page", "actions", "design-cards", "titles",
+    "avatars", "bazaar-shop", "loomix-shopping", "gift-boxes", "ground-designs", "planet-decorations", "building-blueprints"]) assert.ok(kinds.has(kind), kind);
+  assert.equal(new Set(index.map(({ id, kind }) => `${kind}/${id}`)).size, index.length);
+  for (const { id, name, py, href, uniPath } of index) {
+    assert.ok(id && name && typeof py === "string");
+    assert.ok(href.startsWith("/") && uniPath.startsWith("/pages/"));
+  }
+  assert.ok(index.filter(entry => entry.kind === "recipe").every(entry => /^\/cooking\/#recipe-\d+$/.test(entry.href)));
+  assert.equal(index.find(({ href }) => href === "/guides/cooking-value/")?.name, "烹饪菜肴");
+  const islands = index.filter(entry => entry.kind === "starsea-island");
+  assert.equal(islands.length, 85);
+  for (const { id, href, uniPath } of islands) {
+    assert.equal(href, "/starsea-travel/islands/#island-" + id);
+    assert.equal(uniPath, "/pages/starsea-travel/islands#island-" + id);
+  }
+  const koi = index.find(({ kind, id }) => kind === "creature" && id === 41001);
+  assert.equal(koi.name, "三色锦鲤");
+  assert.equal(koi.displayNumber, 1);
+  assert.equal(koi.href, "/creatures/41001/");
+  assert.equal(koi.uniPath, "/pages/creatures/detail?id=41001");
+  for (const query of ["sj", "jinli", "ssjl", "sansejinli"]) {
+    assert.ok(index.filter(({ py }) => py.includes(query)).includes(koi), query);
+  }
+});
+
+test("独立构建支持自定义输出、稳定哈希和旧版本保留窗口", t => {
+  const output = mkdtempSync(join("apps/uni/dist", "stage2-"));
+  t.after(() => rmSync(output, { recursive: true }));
+  const build = (...args) => execFileSync(process.execPath, ["scripts/build-wiki-data.mjs", "--out", output, ...args]);
+  build();
+  const first = read(output, "manifest.json");
+  assert.deepEqual(first, manifest());
+  for (const file of publishedDataFiles) assert.deepEqual(readFileSync(join(output, file)), readFileSync(join("public/data", file)));
+  for (const [hash, time] of [["1111111111", 1000], ["2222222222", 2000]]) {
+    const directory = join(output, "v", hash);
+    mkdirSync(directory);
+    utimesSync(directory, time, time);
+  }
+  build();
+  assert.deepEqual(read(output, "manifest.json"), first);
+  assert.deepEqual(readdirSync(join(output, "v")).sort(), ["2222222222", first.hash].sort());
+  build("--keep-previous", "0");
+  assert.deepEqual(readdirSync(join(output, "v")), [first.hash]);
+});

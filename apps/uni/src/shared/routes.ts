@@ -1,0 +1,201 @@
+import { supplementalCatalogs } from "../../../../src/lib/supplemental-catalogs.ts";
+import { starseaListPath, starseaMapPath } from "../../../../src/lib/starsea-travel.ts";
+
+export const homePage = "/pages/index/index";
+export const notFoundPage = "/pages/errors/not-found";
+export const legacyOrigin = "https://xbgd.pid.im";
+
+interface Route {
+  web: string;
+  uni: string;
+  param?: "id" | "page";
+  view?: string;
+  incomingOnly?: true;
+}
+
+export const stage3Routes: Route[] = [
+  { web: "/", uni: homePage },
+  { web: "/404.html", uni: notFoundPage },
+  ...["creatures", "shop"].map(kind => ({ web: `/${kind}/page/:page/`, uni: `/pages/${kind}/index`, param: "page" as const })),
+  ...["creatures", "neighbors"].flatMap(kind => [
+    { web: `/${kind}/`, uni: `/pages/${kind}/index` },
+    { web: `/${kind}/:id/`, uni: `/pages/${kind}/detail`, param: "id" as const },
+  ]),
+  ...["furniture", "appearance"].flatMap(kind => [
+    { web: `/${kind}/page/:page/`, uni: `/pages/${kind}/index`, param: "page" as const },
+    { web: `/${kind}/`, uni: `/pages/${kind}/index` },
+    { web: `/${kind}/sets/`, uni: `/pages/${kind}/sets` },
+    { web: `/${kind}/sets/:id/`, uni: `/pages/${kind}/set-detail`, param: "id" as const },
+  ]),
+  { web: "/gardening/", uni: "/pages/gardening/index" },
+  { web: "/gardening/crops/", uni: "/pages/gardening/crops" },
+  { web: "/gardening/flowers/", uni: "/pages/gardening/flowers" },
+  { web: "/gardening/flowers/crossbreeding/", uni: "/pages/gardening/crossbreeding" },
+  { web: "/gardening/chains/", uni: "/pages/gardening/chains" },
+  { web: "/gathering/all/", uni: "/pages/gathering/index", view: "all" },
+  { web: "/gathering/", uni: "/pages/gathering/index" },
+  { web: "/achievements/", uni: "/pages/achievements/index" },
+  { web: "/world/", uni: "/pages/world/index" },
+  { web: "/cooking/", uni: "/pages/cooking/index" },
+  { web: "/mutual/", uni: "/pages/mutual/index" },
+  { web: "/guides/cooking-value/", uni: "/pages/guides/cooking-value" },
+  { web: "/guides/decoration/", uni: "/pages/guides/decoration" },
+  { web: starseaMapPath, uni: "/pages/starsea-travel/index" },
+  { web: starseaListPath, uni: "/pages/starsea-travel/islands" },
+  { web: "/gardening/cultivation/", uni: "/pages/gardening/cultivation" },
+  { web: "/actions/", uni: "/pages/actions/index" },
+  { web: "/design-cards/", uni: "/pages/design-cards/index" },
+  { web: "/bazaar-shop/", uni: "/pages/bazaar-shop/index" },
+  { web: "/loomix-shopping/", uni: "/pages/loomix-shopping/index" },
+  ...supplementalCatalogs.map(({ kind }) => ({ web: `/${kind}/`, uni: "/pages/catalog/supplemental", view: kind })),
+  { web: "/shop/", uni: "/pages/shop/index" },
+  { web: "/mutual/crops/", uni: "/pages/mutual/crops" },
+  { web: "/mutual/shop/", uni: "/pages/mutual/shop" },
+  { web: "/creatures/weather/", uni: "/pages/creatures/index", incomingOnly: true },
+];
+
+const routeTable = stage3Routes;
+const paramPattern = { id: "[0-9]+", page: "[0-9]+|all" };
+
+export const creatureIndexPage = "/pages/creatures/index";
+export const creatureDetailPage = "/pages/creatures/detail";
+export const creatureIndexUrl = "/creatures/";
+export const creatureDetailUrl = (id: string | number) => `/creatures/${id}/`;
+export const creaturePage = (id: string | number) => `${creatureDetailPage}?id=${id}`;
+
+export function splitHref(href: string) {
+  const hashAt = href.indexOf("#");
+  const hash = hashAt < 0 ? "" : href.slice(hashAt);
+  const address = hash ? href.slice(0, hashAt) : href;
+  const queryAt = address.indexOf("?");
+  return {
+    path: queryAt < 0 ? address : address.slice(0, queryAt),
+    pairs: queryAt < 0 ? [] : address.slice(queryAt + 1).split("&").filter(Boolean),
+    hash,
+  };
+}
+
+function decode(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function queryPair(pair: string): [string, string] {
+  pair = pair.replace(/\+/g, " ");
+  const pos = pair.indexOf("=");
+  return pos < 0 ? [decode(pair), ""] : [decode(pair.slice(0, pos)), decode(pair.slice(pos + 1))];
+}
+
+export function webLocation(href: string) {
+  const { path, pairs, hash } = splitHref(href);
+  const query: Record<string, string[]> = Object.create(null);
+  for (const pair of pairs) {
+    const [key, value] = queryPair(pair);
+    (query[key] ??= []).push(value);
+  }
+  return { path, query, hash };
+}
+
+function joinHref(path: string, pairs: string[], hash: string) {
+  return path + (pairs.length ? "?" + pairs.join("&") : "") + hash;
+}
+
+export function resolveLegacyPath(href: string) {
+  const { path, pairs, hash } = splitHref(href);
+  const normalized = path.replace(/\/$/, "") || "/";
+  for (const { web, uni, param, view } of routeTable) {
+    const pattern = web.replace(/\/$/, "") || "/";
+    if (!param && pattern === normalized) {
+      return joinHref(uni, view ? [`view=${view}`, ...pairs.filter(pair => queryPair(pair)[0] !== "view")] : pairs, hash);
+    }
+    if (!param) continue;
+    const value = new RegExp(`^${pattern.replace(":" + param, `(${paramPattern[param]})`)}$`).exec(normalized)?.[1];
+    if (value) return joinHref(uni, [`${param}=${value}`, ...pairs.filter(pair => queryPair(pair)[0] !== param)], hash);
+  }
+}
+
+export function toLegacyUrl(uniPath: string) {
+  const { path, pairs, hash } = splitHref(uniPath);
+  for (const { web, uni, param, view, incomingOnly } of routeTable) {
+    if (path !== uni || incomingOnly) continue;
+    if (view) {
+      if (pairs.map(queryPair).find(([key]) => key === "view")?.[1] === view) {
+        return joinHref(web, pairs.filter(pair => queryPair(pair)[0] !== "view"), hash);
+      }
+      continue;
+    }
+    if (!param) return joinHref(web, pairs, hash);
+    const value = pairs.map(queryPair).find(([key]) => key === param)?.[1];
+    if (value && new RegExp(`^(?:${paramPattern[param]})$`).test(value)) {
+      return joinHref(web.replace(":" + param, value), pairs.filter(pair => queryPair(pair)[0] !== param), hash);
+    }
+  }
+}
+
+export function pageOptions(options?: Record<string, string | undefined>) {
+  // #ifdef H5
+  const { pathname, search, hash } = window.location;
+  const { pairs } = splitHref(resolveLegacyPath(pathname + search + hash) ?? pathname + search + hash);
+  return { ...options, ...Object.fromEntries(pairs.map(queryPair)), anchor: decode(hash.slice(1)) };
+  // #endif
+  // #ifndef H5
+  return Object.fromEntries(Object.entries(options ?? {}).map(([key, value]) => [key, value && decode(value)]));
+  // #endif
+}
+
+export function navigateToLegacy(href: string) {
+  const url = resolveLegacyPath(href);
+  if (url) return navigateToUni(url);
+  if (/^https:\/\//.test(href)) return openWeb(href);
+  return navigateToUni(notFoundPage);
+}
+
+export function navigateToUni(uniPath: string) {
+  const legacy = toLegacyUrl(uniPath);
+  if (!legacy) return;
+  // #ifdef H5
+  return pushWebPage(legacy);
+  // #endif
+  // #ifndef H5
+  const { path, pairs, hash } = splitHref(uniPath);
+  const query = pairs.map(queryPair);
+  if (hash) query.push(["anchor", decode(hash.slice(1))]);
+  return openMiniPage(joinHref(path, query.map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`), ""), path === homePage);
+  // #endif
+}
+
+// #ifdef H5
+let h5PageId = Date.now();
+
+function pushWebPage(href: string) {
+  const app = getApp() as {
+    $router: {
+      push(route: ReturnType<typeof webLocation> & { force: boolean; state: { __id__: number; __type__: string } }): Promise<unknown>;
+    };
+  };
+  return app.$router.push({
+    ...webLocation(href),
+    force: true,
+    // Uni-app 用历史记录中的页面 ID 区分同一组件的多次导航。
+    state: { __id__: ++h5PageId, __type__: "navigateTo" },
+  });
+}
+// #endif
+
+function openWeb(url: string) {
+  // #ifdef H5
+  window.location.assign(url);
+  // #endif
+  // #ifndef H5
+  return openMiniPage("/pages/web/index?url=" + encodeURIComponent(url));
+  // #endif
+}
+
+// #ifndef H5
+function openMiniPage(url: string, home = false) {
+  return home || getCurrentPages().length >= 10 ? uni.reLaunch({ url }) : uni.navigateTo({ url });
+}
+// #endif

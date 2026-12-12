@@ -6,11 +6,11 @@ import {
 } from "../../../src/lib/journal-backup.ts";
 import { HttpError, assertRateLimit, assertSameOrigin, checkRateLimit, cleanupRateLimits, clientIp, handle, isMarketDev, json } from "../../_lib/http.ts";
 import { ensureSchema } from "../../_lib/schema.ts";
+import { verifyMpSession, type MpSessionEnv } from "../../_lib/mp-session.ts";
 
-interface Env {
+interface Env extends MpSessionEnv {
   DB: D1Database;
   KV?: KVNamespace;
-  MARKET_DEV?: string;
   SLINK_ADMIN_TOKEN?: string;
   SLINK?: { fetch(url: string, options: RequestInit): Promise<Response> };
 }
@@ -25,15 +25,16 @@ const storageKey = (ref: string) => `journal-backup:${ref.slice(1)}`;
 type ShareContext = Pick<MarketContext, "request" | "waitUntil"> & { env: Env };
 
 export const onRequestPost = ({ request, env, waitUntil }: ShareContext): Promise<Response> => handle(async () => {
-  assertSameOrigin(request);
+  const session = await verifyMpSession(request, env);
+  if (!session) assertSameOrigin(request);
   const secret = env.SLINK_ADMIN_TOKEN;
   if (!secret) throw new HttpError(503, "SHORT_CONFIG", "分享码服务尚未配置令牌，可以使用导入链接");
   if (!request.body || Number(request.headers.get("content-length")) > MAX_TOKEN_LENGTH) {
     throw new HttpError(400, "INVALID_BACKUP", "压缩备份为空或超出容量");
   }
-  if (!isMarketDev(env)) {
+  if (session || !isMarketDev(env)) {
     await ensureSchema(env.DB);
-    assertRateLimit(await checkRateLimit(env.DB, `journal-share:${clientIp(request)}`));
+    assertRateLimit(await checkRateLimit(env.DB, `journal-share:${session?.subject ?? clientIp(request)}`));
     waitUntil(cleanupRateLimits(env.DB).catch(() => {}));
   }
 

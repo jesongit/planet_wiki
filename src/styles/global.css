@@ -257,8 +257,8 @@ textarea {
   top: 0;
   z-index: 60;
   background: var(--header-glass);
-  backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -5870,7 +5870,8 @@ body:has(dialog[open]) {
   width: min(100%, 23rem);
 }
 
-.backup-code-field > input {
+.backup-code-field > input,
+.backup-code-field > .backup-code-input {
   position: absolute;
   inset: 0;
   width: 100%;

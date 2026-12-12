@@ -1,4 +1,5 @@
 ---
+import "@/styles/market-dialog.css";
 import "@/styles/market-controls.css";
 // 互助频道发布弹窗的内容：kind="crops"（今日菜价）或 "shop"（格连商店）。
 // 外层 <dialog> 由页面提供（见 src/pages/mutual/*），这里沿用全站手账弹窗语言：
@@ -43,18 +44,6 @@ const personal = canShare || kind === "my-consignments";
 
 <style is:global>
   /* 发布弹窗：比全站 34rem 的手账弹窗略宽，容纳行式编辑器；移动端两侧各留约 14px */
-  dialog.market-dialog[data-panel] {
-    width: min(45rem, calc(100% - 1.75rem));
-    max-height: 85dvh;
-    color: var(--ink);
-  }
-
-  .market-dialog-body {
-    display: grid;
-    gap: 14px;
-    margin-top: 14px;
-  }
-
   .market-personal-heading {
     flex: 1;
     min-width: 0;
@@ -135,89 +124,6 @@ const personal = canShare || kind === "my-consignments";
   }
 
   /* 「历史填写」行（§6.1-3）：没有历史时整行隐藏 */
-  .market-history {
-    display: flex;
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px 6px;
-    margin-top: 9px;
-  }
-  .market-history-label {
-    font-size: 11px;
-    font-weight: 800;
-    color: var(--ink-muted);
-  }
-  .market-history-list {
-    display: flex;
-    flex: 1 1 200px;
-    flex-wrap: wrap;
-    gap: 5px;
-    min-width: 0;
-  }
-  .market-history-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 0 2px 0 4px;
-    border-radius: var(--radius-pill);
-    background: var(--paper-soft);
-    box-shadow: inset 0 0 0 1.5px var(--line-soft);
-  }
-  .market-history-tag,
-  .market-history-remove {
-    border: none;
-    background: transparent;
-    font-family: inherit;
-    cursor: pointer;
-  }
-  .market-history-tag {
-    padding: 3px 6px;
-    color: var(--ink-2);
-    font-size: 11.5px;
-    font-weight: 700;
-  }
-  .market-history-tag:hover {
-    color: var(--ink);
-  }
-  .market-history-remove {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    color: var(--ink-muted);
-    font-size: 10px;
-    line-height: 1;
-  }
-  .market-history-remove:hover {
-    background: var(--yellow-soft);
-    color: var(--ink);
-  }
-  /* 原生下拉（星系）：去掉系统外观，右侧留出箭头位置 */
-  select.market-input {
-    appearance: none;
-    padding-right: 34px;
-    cursor: pointer;
-  }
-
-  .market-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
-  .market-status {
-    flex: 1 1 100%;
-    margin: 0;
-    font-size: 12.5px;
-    color: var(--ink-2);
-  }
-  .market-status:empty {
-    display: none;
-  }
-
   /* 自己发布的内容：浅黄底 + 「我的」标签 */
   .market-mine-tag {
     background: var(--yellow);

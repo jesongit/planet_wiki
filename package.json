@@ -4,14 +4,22 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/build-wiki-data.mjs --astro",
     "preview": "astro preview",
-    "check": "astro check",
+    "check": "astro check && pnpm --filter @planet/uni exec tsc --noEmit",
+    "dev:astro": "astro dev --port 4322",
+    "preview:astro": "astro preview --port 4322",
+    "preview:functions": "wrangler pages dev dist --port 8789 --local",
     "preview:full": "node media_archive/local-workspace/scripts/preview-market.mjs",
     "seed:market": "node media_archive/local-workspace/scripts/market-seed.mjs",
     "sync:market": "node media_archive/local-workspace/scripts/market-sync-loop.mjs",
     "sync:market:once": "node media_archive/local-workspace/scripts/market-sync-once.mjs",
-    "test:functions": "node --test media_archive/local-workspace/functions/_lib/*.test.ts"
+    "test:functions": "node --test media_archive/local-workspace/functions/_lib/*.test.ts",
+    "dev:h5": "pnpm --filter @planet/uni exec uni -p h5 --port 5175 --strictPort",
+    "build:h5": "pnpm --filter @planet/uni exec uni build -p h5 --outDir dist/h5 && node scripts/build-web-static.mjs",
+    "build:mp-weixin": "pnpm --filter @planet/uni exec uni build -p mp-weixin --outDir ../../dist-mp-weixin",
+    "build:data": "node scripts/build-wiki-data.mjs",
+    "verify:output": "node scripts/verify-pages-output.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",

@@ -1,5 +1,5 @@
 import type { MarketContext } from "./types.ts";
-import { badRequest, clientIp, handle, json, notFound, readJsonBody } from "./http.ts";
+import { badRequest, handle, json, notFound, readJsonBody } from "./http.ts";
 import { sha256Hex } from "./crypto.ts";
 import { cropPeriod, shopPeriod } from "./period.ts";
 import { parseReportKey, parseTargetId } from "./ranking.ts";
@@ -9,7 +9,7 @@ import { prepareWriteNoCatalog } from "./pipeline.ts";
 
 export const handleReaction = (ctx: MarketContext, kind: "report" | "like"): Promise<Response> => handle(async () => {
   const action = kind === "report" ? "举报" : "点赞";
-  const { db } = await prepareWriteNoCatalog(ctx);
+  const { db, actor } = await prepareWriteNoCatalog(ctx);
   const body = (await readJsonBody(ctx.request)) as Record<string, unknown> | null;
   const postId = parseTargetId(body?.postId);
   if (!postId) throw badRequest({ code: "INVALID_FIELD", message: `${action}目标不正确`, field: "postId" });
@@ -20,7 +20,7 @@ export const handleReaction = (ctx: MarketContext, kind: "report" | "like"): Pro
     throw badRequest({ code: "INVALID_FIELD", message: `${action}状态不正确`, field: "active" });
   }
 
-  const ipHash = await sha256Hex(`ip:${clientIp(ctx.request)}`);
+  const ipHash = await sha256Hex(actor);
   const now = Date.now();
   const crop = cropPeriod(now).period;
   const shop = shopPeriod(now).period;
