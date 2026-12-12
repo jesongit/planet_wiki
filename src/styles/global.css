@@ -1194,7 +1194,7 @@ textarea {
 
 .section-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
@@ -7340,16 +7340,27 @@ body {
   overflow: hidden;
 }
 
-.staples-drawer > summary.staples-head {
+/* 折叠标题整行可点，不继承普通标题下方的段间距。 */
+.staples-drawer > summary.staples-head,
+.staples-drawer > button.staples-head,
+.staples-drawer > .staples-head[aria-expanded] {
   list-style: none;
   cursor: pointer;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
   padding: 9px 14px;
   margin: 0;
+  border: 0;
+  background: transparent;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 7px;
+  font-family: inherit;
   font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
 }
 
 .staples-drawer > summary.staples-head::-webkit-details-marker {

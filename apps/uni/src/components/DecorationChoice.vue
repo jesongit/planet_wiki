@@ -88,7 +88,11 @@ const labels = computed(() => ["未选择", ...props.options.map(option => optio
 .design-picker.has-selection :deep(.market-combo-input) { padding-right: 3.1rem; }
 .design-control {
   position: absolute; inset: 0 0 0 auto; width: 1.5rem;
+  display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; line-height: 1;
   background: transparent; border: 0; color: var(--ink-muted); font-size: 1rem; cursor: pointer;
+}
+.design-control::after {
+  border: 0;
 }
 .design-clear { right: 1.5rem; }
 .design-picker :deep(.market-combo-option) { min-height: 34px; font-size: .95rem; }
