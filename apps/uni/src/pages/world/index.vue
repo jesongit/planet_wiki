@@ -258,6 +258,12 @@ onLoad(options => {
   /* #ifndef H5 */
   .chapter-print .chapter-image { height: 76px; }
   .world-creature-list .pill-icon { width: 22px; height: 22px; }
+  /* 手机每行只有一个频道，频道内的商品并排展示。 */
+  @media (max-width: 560px) {
+    .world-tv .tv-channel-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; padding: 10px; }
+    .tv-channel-card .wiki-heading { grid-column: 1 / -1; }
+    .tv-channel-card .wiki-list-row { min-width: 0; word-break: break-all; }
+  }
   /* #endif */
   .season-chapter-card { scroll-margin-top: 5rem; }
   .world-task-list {

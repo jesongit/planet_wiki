@@ -29,7 +29,6 @@
 .market-filters .filter-search-row { min-width: 0; flex-wrap: wrap; }
 .market-filters .filter-search-box { flex: 1 1 180px; min-width: 0; }
 .shop-seed-checklist .staples-head { min-height: 40px; padding: 0 14px; }
-.shop-seed-checklist .shop-seed-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .shop-seed-checklist .entry-icon-btn.active, .market-consignment-shiny.active { background: var(--yellow); color: #493c2e; }
 .market-legend-item .inside, .market-quote-row.inside, .market-dialog .market-chip-inside.active,
 .market-dialog .personal-shop-chips.inside .market-chip { background: var(--market-inside-bg, #e9dcf0); }

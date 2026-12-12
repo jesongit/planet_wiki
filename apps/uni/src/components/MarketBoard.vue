@@ -601,9 +601,21 @@ function sharePersonalMarket() {
   .shop-seed-group .market-subtitle { margin: 0 0 6px; font-size: .95rem; }
   .shop-seed-row {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 184px), 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
   }
+  .shop-seed-card .seed-name { min-width: 0; white-space: normal; word-break: break-all; }
+  @media (min-width: 540px) {
+    .shop-seed-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 740px) {
+    .shop-seed-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  /* #ifdef H5 */
+  @media (min-width: 901px) {
+    .shop-seed-row { grid-template-columns: repeat(auto-fill, minmax(min(100%, 184px), 1fr)); gap: 8px; }
+  }
+  /* #endif */
   .shop-seed-card {
     display: flex;
     align-items: center;
