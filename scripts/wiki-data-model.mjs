@@ -296,7 +296,11 @@ function supplementalData() {
   }
   return {
     ...Object.fromEntries(supplementalCatalogs.map(({ kind }) => [kind,
-      load(kind).map(item => ({ ...item, anchor: supplementalEntryId(item.id) })),
+      load(kind).map(({ planting, ...item }) => ({
+        ...item,
+        anchor: supplementalEntryId(item.id),
+        planting: kind === "ground-designs" && item.category === "路面" ? planting : undefined,
+      })),
     ])),
     actions: load("actions").map(item => ({
       ...item, anchor: "action-" + item.id,

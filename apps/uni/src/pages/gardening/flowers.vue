@@ -90,7 +90,7 @@ onLoad(options => {
       <!-- #ifdef H5 -->
       <h1 class="sr-only">花卉图鉴</h1>
       <CatalogFilters v-model:query="keyword" v-model:values="filters" kind="flowers" :cards="cards" :total="cards.length" :shown="results.length">
-        <template #tools><WikiLink href="/gardening/cultivation/#flower-routes" class="filter-quick-link flower-route-link">杂交路线 →</WikiLink></template>
+        <template #tools><WikiLink href="/gardening/cultivation/#flower-routes" class="filter-quick-link guide-quick-link">杂交路线</WikiLink></template>
         <WikiPager :page="page" :pages="pages" :total="results.length" top @change="page = $event" />
       </CatalogFilters>
       <text v-if="!flowers" role="status">{{ failed ? '花卉数据加载失败' : '正在读取花卉图鉴…' }}</text>
@@ -107,8 +107,11 @@ onLoad(options => {
         <WikiLink href="/gardening/" class="wiki-link">← 种植总览</WikiLink>
         <text class="page-title wiki-title" role="heading" aria-level="1">花卉图鉴</text>
         <text v-if="flowers" class="wiki-muted">图鉴进度 {{ scoped.filter(marked).length }} / {{ scoped.length }}</text>
-        <SearchField v-model="draft" input-class="wiki-input input-box" label="搜索花卉"
-          placeholder="搜索花株、花苞、花材或来源" @submit="keyword = $event" />
+        <view class="filter-search-row">
+          <SearchField v-model="draft" class="filter-search-box" input-class="wiki-input input-box" label="搜索花卉"
+            placeholder="搜索花株、花苞、花材或来源" @submit="keyword = $event" />
+          <WikiLink href="/gardening/cultivation/#flower-routes" class="filter-quick-link guide-quick-link">杂交路线</WikiLink>
+        </view>
         <view class="wiki-row">
           <FilterPicker v-model="species" label="品种" :options="options.species" />
           <FilterPicker v-model="color" label="颜色" :options="options.color" />
@@ -120,7 +123,6 @@ onLoad(options => {
       <view id="layouts" class="detail-sheet layouts-body wiki-stack">
         <text class="wiki-heading" role="heading" aria-level="2">花卉种植技巧</text>
         <text class="wiki-muted">{{ flowerGrowingGuide[0] }}{{ flowerGrowingGuide[2] }}</text>
-        <WikiLink href="/gardening/cultivation/#flower-routes" class="wiki-link">查看花卉杂交路线 →</WikiLink>
       </view>
       <text role="status" class="wiki-muted">{{ failed ? "花卉数据加载失败" : flowers ? `${results.length} / ${flowers.length} 条` : "正在读取花卉图鉴…" }}</text>
       <view class="grid compact-grid">
@@ -137,7 +139,3 @@ onLoad(options => {
       <WikiPager :page="page" :pages="pages" :total="results.length" @change="page = $event" />
   </WikiShell>
 </template>
-
-<style scoped>
-.filter-quick-link.flower-route-link { align-items: center; border-color: #5933a1; background: #6f42bb; color: #fff; box-shadow: 0 2px 6px rgb(76 38 143 / 25%); }
-</style>

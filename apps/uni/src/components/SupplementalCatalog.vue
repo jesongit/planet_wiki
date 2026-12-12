@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, ref, watch } from "vue";
+import { names } from "../../../../src/lib/filter-config";
 import { sections } from "../../../../src/lib/navigation";
-import type { CatalogSource, SupplementalCatalogEntry, SupplementalCatalogKind } from "../../../../src/lib/supplemental-catalogs";
+import { groundPlantingOrder, type CatalogSource, type SupplementalCatalogEntry, type SupplementalCatalogKind } from "../../../../src/lib/supplemental-catalogs";
 import { asset } from "../shared/assets";
 import { loadVersionedData } from "../shared/data";
 import { scrollToAnchor } from "../shared/links";
@@ -39,6 +40,7 @@ const rows = ref<Entry[]>([]);
 const keyword = ref("");
 const draft = ref(keyword.value);
 const category = ref("");
+const planting = ref("");
 const group = ref("");
 const quality = ref("");
 const filters = ref<Record<string, string>>({});
@@ -53,7 +55,10 @@ const size = computed(() => {
 });
 const href = computed(() => "/" + props.kind + "/");
 const filterKind = computed(() => props.kind === "loomix-shopping" ? "tv-shopping" : props.kind);
-const cards = computed(() => rows.value.map(row => ({ category: row.category, set: row.group, quality: row.quality?.label })));
+const printSet = (row: Entry) => row.category === "印花" ? row.group : undefined;
+const cards = computed(() => rows.value.map(row => ({
+  category: row.category, planting: row.planting, set: printSet(row), quality: row.quality?.label,
+})));
 const title = computed(() => sections.find(([, path]) => path === href.value)?.[0]);
 function cardId(anchor: string) {
   // #ifdef H5
@@ -64,7 +69,8 @@ function cardId(anchor: string) {
   // #endif
 }
 const tracksCollection = computed(() => ["actions", "design-cards", "titles"].includes(props.kind));
-const groups = computed(() => [...new Set(rows.value.flatMap(item => item.category === "印花" && item.group ? [item.group] : []))]);
+const plantings = computed(() => groundPlantingOrder.filter(option => rows.value.some(row => row.planting === option)));
+const groups = computed(() => [...new Set(rows.value.flatMap(item => printSet(item) || []))]);
 const qualities = computed(() => [...new Set(rows.value.flatMap(item => item.quality ? [item.quality.label] : []))]);
 const categories = computed(() => [...new Set(rows.value.map(item => item.category).filter(Boolean))]);
 const results = computed(() => {
@@ -72,11 +78,12 @@ const results = computed(() => {
   const [field, dir] = (filters.value.sort ?? "").split(":");
   const direction = dir === "desc" ? -1 : 1;
   const matched = rows.value.filter(row => (!category.value || row.category === category.value)
-    && (!group.value || (row.category === "印花" && row.group === group.value))
+    && (!group.value || printSet(row) === group.value)
     && (!quality.value || row.quality?.label === quality.value)
     && facetMatches(filters.value.category, row.category)
+    && facetMatches(filters.value.planting || planting.value, row.planting)
     && facetMatches(filters.value.quality, row.quality?.label)
-    && facetMatches(filters.value.set, row.group)
+    && facetMatches(filters.value.set, printSet(row))
     && (!filters.value.collect || facetMatches(filters.value.collect, isCollected(props.kind, row.id) ? "done" : "missing"))
     && matchesTerms(terms, row.id, row.itemId, row.offerId, row.name, row.en, row.desc, row.source, row.group, row.relatedLabel,
       ...row.sources?.map(source => source.text) ?? [], ...row.rewards?.map(reward => reward.name) ?? []));
@@ -86,7 +93,7 @@ const results = computed(() => {
   return matched;
 });
 const visible = computed(() => results.value.slice((page.value - 1) * size.value, page.value * size.value));
-watch([keyword, category, group, quality, filters], () => { page.value = 1; }, { flush: "sync" });
+watch([keyword, category, planting, group, quality, filters], () => { page.value = 1; }, { flush: "sync" });
 
 watch(() => props.kind, async kind => {
   if (!kind) return;
@@ -129,6 +136,7 @@ function go(next: number) {
             <CatalogPrice v-if="item.price !== undefined" :value="item.price" :currency="item.currency" />
             <span v-if="item.channel" class="tag tag-xs tag-blue">{{ item.channel }}</span>
             <span v-if="item.price !== undefined || item.group" class="tag tag-xs tag-purple">{{ item.group || item.category }}</span>
+            <span v-if="item.planting" class="tag tag-xs">{{ item.planting }}</span>
             <span v-if="kind === 'design-cards' && item.relatedLabel" class="tag tag-xs tag-blue">{{ item.relatedLabel }}</span>
             <span v-if="item.source" class="tag tag-xs tag-green catalog-source-tag">{{ item.source }}</span>
             <WikiLink v-if="!item.source && item.relatedLabel && item.relatedHref && !['design-cards', 'bazaar-shop'].includes(kind)"
@@ -163,6 +171,7 @@ function go(next: number) {
         </view>
         <view class="wiki-row">
           <FilterPicker v-if="categories.length > 1" v-model="category" label="分类" :options="categories" />
+          <FilterPicker v-if="plantings.length > 1" v-model="planting" :label="names.planting" :options="plantings" />
           <FilterPicker v-if="groups.length" v-model="group" label="印花套组" :options="groups" />
           <FilterPicker v-if="qualities.length" v-model="quality" label="品质" :options="qualities" />
         </view>
@@ -171,7 +180,7 @@ function go(next: number) {
       <view class="grid compact-grid">
         <CatalogCard v-for="item in visible" :id="cardId(item.anchor)" :key="item.anchor" :name="item.name" :icon="item.icon"
           :sub="item.en" :tier="item.quality?.tier" :tier-label="item.quality?.label"
-          :tags="[item.category, item.group, item.channel].filter((tag): tag is string => Boolean(tag))" tags-in-header>
+          :tags="[item.category, item.group, item.channel, item.planting].filter((tag): tag is string => Boolean(tag))" tags-in-header>
           <template v-if="tracksCollection" #actions><CollectButton :kind="kind" :id="item.id" /></template>
           <view v-if="item.desc || item.source || item.sources?.length || item.relatedHref || item.price !== undefined || item.rewards?.length" class="catalog-card-details">
             <text v-if="item.desc" class="card-desc">{{ item.desc }}</text>

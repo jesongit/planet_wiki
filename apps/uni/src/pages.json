@@ -134,7 +134,7 @@
     },
     {
       "path": "pages/guides/cooking-value",
-      "style": { "navigationBarTitleText": "菜价计算" }
+      "style": { "navigationBarTitleText": "烹饪菜肴" }
     },
     {
       "path": "pages/guides/decoration",

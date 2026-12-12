@@ -82,6 +82,22 @@ html[data-theme="night"] { color-scheme: dark; }
 .wiki-shell .filter-bar .wiki-input { background: var(--paper-soft); border-radius: 999px; }
 .wiki-shell .filter-bar .wiki-input:focus-within { background: var(--paper-card); }
 .wiki-shell .filter-bar .page-title { margin: 0; }
+.filter-quick-link.guide-quick-link {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #5933a1;
+  background: #6f42bb;
+  color: #fff;
+  box-shadow: 0 2px 6px rgb(76 38 143 / 25%);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.filter-quick-link.guide-quick-link:hover,
+.filter-quick-link.guide-quick-link:focus-visible {
+  border-color: #48227e;
+  background: #573096;
+}
+.guide-quick-link:focus-visible { outline: 2px solid var(--purple-ink); outline-offset: 2px; }
 .wiki-shell .bottom-brand-sub { font-size: .72rem; opacity: .75; font-weight: 400; }
 .wiki-shell .footer-links { display: flex; flex-wrap: wrap; gap: 7px 14px; }
 .wiki-shell .footer-links a, .wiki-shell .footer-links view { color: inherit; }

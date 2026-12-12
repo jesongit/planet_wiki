@@ -105,12 +105,12 @@ onLoad(async options => {
 <template>
   <WikiShell active="/guides/cooking-value/">
     <!-- #ifdef H5 -->
-    <h1 class="sr-only">菜价计算</h1>
+    <h1 class="sr-only">烹饪菜肴</h1>
     <CatalogFilters v-model:query="keyword" v-model:values="filters" kind="cooking-value" :cards="cards" :total="rows.length" :shown="results.length">
       <WikiPager :page="page" :pages="pages" :total="results.length" top @change="page = $event" />
     </CatalogFilters>
     <p v-if="status" class="wiki-muted">{{ status }}</p>
-    <section v-else class="cooking-calculator" aria-label="菜价计算器">
+    <section v-else class="cooking-calculator" aria-label="烹饪菜肴收益计算">
       <div class="calculator-table-scroll" tabindex="0" role="region" aria-label="菜谱性价比表">
         <table class="calculator-table">
           <thead><tr><th v-for="heading in ['菜品', '熟练度等级', '菜品价格', '卖出利润', '食用性价比', '菜谱信息', '食材列表']"
@@ -169,7 +169,7 @@ onLoad(async options => {
     <!-- #endif -->
     <!-- #ifndef H5 -->
     <view class="wiki-stack">
-      <h1 class="sr-only">菜价计算</h1>
+      <h1 class="sr-only">烹饪菜肴</h1>
       <view class="toolbar filter-panel">
         <view class="filter-search-row">
           <SearchField v-model="draft" class="filter-search-box" label="搜索菜名或编号" @submit="keyword = $event" />

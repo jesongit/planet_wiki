@@ -39,7 +39,6 @@ let anchor = "";
 const owner = getCurrentInstance()?.proxy;
 const open = ref(0);
 const foodsOpen = ref(false);
-const pantryOpen = ref(false);
 const page = ref(1);
 const pageSize = 48;
 const difficulty = ref("");
@@ -61,11 +60,6 @@ const facets = (recipe: Recipe) => ({
   effects: [...new Set(effects(recipe).map(name => name.split(/\s+/)[0]))].join("、") || "无效果", clientTierCn: recipe.clientTierCn,
 });
 const cards = computed(() => recipes.value.map(facets));
-const pantry = computed(() => {
-  const items = new Map(recipes.value.flatMap(recipe => recipe.ingredients.flatMap(slot => slot.options))
-    .filter(item => !item.candidate && item.source !== "来源待补录").map(item => [item.itemId, item]));
-  return [...items.values()].sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
-});
 const star = asset("official/star-brown.png");
 
 const progress = computed(() => {
@@ -105,8 +99,11 @@ const visible = computed(() => {
 });
 const foods = computed(() => [...data.value?.otherFoods ?? []].sort((a, b) => b.points - a.points));
 
+const dishStyles = (recipe: Recipe) => recipe.dishTags?.join("、") || recipe.category;
+
 function tags(recipe: Recipe) {
-  return [recipe.category, recipe.appliance, qualityLabel(recipe)].filter((tag): tag is string => Boolean(tag));
+  return [dishStyles(recipe), recipe.appliance, recipe.dishTagsMeatVeg?.join("、"), qualityLabel(recipe), recipe.taste]
+    .filter((tag): tag is string => Boolean(tag));
 }
 
 async function load() {
@@ -139,18 +136,9 @@ onLoad(options => {
       <h1 class="sr-only">烹饪菜谱</h1>
       <!-- #ifdef H5 -->
       <CatalogFilters id="cooking-filters" v-model:query="keyword" v-model:values="filters" kind="cooking" :cards="cards" :total="recipes.length" :shown="visible.length">
-        <template #tools><WikiLink href="/guides/cooking-value/" class="filter-quick-link cooking-price-link">菜价计算 →</WikiLink></template>
+        <template #tools><WikiLink href="/guides/cooking-value/" class="filter-quick-link guide-quick-link">烹饪菜肴</WikiLink></template>
         <WikiPager :page="page" :pages="Math.ceil(visible.length / pageSize)" :total="visible.length" top @change="go" />
       </CatalogFilters>
-      <details v-if="data" class="staples-drawer cooking-staples" @toggle="pantryOpen = ($event.target as HTMLDetailsElement).open">
-        <summary class="staples-head"><img class="official-star-bullet" :src="star" alt="" /><strong>材料来源速查</strong><span class="staples-toggle-hint">展开/收起 ▾</span></summary>
-        <div v-if="pantryOpen" class="staples-grid">
-          <div v-for="item in pantry" :key="item.itemId" class="staple-mini-card">
-            <span v-if="item.icon" class="thumb-box thumb-sm"><img :src="asset(item.icon)" alt="" loading="lazy" /></span>
-            <div><strong>{{ item.name }}</strong><p>{{ item.source }}</p></div>
-          </div>
-        </div>
-      </details>
       <details v-if="foods.length" id="other-food-stamina" class="staples-drawer other-food-drawer" :open="foodsOpen || undefined">
         <summary class="staples-head"><img class="official-star-bullet" :src="star" alt="" /><strong>其他食物恢复力气</strong><span class="staples-toggle-hint">展开/收起 ▾</span></summary>
         <div class="staples-grid">
@@ -167,7 +155,7 @@ onLoad(options => {
         <view class="filter-search-row">
           <SearchField v-model="draft" class="filter-search-box" label="搜索菜谱"
             placeholder="搜索菜谱名称、英文名或 ID" @submit="keyword = $event" />
-          <WikiLink href="/guides/cooking-value/" class="filter-quick-link">菜价计算 →</WikiLink>
+          <WikiLink href="/guides/cooking-value/" class="filter-quick-link guide-quick-link">烹饪菜肴</WikiLink>
         </view>
         <view class="wiki-row">
           <FilterPicker v-model="category" label="分类" :options="categories" />
@@ -193,10 +181,10 @@ onLoad(options => {
               <span v-for="effect in effects(recipe)" :key="effect" class="tag tag-xs tag-green">{{ effect }}</span>
               <span v-if="recipe.appliance" class="tag tag-xs" :class="tagTone('appliance')">{{ formatOptionLabel('appliance', recipe.appliance) }}</span>
               <span v-if="recipe.clientTierCn" class="tag tag-xs" :class="tagTone('tier')">{{ recipe.clientTierCn }}</span>
-              <span v-if="recipe.dishTags?.length || recipe.category" class="tag tag-xs tag-green">菜式：{{ recipe.dishTags?.join('、') || recipe.category }}</span>
-              <span v-if="recipe.dishTagsMeatVeg?.length" class="tag tag-xs">荤素：{{ recipe.dishTagsMeatVeg.join('、') }}</span>
-              <span v-if="qualityLabel(recipe)" class="tag tag-xs"><i class="tier-dot" :class="'is-' + itemQuality(recipe.productQualityRank)?.tier" />颜色：{{ qualityLabel(recipe) }}</span>
-              <span v-if="recipe.taste" class="tag tag-xs">调味：{{ recipe.taste }}</span>
+              <span v-if="dishStyles(recipe)" class="tag tag-xs tag-green">{{ dishStyles(recipe) }}</span>
+              <span v-if="recipe.dishTagsMeatVeg?.length" class="tag tag-xs">{{ recipe.dishTagsMeatVeg.join('、') }}</span>
+              <span v-if="qualityLabel(recipe)" class="tag tag-xs"><i class="tier-dot" :class="'is-' + itemQuality(recipe.productQualityRank)?.tier" aria-hidden="true" />{{ qualityLabel(recipe) }}</span>
+              <span v-if="recipe.taste" class="tag tag-xs">{{ recipe.taste }}</span>
             </template>
             <button type="button" class="compact-recipe-line recipe-summary" :aria-expanded="open === recipe.id" @click="open = open === recipe.id ? 0 : recipe.id">
               {{ recipe.summary || '自定义食材探索' }}
@@ -246,6 +234,5 @@ onLoad(options => {
 .recipe-source { margin-top: auto; white-space: normal; overflow-wrap: anywhere; }
 .recipe-summary { width: 100%; text-align: start; }
 .recipe-summary:hover, .recipe-summary:focus-visible { text-decoration: underline; }
-.cooking-price-link { background: var(--yellow-soft); }
 /* #endif */
 </style>

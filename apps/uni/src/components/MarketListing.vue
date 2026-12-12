@@ -14,8 +14,8 @@ const columns = computed(() => [
   ...(props.kind === "consignments" ? [["quantity", "数量"]] : []),
   ...(props.kind !== "shop" ? [["price", "价格"]] : []),
   ["nick", "昵称"], ["starCode", "星空码"], ["uid", "UID"],
-  ...(props.kind === "consignments" ? [["action", "售罄"]] : []),
   ["time", "时间"],
+  ...(props.kind === "consignments" ? [["action", "售罄"]] : []),
 ]);
 
 async function share(event: MouseEvent) {

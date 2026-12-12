@@ -398,11 +398,11 @@ function shareLine({ entry, profile }: ConsignmentListing) {
             {{ consignmentRangeText(listing.entry.priceMin, listing.entry.priceMax) }}
           </span></span>
           <MarketIdentity :profile="listing.profile" show-missing-nick />
+          <time class="market-list-time" :datetime="new Date(listing.updatedAt).toISOString()">{{ quoteTime(listing.updatedAt, now) }}</time>
           <NativeButton type="button" class="tag tag-xs tag-red market-copy market-identity market-listing-confirm market-cell-action"
             :data-listing-confirming="confirming === listing.id ? '' : undefined" :disabled="busy"
             :aria-label="(confirming === listing.id ? '确认售罄：' : '标记售罄：') + group.row.name"
             @blur="confirming === listing.id && (confirming = '')" @click="soldOut(listing)">{{ confirming === listing.id ? '确认' : '售罄' }}</NativeButton>
-          <time class="market-list-time" :datetime="new Date(listing.updatedAt).toISOString()">{{ quoteTime(listing.updatedAt, now) }}</time>
         </li>
         <li v-if="offers[group.key] && !offers[group.key].listings.length" class="market-list-row"><span class="market-list-empty">暂无有效报价</span></li>
         <template #more>

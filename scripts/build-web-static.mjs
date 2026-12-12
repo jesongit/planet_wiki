@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { cookingGuideTitle } from "../src/lib/navigation.ts";
 import { buildWikiData } from "./build-wiki-data.mjs";
 import { outputFiles, rewritePngOutput, sourceOnlyFiles } from "./pages-assets.mjs";
 import { verifyH5 } from "./verify-pages-output.mjs";
@@ -19,18 +20,35 @@ const astroOutput = fileURLToPath(new URL("apps/uni/dist/static-astro/", root));
 const scripts = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
 const styles = /<link\b[^>]*\brel=["'](?:stylesheet|modulepreload)["'][^>]*>/gi;
 
+function styleGuideLink(main, sourceClass, label) {
+  const link = new RegExp(`(<a\\b[^>]*\\bclass="filter-quick-link )${sourceClass}\\b([^"]*"[^>]*>)[\\s\\S]*?<\\/a>`);
+  return main.replace(link, `$1guide-quick-link$2${label}</a>`);
+}
+
 function staticPage(path, html) {
   const header = html.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0].replace(scripts, "");
   const footer = html.match(/<footer class="official-bottom-bar">[\s\S]*?<\/footer>/)?.[0]
     .replace('class="official-bottom-bar"', 'class="site-footer official-bottom-bar"');
   const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? html;
-  const metadata = head.match(/<title>[\s\S]*?<\/title>|<meta (?:name="description"|property="og:[^"]+"|name="robots"|http-equiv="refresh")[^>]*>|<link rel="canonical"[^>]*>/g) ?? [];
+  let metadata = head.match(/<title>[\s\S]*?<\/title>|<meta (?:name="description"|property="og:[^"]+"|name="robots"|http-equiv="refresh")[^>]*>|<link rel="canonical"[^>]*>/g) ?? [];
   if (path === "/404.html" && !metadata.some(tag => tag.includes('name="robots"'))) {
     metadata.push('<meta name="robots" content="noindex">');
   }
   let main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)[0].replace(scripts, "");
   if (path === "/mutual/") {
     main = main.replace(/<span\b[^>]*>闲鱼<\/span>/g, "");
+  }
+  if (path === "/cooking/") {
+    main = styleGuideLink(main, "cooking-price-link", cookingGuideTitle)
+      .replace(/<details\b[^>]*\bclass="[^"]*\bcooking-staples\b[^"]*"[^>]*>[\s\S]*?<\/details>\s*/, "");
+  }
+  if (path === "/gardening/flowers/") {
+    main = styleGuideLink(main, "flower-route-link", "杂交路线");
+  }
+  if (path === "/guides/cooking-value/") {
+    metadata = metadata.map(tag => tag.replace("菜价计算", cookingGuideTitle));
+    main = main.replace(">菜价计算</h1>", `>${cookingGuideTitle}</h1>`)
+      .replace('aria-label="菜价计算器"', 'aria-label="烹饪菜肴收益计算"');
   }
   return {
     metadata: metadata.join("\n  "), header, footer, main,

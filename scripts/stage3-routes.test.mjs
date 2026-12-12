@@ -31,7 +31,8 @@ test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async 
   for (const [file, content] of samples) {
     const [astro, html] = await Promise.all([read("dist/" + file), read("dist-h5/" + file)]);
     const head = value => value.match(/<head>[\s\S]*?<\/head>/)[0];
-    assert.deepEqual(head(html).match(tags), head(astro).match(tags), file);
+    const expectedHead = file === "guides/cooking-value/index.html" ? head(astro).replaceAll("菜价计算", "烹饪菜肴") : head(astro);
+    assert.deepEqual(head(html).match(tags), expectedHead.match(tags), file);
     assert.ok(head(html).match(/<script[^>]*src="\/assets\/[^"]+\.js"/), file);
     assert.ok(head(html).match(/<link[^>]*href="\/assets\/[^"]+\.css"/), file);
     const main = html.match(/<main\b[\s\S]*?<\/main>/)[0];
@@ -45,6 +46,24 @@ test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async 
     assert.match(html, /http-equiv="refresh"/);
     assert.equal(html, await read("dist/" + file));
   }
+});
+
+test("H5 和微信小程序的烹饪和杂交入口共用筛选栏样式且没有尾部箭头", async () => {
+  const [cooking, flowers, guide, miniCooking, miniFlowers, miniGuide] = await Promise.all([
+    "dist-h5/cooking/index.html", "dist-h5/gardening/flowers/index.html", "dist-h5/guides/cooking-value/index.html",
+    "dist-mp-weixin/pages/cooking/index.wxml", "dist-mp-weixin/pages/gardening/flowers.wxml", "dist-mp-weixin/pages/guides/cooking-value.json",
+  ].map(read));
+  assert.match(cooking, /<a class="filter-quick-link guide-quick-link" href="\/guides\/cooking-value\/"[^>]*>烹饪菜肴<\/a>/);
+  assert.match(flowers, /<a class="filter-quick-link guide-quick-link" href="\/gardening\/cultivation\/#flower-routes"[^>]*>杂交路线<\/a>/);
+  assert.doesNotMatch(cooking + miniCooking, /材料来源速查|cooking-staples|菜价计算/);
+  assert.match(cooking, /id="other-food-stamina"/);
+  assert.match(guide, /<h1\b[^>]*>烹饪菜肴<\/h1>/);
+  assert.doesNotMatch(guide, /菜价计算/);
+  for (const [template, label] of [[miniCooking, "烹饪菜肴"], [miniFlowers, "杂交路线"]]) {
+    const link = new RegExp(`<view class="filter-search-row"><search-field[^>]*\\/><wiki-link\\b[^>]*\\bclass="filter-quick-link guide-quick-link"[^>]*>${label}<\\/wiki-link>`);
+    assert.match(template, link);
+  }
+  assert.equal(JSON.parse(miniGuide).navigationBarTitleText, "烹饪菜肴");
 });
 
 test("H5 站点地图继承 Astro 并排除 noindex 和规范地址别名", async () => {

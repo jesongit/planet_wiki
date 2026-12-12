@@ -210,6 +210,7 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
     assert.ok(href.startsWith("/") && uniPath.startsWith("/pages/"));
   }
   assert.ok(index.filter(entry => entry.kind === "recipe").every(entry => /^\/cooking\/#recipe-\d+$/.test(entry.href)));
+  assert.equal(index.find(({ href }) => href === "/guides/cooking-value/")?.name, "烹饪菜肴");
   const islands = index.filter(entry => entry.kind === "starsea-island");
   assert.equal(islands.length, 85);
   for (const { id, href, uniPath } of islands) {

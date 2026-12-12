@@ -16,4 +16,4 @@ onLoad(options => {
 });
 </script>
 
-<template><SupplementalCatalog v-if="kind" :kind="kind" :query="query" :anchor="anchor" /></template>
+<template><SupplementalCatalog v-if="kind" :key="kind" :kind="kind" :query="query" :anchor="anchor" /></template>
