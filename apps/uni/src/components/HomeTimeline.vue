@@ -14,24 +14,10 @@ const birthdays = computed(() => props.home.birthdays.flatMap(birthday => {
   const event = birthdayOnTimeline(birthday, month.value, props.now);
   return event ? [{ ...birthday, ...event }] : [];
 }).sort((a, b) => a.day - b.day));
-const tracks = computed(() => {
-  const rows = props.home.activities.flatMap(activity => activity.startTime && activity.endTime ? [{
-    ...activity, start: Date.parse(activity.startTime), end: Date.parse(activity.endTime),
-    range: [activity.startTime, activity.endTime].map(shortDate).join(" — "),
-  }] : []);
-  const limited = props.home.codes.filter(code => code.startTime && code.endTime);
-  if (limited.length) {
-    const starts = limited.map(code => code.startTime!).sort();
-    const ends = limited.map(code => code.endTime!).sort();
-    rows.push({
-      id: "codes-limited", title: "前瞻直播兑换码", category: "限时福利", color: "purple", region: "",
-      url: "/#homeCodesDesk", startTime: starts[0], endTime: ends[ends.length - 1],
-      start: Date.parse(starts[0]), end: Date.parse(ends[ends.length - 1]),
-      range: shortDate(starts[0]) + " — " + shortDate(ends[ends.length - 1]),
-    });
-  }
-  return rows;
-});
+const tracks = computed(() => props.home.activities.flatMap(activity => activity.startTime && activity.endTime ? [{
+  ...activity, start: Date.parse(activity.startTime), end: Date.parse(activity.endTime),
+  range: [activity.startTime, activity.endTime].map(shortDate).join(" — "),
+}] : []));
 const dates = computed(() => timelineRange(month.value, tracks.value.map(({ start, end }) => ({ startMs: start, endMs: end }))));
 const percent = (time: number) => timelineRatio(time, dates.value) * 100;
 const ticks = computed(() => Array.from({ length: 6 }, (_, index) => ({
@@ -78,7 +64,7 @@ const position = (value: number) => ({ left: value + "%" });
           <view v-for="tick in ticks" :key="tick.position" class="timeline-grid-line" :style="position(tick.position)" />
         </view>
         <view class="timeline-today-line timeline-today-line-full" :style="position(percent(now))" />
-        <WikiLink v-for="row in tracks" :key="row.id" :href="row.url" class="timeline-row timeline-row-full" :title="row.title + ' · ' + row.range">
+        <WikiLink v-for="row in tracks" :key="row.id" :id="row.id" :href="row.url" class="timeline-row timeline-row-full" :title="row.title + ' · ' + row.range">
           <view class="timeline-track-col"><view class="timeline-track-bg timeline-track-tall">
             <view class="timeline-bar timeline-bar-merged" :class="'timeline-bar-' + (row.color || 'gold')"
               :style="barStyle(row.start, row.end)">

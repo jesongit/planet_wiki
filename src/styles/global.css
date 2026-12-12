@@ -134,7 +134,7 @@
   box-sizing: border-box;
 }
 
-/* 页面与内部滚动区域统一使用兑换码列表的细圆角滑块。 */
+/* 页面与内部滚动区域统一使用细圆角滑块。 */
 *::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -404,12 +404,6 @@ textarea {
 
 .nav-drop-item.active {
   font-weight: 700;
-}
-
-.nav-codes-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
 }
 
 .nav-badge-pill {
@@ -3238,37 +3232,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   font-size: 13px;
 }
 
-.home-code-region-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--paper-soft);
-  flex-shrink: 0;
-}
-
-.home-code-region-tab {
-  border: none;
-  background: transparent;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--ink-2);
-  white-space: nowrap;
-  transition: background-color 0.14s ease, color 0.14s ease;
-}
-
-.home-code-region-tab:hover {
-  color: var(--ink);
-}
-
-.home-code-region-tab.is-active {
-  background: var(--yellow);
-  color: #493c2e;
-  font-weight: 900;
-}
 .spread-stat-box {
   display: block;
   color: var(--ink) !important;
@@ -3345,11 +3308,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 }
 [data-theme="night"] .today-desk-block {
   background: rgba(26, 38, 66, 0.92);
-}
-
-.today-desk-codes-block {
-  flex: 1;
-  min-height: 0;
 }
 
 .today-block-head {
@@ -3435,110 +3393,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.home-cn-codes-scroll {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  flex: 1;
-  align-content: start;
-}
-
-.home-cn-code-ticket {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 12px 13px;
-  border-radius: 14px;
-  border: 1.5px dashed var(--line-strong);
-  background: var(--paper-soft);
-  text-align: left;
-  min-width: 0;
-  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
-}
-
-.home-cn-code-ticket:hover {
-  background: var(--yellow-soft);
-  border-color: var(--yellow-hover);
-  transform: translateY(-1px);
-}
-
-.home-cn-code-ticket.is-redeemed {
-  opacity: 0.62;
-  background: var(--paper-bg);
-}
-
-/* 头部：码 + 有效性标签（可换行）| 右上角图标按钮（独立一列，不遮挡码和标签） */
-.home-cn-code-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 6px;
-  min-width: 0;
-}
-
-.home-cn-code-title-line {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 3px 7px;
-  min-width: 0;
-}
-
-.home-cn-code-title-line code {
-  min-width: 0;
-}
-
-.home-cn-code-top .card-tier-pill {
-  flex: none;
-  margin-top: 0;
-  white-space: nowrap;
-}
-
-.home-cn-code-top code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 13px;
-  font-weight: 900;
-  color: var(--blue-ink);
-  background: transparent;
-  padding: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.home-cn-code-reward {
-  font-size: 12px;
-  color: var(--ink);
-  font-weight: 800;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.home-cn-code-sub {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 11px;
-}
-
-.home-cn-code-hint {
-  color: var(--ink-muted);
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.home-cn-code-copy {
-  color: var(--blue-ink);
-  font-weight: 900;
-  flex-shrink: 0;
 }
 
 .today-empty-hint {
@@ -3640,7 +3494,7 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 }
 
 /* =========================================================
-   活动与兑换码中心（海报卡片 + 时间轴 + 分层票券）
+   活动中心（海报卡片 + 时间轴）
    ========================================================= */
 .events-anchor-pills {
   display: flex;
@@ -3876,40 +3730,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 .timeline-bar-purple { background: var(--purple-soft); color: var(--purple-ink); border: 1.5px solid #9d8fe8; }
 .timeline-bar-blue { background: var(--blue-soft); color: var(--blue-ink); border: 1.5px solid var(--blue-book); }
 
-.home-codes-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.home-code-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: var(--radius-pill);
-  border: 1.5px dashed var(--line-strong);
-  background: var(--paper-soft);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 800;
-  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
-}
-
-.home-code-pill:hover {
-  background: var(--yellow-soft);
-  border-color: var(--yellow-hover);
-  transform: translateY(-1px);
-}
-
-.home-code-pill code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 900;
-  color: var(--blue-ink);
-  background: transparent;
-  padding: 0;
-}
-
 .cal-span-gold { background: #f2b729; }
 .cal-span-green { background: var(--green); }
 .cal-span-blue { background: var(--blue-book); }
@@ -4086,7 +3906,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   .spread-left-page { padding: 22px 18px; }
   .spread-right-page { padding: 18px; }
   .spread-title { font-size: 24px; }
-  .home-cn-codes-scroll,
   .portal-grid,
   .portal-grid-compact,
   .portal-grid-home,
@@ -4486,37 +4305,6 @@ details > summary {
   font-weight: 900;
   color: var(--ink);
   line-height: 1.2;
-}
-
-.home-codes-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 2px;
-}
-
-.home-cn-code-copy-btn {
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
-  border: none;
-  background: var(--yellow);
-  color: #493c2e;
-  font-size: 11px;
-  font-weight: 900;
-  flex-shrink: 0;
-  transition: background-color 0.14s ease, transform 0.12s ease;
-}
-
-.home-cn-code-copy-btn:hover {
-  background: var(--yellow-hover);
-  transform: translateY(-1px);
-}
-
-.home-cn-code-ticket .home-cn-code-hint {
-  font-size: 11px;
-  color: var(--ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .portal-grid-compact {
@@ -5440,108 +5228,6 @@ a.card-title-row:hover .card-title {
 
 .tier-action-wrap {
   display: inline-flex;
-}
-
-/* 兑换码完整票券卡 */
-.code-ticket-card {
-  position: relative;
-  padding: 18px 20px;
-  border-radius: 22px;
-  background: var(--paper-card);
-  border: 2px dashed var(--line-strong);
-  box-shadow: var(--shadow-card);
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-}
-
-.code-ticket-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-hover);
-  border-color: var(--yellow-hover);
-}
-
-.code-ticket-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.code-ticket-code-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.code-ticket-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 20px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  color: var(--blue-ink);
-  background: var(--paper-soft);
-  padding: 4px 12px;
-  border-radius: 11px;
-}
-
-.code-live-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.code-live-badge[data-code-status="active"] {
-  background: var(--green-soft);
-  color: var(--green-dark);
-}
-
-.code-live-badge[data-code-status="upcoming"] {
-  background: var(--blue-soft);
-  color: var(--blue-ink);
-}
-
-.code-live-badge[data-code-status="ended"] {
-  background: var(--paper-warm);
-  color: var(--ink-muted);
-}
-
-.code-ticket-reward {
-  font-size: 15px;
-  font-weight: 900;
-  color: var(--ink);
-  padding: 9px 13px;
-  border-radius: 13px;
-  background: var(--yellow-soft);
-}
-
-.code-ticket-meta {
-  font-size: 12.5px;
-  color: var(--ink-2);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.code-ticket-note {
-  margin: 0;
-  color: var(--ink-muted);
-}
-
-.code-ticket-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding-top: 8px;
-  border-top: 1px dashed var(--line-soft);
 }
 
 /* 活动时间轴补全 */
@@ -6499,7 +6185,7 @@ body {
   }
 }
 
-/* 2. 首页手账本：左大图自动轮播定高 + 右侧此刻可抓与滚动兑换码 */
+/* 2. 首页手账本：左大图自动轮播定高 + 右侧此刻可抓 */
 .home-season-only {
   padding: 16px;
   justify-content: stretch;
@@ -6530,27 +6216,9 @@ body {
   }
 }
 
-.today-desk-codes-block {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.home-cn-codes-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 4px;
-  overscroll-behavior: contain;
-}
-
 @media (max-width: 1140px) {
   .home-season-stage-solo {
     min-height: 240px;
-  }
-  .home-cn-codes-scroll {
-    max-height: 340px;
   }
 }
 
@@ -7033,20 +6701,6 @@ dialog.lightbox-dialog::backdrop {
   width: 24px;
   height: 24px;
   object-fit: contain;
-}
-
-.today-desk-codes-block {
-  padding: 10px 12px 11px;
-  gap: 8px;
-}
-
-.home-cn-codes-scroll {
-  gap: 7px;
-}
-
-.home-cn-code-ticket {
-  padding: 8px 10px;
-  gap: 4px;
 }
 
 .portal-grid.portal-grid-3 {
@@ -8003,23 +7657,6 @@ body {
   }
 }
 
-/* 兑换码整卡点击复制提示 */
-.home-cn-code-ticket[data-copy-code],
-.code-ticket-card[data-copy-code] {
-  cursor: pointer;
-}
-
-.home-cn-code-copy-hint {
-  color: var(--blue-ink);
-  font-weight: 800;
-  font-size: 10.5px;
-  flex-shrink: 0;
-}
-
-.home-cn-code-ticket:hover .home-cn-code-copy-hint {
-  text-decoration: underline;
-}
-
 /* 外观套装：竖向人物模型矩形展示方案（高 > 宽，3:4 比例） */
 .suit-sets-grid {
   gap: 14px;
@@ -8265,43 +7902,6 @@ body {
   .progress-grid-compact .flat-bar {
     display: none;
   }
-
-  /* 兑换码：一行 2-3 个紧凑排布，压缩高度 */
-  .home-left-codes .home-cn-codes-scroll {
-    grid-template-columns: repeat(auto-fill, minmax(min(148px, 100%), 1fr));
-    --code-row-gap: 7px;
-  }
-
-  .home-left-codes .today-desk-codes-block {
-    padding: 9px 10px;
-    gap: 6px;
-  }
-
-  .home-left-codes .home-cn-code-ticket {
-    padding: 7px 9px;
-    gap: 3px;
-  }
-
-  .home-left-codes .home-cn-code-top code {
-    font-size: 12px;
-  }
-
-  .home-left-codes .home-cn-code-reward {
-    font-size: 11px;
-  }
-
-  .home-left-codes .home-cn-code-sub {
-    font-size: 10px;
-  }
-
-  .home-left-codes .home-cn-code-copy-hint {
-    display: none;
-  }
-
-  /* 兑换路径说明在手机端隐藏，进一步压缩首屏 */
-  .home-left-codes .home-redeem-guide {
-    display: none;
-  }
 }
 
 /* 其他食物恢复力气 */
@@ -8440,25 +8040,6 @@ body {
   .codex-hub {
     display: none;
   }
-}
-
-/* ========== 首页紧凑兑换码票：右上角「标记已兑换」图标按钮（复用 .entry-icon-btn is-collect） ========== */
-/* 紧凑票宽度最小约 148px：仅缩小按钮尺寸，颜色 / 按下态沿用 .entry-icon-btn 规则 */
-.home-cn-code-ticket .home-cn-code-redeem.entry-icon-btn {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-.home-cn-code-ticket.is-redeemed .home-cn-code-top code {
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-  color: var(--ink-muted);
-}
-.home-cn-code-ticket.is-redeemed .home-cn-code-reward {
-  color: var(--ink-2);
 }
 
 /* ===== 家具图鉴卡片宽度 ===== */

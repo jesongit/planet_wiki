@@ -65,9 +65,6 @@ export function buildSearchIndex({ creatures, cooking, furniture, appearance, ga
   for (const { id, name, minor } of achievements) {
     add("achievement", id, name, `/achievements/#achievement-${id}`, page("achievements", id, "index"), { sub: minor });
   }
-  for (const { id, code, region } of events.codes) {
-    add("redeem-code", id, code, `/#home-code-${id}`, page("events", id, "index") + "&kind=redeem-code", { sub: region });
-  }
   for (const [kind, entries] of [["event", events.activities], ["milestone", events.milestones]]) {
     for (const { id, title, coverImage, category } of entries) {
       add(kind, id, title, `/#${id}`, page("events", id, "index") + `&kind=${kind}`, { icon: coverImage, sub: category });

@@ -54,7 +54,15 @@ export function searchWiki(entries: SearchEntry[], keyword: string, limit = 40) 
   const terms = searchTerms(explicit ? keyword.trim().slice(explicit[0].length) : keyword);
   if (!terms.length) return [];
   const result: { entry: SearchEntry; rank: number }[] = [];
-  for (const entry of entries) {
+  for (let entry of entries) {
+    // 微信离线缓存可能仍提供旧索引，仅展示当前支持的分类和开服信息。
+    if (entry.kind && !Object.prototype.hasOwnProperty.call(searchKindLabels, entry.kind)) continue;
+    if (entry.kind === "milestone") {
+      if (entry.id === "ms-code-end") continue;
+      if (entry.id === "ms-launch" && entry.name.includes(" & ")) {
+        entry = { ...entry, name: "全平台公测开服", py: "qptgckf quanpingtaigongcekaifu" };
+      }
+    }
     const { id, displayNumber, itemId, name, en, py, sub } = entry;
     const ids = [String(id).toLowerCase(), String(displayNumber ?? ""), String(itemId ?? "")];
     const matchId = (term: string) => ids.includes(/^\d+$/.test(term) ? term.replace(/^0+(?=\d)/, "") : term);
@@ -73,7 +81,7 @@ export function searchWiki(entries: SearchEntry[], keyword: string, limit = 40) 
 export const searchKindLabels: Record<string, string> = {
   creature: "生物", recipe: "菜谱", "other-food": "补充体力", furniture: "家具", "furniture-set": "家具套装",
   appearance: "服饰", "appearance-set": "服饰套装", crop: "作物", "crop-variant": "作物变体", flower: "花卉",
-  gathering: "采集", "growth-chain": "生长链", neighbor: "友邻", achievement: "成就", "redeem-code": "兑换码",
+  gathering: "采集", "growth-chain": "生长链", neighbor: "友邻", achievement: "成就",
   event: "活动", milestone: "时间线", "world-season": "星海奇季", "world-chapter": "星海章节", "world-island": "星屿",
   "world-activity": "星海活动", "world-tv": "电视购", shop: "商店", page: "页面", "starsea-island": "星海旅行",
   actions: "动作", "design-cards": "创想卡", "bazaar-shop": "街市商店", "loomix-shopping": "络米购物",

@@ -1,25 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { shareAllCropsText, shareListingText, sharePersonalText } from '../src/lib/market-share-text.ts';
-import { materialsShareText, redeemCodesShareText } from '../src/lib/wiki-share-text.ts';
+import { materialsShareText } from '../src/lib/wiki-share-text.ts';
 
 const profile = { nick: '小满', starCode: 'ABC123', uid: '100000001' };
 const other = { nick: '月亮', uid: '100000002' };
 const rows = [{ profile: other, price: 24 }, { profile, price: 48 }];
 const period = '2026-12-12-0';
-
-test('按点击时刻过滤未开始、恰好过期和已结束的兑换码，保留长期码', () => {
-  const at = '2026-12-12T10:00:00+08:00';
-  const now = Date.parse(at);
-  const expired = [{ code: 'END', endTime: at }, { code: 'OLD', endTime: '2026-12-01' }, { code: 'NEXT', startTime: '2027-01-01' }];
-  assert.equal(redeemCodesShareText('国服', expired, now), '');
-  assert.equal(redeemCodesShareText('国服', [...expired, { code: 'XBGD1204', reward: '奇物海哨 ×10', startTime: at },
-    { code: 'XBGD1204CC', reward: '暖心小礼：碎钱 ×100、石英 ×1、碎石 ×10' }], now), `🎁 星布谷地｜国服兑换码
-XBGD1204：奇物海哨 ×10
-XBGD1204CC：碎钱 ×100、石英 ×1、碎石 ×10
-及时兑换，避免兑换码过期～
-星布谷星笺：https://xbgd.pid.im/`);
-});
 
 test('公开菜价缺星空码填暂无，按价格排名且不公开 UID', () => {
   assert.equal(shareAllCropsText([{ name: '小麦', ...rows[0] }], period), `🥬 星布谷地｜今日最高菜价

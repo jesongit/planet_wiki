@@ -128,9 +128,7 @@ export function toggleCollection(kind: string, id: string, countsTowardProgress 
     saved
       ? had
         ? "已取消标记" + note
-        : kind === "codes"
-          ? "已标记兑换"
-          : "已标记" + note
+        : "已标记" + note
       : "本次已标记，浏览器无法保存",
   );
 }

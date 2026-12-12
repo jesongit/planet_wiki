@@ -1,12 +1,9 @@
 import "./images";
-import { all, collected, state, toast, copy, reload } from "./journal";
+import { all, collected, state, toast, reload } from "./journal";
 import { getLocalTimeContext } from "./filters";
 import { materials, backup } from "./panels";
-import { catalogCards, entryAction, pressed, refreshEntryActions, toggleCollection } from "./entry-actions";
+import { catalogCards, entryAction, refreshEntryActions } from "./entry-actions";
 import { search } from "./search";
-import { sortCodes } from "../lib/redeem-codes";
-import { canShareCode, redeemCodesShareText } from "../lib/wiki-share-text";
-import { copyShareText } from "./share-text";
 import { effectiveCreatureStar } from "../lib/journal-backup";
 import { importFromAddress } from "./journal-import";
 
@@ -102,25 +99,6 @@ function markedIds(kind: string, valid?: Set<string>, aliases?: ProgressAlias[])
 
 function refresh() {
   if (!catalogCards) refreshEntryActions();
-
-  for (const btn of all<HTMLButtonElement>('[data-action="redeem"]')) {
-    const has = collected("codes", btn.dataset.code!);
-    // 首页紧凑票的图标按钮不含文字：不传 text，避免覆盖对勾 svg（仅切 aria-pressed / title）
-    const ticket = btn.closest<HTMLElement>("[data-code-redeem-ticket]");
-    pressed(btn, has, has ? "已兑换（点击取消）" : "标记已兑换", ticket ? undefined : has ? "✓ 已兑换" : "标记已兑换");
-    // 首页紧凑票：整票呈现已兑换状态（变淡 + 删除线）
-    if (ticket) ticket.classList.toggle("is-redeemed", has);
-  }
-
-  // 区服页签「国服 (已兑换/总数)」：未兑换任何一张时只显示总数
-  for (const el of all<HTMLElement>("[data-region-redeem-count]")) {
-    const grid = el.closest<HTMLElement>("[data-home-codes-grid]");
-    const region = el.dataset.regionRedeemCount;
-    if (!grid || !region) continue;
-    const list = all<HTMLElement>("[data-code-region]", grid).filter((t) => t.dataset.codeRegion === region);
-    const done = list.filter((t) => collected("codes", t.dataset.code!)).length;
-    el.textContent = done ? `${done}/${list.length}` : String(list.length);
-  }
 
   function badge(id: string, n: number) {
     const node = document.getElementById(id);
@@ -267,13 +245,7 @@ document.addEventListener("click", (event) => {
   }
 
   const btn = target.closest<HTMLButtonElement>("button");
-  if (!btn) {
-    const copyCard = target.closest<HTMLElement>("[data-copy-code]");
-    if (copyCard && !target.closest("a")) {
-      copyTicket(copyCard);
-    }
-    return;
-  }
+  if (!btn) return;
   if (btn.hasAttribute("data-close")) {
     btn.closest("dialog")!.close();
     return;
@@ -295,9 +267,7 @@ document.addEventListener("click", (event) => {
     } catch {
       toast("当前主题仅在本页生效");
     }
-  } else if (action === "copy-code") copyTicket(btn.closest<HTMLElement>("[data-copy-code]")!);
-  else if (action === "redeem") toggleCollection("codes", btn.dataset.code!);
-  else if (["search", "materials", "backup"].includes(action)) openPanel(action);
+  } else if (["search", "materials", "backup"].includes(action)) openPanel(action);
 });
 
 document.addEventListener("keydown", (e) => {
@@ -306,10 +276,6 @@ document.addEventListener("keydown", (e) => {
     if (!document.querySelector('dialog[data-panel="backup-confirm"][open]')) openPanel("search");
   }
   if (e.key === "Escape") menus.forEach((menu) => (menu.open = false));
-  if ((e.key === "Enter" || e.key === " ") && e.target instanceof HTMLElement && e.target.hasAttribute("data-copy-code")) {
-    e.preventDefault();
-    copyTicket(e.target);
-  }
 });
 
 // Homepage live clock: journal left-page strip
@@ -393,128 +359,6 @@ if (carousel && carousel.dataset.chapters) {
   }
 }
 
-function readTicket(ticket: HTMLElement) {
-  const status = ticket.querySelector<HTMLElement>("[data-code-status]")?.dataset;
-  return {
-    code: ticket.dataset.copyCode!, reward: ticket.querySelector(".home-cn-code-reward")?.textContent,
-    startTime: status?.start, endTime: status?.end,
-  };
-}
-
-function copyTicket(ticket: HTMLElement) {
-  const code = readTicket(ticket);
-  if (canShareCode(code)) void copy(code.code);
-  else toast("兑换码尚未生效或已过期");
-}
-
-// Homepage redeem codes
-/**
- * 兑换码排序（复用 src/lib/redeem-codes.ts 的 sortCodes，作用于首页网格的直接子票）：
- *  1) 未兑换且有截止：截止近→远，已过期的在组内最后；
- *  2) 未兑换且截止未知：长期（permanent）在前，未标注在后；
- *  3) 已兑换最后（组内截止近→远，未知在后）。
- * 区服之间保持首次出现顺序；只在顺序确实变化时才移动 DOM。hidden 属性不受影响。
- * 返回重排后的票列表。
- */
-function sortCodeTickets(grid: HTMLElement) {
-  const tickets = all<HTMLElement>(":scope > [data-code-region]", grid);
-  const order = sortCodes(
-    tickets.map((t) => ({
-      t,
-      region: t.dataset.codeRegion || "",
-      endTime: t.querySelector<HTMLElement>("[data-code-status]")?.dataset.end,
-      validityType: t.querySelector<HTMLElement>("[data-code-status]")?.dataset.validity,
-      redeemed: collected("codes", t.dataset.code!),
-    })),
-  ).map((x) => x.t);
-  if (order.every((t, i) => t === tickets[i])) return tickets;
-  for (const t of order) grid.append(t);
-  return order;
-}
-
-const homeCodesGrid = document.querySelector<HTMLElement>("[data-home-codes-grid]");
-if (homeCodesGrid) {
-  const tabs = all<HTMLButtonElement>("[data-code-region-tabs] [data-region-tab]");
-  const publicTickets = all<HTMLElement>(":scope > [data-code-region]", homeCodesGrid);
-  let tickets = sortCodeTickets(homeCodesGrid);
-  const guides = all<HTMLElement>("[data-redeem-guide-region]");
-  const shareBtn = document.querySelector<HTMLButtonElement>("button[data-code-share]");
-
-  const currentRegion = () =>
-    tabs.find((t) => t.classList.contains("is-active"))?.dataset.regionTab || "国服";
-  const syncShareBtn = () => {
-    if (!shareBtn) return;
-    const region = currentRegion();
-    const label = `分享当前页签（${region}）的有效兑换码`;
-    shareBtn.title = label;
-    shareBtn.setAttribute("aria-label", label);
-  };
-  shareBtn?.addEventListener("click", () => {
-    const region = currentRegion();
-    const codes = publicTickets.filter((ticket) => ticket.dataset.codeRegion === region).map(readTicket);
-    const text = redeemCodesShareText(region, codes);
-    if (!text) return toast("暂无有效兑换码");
-    void copyShareText(text, toast);
-  });
-
-  const fitCodeRows = () => {
-    let rows = 0;
-    let lastTicket: HTMLElement | undefined;
-    for (const ticket of tickets) {
-      if (ticket.hidden) continue;
-      if (ticket.offsetTop !== lastTicket?.offsetTop && ++rows > 3) break;
-      lastTicket = ticket;
-    }
-    if (lastTicket) {
-      // Offset metrics ignore scrolling and hover transforms. Allow for their pixel rounding.
-      const height = `${lastTicket.offsetTop + lastTicket.offsetHeight + 1}px`;
-      if (homeCodesGrid.style.getPropertyValue("--code-list-height") !== height) {
-        homeCodesGrid.style.setProperty("--code-list-height", height);
-      }
-    }
-  };
-  const resizeCodes = new ResizeObserver(fitCodeRows);
-  resizeCodes.observe(homeCodesGrid);
-  tickets.forEach((ticket) => resizeCodes.observe(ticket));
-  fitCodeRows();
-
-  const filterRegion = (reg: string) => {
-    tabs.forEach((t) => {
-      t.classList.toggle("is-active", t.dataset.regionTab === reg);
-      t.setAttribute("aria-pressed", String(t.dataset.regionTab === reg));
-    });
-    tickets.forEach((el) => {
-      el.hidden = el.dataset.codeRegion !== reg;
-    });
-    guides.forEach((el) => {
-      el.hidden = el.dataset.redeemGuideRegion !== reg;
-    });
-    homeCodesGrid.scrollTop = 0;
-    fitCodeRows();
-    syncShareBtn();
-  };
-  tabs.forEach((t) =>
-    t.addEventListener("click", () => filterRegion(t.dataset.regionTab || "国服")),
-  );
-
-  const revealCodeFromHash = () => {
-    const ticket = tickets.find((el) => `#${el.id}` === location.hash);
-    const region = ticket?.dataset.codeRegion;
-    if (!region) return;
-    if (ticket.hidden) filterRegion(region);
-    ticket.scrollIntoView({ block: "nearest" });
-  };
-  window.addEventListener("hashchange", revealCodeFromHash);
-  document.addEventListener("journalchange", () => {
-    // 重新排序后，分享和前三行高度都使用新的卡片顺序。
-    tickets = sortCodeTickets(homeCodesGrid);
-    syncShareBtn();
-    fitCodeRows();
-  });
-  revealCodeFromHash();
-  syncShareBtn();
-}
-
 // Homepage portal category filter tabs
 const portalTabs = document.querySelector<HTMLElement>("[data-portal-tabs]");
 const portalGrid = document.querySelector<HTMLElement>("[data-portal-grid]");
@@ -531,45 +375,6 @@ if (portalTabs && portalGrid) {
     });
   });
 }
-
-// Live redeem code statuses
-const codeStatuses = all("[data-code-status]");
-function updateCodes() {
-  const now = Date.now();
-  let next = Infinity;
-  for (const node of codeStatuses) {
-    const start = node.dataset.start ? Date.parse(node.dataset.start) : 0;
-    const end = node.dataset.end ? Date.parse(node.dataset.end) : NaN;
-    const validity = node.dataset.validity || "";
-    let status = "active";
-    let label = "进行中";
-    if (start && now < start) {
-      status = "upcoming";
-      label = `${formatDurationDiff(start, now)}后生效`;
-    } else if (Number.isFinite(end) && now >= end) {
-      status = "ended";
-      label = "已过期";
-    } else if (Number.isFinite(end)) {
-      status = "active";
-      label = `进行中 · 剩${formatDurationDiff(end, now)}`;
-    } else if (validity === "permanent") {
-      status = "active";
-      label = "长期有效";
-    } else {
-      status = "active";
-      label = "可兑换";
-    }
-    node.dataset.codeStatus = status;
-    node.textContent = label;
-    node.hidden = false;
-    for (const date of [start, end]) if (Number.isFinite(date) && date > now) next = Math.min(next, date);
-  }
-  if (Number.isFinite(next)) setTimeout(updateCodes, Math.min(next - now, 2147483647));
-}
-all("[data-code-controls]").forEach((n) => {
-  n.hidden = false;
-});
-updateCodes();
 
 // Live activity statuses
 const actStatuses = all("[data-activity-status]");

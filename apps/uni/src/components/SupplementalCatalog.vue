@@ -98,6 +98,9 @@ watch(() => props.kind, async kind => {
     status.value = "图鉴加载失败";
     return [];
   });
+  // 旧版的头像图鉴缓存带有已下线的领取说明。
+  if (kind === "avatars") rows.value = rows.value.map(row => row.source?.startsWith("国服平台专属头像")
+    ? { ...row, source: "国服平台专属头像" } : row);
   if (rows.value.length) status.value = "";
   const index = results.value.findIndex(row => row.anchor === props.anchor || Boolean(props.anchor && row.anchors?.includes(props.anchor)));
   if (index >= 0) {

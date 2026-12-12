@@ -264,7 +264,7 @@ function homeData(events, neighbors) {
     banner: {
       title: SITE_NAME,
       image: "assets/official/brand-wordmark-v3.png.webp",
-      description: "《星布谷地》图鉴、友邻档案、活动与兑换码",
+      description: "《星布谷地》图鉴、友邻档案、活动日程",
     },
     codexHubEntries: metrics,
     homepageMetrics: metrics,
@@ -275,9 +275,6 @@ function homeData(events, neighbors) {
     birthdays: neighbors.flatMap(({ birthday, name, npcId, avatar }) => birthday ? [{ name, npcId, avatar, month: birthday.month, day: birthday.day }] : []),
     activities: events.activities,
     milestones: events.milestones,
-    redeemGuide: events.redeemGuide,
-    codes: events.codes.map(({ id, code, region, reward, startTime, endTime, endLabel, validityType }) =>
-      ({ id, code, region, reward, startTime, endTime, endLabel, validityType })),
   };
 }
 

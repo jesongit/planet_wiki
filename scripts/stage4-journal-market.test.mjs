@@ -145,6 +145,29 @@ function localStores(t) {
   return { web, mini, failOn: key => { failKey = key; }, uni };
 }
 
+test("下线分组从旧本地记录和 V3/V4/V5 文件与链接中移除，保留其余进度且不回写原记录", async t => {
+  const { web, mini } = localStores(t);
+  const retired = { codes: ["retired-item"] };
+  const key = "pp_wiki_collected";
+  const stored = { ...v5.collected, ...retired };
+  web.set(key, JSON.stringify(stored));
+  mini.set(key, stored);
+  for (const client of [h5, mp]) {
+    client.reloadJournal();
+    assert.deepEqual(plain(client.journalSnapshot().collected), v5.collected);
+    for (const [backup, packed, expected] of [[v3, packedV3, migrated], [oldV4, packedV4, migratedV4], [v5, webCodec.compactBackup(v5), v5]]) {
+      const raw = { ...backup, collected: { ...backup.collected, ...retired } };
+      const groups = structuredClone(packed);
+      groups[2].push(["codes", ["", "retired-item"]]);
+      assert.deepEqual(await client.resolveShareInput(JSON.stringify(raw)), expected);
+      assert.deepEqual(await client.resolveShareInput(zlibToken(JSON.stringify(groups))), expected);
+    }
+  }
+  assert.equal(web.get(key), JSON.stringify(stored));
+  assert.deepEqual(mini.get(key), stored);
+  assert.throws(() => webCodec.parseBackup(JSON.stringify({ ...v5, collected: { unknown: [] } })), /备份格式有误/);
+});
+
 test("V3/V4 JSON 与压缩档迁移到 V5，Web 与 fflate 双向互通", async t => {
   localStores(t);
   const oldToken = zlibToken(JSON.stringify(packedV3));

@@ -60,6 +60,16 @@ test("阶段 3A 页面注册齐全，后续专题支持旧地址直达", () => {
   }
 });
 
+test("旧索引只保留仍开放的日程，开服标题不再显示下线信息", () => {
+  const entries = [
+    { id: "legacy", name: "旧记录", kind: "redeem-code", py: "" },
+    { id: "ms-code-end", name: "旧记录到期", kind: "milestone", py: "" },
+    { id: "ms-launch", name: "全平台公测开服 & 旧记录", kind: "milestone", py: "" },
+  ];
+  assert.deepEqual(searchWiki(entries, "旧记录"), []);
+  assert.deepEqual(searchWiki(entries, "开服").map(entry => entry.name), ["全平台公测开服"]);
+});
+
 test("全站搜索可混合名称、英文、拼音、ID 和展示编号", () => {
   const koi = { id: 41001, name: "三色锦鲤", py: "ssjl sansejinli", en: "Calico Koi", displayNumber: 1 };
   const duplicate = { id: 410010, name: "其他锦鲤", py: "qtjl qitajinli", en: "Koi", displayNumber: 10 };

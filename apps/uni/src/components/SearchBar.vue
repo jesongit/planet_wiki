@@ -106,17 +106,17 @@ function close() { emit("close"); }
             <WikiImage class="official-star-bullet" :src="asset('official/star-brown.png')" alt="" />
             <h2 class="wiki-heading" id="panel-search">全站极速搜索</h2>
           </div>
-          <p class="journal-panel-hint">动物、菜谱、家具、外观、友邻、兑换码与攻略问答</p>
+          <p class="journal-panel-hint">动物、菜谱、家具、外观、友邻与攻略问答</p>
         </div>
         <WikiButton class="icon-btn" aria-label="关闭" @click="close">✕</WikiButton>
       </header>
       <div data-panel-content="search" class="search-content" @keydown="moveFocus">
         <SearchField v-model="draft" class="panel-search-box" label="搜索关键词"
-          placeholder="搜索名称、ID、拼音首字母或兑换码…" autofocus @submit="submitSearch" />
+          placeholder="搜索名称、ID 或拼音首字母…" autofocus @submit="submitSearch" />
         <scroll-view :key="keyword" class="search-scroll" :class="{ 'search-scroll-mobile': mobile && total > 0 }"
           :scroll-y="mobile" :lower-threshold="100" @scrolltolower="appendResults">
         <div ref="resultsRoot" class="journal-results" :class="{ 'search-scroll-desktop': !mobile }">
-          <div v-if="!keyword.trim()" class="search-empty-hint">输入关键词即可跨全站检索，例如：<strong class="search-key">三色锦鲤</strong>、<strong class="search-key">ssjl</strong>、<strong class="search-key">41001</strong>、<strong class="search-key">XBGD1204</strong></div>
+          <div v-if="!keyword.trim()" class="search-empty-hint">输入关键词即可跨全站检索，例如：<strong class="search-key">三色锦鲤</strong>、<strong class="search-key">ssjl</strong>、<strong class="search-key">41001</strong></div>
           <template v-else-if="error">
             <div class="search-empty-hint">图鉴加载失败，请稍后重试</div>
             <WikiButton type="button" class="btn btn-primary btn-sm" @click="show">重试</WikiButton>

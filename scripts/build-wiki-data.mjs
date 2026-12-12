@@ -93,7 +93,15 @@ function pruneVersions(versions, hash, keepPrevious) {
     .filter(entry => entry.isDirectory() && /^[a-f0-9]{10}$/.test(entry.name) && entry.name !== hash)
     .map(({ name }) => ({ name, time: statSync(join(versions, name)).mtimeMs }))
     .sort((a, b) => b.time - a.time || a.name.localeCompare(b.name));
-  for (const { name } of old.slice(keepPrevious)) rmSync(join(versions, name), { recursive: true });
+  // 增量构建只保留不含已下线票券数据的历史版本，避免旧索引仍能从发布目录读取。
+  for (const { name } of old) {
+    const home = join(versions, name, "home.json");
+    if (keepPrevious && !(existsSync(home) && Object.hasOwn(JSON.parse(readFileSync(home, "utf8")), "codes"))) {
+      keepPrevious--;
+      continue;
+    }
+    rmSync(join(versions, name), { recursive: true });
+  }
 }
 
 export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versionOnly = false, onVersion } = {}) {

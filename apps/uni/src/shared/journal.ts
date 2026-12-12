@@ -2,7 +2,7 @@ import { reactive, toRaw } from "vue";
 import {
   BackupError, CODE_PATTERN, COOKING_STAR_LEVELS, CREATURE_STAR_LEVELS, JOURNAL_VERSION, REF_PATTERN, SHARE_CODE_LENGTH, TOKEN_PATTERN,
   effectiveCookingStar, effectiveCreatureStar,
-  labels, parseBackup, validJournalField, type CookingStar, type CreatureStar, type Journal, type JournalBackup,
+  activeCollections, labels, parseBackup, validJournalField, type CookingStar, type CreatureStar, type Journal, type JournalBackup,
 } from "../../../../src/lib/journal-backup.ts";
 import { decodeBackup, encodeBackup, importLinkValue } from "./journal-backup-codec.ts";
 import { journalShareValue, postJournalShare } from "./market-api.ts";
@@ -61,6 +61,7 @@ export function reloadJournal() {
       value = uni.getStorageSync(keys[field]) || undefined;
       // #endif
       value ??= {};
+      if (field === "collected") value = activeCollections(value);
       if (validJournalField(field, value)) updateField(field, value);
     } catch {
       // 旧网页手账可能含有损坏的 JSON，或浏览器禁用了存储。

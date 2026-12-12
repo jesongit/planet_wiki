@@ -32,17 +32,6 @@ export interface Activity {
   rules?: string[];
 }
 
-export interface Code {
-  id: string;
-  code: string;
-  region: string;
-  reward: string;
-  startTime: string | null;
-  endTime: string | null;
-  endLabel?: string;
-  validityType: string;
-}
-
 export interface HomeData {
   season?: Season;
   banner?: { title: string; image: string; description: string };
@@ -53,8 +42,6 @@ export interface HomeData {
   meta: { counts: { achievementTiers: number } };
   activities: Activity[];
   milestones?: { id: string; title: string; date: string; color?: string; desc?: string }[];
-  redeemGuide?: { region: string; steps?: string; pc?: string; touch?: string }[];
-  codes: Code[];
   updatedAt: string;
 }
 
@@ -90,7 +77,7 @@ export function collectionScore(metric: CollectionMetric) {
   return total;
 }
 
-export function isCurrent({ startTime, endTime }: Activity | Code, now: number) {
+export function isCurrent({ startTime, endTime }: Activity, now: number) {
   return (!startTime || Date.parse(startTime) <= now) && (!endTime || Date.parse(endTime) >= now);
 }
 

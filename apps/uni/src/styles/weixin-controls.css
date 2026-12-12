@@ -5,7 +5,7 @@ button::after { border: 0; }
 button[hidden], view[hidden], text[hidden] { display: none !important; }
 image { flex-shrink: 0; }
 /* 微信虚拟组件透传图片类名，跨插槽时不能依赖页面的 scoped 属性。 */
-.search-entry-icon, .ingredient-image, .home-gift-icon { width: 24px; height: 24px; }
+.search-entry-icon, .ingredient-image { width: 24px; height: 24px; }
 .flower-image { width: 27px; height: 27px; }
 .design-item-icon { width: 32px; height: 32px; }
 .dish-image { width: 36px; height: 36px; }

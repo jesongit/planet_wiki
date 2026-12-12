@@ -67,7 +67,7 @@ test("H5 与 Astro 的全部 HTML 路径逐条相同", async () => {
 
 test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async () => {
   const samples = [
-    ["index.html", "兑换码"], ["creatures/41001/index.html", "三色锦鲤"],
+    ["index.html", "更多导航"], ["creatures/41001/index.html", "三色锦鲤"],
     ["cooking/index.html", "和煦花果茶"], ["neighbors/1005/index.html", "幻雪"],
     ["furniture/sets/3/index.html", "麦田拾穗"], ["appearance/sets/401/index.html", "越桃花开"],
     ["guides/cooking-value/index.html", "熟练度"], ["guides/decoration/index.html", "小栖地"],

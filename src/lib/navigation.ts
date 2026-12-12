@@ -74,10 +74,19 @@ export const navigation = [
 export const marketTabs = [["crops", "今日菜价"], ["consignments", "物品寄售"], ["shop", "格连商店"]] as const;
 export const marketHref = (channel: string) => `/mutual/#${channel}`;
 
+// 首页与抽屉共用市场页签，其他分组沿用站内路径和名称。
+const marketLinks = marketTabs.map(([channel, label]) => [label, marketHref(channel)] as const);
+export const homeNavigation = [
+  { label: "交易市场", tone: "yellow", icon: "standalone/58952.png", links: marketLinks },
+  { label: "种植烹饪", tone: "green", icon: "standalone/22263.png", links: linksFor("/gardening/chains/", "/gardening/cultivation/", "/guides/cooking-value/") },
+  { label: "家园搭配", tone: "purple", icon: "standalone/19788.png", links: linksFor("/furniture/sets/", "/appearance/sets/", "/guides/decoration/") },
+  { label: "星海探索", tone: "blue", icon: "official/mascot-smile.png", links: linksFor("/neighbors/", "/starsea-travel/", "/world/") },
+];
+
 // 桌面保留市场入口，抽屉直接进入各个页签。
 export const mobileNavigation = [
   { label: "", links: navigation.flatMap(({ label, links }) => links.length === 1 && links[0][1] !== "/mutual/" ? [[label, links[0][1]] as const] : []) },
-  { label: "市场", links: marketTabs.map(([channel, label]) => [label, marketHref(channel)] as const) },
+  { label: "市场", links: marketLinks },
   ...navigation.filter(({ links }) => links.length > 1),
 ];
 

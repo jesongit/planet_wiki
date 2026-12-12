@@ -5,9 +5,13 @@ import type { SearchRow, SiteSearchIndex } from "../lib/site-search-index";
 let index: Promise<SiteSearchIndex> | undefined;
 
 function loadIndex() {
-  return index ??= fetch("/data/search-index.json", { cache: "no-cache" }).then(response => {
+  return index ??= fetch("/data/search-index.json", { cache: "no-cache" }).then(async response => {
     if (!response.ok) throw Error("search-index");
-    return response.json() as Promise<SiteSearchIndex>;
+    const data: SiteSearchIndex = await response.json();
+    // 旧缓存将活动和已下线的票券合并在同一组，只保留活动锚点和活动标题。
+    data.rows = data.rows.filter(([, , href]) => !href.startsWith("/#home-"));
+    for (const [group, , href] of data.rows) if (href.startsWith("/#")) data.groups[group] = "活动";
+    return data;
   }).catch(error => {
     index = undefined;
     throw error;
@@ -22,7 +26,7 @@ export function search(root: HTMLElement, initialQuery = "") {
   input.type = "search";
   input.enterKeyHint = "search";
   input.className = "input-box";
-  input.placeholder = "搜索名称、ID、拼音首字母或兑换码…";
+  input.placeholder = "搜索名称、ID 或拼音首字母…";
   input.setAttribute("aria-label", "搜索关键词");
   input.value = initialQuery;
   const submit = el("button", "搜索");
@@ -61,7 +65,7 @@ export function search(root: HTMLElement, initialQuery = "") {
       const hint = el("div");
       hint.className = "search-empty-hint";
       hint.innerHTML =
-        "输入关键词即可跨全站检索，例如：<strong>三色锦鲤</strong>、<strong>ssjl</strong>、<strong>41001</strong>、<strong>XBGD1204</strong>";
+        "输入关键词即可跨全站检索，例如：<strong>三色锦鲤</strong>、<strong>ssjl</strong>、<strong>41001</strong>";
       results.append(hint);
       return;
     }

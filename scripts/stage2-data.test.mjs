@@ -258,9 +258,13 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
   const index = read(versionDir(current), current.files.searchIndex);
   const kinds = new Set(index.map(({ kind }) => kind));
   for (const kind of ["creature", "recipe", "other-food", "furniture", "furniture-set", "appearance", "appearance-set",
-    "crop", "crop-variant", "flower", "growth-chain", "gathering", "neighbor", "achievement", "event", "redeem-code",
+    "crop", "crop-variant", "flower", "growth-chain", "gathering", "neighbor", "achievement", "event", "milestone",
     "world-activity", "world-island", "shop", "starsea-island", "page", "actions", "design-cards", "titles",
     "avatars", "bazaar-shop", "loomix-shopping", "gift-boxes", "ground-designs", "planet-decorations", "building-blueprints"]) assert.ok(kinds.has(kind), kind);
+  assert.ok(!kinds.has("redeem-code"));
+  const home = read(versionDir(current), current.files.home);
+  assert.ok(!("codes" in home) && !("redeemGuide" in home));
+  assert.doesNotMatch(JSON.stringify([home, index]), /兑换码|homeCodesDesk|home-code-|ms-code-end/);
   assert.equal(new Set(index.map(({ id, kind }) => `${kind}/${id}`)).size, index.length);
   for (const { id, name, py, href, uniPath } of index) {
     assert.ok(id && name && typeof py === "string");
@@ -304,6 +308,9 @@ test("独立构建支持自定义输出、稳定哈希和旧版本保留窗口",
     mkdirSync(directory);
     utimesSync(directory, time, time);
   }
+  const retired = join(output, "v", "3333333333");
+  mkdirSync(retired);
+  writeFileSync(join(retired, "home.json"), JSON.stringify({ codes: [] }));
   build();
   assert.deepEqual(read(output, "manifest.json"), first);
   assert.deepEqual(readdirSync(join(output, "v")).sort(), ["2222222222", first.hash].sort());

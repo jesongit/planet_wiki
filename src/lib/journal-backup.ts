@@ -28,7 +28,7 @@ export const CODE_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 export const labels: Record<string, string> = {
   creatures: "动物", cooking: "菜谱", furniture: "家具", appearance: "外观",
   "crop-variants": "作物变体", flowers: "花株", "achievement-tiers": "成就档位",
-  affinity: "亲密度任务", codes: "兑换码", codex: "拾光收藏", gathering: "野外采集",
+  affinity: "亲密度任务", codex: "拾光收藏", gathering: "野外采集",
   "design-cards": "创想卡", actions: "动作", titles: "称号",
 };
 
@@ -48,6 +48,13 @@ function mergeStars<Level extends number>(ids: string[], incomingIds: string[], 
     if (Object.prototype.hasOwnProperty.call(stars, id)) merged[id] = stars[id];
   }
   return merged;
+}
+
+// 老存档的已下线分组不再参与进度、导入或分享。只处理内存副本，不改写原存储。
+export function activeCollections(value: unknown): unknown {
+  if (!record(value) || !Object.prototype.hasOwnProperty.call(value, "codes")) return value;
+  const { codes, ...active } = value;
+  return active;
 }
 
 export function mergeJournalBackup(current: Journal, backup: JournalBackup): JournalBackup {
@@ -95,7 +102,8 @@ export function parseBackup(raw: string): JournalBackup {
 function validateBackup(data: unknown): JournalBackup {
   if (!record(data) || typeof data.version !== "number") throw new BackupError("备份缺少格式版本");
   // 在这里统一迁移旧备份。图鉴数据版本仅标记来源，条目始终按原始 ID 恢复。
-  const { version, dataVersion, collected } = data;
+  const { version, dataVersion } = data;
+  const collected = activeCollections(data.collected);
   if (version !== JOURNAL_VERSION && version !== CREATURE_STARS_JOURNAL_VERSION && version !== LEGACY_JOURNAL_VERSION) {
     throw new BackupError(`当前站点暂不支持 v${version} 手账备份`);
   }

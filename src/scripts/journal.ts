@@ -1,6 +1,6 @@
 import type { load } from "@/lib/wiki";
 import type { SupplementalCatalogKind } from "../lib/supplemental-catalogs";
-import { BackupError, validJournalField, type Journal, type JournalBackup } from "../lib/journal-backup";
+import { BackupError, activeCollections, validJournalField, type Journal, type JournalBackup } from "../lib/journal-backup";
 
 export { labels } from "../lib/journal-backup";
 const keys = {
@@ -49,7 +49,8 @@ export function reload() {
   for (const field of fields) {
     try {
       const raw = localStorage.getItem(keys[field]);
-      const value = raw === null ? {} : JSON.parse(raw);
+      const stored = raw === null ? {} : JSON.parse(raw);
+      const value = field === "collected" ? activeCollections(stored) : stored;
       if (validJournalField(field, value)) Object.assign(state, { [field]: value });
     } catch { /* A disabled store still permits an in-memory journal. */ }
   }

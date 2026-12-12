@@ -72,8 +72,7 @@ export function buildSiteSearchIndex(): SiteSearchIndex {
     add("友邻档案", r.name, `/neighbors/${r.npcId}/`, [r, neighborGiftTags[r.npcId], neighborEncounters[r.npcId]?.area], r.npcId);
   });
   const events = load("events");
-  events.codes.forEach((r) => add("兑换码与活动", r.code, "/#home-code-" + r.id, r, r.id));
-  events.activities.forEach((r) => add("兑换码与活动", r.title, "/#" + r.id, r, r.id));
+  events.activities.forEach((r) => add("活动", r.title, "/#" + r.id, r, r.id));
   load("achievements").forEach((r) => add("成就与星海奇季", r.name, "/achievements/#achievement-" + r.id, r, r.id));
   const season = (name: string, anchor: string, data: unknown, ...ids: (string | number)[]) =>
     add("成就与星海奇季", name, "/world/" + anchor, data, ...ids);

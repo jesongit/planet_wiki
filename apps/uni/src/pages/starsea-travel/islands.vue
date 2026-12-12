@@ -120,7 +120,7 @@ onLoad(async options => {
 .travel-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-bottom: 8px; }
 .travel-note { margin: 8px 0 0; font-size: .83rem; }
 .travel-specialty.tag { background: #a63812; color: #fff8ef; font-weight: 800; }
-:global([data-theme="night"]) .travel-specialty.tag { background: #ffad70; color: #451c0d; }
+[data-theme="night"] .travel-specialty.tag { background: #ffad70; color: #451c0d; }
 .travel-seeds { margin-bottom: 8px; }
 .travel-table-scroll { min-width: 0; overflow-x: auto; border: 1px solid var(--line-soft); border-radius: 12px; }
 .travel-table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; color: var(--ink); font-size: .83rem; }

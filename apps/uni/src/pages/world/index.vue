@@ -189,7 +189,6 @@ onLoad(options => {
       <section id="activities" class="wiki-section">
         <div class="section-head"><div class="section-title-group"><WikiImage class="official-star-bullet" :src="star" alt="" />
           <h2 class="section-title">奇季游戏内活动</h2><span class="portal-count-pill">{{ activities.length }} 项</span></div>
-          <WikiLink href="/#homeEventsSection" class="today-block-link">查看网页活动与兑换码 →</WikiLink>
         </div>
         <div class="grid grid-3">
           <CatalogCard v-for="activity in sections.activities" :id="'activity-' + activity.id" :key="activity.id" :name="activity.name">

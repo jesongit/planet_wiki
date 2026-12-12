@@ -165,11 +165,6 @@ uni-textarea .uni-textarea-placeholder {
   border-bottom: 1px dashed var(--line-soft);
 }
 
-.home-left-codes .today-block-title > uni-image {
-  width: 20px;
-  height: 20px;
-}
-
 .guide-switcher {
   display: flex;
   flex-wrap: wrap;
