@@ -45,9 +45,9 @@ const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerP
   class="toolbar filter-panel"
 >
   <div class="filter-search-row">
-    <form class="filter-search-box" role="search">
-      <input type="search" class="input-box" enterkeyhint="search" placeholder={placeholders[kind] ?? "输入关键词筛选..."} aria-label="按关键词、ID 或拼音首字母筛选" />
-      <button class="filter-clear-btn" type="button" hidden>清除</button>
+    <form class:list={["filter-search-box", kind === "cooking-value" && "with-clear-icon"]} role="search">
+      <input type={kind === "cooking-value" ? "text" : "search"} role={kind === "cooking-value" ? "searchbox" : undefined} class="input-box" enterkeyhint="search" placeholder={placeholders[kind] ?? "输入关键词筛选..."} aria-label="按关键词、ID 或拼音首字母筛选" />
+      <button class="filter-clear-btn" type="button" hidden aria-label={kind === "cooking-value" ? "清空搜索" : undefined}>{kind === "cooking-value" ? "×" : "清除"}</button>
       <button class="btn btn-primary btn-sm search-submit" type="submit">搜索</button>
     </form>
     <div class="filter-quick-tools">

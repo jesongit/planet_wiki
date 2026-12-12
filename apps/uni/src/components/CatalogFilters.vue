@@ -59,7 +59,7 @@ function reset() {
 <template>
   <div class="toolbar filter-panel catalog-filter-panel" :class="{ 'cooking-filters': kind === 'cooking', 'catalog-filter-simple': ['crops', 'gathering', 'shop', 'neighbors', 'achievements'].includes(kind) }" :data-filters="kind">
     <div class="filter-search-row" :class="{ 'has-query': draft.trim() || query }">
-      <SearchField v-model="draft" class="filter-search-box" label="按关键词、ID 或拼音首字母筛选"
+      <SearchField v-model="draft" class="filter-search-box" :clear-icon="kind === 'cooking-value'" label="按关键词、ID 或拼音首字母筛选"
         :placeholder="placeholders[kind] ?? '输入关键词筛选...'" clearable :active="Boolean(query)" @submit="query = $event" />
       <div class="filter-quick-tools">
         <slot name="tools" />

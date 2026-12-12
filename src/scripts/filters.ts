@@ -233,6 +233,11 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   const syncClear = () => { clearBtn.hidden = !input.value.trim() && !query.trim(); };
   clearBtn.onclick = () => {
     input.value = query = "";
+    if (kind === "cooking-value") {
+      const url = new URL(location.href);
+      url.searchParams.delete("q");
+      history.replaceState(history.state, "", url);
+    }
     input.focus();
     update();
   };

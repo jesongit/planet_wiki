@@ -69,6 +69,15 @@ const results = computed(() => {
   });
 });
 watch([keyword, filters], () => { page.value = 1; });
+// #ifdef H5
+watch(keyword, value => {
+  if (value) return;
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("q")) return;
+  url.searchParams.delete("q");
+  window.history.replaceState(window.history.state, "", url);
+});
+// #endif
 const pages = computed(() => Math.ceil(results.value.length / size));
 watch(pages, count => { page.value = Math.min(page.value, Math.max(1, count)); });
 const { rendered, mobile } = useCatalogFeed("cooking-value", results, page, size, [keyword, filters]);
