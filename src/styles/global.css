@@ -309,6 +309,7 @@ textarea {
   background: transparent;
   font-size: 14px;
   font-weight: 700;
+  line-height: 1.5;
   color: var(--ink);
   transition: color 0.16s ease, background-color 0.16s ease;
   white-space: nowrap;
@@ -3964,7 +3965,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 
 .nav-drop-trigger.active {
   color: var(--ink);
-  font-weight: 800;
 }
 
 .nav-drop-trigger.active::after {

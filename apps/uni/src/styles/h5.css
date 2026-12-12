@@ -64,6 +64,30 @@ uni-textarea .uni-textarea-placeholder {
   height: 100%;
 }
 
+/* 视觉高度与链接一致，仍保留原按钮约 50px 的点击范围。 */
+.wiki-shell .nav-drop-trigger {
+  overflow: visible;
+}
+
+.wiki-shell .nav-drop-trigger::before {
+  content: "";
+  position: absolute;
+  inset: -7.5px 0;
+}
+
+/* 避免下拉菜单的透明悬停桥挡住同排入口的底边。 */
+.wiki-shell .main-nav > a,
+.wiki-shell .nav-drop-trigger::before {
+  z-index: 81;
+}
+
+/* 清除 uni-button 的默认描边，让选中下划线按导航的 bottom 定位。 */
+.wiki-shell .nav-drop-trigger::after {
+  border: 0;
+  top: auto;
+  pointer-events: none;
+}
+
 .wiki-shell .nav-drop-wrap.is-open .nav-drop-menu {
   opacity: 1;
   visibility: visible;
