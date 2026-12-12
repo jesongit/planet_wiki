@@ -224,7 +224,7 @@ function catalogData(neighbors) {
   return {
     furniture: {
       sets: furniture.sets,
-      items: furnitureCatalogCards().map(({ item, category, inCodex }, catalogRank) => {
+      items: furnitureCatalogCards().map(({ item, category, filterValues, inCodex }, catalogRank) => {
         const questTitles = resolveTasks((item.questSources ?? []).map(({ taskId }) => taskId));
         const neighborSources = (item.neighborSources ?? []).flatMap(source => {
           const neighbor = byNpc.get(source.npcId);
@@ -235,7 +235,7 @@ function catalogData(neighbors) {
             href: `/neighbors/${source.npcId}/`,
           }] : [];
         });
-        return { ...item, catalogRank, catalogCategory: category, questTitles, neighborSources,
+        return { ...item, catalogRank, catalogCategory: category, filterValues, questTitles, neighborSources,
           propertyTags: furniturePropertyTags(item), ...cardSources(item, questTitles, neighborSources),
           inHomepageCodex: inCodex, codexFacts: facts.get(item.id) };
       }),

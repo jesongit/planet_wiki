@@ -3,6 +3,7 @@ import { execFileSync, execSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { decorationChoices } from "../apps/uni/src/shared/decoration.ts";
 import { outputFiles, publishedDataFiles, sourceOnlyFiles } from "./pages-assets.mjs";
 import consignmentCatalog from "../src/data/consignment-catalog.ts";
 import { auditDataImages, compareDataImages, privateOutputFiles } from "./verify-pages-output.mjs";
@@ -149,6 +150,49 @@ test("页面所需的跨数据关联在构建期完成", () => {
   assert.ok(furniture.some(item => item.questTitles.length));
   assert.ok(furniture.some(item => item.neighborSources.some(source => source.href)));
   assert.ok(furniture.some(item => item.codexFacts));
+});
+
+test("家具索引的小类、颜色和材质及默认顺序与 Astro 一致", () => {
+  const current = manifest();
+  const furniture = read(versionDir(current), current.files.furnitureIndex);
+  const astro = read("dist", "furniture/search/index.json");
+  assert.deepEqual(furniture.map(({ id, filterValues }) => [id, filterValues]),
+    astro.map(row => [row[0], { subcategory: row[9], color: row[10], material: row[11] }]));
+  assert.ok(furniture.some(({ filterValues }) => filterValues.subcategory.split("、").includes("日用装饰")));
+  assert.ok(furniture.some(({ filterValues }) => filterValues.material.split("、").includes("纸质")));
+  assert.ok(furniture.some(({ filterValues }) => filterValues.color.includes("、")));
+});
+
+test("家装候选保留主题标签和最低正价，先比较匹配数量再比较价格", () => {
+  const current = manifest();
+  const { plans, items, candidates } = read(versionDir(current), current.files.decoration);
+  const prices = new Map();
+  for (const { itemId, rawField10: price } of read("public/data", "shop.json").rows) {
+    if (price > 0 && price < (prices.get(itemId) ?? Infinity)) prices.set(itemId, price);
+  }
+  assert.ok(Object.values(items).some(item => item.shopPrice && item.themeTags?.length));
+  for (const item of Object.values(items)) assert.equal(item.shopPrice, prices.get(item.id), item.name);
+  assert.ok(plans.some(({ theme, requirements }) => theme.length > 1 && requirements.some(({ candidateKey }) =>
+    decorationChoices(candidates[candidateKey] ?? [], items, theme).some(choice => choice.status.label === "部分符合要求"))));
+
+  const sample = {
+    1: { name: "木椅", themeTags: ["木制"], shopPrice: 40 },
+    2: { name: "绿木椅", themeTags: ["绿色", "木制"], shopPrice: 1200 },
+    3: { name: "绿木灯", themeTags: ["绿色", "木制"], shopPrice: 100 },
+    4: { name: "木桌", themeTags: ["木制"] },
+    5: { name: "玻璃灯", themeTags: ["玻璃"], shopPrice: 10 },
+    6: { name: "木灯", themeTags: ["木制"], shopPrice: 40 },
+  };
+  const ids = [2, 6, 5, 4, 3, 1];
+  const choices = decorationChoices(ids, sample, ["绿色", "木制"]);
+  assert.deepEqual(choices.map(({ value }) => value), [3, 2, 6, 1, 4, 5]);
+  assert.deepEqual(choices.map(({ status }) => status.label), [
+    "完全符合要求", "完全符合要求", "部分符合要求", "部分符合要求", "部分符合要求", "不符合要求",
+  ]);
+  assert.equal(choices[1].pickerLabel, "绿木椅 · 完全符合要求 · 1,200 碎钱");
+  assert.equal(choices[4].price, undefined);
+  assert.deepEqual(decorationChoices(ids, sample, []).map(({ value, status }) => [value, status]),
+    [5, 6, 1, 3, 2, 4].map(id => [id, undefined]));
 });
 
 test("发布数据边界与格连商店视图模型", async () => {

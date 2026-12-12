@@ -6,6 +6,7 @@
     "allowImportingTsExtensions": true,
     "allowJs": true,
     "resolveJsonModule": true,
+    "paths": { "@/data/*": ["../../src/data/*"] },
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,

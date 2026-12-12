@@ -2,6 +2,8 @@
 import { computed, getCurrentInstance, ref, shallowReactive, watch } from "vue";
 import { catalogPageHref, catalogPageRows, catalogPageSize, type CatalogPage } from "../../../../src/lib/catalog-page";
 import { itemQuality } from "../../../../src/lib/catalog-quality";
+import { pillDimensions } from "../../../../src/lib/filter-config";
+import { buildFilterRows } from "../../../../src/lib/filter-options";
 // #ifdef H5
 import CatalogFilters from "./CatalogFilters.vue";
 import WikiIcon from "./WikiIcon.vue";
@@ -16,7 +18,7 @@ import WikiPager from "./WikiPager.vue";
 import WikiShell from "./WikiShell.vue";
 import { getCraftBagQty, setCraftBagQty } from "../shared/journal";
 import {
-  catalogCategory, catalogOrder, catalogQuality, catalogTags, catalogTitles, uniqueOptions,
+  catalogCategory, catalogFacets, catalogOrder, catalogQuality, catalogTags, catalogTitles, furnitureFacets, uniqueOptions,
   type CatalogDetail, type CatalogItem, type CatalogKind,
 } from "../shared/catalog";
 import { loadChunk, loadVersionedData } from "../shared/data";
@@ -43,7 +45,9 @@ const quality = ref(options.quality ?? "");
 const craft = ref(options.craft ?? "");
 const collect = ref(options.collect ?? "");
 const order = ref(options.order ?? "");
-const selection = ref<Record<string, string>>({});
+const facetKeys = kind === "furniture" ? pillDimensions.furniture : ["category", "quality", "group"];
+const selection = ref<Record<string, string>>(Object.fromEntries([...facetKeys, "collect", "sort"]
+  .map(key => [key, options[`filter-${key}`] ?? ""]).filter(([, value]) => value)));
 const orders = ["名称", "品质", "物品编号", "未收藏优先"];
 const details = shallowReactive(new Map<number, CatalogDetail>());
 const failedChunks = shallowReactive(new Set<number>());
@@ -52,24 +56,30 @@ const categories = computed(() => uniqueOptions(items.value?.map(catalogCategory
 const tags = computed(() => uniqueOptions(items.value?.flatMap(catalogTags) ?? []));
 const sources = computed(() => uniqueOptions(items.value?.map(item => item.source) ?? []));
 const qualities = computed(() => uniqueOptions(items.value?.map(catalogQuality) ?? []));
-const facets = (item: CatalogItem) => ({ category: catalogCategory(item), quality: catalogQuality(item), group: item.group });
-const cards = computed(() => items.value?.map(facets) ?? []);
+const cards = computed(() => items.value?.map(catalogFacets) ?? []);
+// #ifndef H5
+const furniturePickers = computed(() => kind === "furniture"
+  ? buildFilterRows(kind, cards.value, { sort: false })
+    .filter(row => furnitureFacets.some(key => key === row.dim))
+    .map(row => ({ key: row.dim, label: row.label, options: row.pills.slice(1).map(pill => pill.val) }))
+  : []);
+// #endif
 const progress = computed(() => {
   const scoped = items.value?.filter(item => item.inHomepageCodex) ?? [];
   return { done: scoped.filter(item => isCollected(kind, item.id)).length, total: scoped.length };
 });
 const matching = computed(() => {
   const terms = searchTerms(keyword.value);
-  return (items.value ?? []).filter(item =>
+  const activeFacets = facetKeys.filter(key => selection.value[key]);
+  return (items.value ?? []).filter((item, index) =>
     matchesTerms(terms, item.name, item.en, item.id, item.setName, item.tag, item.tag2, item.source,
+      item.filterValues?.subcategory, item.filterValues?.color, item.filterValues?.material,
       ...item.mats?.map(mat => mat.name) ?? []) &&
     (!category.value || catalogCategory(item) === category.value) &&
     (!tag.value || catalogTags(item).includes(tag.value)) &&
     (!source.value || item.source === source.value) &&
     (!quality.value || catalogQuality(item) === quality.value) &&
-    facetMatches(selection.value.category, catalogCategory(item)) &&
-    facetMatches(selection.value.quality, catalogQuality(item)) &&
-    facetMatches(selection.value.group, item.group) &&
+    activeFacets.every(key => facetMatches(selection.value[key], cards.value[index][key])) &&
     (!selection.value.collect || facetMatches(selection.value.collect, isCollected(kind, item.id) ? "done" : "missing")) &&
     (!craft.value || Boolean(item.craftable) === (craft.value === "可制作")) &&
     (!collect.value || isCollected(kind, item.id) === (collect.value === "已收藏")),
@@ -113,10 +123,6 @@ watch(chunks, (value, _, onCleanup) => {
 });
 const filters = { q: keyword, category, tag, source, quality, craft, collect, order };
 watch([...Object.values(filters), selection], () => { if (page.value !== "all") page.value = 1; }, { flush: "sync" });
-for (const key of ["category", "quality", "group", "collect", "sort"]) {
-  const value = options[`filter-${key}`];
-  if (value) selection.value[key] = value;
-}
 
 function pageHref(next: CatalogPage) {
   const query = [...Object.entries(filters).map(([key, ref]) => [key, ref.value]),
@@ -182,6 +188,8 @@ load();
           <FilterPicker v-model="tag" label="标签" :options="tags" />
           <FilterPicker v-model="source" label="来源" :options="sources" />
           <FilterPicker v-model="quality" label="品质" :options="qualities" />
+          <FilterPicker v-for="picker in furniturePickers" :key="picker.key" :label="picker.label" :options="picker.options"
+            :model-value="selection[picker.key] ?? ''" @update:model-value="selection = { ...selection, [picker.key]: $event }" />
           <FilterPicker v-if="kind === 'furniture'" v-model="craft" label="制作" :options="['可制作', '不可制作']" />
           <FilterPicker v-model="collect" label="收藏" :options="['已收藏', '未收藏']" />
           <FilterPicker v-model="order" label="排序" :options="orders" />

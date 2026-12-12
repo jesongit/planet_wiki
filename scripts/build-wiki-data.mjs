@@ -21,6 +21,8 @@ const hooks = registerHooks({
       if (specifier.startsWith("@/")) {
         const extension = extname(specifier);
         const url = new URL(specifier.slice(2) + (extension ? "" : ".ts"), src);
+        // Astro 的 Vite 导入允许省略 JSON 属性，Node 直接加载时需要补上。
+        if (extension === ".json") return { ...next(url.href, context), importAttributes: { type: "json" } };
         return next(url.href, context);
       }
       if ((specifier.startsWith("./") || specifier.startsWith("../")) && !extname(specifier)) {
@@ -56,9 +58,9 @@ function emitVersioned(model) {
     })));
     files[kind + "Index"] = emit(`${kind}-index.json`,
       items.map(({ id, name, en, icon, tag, tag2, category, catalogCategory, group, source, craftable, setId, setName,
-        decorQualityRank, inHomepageCodex, catalogRank, propertyTags, acquire, acquirePending, daily, shopTitle, mats }, i) =>
+        decorQualityRank, inHomepageCodex, catalogRank, filterValues, propertyTags, acquire, acquirePending, daily, shopTitle, mats }, i) =>
         ({ id, name, en, icon, tag, tag2, category, catalogCategory, group, source, craftable, setId, setName,
-          decorQualityRank, inHomepageCodex, catalogRank, propertyTags, acquire, acquirePending, daily, shopTitle,
+          decorQualityRank, inHomepageCodex, catalogRank, filterValues, propertyTags, acquire, acquirePending, daily, shopTitle,
           mats: craftable ? mats : undefined, chunk: Math.floor(i / chunkSize) })));
     files[kind + "Chunks"] = [];
     for (let offset = 0; offset < items.length; offset += chunkSize) {

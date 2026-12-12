@@ -3,11 +3,15 @@ import { computed, reactive, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import type { loadDecorationGuide } from "../../../../../src/lib/decoration";
 import { designAcquisitionList, designMaterialList } from "../../../../../src/lib/decoration-materials";
+// #ifdef H5
+import DecorationChoice from "../../components/DecorationChoice.vue";
+// #endif
 import SearchField from "../../components/SearchField.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import { asset } from "../../shared/assets";
 import { loadVersionedData } from "../../shared/data";
+import { decorationChoices } from "../../shared/decoration";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";
 import { matchesTerms, searchTerms } from "../../shared/search";
@@ -21,7 +25,7 @@ const keyword = ref("");
 const draft = ref("");
 const active = ref("");
 const status = ref("正在读取装修方案…");
-const selected = reactive<Record<string, number>>({});
+const selected = reactive<Record<string, number | undefined>>({});
 const planKey = (plan: Plan) => plan.kind + "-" + plan.id;
 const results = computed(() => {
   const terms = searchTerms(keyword.value);
@@ -29,19 +33,28 @@ const results = computed(() => {
     && matchesTerms(terms, plan.title, plan.neighbor, plan.request, ...plan.theme)) ?? [];
 });
 const current = computed(() => results.value.find(plan => planKey(plan) === active.value));
+const choicesByPlan = computed(() => {
+  const data = guide.value;
+  return new Map(data?.plans.map(plan => [planKey(plan), plan.requirements.map(rule => rule.candidateKey
+    ? decorationChoices(data.candidates[rule.candidateKey], data.items, plan.theme) : [])]));
+});
 function planRequirements(plan: Plan) {
-  return plan.requirements.map((rule, i) => {
-  const key = planKey(plan) + ":" + i;
-  const options = rule.candidateKey ? guide.value!.candidates[rule.candidateKey] : [];
-  const item = guide.value!.items[rule.itemId ?? selected[key]];
-  return { ...rule, key, options, item };
+  const planId = planKey(plan);
+  const choices = choicesByPlan.value.get(planId)!;
+  return plan.requirements.map((rule, index) => {
+    const key = planId + ":" + index;
+    const options = choices[index];
+    const id = rule.itemId ?? selected[key];
+    const item = id === undefined ? undefined : guide.value!.items[id];
+    const optionIndex = options.findIndex(option => option.value === id);
+    return { ...rule, key, options, item, optionIndex, choice: options[optionIndex] };
   });
 }
 const requirements = computed(() => current.value ? planRequirements(current.value) : []);
 function materialTotals(rules: ReturnType<typeof planRequirements>) {
   return (kind.value === "home" ? ["必装", "全装"] : [""]).map(label => {
-  const rows = rules.filter(rule => label !== "必装" || rule.required);
-  return { label, materials: designMaterialList(rows), acquisitions: designAcquisitionList(rows) };
+    const rows = rules.filter(rule => label !== "必装" || rule.required);
+    return { label, materials: designMaterialList(rows), acquisitions: designAcquisitionList(rows) };
   });
 }
 const totals = computed(() => materialTotals(requirements.value));
@@ -119,11 +132,8 @@ onLoad(async options => {
                           <img v-if="rule.item?.icon" :src="asset(rule.item.icon)" alt="" loading="lazy" />
                         </span>
                         <div class="design-select">
-                          <select v-if="rule.options.length" v-model="selected[rule.key]" class="design-select-input"
-                            :aria-label="plan.title + ' · ' + rule.label + ' ×' + rule.qty">
-                            <option :value="undefined">{{ rule.label }}</option>
-                            <option v-for="id in rule.options" :key="id" :value="id">{{ guide!.items[id].name }}</option>
-                          </select>
+                          <DecorationChoice v-if="rule.options.length" v-model="selected[rule.key]" :options="rule.options"
+                            :placeholder="rule.label" :label="plan.title + ' · ' + rule.label + ' ×' + rule.qty" />
                           <span v-else class="design-item-name" :title="[rule.label, rule.on && '放在' + rule.on + '上', rule.size, rule.previewQty !== undefined && '布景预览 ×' + rule.previewQty].filter(Boolean).join(' · ')">{{ rule.label }}</span>
                         </div>
                         <span class="design-qty">×{{ rule.qty }}</span>
@@ -175,10 +185,13 @@ onLoad(async options => {
           <view v-for="rule in requirements" :key="rule.key" class="wiki-spec wiki-stack">
             <image v-if="rule.item?.icon" :src="asset(rule.item.icon)" class="thumb-sm" mode="aspectFit" lazy-load />
             <text>{{ rule.label }} ×{{ rule.qty }}{{ kind === 'home' ? (rule.required ? ' · 必装' : ' · 选装') : '' }}</text>
-            <picker v-if="rule.options.length" :range="['未选择', ...rule.options.map(id => guide!.items[id].name)]"
-              :value="rule.options.indexOf(selected[rule.key]) + 1" @change="selected[rule.key] = rule.options[Number($event.detail.value) - 1]">
+            <picker v-if="rule.options.length" :range="['未选择', ...rule.options.map(option => option.pickerLabel)]"
+              :value="rule.optionIndex + 1" @change="selected[rule.key] = rule.options[Number($event.detail.value) - 1]?.value">
               <view class="wiki-button">{{ rule.item?.name ?? '选择布置物' }} ▾</view>
             </picker>
+            <text v-if="rule.choice?.status || rule.choice?.price" class="wiki-muted">
+              {{ [rule.choice.status?.label, rule.choice.price && '格连商店参考价 ' + rule.choice.price].filter(Boolean).join(' · ') }}
+            </text>
             <text v-if="rule.on || rule.size || rule.previewQty !== undefined" class="wiki-muted">
               {{ [rule.on && '放在' + rule.on + '上', rule.size, rule.previewQty !== undefined && '布景预览 ×' + rule.previewQty].filter(Boolean).join(' · ') }}
             </text>
@@ -291,11 +304,9 @@ onLoad(async options => {
   }
   .design-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .design-select-input { width: 100%; min-width: 0; height: calc(var(--design-control-height) - 2px); padding: 0; border: 0; background: transparent; color: inherit; text-overflow: ellipsis; font: inherit; }
   .design-search { box-sizing: border-box; }
   @media (max-width: 560px) {
     .design-requirements { --design-control-height: 42px; }
-    .design-select-input { font-size: 16px; }
     .design-search { max-width: 100%; }
   }
 /* #endif */
