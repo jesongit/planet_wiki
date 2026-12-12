@@ -1,15 +1,20 @@
 export function estimateCookingValue(
   stamina: number | undefined,
-  ingredientCosts: readonly (number | undefined)[],
+  ingredients: readonly ({ cost?: number; baseValue?: number } | undefined)[],
   proficiencyBonus: number,
 ) {
-  if (!ingredientCosts.length || ingredientCosts.some((cost) => cost === undefined)) return undefined;
+  let cost = 0;
+  let base = 0;
+  for (const ingredient of ingredients) {
+    if (ingredient?.cost === undefined || ingredient.baseValue === undefined) return undefined;
+    cost += ingredient.cost;
+    base += ingredient.baseValue;
+  }
+  if (base <= 0 || cost <= 0) return undefined;
 
-  const cost = ingredientCosts.reduce<number>((sum, value) => sum + (value ?? 0), 0);
-  if (cost <= 0) return undefined;
-
-  const price = cost * (10_000 + proficiencyBonus) / 10_000;
+  const price = base * (10_000 + proficiencyBonus) / 10_000;
   return {
+    cost,
     price,
     profit: price - cost,
     coinsPerStamina: stamina !== undefined && stamina > 0 ? price / stamina : undefined,

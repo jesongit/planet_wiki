@@ -19,6 +19,7 @@ interface Manifest {
   files: Record<DataKey, string> & Record<`${ChunkKind}Chunks`, string[]> & Partial<Record<"creaturesIndex" | "neighborsIndex" | "cookingCalculator" | "cookingIndex", string>>;
   fileHashes?: Record<string, string>;
   homeSeason?: boolean;
+  cookingSplitPrices?: boolean;
   thumbnails?: unknown;
 }
 
@@ -285,6 +286,22 @@ export async function loadMarketCatalog<T>(): Promise<T> {
 
 export async function loadCookingCalculator<T>() {
   const manifest = versions.get("cooking") ?? await loadManifest();
+  // 新 H5 可能短暂读到浏览器缓存的旧清单。旧精简表没有收购基价，单独更新整张计算表。
+  if (!starter && manifest.files.cookingCalculator && !manifest.cookingSplitPrices) {
+    return once<T>("cooking-split-prices", async () => {
+      const next = await fetchJson<Manifest>("/data/manifest.json?cookingSplitPrices=1");
+      if (!validManifest(next) || !next.cookingSplitPrices || !next.files.cookingCalculator) {
+        throw new Error("菜价数据正在更新，请稍后刷新重试");
+      }
+      return loadFile<T>(next, next.files.cookingCalculator);
+    });
+  }
+  // 微信预览或旧缓存可能仍指向仅含收购价的版本。使用包内完整计算表，避免混算两版食材。
+  const active = manifest === starter?.manifest ? latest ?? manifest : manifest;
+  if (starter?.manifest.cookingSplitPrices && starter.manifest.files.cookingCalculator &&
+      (active === starter.manifest || !active.cookingSplitPrices)) {
+    return loadFile<T>(starter.manifest, starter.manifest.files.cookingCalculator);
+  }
   if (!manifest.files.cookingCalculator || (manifest === starter?.manifest && latest && !compatible(latest) && !latest.files.cookingCalculator)) return undefined;
   recordPerf("data:open", { key: "cookingCalculator" });
   return loadGroup<T>("cooking", m => m.files.cookingCalculator ?? "");

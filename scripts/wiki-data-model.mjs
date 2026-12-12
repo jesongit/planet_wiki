@@ -16,7 +16,7 @@ import { neighborEncounters } from "../src/lib/neighbor-encounters.ts";
 import { navigation } from "../src/lib/navigation.ts";
 import { supplementalCatalogs, supplementalEntryId } from "../src/lib/supplemental-catalogs.ts";
 import { consignmentCatalog, consignmentDataRevision } from "../src/lib/consignment.ts";
-import cookingPrices from "../src/data/cooking-prices.json" with { type: "json" };
+import { cookingPrices } from "../src/lib/cooking-prices.ts";
 import { flowerCards, flowerRouteGroups } from "../src/lib/flower-catalog.ts";
 import { neighborGiftHref } from "../src/lib/neighbor-gifts.ts";
 import { shopProducts, shopShelfTabs } from "../src/lib/shop-catalog.ts";

@@ -42,7 +42,7 @@ const dishes = computed(() => rows.value.map(row => {
   const estimate = computed(() => {
     const star = effectiveCookingStar(isCollected("cooking", row.id), state.cookingStars[row.id]) || 1;
     return estimateCookingValue(row.baseStamina?.points, row.slots.map(slot =>
-      slot.options[selected[row.id + ':' + slot.slot] ?? 0]?.cost), bonuses.value[star - 1]);
+      slot.options[selected[row.id + ':' + slot.slot] ?? 0]), bonuses.value[star - 1]);
   });
   return { ...row, get estimate() { return estimate.value; } };
 }));

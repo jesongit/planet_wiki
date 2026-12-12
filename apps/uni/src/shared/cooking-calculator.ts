@@ -4,7 +4,7 @@ type Dish = Pick<Recipe, "id" | "productId" | "name" | "en" | "icon" | "category
   "clientTierCn" | "productQualityRank" | "inHomepageCodex" | "baseStamina" | "effects" | "nameVariants">;
 type IngredientSlot = Recipe["ingredients"][number];
 type SlotInfo = Pick<IngredientSlot, "slot" | "rule" | "fixed">;
-type Option = { name: string; icon?: string; price?: number; cost?: number };
+type Option = { name: string; icon?: string; price?: number; cost?: number; baseValue?: number };
 export type Slot = SlotInfo & { options: Option[] };
 export type CalculatorRow = Dish & { slots: Slot[] };
 export interface CookingCalculator {
@@ -14,31 +14,34 @@ export interface CookingCalculator {
   optionGroups: number[][];
 }
 
-function sortedOptions({ options, qty, defaultId }: IngredientSlot, prices: CookingPrices["ingredientPrices"]) {
+function sortedOptions({ options, qty, defaultId }: IngredientSlot, { ingredientPrices, ingredientBuyback = ingredientPrices }: CookingPrices) {
   return options.filter(({ itemId }) => itemId !== 48004 && itemId !== 48005).map(({ itemId, name, icon }) => {
-    const price = prices[itemId];
-    return { itemId, name, icon, price, cost: price === undefined ? undefined : price * qty };
+    const price = ingredientPrices[itemId];
+    const buyback = ingredientBuyback[itemId];
+    return { itemId, name, icon, price, cost: price === undefined ? undefined : price * qty,
+      baseValue: buyback === undefined ? undefined : buyback * qty };
   }).sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity) ||
     Number(b.itemId === defaultId) - Number(a.itemId === defaultId) || a.itemId - b.itemId);
 }
 
 // Full data remains the H5 source and the fallback for pre-index manifests.
-export function fullCalculatorRows({ recipes }: CookingData, { ingredientPrices }: CookingPrices) {
+export function fullCalculatorRows({ recipes }: CookingData, prices: CookingPrices) {
   return recipes.map(recipe => ({ ...recipe, slots: recipe.ingredients.map(ingredient => ({
     slot: ingredient.slot, rule: ingredient.rule, fixed: ingredient.fixed,
-    options: sortedOptions(ingredient, ingredientPrices),
+    options: sortedOptions(ingredient, prices),
   })) }));
 }
 
-export function buildCookingCalculator({ recipes }: CookingData, { proficiencyBonuses, ingredientPrices }: CookingPrices): CookingCalculator {
+export function buildCookingCalculator({ recipes }: CookingData, prices: CookingPrices): CookingCalculator {
+  const { proficiencyBonuses } = prices;
   const options: Option[] = [];
   const optionGroups: number[][] = [];
   const optionIds = new Map<string, number>();
   const groupIds = new Map<string, number>();
   function groupFor(ingredient: IngredientSlot) {
     // Cost depends on quantity. Equal-price ordering can depend on the slot's default.
-    const ids = sortedOptions(ingredient, ingredientPrices).map(({ name, icon, price, cost }) => {
-      const option = { name, icon, price, cost };
+    const ids = sortedOptions(ingredient, prices).map(({ name, icon, price, cost, baseValue }) => {
+      const option = { name, icon, price, cost, baseValue };
       const key = JSON.stringify(option);
       if (!optionIds.has(key)) optionIds.set(key, options.push(option) - 1);
       return optionIds.get(key)!;

@@ -8,12 +8,13 @@ import { orderCookingRecipes } from "@/lib/cooking-order";
 import { cookingInfo } from "@/lib/cooking-info";
 import { estimateCookingValue, formatCookingPrice, formatCookingProfit } from "@/lib/cooking-value";
 import { load } from "@/lib/wiki";
-import priceData from "@/data/cooking-prices.json";
+import { cookingPrices as priceData } from "@/lib/cooking-prices";
 import { PRICE_ICON_SRC } from "@/scripts/market-shared";
 import "@/styles/market-controls.css";
 
 const ingredients = load("recipe-ingredients");
 const prices: Readonly<Record<number, number | undefined>> = priceData.ingredientPrices;
+const buyback: Readonly<Record<number, number | undefined>> = priceData.ingredientBuyback;
 const bonuses = priceData.proficiencyBonuses;
 
 // 这两条同名同图记录没有正式捕获来源，使用索引中的生物图鉴条目。
@@ -31,6 +32,7 @@ const recipes = entries.map((recipe) => {
         name,
         icon,
         price: prices[itemId],
+        baseValue: buyback[itemId] === undefined ? undefined : buyback[itemId] * slot.qty,
         cost: prices[itemId] === undefined ? undefined : prices[itemId] * slot.qty,
       }))
       .sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity)
@@ -40,7 +42,7 @@ const recipes = entries.map((recipe) => {
     return { ...slot, rule: `${rule} ×${slot.qty}`, options };
   });
   const info = cookingInfo(recipe);
-  const estimate = estimateCookingValue(info.stamina, slots.map(({ options }) => options[0]?.cost), bonuses[0]);
+  const estimate = estimateCookingValue(info.stamina, slots.map(({ options }) => options[0]), bonuses[0]);
   return { recipe, slots, estimate, ...info };
 });
 const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => facets));
@@ -114,9 +116,9 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
                   <div class="ingredient-list">
                     {slots.map(({ slot, rule, options, itemId, qty }) => (
                       <div data-ingredient aria-label={`${recipe.name}食材${slot}，${rule}`}
-                        data-choices={JSON.stringify(options.map(({ itemId: id, name, price, icon }) => [id, name, price, icon]))}
-                        data-qty={qty} data-cost={options[0]?.cost} data-fixed={itemId ? "" : undefined}>
-                        {options[0]?.name ?? "候选食材待确认"}
+                        data-choices={JSON.stringify(options.map(({ itemId: id, name, price, icon, baseValue }) => [id, name, price, icon, baseValue]))}
+                        data-qty={qty} data-cost={options[0]?.cost} data-base-value={options[0]?.baseValue} data-fixed={itemId ? "" : undefined}>
+                        {options[0]?.name ?? "候选食材待确认"}{options[0]?.price !== undefined && ` · ${formatCookingPrice(options[0].price)}`}
                       </div>
                     ))}
                   </div>
@@ -152,9 +154,10 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
       const recipeId = row.dataset.recipeRow!;
       const proficiency = effectiveCookingStar(collected("cooking", recipeId), state.cookingStars[recipeId]) || 1;
       const stamina = row.dataset.stamina === undefined ? undefined : Number(row.dataset.stamina);
-      const costs = Array.from(row.querySelectorAll<HTMLElement>("[data-ingredient]"), (slot) =>
-        slot.dataset.cost === undefined ? undefined : Number(slot.dataset.cost));
-      const estimate = estimateCookingValue(stamina, costs, bonuses[proficiency - 1]);
+      const choices = Array.from(row.querySelectorAll<HTMLElement>("[data-ingredient]"), ({ dataset }) =>
+        dataset.cost === undefined || dataset.baseValue === undefined ? undefined :
+          { cost: Number(dataset.cost), baseValue: Number(dataset.baseValue) });
+      const estimate = estimateCookingValue(stamina, choices, bonuses[proficiency - 1]);
       const dishPrice = row.querySelector<HTMLOutputElement>("[data-dish-price]")!;
       const saleValue = row.querySelector<HTMLOutputElement>("[data-sale-value]")!;
       dishPrice.querySelector("img")!.hidden = !estimate;
@@ -168,7 +171,7 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
     }
 
     for (const slot of calculator.querySelectorAll<HTMLElement>("[data-ingredient]")) {
-      const choices: [id: number, name: string, price: number | null, icon: string | null][] = JSON.parse(slot.dataset.choices!);
+      const choices: [id: number, name: string, price: number | null, icon: string | null, baseValue: number | null][] = JSON.parse(slot.dataset.choices!);
       const choicesById = new Map(choices.map((choice) => [choice[0], choice]));
       const quantity = Number(slot.dataset.qty);
       const row = slot.closest<HTMLTableRowElement>("[data-recipe-row]")!;
@@ -189,6 +192,9 @@ const filterRows = buildFilterRows("cooking-value", recipes.map(({ facets }) => 
           if (value === undefined || value === selected) return;
           selected = value;
           const amount = choicesById.get(value)?.[2];
+          const baseValue = choicesById.get(value)?.[4];
+          if (baseValue == null) delete slot.dataset.baseValue;
+          else slot.dataset.baseValue = String(baseValue);
           if (amount == null) delete slot.dataset.cost;
           else slot.dataset.cost = String(amount * quantity);
           showSelection();

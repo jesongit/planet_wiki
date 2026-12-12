@@ -63,5 +63,6 @@ export interface CookingData {
 
 export interface CookingPrices {
   ingredientPrices: Record<number, number | undefined>;
+  ingredientBuyback?: Record<number, number | undefined>;
   proficiencyBonuses: number[];
 }

@@ -150,7 +150,7 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versio
   const dataVersion = String(meta.dataVersion?.game?.dataRevision ?? meta.dataset ?? meta.revision);
   const fileHashes = Object.fromEntries(Array.from(contents, ([name, body]) =>
     [name, createHash("sha256").update(body).digest("hex")]));
-  const manifest = { schemaVersion, dataVersion, hash, basePath: `/data/v/${hash}`, files, fileHashes, homeSeason: true };
+  const manifest = { schemaVersion, dataVersion, hash, basePath: `/data/v/${hash}`, files, fileHashes, homeSeason: true, cookingSplitPrices: true };
   onVersion?.({ manifest, inputs, contents, priorContents });
   const versions = join(output, "v");
   const versionDir = join(versions, hash);
