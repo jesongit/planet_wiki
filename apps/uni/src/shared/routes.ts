@@ -1,9 +1,13 @@
 import { supplementalCatalogs } from "../../../../src/lib/supplemental-catalogs.ts";
 import { starseaListPath, starseaMapPath } from "../../../../src/lib/starsea-travel.ts";
 
+// #ifndef H5
+import { openMiniPage } from "./mini-navigation.ts";
+// #endif
+
 export const homePage = "/pages/index/index";
 export const notFoundPage = "/pages/errors/not-found";
-export const legacyOrigin = "https://xbgd.pid.im";
+export { legacyOrigin } from "../config/env.ts";
 
 interface Route {
   web: string;
@@ -146,14 +150,14 @@ export function pageOptions(options?: Record<string, string | undefined>) {
   // #endif
 }
 
-export function navigateToLegacy(href: string) {
+export function navigateToLegacy(href: string, menu = false) {
   const url = resolveLegacyPath(href);
-  if (url) return navigateToUni(url);
+  if (url) return navigateToUni(url, menu);
   if (/^https:\/\//.test(href)) return openWeb(href);
   return navigateToUni(notFoundPage);
 }
 
-export function navigateToUni(uniPath: string) {
+export function navigateToUni(uniPath: string, menu = false) {
   const legacy = toLegacyUrl(uniPath);
   if (!legacy) return;
   // #ifdef H5
@@ -163,14 +167,18 @@ export function navigateToUni(uniPath: string) {
   const { path, pairs, hash } = splitHref(uniPath);
   const query = pairs.map(queryPair);
   if (hash) query.push(["anchor", decode(hash.slice(1))]);
-  return openMiniPage(joinHref(path, query.map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`), ""), path === homePage);
+  const url = joinHref(path, query.map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`), "");
+  return openMiniPage({ path, query: Object.fromEntries(query), url }, menu);
   // #endif
 }
 
 // #ifdef H5
 let h5PageId = Date.now();
+let prepareEntry: ((path: string) => void) | undefined;
+export function onWebNavigate(prepare: (path: string) => void) { prepareEntry = prepare; }
 
 function pushWebPage(href: string) {
+  prepareEntry?.(href);
   const app = getApp() as {
     $router: {
       push(route: ReturnType<typeof webLocation> & { force: boolean; state: { __id__: number; __type__: string } }): Promise<unknown>;
@@ -190,12 +198,7 @@ function openWeb(url: string) {
   window.location.assign(url);
   // #endif
   // #ifndef H5
-  return openMiniPage("/pages/web/index?url=" + encodeURIComponent(url));
+  const path = "/pages/web/index";
+  return openMiniPage({ path, query: { url }, url: path + "?url=" + encodeURIComponent(url) });
   // #endif
 }
-
-// #ifndef H5
-function openMiniPage(url: string, home = false) {
-  return home || getCurrentPages().length >= 10 ? uni.reLaunch({ url }) : uni.navigateTo({ url });
-}
-// #endif

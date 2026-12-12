@@ -215,12 +215,12 @@ uni-textarea .uni-textarea-placeholder {
   --quote-min-width: 314px;
 }
 .market-listing-consignments {
-  --quote-columns: 26px 64px var(--quote-publisher-columns) var(--quote-time-width) 30px;
-  --quote-min-width: 388px;
+  --quote-columns: 64px var(--quote-publisher-columns) var(--quote-time-width) 30px;
+  --quote-min-width: 358px;
 }
 .market-listing-consignments[data-consignment-creature] {
-  --quote-columns: 24px 40px 26px 64px var(--quote-publisher-columns) var(--quote-time-width) 30px;
-  --quote-min-width: 444px;
+  --quote-columns: 24px 40px 64px var(--quote-publisher-columns) var(--quote-time-width) 30px;
+  --quote-min-width: 414px;
 }
 .market-listing .market-list-body { overflow-x: auto; }
 .market-listing .market-list-body :is(.market-list-head, .market-list-viewport) { min-width: var(--quote-min-width); }

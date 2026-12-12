@@ -1,0 +1,29 @@
+/* 友邻档案 */
+.neighbor-avatar-frame .neighbor-portrait { display: block; width: 100%; height: 100%; }
+.neighbor-gift-list { display: contents; }
+.neighbor-gift-tags { display: grid; gap: 6px; margin-top: 8px; }
+.neighbor-gift-icon { flex: none; width: 24px; height: 24px; }
+.neighbor-profile-sheet .reward-groups { align-items: start; }
+.neighbor-profile-sheet .reward-list { display: grid; gap: 14px; list-style: none; padding: 0; }
+.neighbor-story-images { margin-top: 14px; }
+.neighbor-toggle { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; text-align: left; color: var(--ink); font-size: inherit; line-height: 1.8; font-weight: 800; cursor: pointer; }
+.neighbor-toggle::before { content: '▸'; margin-right: 6px; }
+.neighbor-profile-sheet .accordion-item.is-open .accordion-caret { transform: rotate(180deg); }
+
+/* 成就 */
+.ach-minor { margin-top: 20px; }
+.achievement-group .section-head + .ach-minor { margin-top: 4px; }
+.achievement-group .ach-minor-title { display: flex; align-items: center; margin: 0 0 10px; font-size: 16px; font-weight: 900; color: var(--ink); gap: 7px; }
+.ach-tracker-note { margin-top: 6px; font-size: 11px; line-height: 1.5; color: var(--ink-muted); }
+
+/* #ifdef MP-WEIXIN */
+.grid.neighbors-grid, .grid.achievement-grid, .neighbor-profile-sheet .grid, .neighbor-profile-sheet .neighbor-profile-hero, .neighbor-profile-sheet .neighbor-quotes-strip { grid-template-columns: minmax(0, 1fr); }
+.grid.neighbors-grid { gap: 11px; }
+.neighbor-card-head, .neighbor-heading, .neighbor-pref-preview .mat-list { min-width: 0; }
+.neighbor-pref-preview .mat-pill, .neighbor-gift-panels .gift-pill { max-width: 100%; white-space: normal; }
+.neighbor-card .pill-icon { display: block; flex: none; width: 20px; height: 20px; }
+.neighbor-profile-sheet .affinity-row-main { min-width: 0; }
+.neighbor-profile-sheet .accordion-head { line-height: 1.5; }
+.achievement-grid .tier-pill-row { flex-wrap: wrap; gap: 7px; }
+.achievement-grid .tier-btn { margin: 0; width: auto; padding: 0 9px; line-height: 23px; }
+/* #endif */

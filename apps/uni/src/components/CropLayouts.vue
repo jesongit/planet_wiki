@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import WikiButton from "./WikiButton.vue";
+import WikiImage from "./WikiImage.vue";
 import { ref } from "vue";
 import { asset } from "../shared/assets";
 
@@ -18,34 +20,28 @@ const cellClass: Record<string, string> = { r: "rice", w: "wheat", p: "pepper", 
 const formulas = [["bountiful", "丰硕", "同种连片", "同类相邻培育"], ["exotic", "奇异", "异种混种", "不同作物相邻"], ["king", "梦幻果王", "同类四合一", "丰 + 奇 + 双普"]];
 const mixed = [["rice", "稻", "水稻"], ["wheat", "麦", "小麦"], ["pepper", "椒", "辣椒"]];
 const legend = [["n", "普", "同类普通"], ["f", "丰", "同类丰硕"], ["s", "奇", "同类奇异"], ["num", "n", "异类普通"], ["e", "", "空地"]];
-let shownMethods = methods;
-// #ifdef H5
-shownMethods = methods.slice(1);
-// #endif
+const shownMethods = methods.slice(1);
 </script>
 
 <template>
-  <!-- #ifdef H5 -->
   <header v-if="expanded" class="detail-sheet cultivation-title"><div class="section-title-group">
-    <img class="official-star-bullet" :src="asset('official/star-brown.png')" alt="" /><h2 class="section-title">种植作物</h2>
+    <WikiImage class="official-star-bullet" :src="asset('official/star-brown.png')" alt="" /><h2 class="section-title">种植作物</h2>
     <span class="portal-count-pill">{{ methods.length }} 种排布</span>
   </div></header>
-  <!-- #endif -->
   <section id="layouts" class="staples-drawer" :class="{ 'seeds-drawer layouts-drawer': !expanded }">
-    <button v-if="!expanded" type="button" class="staples-head" :aria-expanded="open" @click="open = !open">
-      <image class="official-star-bullet" :src="asset('official/star-brown.png')" mode="aspectFit" />
+    <WikiButton v-if="!expanded" type="button" class="staples-head" :aria-expanded="open" @click="open = !open">
+      <WikiImage class="official-star-bullet" :src="asset('official/star-brown.png')" mode="aspectFit" />
       <strong>种植排布攻略</strong><text class="portal-count-pill">{{ methods.length }} 种排布</text>
       <text class="staples-toggle-hint">{{ open ? '收起' : '展开' }} ▾</text>
-    </button>
+    </WikiButton>
     <view v-if="open" class="layouts-body">
-      <!-- #ifdef H5 -->
       <div class="layouts-overview">
         <div class="layouts-formulas" aria-label="培育核心口诀">
           <div v-for="[tone, label, title, hint] in formulas" :key="tone" class="formula-chip" :class="'is-' + tone">
             <span class="formula-badge">{{ label }}</span><strong class="formula-key">{{ title }}</strong><span class="formula-hint">{{ hint }}</span>
           </div>
         </div>
-        <article id="all-exotic" class="demo-method is-exotic">
+        <article id="all-exotic" class="all-exotic demo-method is-exotic">
           <div class="demo-plot-stage"><div class="demo-grid" style="--cols:3" role="img" aria-label="水稻、小麦、辣椒按行列交错种植">
             <span v-for="(cell, i) in methods[0].rows.join('')" :key="i" class="demo-cell" :class="'is-' + cellClass[cell]">{{ labels[cell] }}</span>
           </div></div>
@@ -60,7 +56,6 @@ shownMethods = methods.slice(1);
           <span v-for="[tone, text, title] in legend" :key="tone" class="demo-legend-item"><i class="demo-sw" :class="'is-' + tone">{{ text }}</i>{{ title }}</span>
         </div>
       </div>
-      <!-- #endif -->
       <view class="demo-methods">
         <article v-for="method in shownMethods" :key="method.name" class="demo-method" :class="'is-' + method.tone">
           <view class="demo-plot-stage">
@@ -86,14 +81,12 @@ shownMethods = methods.slice(1);
 
 <style scoped>
 .staples-head { width: 100%; background: transparent; color: var(--ink); border: 0; text-align: left; }
-/* #ifdef H5 */
 .cultivation-title { padding: 6px clamp(10px, 2vw, 18px); margin-bottom: 10px; }
 .cultivation-title .section-title-group { gap: 3px 7px; }
-#all-exotic { scroll-margin-top: 84px; }
-#all-exotic h3 { margin: 0; }
+.all-exotic { scroll-margin-top: 84px; }
+.all-exotic h3 { margin: 0; }
 .mixed-crop-legend { display: flex; flex-wrap: wrap; gap: 5px 10px; font-size: 12px; color: var(--ink-2); }
-#all-exotic .is-rice { background: var(--green-soft); color: var(--green-dark); }
-#all-exotic .is-wheat { background: var(--yellow-soft); color: var(--ink); }
-#all-exotic .is-pepper { background: var(--coral-soft); color: var(--coral-ink); }
-/* #endif */
+.all-exotic .is-rice { background: var(--green-soft); color: var(--green-dark); }
+.all-exotic .is-wheat { background: var(--yellow-soft); color: var(--ink); }
+.all-exotic .is-pepper { background: var(--coral-soft); color: var(--coral-ink); }
 </style>

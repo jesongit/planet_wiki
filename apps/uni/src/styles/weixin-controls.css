@@ -1,0 +1,47 @@
+/* Native defaults differ from HTML. Keep design values in the shared styles. */
+page, view, text, image, button, input, textarea, scroll-view, picker, label { box-sizing: border-box; }
+button { color: inherit; font: inherit; line-height: inherit; margin: 0; padding: 0; border-radius: 0; border: 0; background: transparent; text-align: inherit; overflow: visible; }
+button::after { border: 0; }
+button[hidden], view[hidden], text[hidden] { display: none !important; }
+image { flex-shrink: 0; }
+/* 微信虚拟组件透传图片类名，跨插槽时不能依赖页面的 scoped 属性。 */
+.search-entry-icon, .ingredient-image, .home-gift-icon { width: 24px; height: 24px; }
+.flower-image { width: 27px; height: 27px; }
+.design-item-icon { width: 32px; height: 32px; }
+.dish-image { width: 36px; height: 36px; }
+.material-image { width: 1em; height: 1em; }
+.progress-card-star, .home-arrow-icon { width: 13px; height: 13px; }
+.portal-image, .travel-pin-icon, .travel-map-background, .chapter-photo { display: block; width: 100%; height: 100%; }
+.chapter-image { width: 100%; height: 76px; }
+.wiki-shell .bottom-mascot { width: 38px; height: 35px; }
+.wiki-shell .official-brand-logo { width: 84px; height: 28px; }
+@media (min-width: 901px) {
+  .wiki-shell .official-brand-logo { width: 108px; height: 36px; }
+  .wiki-shell .bottom-mascot { width: 50px; height: 46px; }
+}
+.wx-span, .wx-strong, .wx-small, .wx-em, .wx-b, .wx-i, .wx-time, .wx-mark, .wx-code { display: inline; }
+.wx-strong, .wx-b, .wx-h1, .wx-h2, .wx-h3, .wx-h4 { font-weight: bold; }
+.wx-small { font-size: .833em; }
+.mini-icon { display: inline-block; width: 18px; height: 18px; background-color: currentColor; }
+.wiki-shell { background-color: var(--paper-bg); }
+.wiki-shell .mobile-drawer, .wiki-modal-backdrop {
+  position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: 150;
+  display: flex; align-items: center; justify-content: center;
+}
+.wiki-shade { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(34,28,22,.46); backdrop-filter: blur(4px); }
+.mobile-drawer .wiki-shade { background: rgba(52,42,30,.42); backdrop-filter: none; }
+.mobile-drawer .mobile-drawer-panel { top: 0; right: 0; bottom: 0; z-index: 1; }
+.wiki-modal-backdrop .wiki-modal {
+  position: relative; margin: 0; width: calc(100vw - 34px); max-width: 544px; max-height: 86vh;
+  overflow-y: auto; overscroll-behavior: contain; border-radius: var(--radius-lg); background: var(--paper-card);
+  color: var(--ink); box-shadow: var(--shadow-lg);
+}
+.wiki-modal .journal-panel-title-wrap { min-width: 0; flex: 1; }
+.wiki-shell .search-field-input { min-width: 0; box-sizing: border-box; height: 38px; }
+.wiki-shell .lightbox-trigger { width: 100%; }
+/* 微信 image 不按文件的固有尺寸撑开 auto，给懒加载封面预留实际可见区域。 */
+.wiki-shell .set-cover { flex: none; }
+.wiki-shell .set-cover .set-cover-img { display: block; width: 100%; height: 100%; }
+.wiki-shell .set-hero-cover .set-hero-image { display: block; width: 100%; height: 220px; }
+.wiki-shell .set-hero-cover.is-suit .set-hero-image { height: 360px; }
+.wiki-shell .set-hero-frames .media-card-img image { height: 200px; }

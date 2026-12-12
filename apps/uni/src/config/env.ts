@@ -1,4 +1,4 @@
-import { legacyOrigin } from "../shared/routes.ts";
+export const legacyOrigin = "https://xbgd.pid.im";
 
 let defaultBase = "";
 // #ifndef H5

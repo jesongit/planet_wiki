@@ -1,0 +1,8 @@
+/* Shared with the static site. The WeChat target compiles these rules to WXSS. */
+@import "../../../../src/styles/global.css";
+@import "../../../../src/styles/announcement.css";
+@import "../../../../src/styles/home.css";
+@import "../../../../src/styles/planting-layouts.css";
+@import "../../../../src/styles/market-controls.css";
+@import "../../../../src/styles/market-dialog.css";
+@import "../../../../src/styles/market-listings.css";

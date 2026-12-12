@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { checkPagesLimits, outputFiles, pngRenames, publishedDataFiles, rewritePngUrls, sourceOnlyFiles } from "./pages-assets.mjs";
 
+import { compactCreatures, compactNeighbors } from './detail-projections.mjs';
+import { buildRecipeIndex } from '../apps/uni/src/shared/recipe-index.ts';
+import { buildCookingCalculator } from "../apps/uni/src/shared/cooking-calculator.ts";
+
 const root = new URL("../", import.meta.url);
 const source = fileURLToPath(new URL("public/data/", root));
 const assets = fileURLToPath(new URL("public/assets/", root));
@@ -37,10 +41,23 @@ const { GET: siteSearchIndex } = await import("../src/pages/data/search-index.js
 const { GET: marketCatalog } = await import("../src/pages/data/market/catalog.json.ts");
 const { load } = await import("../src/lib/wiki.ts");
 hooks.deregister();
-export { readCreatures };
+export { readCreatures, marketCatalog };
 
 function emitVersioned(model) {
   const { furniture, appearance, ...datasets } = model;
+  const { name, subtitle, chapters } = datasets.world.season;
+  datasets.home = { ...datasets.home, season: {
+    name, subtitle,
+    chapters: chapters.map(({ id, volume, title, summary, taskCount, cardImage, photoImage }) =>
+      ({ id, volume, title, summary, taskCount, cardImage, photoImage })),
+  } };
+  datasets.creaturesIndex = datasets.creatures.map(({ id, name, en, cat, icon, desc, region, habitat, time,
+    weather, season, creatureDisplayNumber, inHomepageCodex, codexStarScores }) => ({
+    id, name, en, cat, icon, desc, region, habitat, time, weather, season, creatureDisplayNumber, inHomepageCodex, codexStarScores,
+  }));
+  datasets.neighborsIndex = datasets.neighbors.map(({ npcId, name, en, avatar, birthday, encounterArea, encounterIsland, prefs }) =>
+    ({ npcId, name, en, avatar, birthday, encounterArea, encounterIsland, prefs }));
+  datasets.cookingCalculator = buildCookingCalculator(datasets.cooking, datasets.cookingValue);
   const files = {};
   const contents = new Map();
   const emit = (name, value) => {
@@ -79,7 +96,7 @@ function pruneVersions(versions, hash, keepPrevious) {
   for (const { name } of old.slice(keepPrevious)) rmSync(join(versions, name), { recursive: true });
 }
 
-export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versionOnly = false } = {}) {
+export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versionOnly = false, onVersion } = {}) {
   const output = resolve(out);
   if (output === resolve(source)) throw new Error("--out 不能指向 public/data");
   if (!Number.isSafeInteger(keepPrevious) || keepPrevious < 0) throw new Error("--keep-previous 必须是非负整数");
@@ -94,6 +111,27 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versio
   const inputs = new Map(inputFiles.map(path => [relative(source, path).split(sep).join("/"), readFileSync(path)]));
   const model = buildVersionedModel(JSON.parse(inputs.get("starsea-map.json")));
   const { files, contents } = emitVersioned(model);
+  // Reconstruct previously published hashes only for the offline mini-program build.
+  const priorContents = onVersion ? new Map(contents) : undefined;
+  for (const kind of ['furniture', 'appearance']) {
+    const name = files[kind + 'Sets'];
+    const sets = JSON.parse(contents.get(name));
+    contents.set(name, JSON.stringify(sets.map(({ id, name, en, icon, iconBig, desc, source,
+      frames, outsideCount, decorQualityRank, members }) => ({
+      id, name, en, icon, iconBig, desc, source, frames, outsideCount, decorQualityRank,
+      members: members.map(({ id, name, en, icon, source }) => ({ id, name, en, icon, source })),
+    }))));
+  }
+  for (const [key, project] of [['creatures', compactCreatures], ['neighbors', compactNeighbors]]) {
+    const rows = project(model[key]);
+    contents.set(files[key], JSON.stringify(rows));
+    const index = files[key + 'Index'];
+    const summary = JSON.parse(contents.get(index));
+    contents.set(index, JSON.stringify(rows.map((row, i) => Object.fromEntries(
+      Object.keys(summary[i]).map(field => [field, row[field]])))));
+  }
+  files.cookingIndex = 'cooking-index.json';
+  contents.set(files.cookingIndex, JSON.stringify(buildRecipeIndex(model.cooking)));
   const digest = createHash("sha256");
   digest.update(JSON.stringify({ schemaVersion, files }));
   for (const [name, body] of [...inputs, ...contents]) {
@@ -102,7 +140,10 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versio
   const hash = digest.digest("hex").slice(0, 10);
   const meta = load("meta");
   const dataVersion = String(meta.dataVersion?.game?.dataRevision ?? meta.dataset ?? meta.revision);
-  const manifest = { schemaVersion, dataVersion, hash, basePath: `/data/v/${hash}`, files };
+  const fileHashes = Object.fromEntries(Array.from(contents, ([name, body]) =>
+    [name, createHash("sha256").update(body).digest("hex")]));
+  const manifest = { schemaVersion, dataVersion, hash, basePath: `/data/v/${hash}`, files, fileHashes, homeSeason: true };
+  onVersion?.({ manifest, inputs, contents, priorContents });
   const versions = join(output, "v");
   const versionDir = join(versions, hash);
   mkdirSync(versions, { recursive: true });

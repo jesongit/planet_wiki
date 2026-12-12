@@ -5,10 +5,9 @@ const cookingCollection = { label: "标记", missing: "未标记", done: "已标
 
 // 筛选相关纯配置与标签逻辑（无 DOM 依赖，可同时在 Astro 服务端与客户端脚本中使用）
 export const pillDimensions: Record<string, string[]> = {
-  creatures: ["category", "quality", "region", "time", "weather", "season"],
+  creatures: ["category", "quality", "region"],
   cooking: cookingDimensions,
   "cooking-value": cookingDimensions,
-  // 「来源」（craftable）不再是家具图鉴的筛选维度；卡片仍输出 data-craftable 供操作按钮使用
   furniture: ["category", "subcategory", "quality", "color", "material", "group"],
   appearance: ["category", "quality"],
   shop: ["shelf", "quality"],
@@ -24,6 +23,11 @@ export const pillDimensions: Record<string, string[]> = {
   achievements: ["category"],
   neighbors: ["encounterArea"],
   ...Object.fromEntries(supplementalCatalogs.map(({ kind, filters }) => [kind, [...filters]])),
+};
+
+export const limitDimensions: Record<string, readonly string[]> = {
+  creatures: ["collect", "weather", "time", "season"],
+  furniture: ["collect", "craftable"],
 };
 
 /** 不提供排序的图鉴：筛选条不渲染「排序」行，客户端也不创建排序 UI，始终保持页面默认顺序。 */
@@ -95,7 +99,6 @@ export const names: Record<string, string> = {
   stamina: "力气",
   effects: "效果",
   clientTierCn: "档位",
-  craftable: "来源",
   days: "成熟周期",
   mutation: "变异色",
   crop: "品种",
@@ -204,7 +207,6 @@ export function qualityDotClass(value: string): string {
 }
 
 export function formatOptionLabel(key: string, value: string): string {
-  if (key === "craftable") return value === "true" ? "DIY 可制作" : "非制作家具";
   if (key === "region") return value.replace(/星屿特产$/, "") || value;
   if (key === "weather") return value === "任意天气" ? "任意" : value;
   if (key === "appliance") return value === "通用厨具" ? "通用" : value;

@@ -1,0 +1,57 @@
+.announce-body {
+  margin-top: 14px;
+  padding-inline-end: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.announce-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.announce-list li, .announce-list .announce-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: var(--paper-bg);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.announce-list strong, .announce-list .announce-label {
+  color: var(--ink);
+  font-size: 13.5px;
+}
+.announce-feedback {
+  margin-top: 14px;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.announce-feedback h3, .announce-feedback .announce-label {
+  margin: 0 0 3px;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+.announce-qq-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: var(--paper-warm);
+  color: var(--ink) !important;
+  font-size: 13.5px;
+  font-weight: 900;
+  text-decoration: none;
+  border: 1.5px dashed var(--line-soft);
+  transition: background-color 0.14s ease, transform 0.12s ease;
+}

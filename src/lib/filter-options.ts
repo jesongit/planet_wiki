@@ -4,6 +4,7 @@ import {
   pillDimensions,
   names,
   collectLabels,
+  limitDimensions,
   SEASONS,
   compareFilterOptions,
   qualityDotClass,
@@ -20,6 +21,7 @@ export interface PillData {
   label: string;
   dot?: string;
   active?: boolean;
+  filterKey?: string;
   /** 排序按钮专用元数据 */
   field?: string;
   dir?: "asc" | "desc";
@@ -27,14 +29,11 @@ export interface PillData {
 }
 
 export interface FilterRowData {
-  /** 维度键，或 "collect" / "sort" */
   dim: string;
   label: string;
   aria: string;
   many: boolean;
   pills: PillData[];
-  /** 天气限定等行需要挂在面板外层 */
-  outside?: boolean;
 }
 
 export type OptionCard = Record<string, string | undefined> & { tier?: string };
@@ -42,64 +41,55 @@ export type OptionCard = Record<string, string | undefined> & { tier?: string };
 export interface BuildFilterRowsOptions {
   /** false：不生成「排序」行（默认按 filter-config 的 noSortKinds 判断）。 */
   sort?: boolean;
+  /** 当前页面额外提供的筛选字段及展示名称。 */
+  extraDimensions?: Record<string, string>;
+}
+
+function dimensionPills(kind: string, key: string, cards: OptionCard[]): PillData[] {
+  if (key === "collect") {
+    const { missing, done } = collectLabels[kind];
+    return [{ val: "missing", label: missing }, { val: "done", label: done }];
+  }
+  if (key === "craftable") return [{ val: "true", label: "可制作" }];
+  if (key === "season") return SEASONS.map((season) => ({ val: season, label: season }));
+
+  const values = [...new Set(cards.flatMap((card) => (card[key] || "").split("、")).filter(Boolean))];
+  if (values.length <= 1 && !(kind === "creatures" && key === "weather")) return [];
+  values.sort((a, b) => compareFilterOptions(kind, key, a, b));
+  return values.map((value) => ({
+    val: value,
+    label: formatOptionLabel(key, value),
+    dot: key === "quality" ? qualityDotClass(value) : undefined,
+  }));
 }
 
 export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFilterRowsOptions = {}): FilterRowData[] {
   const rows: FilterRowData[] = [];
-  const hasCollectState = Boolean(collectLabels[kind]);
+  const collect = collectLabels[kind];
   const hasQuality = cards.some((c) => Boolean(c.tier || c.quality));
+  const all: PillData = { val: "", label: "全部", active: true };
 
-  for (const key of pillDimensions[kind] || []) {
-    if (key === "season") {
-      rows.push({
-        dim: "season",
-        label: names[key] || key,
-        aria: "选择季节",
-        many: false,
-        pills: [
-          { val: "", label: "全部", active: true },
-          ...SEASONS.map((s) => ({ val: s, label: s })),
-        ],
-      });
-      continue;
-    }
-
-    const rawValues = [...new Set(cards.flatMap((c) => (c[key] || "").split("、")).filter(Boolean))];
-    const creatureWeather = kind === "creatures" && key === "weather";
-    if (rawValues.length <= 1 && !creatureWeather) continue;
-    rawValues.sort((a, b) => compareFilterOptions(kind, key, a, b));
-
-    const pills: PillData[] = [{ val: "", label: "全部", active: true }];
-    for (const value of rawValues) {
-      pills.push({
-        val: value,
-        label: formatOptionLabel(key, value),
-        dot: key === "quality" && value ? qualityDotClass(value) : undefined,
-      });
-    }
-
-    rows.push({
-      dim: key,
-      label: creatureWeather ? "天气" : names[key] || key,
-      aria: creatureWeather ? "天气" : names[key] || key,
-      many: pills.length > 14,
-      pills,
-      outside: creatureWeather,
-    });
+  const dimensions = new Set([...(pillDimensions[kind] ?? []), ...Object.keys(opts.extraDimensions ?? {})]);
+  for (const key of dimensions) {
+    const options = dimensionPills(kind, key, cards);
+    if (!options.length) continue;
+    const pills = [all, ...options];
+    const label = opts.extraDimensions?.[key] ?? names[key] ?? key;
+    rows.push({ dim: key, label, aria: label, many: pills.length > 14, pills });
   }
 
-  if (hasCollectState) {
-    const meta = collectLabels[kind];
+  const limits = limitDimensions[kind];
+  if (limits) {
+    const pills = [all, ...limits.flatMap((key) =>
+      dimensionPills(kind, key, cards).map((pill) => ({ ...pill, filterKey: key })))];
+    rows.push({ dim: "limits", label: "限制", aria: "限制", many: false, pills });
+  } else if (collect) {
     rows.push({
       dim: "collect",
-      label: meta.label,
-      aria: `${meta.label}状态`,
+      label: collect.label,
+      aria: `${collect.label}状态`,
       many: false,
-      pills: [
-        { val: "all", label: "全部", active: true },
-        { val: "missing", label: meta.missing },
-        { val: "done", label: meta.done },
-      ],
+      pills: [{ ...all, val: "all" }, ...dimensionPills(kind, "collect", cards)],
     });
   }
 
@@ -115,7 +105,7 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
   if (cards.some((c) => Boolean(c.stamina))) {
     sortOptions.push({ field: "stamina", label: "力气", dir: "desc", toggleable: true });
   }
-  if (hasCollectState) {
+  if (collect) {
     sortOptions.push({ field: "missing", label: "标记", dir: "asc", toggleable: true });
   }
   if (kind === "cooking") sortOptions.push(cookingProficiencySort);

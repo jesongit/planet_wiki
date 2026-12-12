@@ -19,6 +19,7 @@ export interface Neighbor {
   rewards: { itemId: number; itemName: string; kind: string; sourceText: string; icon?: string; href?: string }[];
   specialAbilities?: { text: string }[];
   foodCropComments?: { text: string }[];
+  hasGiftPreference?: boolean;
   clientDetails?: { gift_preference?: unknown[] };
   decor: { id: number; title: string; diff: string; request: string; reqs?: { text: string }[]; hint?: string }[];
   decorImage?: string;

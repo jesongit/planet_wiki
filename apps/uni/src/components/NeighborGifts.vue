@@ -1,41 +1,46 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { giftGuideAffinity, giftGuideSource } from "../../../../src/lib/neighbor-gift-affinity";
 import { neighborGiftTags } from "../../../../src/lib/neighbor-gift-tags";
 import { asset } from "../shared/assets";
 import type { Neighbor } from "../shared/neighbors";
+import WikiImage from "./WikiImage.vue";
 import WikiLink from "./WikiLink.vue";
 
-defineProps<{ neighbor: Neighbor; compact?: boolean }>();
-const groups = [["like", "偏爱礼物", "tag-green"], ["dislike", "反感礼物", "tag-red"]] as const;
-const tags = [["likeTags", "好感词条", "tag-green"], ["dislikeTags", "反感词条", "tag-red"]] as const;
+const props = defineProps<{ neighbor: Neighbor; compact?: boolean }>();
+const groups = [
+  { key: "like", label: "偏爱礼物", tone: "tag-green", tagKey: "likeTags", tagLabel: "好感词条" },
+  { key: "dislike", label: "反感礼物", tone: "tag-red", tagKey: "dislikeTags", tagLabel: "反感词条" },
+] as const;
+const affinity = computed(() => giftGuideAffinity[props.neighbor.npcId]);
+const tags = computed(() => neighborGiftTags[props.neighbor.npcId]);
 </script>
 
 <template>
-  <div :class="compact ? 'neighbor-gift-list' : 'grid grid-2'">
-    <div v-for="[key, label, tone] in groups" :key="key" :class="compact ? 'neighbor-pref-preview' : ['pref-panel', 'is-' + key]">
-      <span v-if="compact" class="tag tag-xs neighbor-pref-label" :class="tone">{{ label }}</span>
-      <div v-else class="pref-panel-head"><span class="tag neighbor-pref-label" :class="tone">{{ label }}</span><span>{{ neighbor.prefs[key].length }} 项</span></div>
-      <div v-if="neighbor.prefs[key].length || compact" class="mat-list">
-        <WikiLink v-for="gift in neighbor.prefs[key]" :key="gift.id" :href="gift.href"
-          :class="[compact ? 'mat-pill mat-pill-sm' : 'gift-pill is-' + key, { 'neighbor-gift-link': gift.href }]">
-          <img v-if="gift.icon" :class="{ 'pill-icon': compact }" :src="asset(gift.icon)" alt="" loading="lazy" /><span>{{ gift.name }}</span>
-          <span v-if="key === 'like' && giftGuideAffinity[neighbor.npcId]?.[gift.id]" class="tag tag-xs neighbor-affinity"
-            :class="{ 'is-four': giftGuideAffinity[neighbor.npcId]?.[gift.id] === 4 }" :title="giftGuideSource">+{{ giftGuideAffinity[neighbor.npcId]?.[gift.id] }}</span>
+  <view :class="compact ? 'neighbor-gift-list' : 'grid grid-2 neighbor-gift-panels'">
+    <view v-for="group in groups" :key="group.key" :class="compact ? 'neighbor-pref-preview' : 'pref-panel is-' + group.key">
+      <text v-if="compact" class="tag tag-xs neighbor-pref-label" :class="group.tone">{{ group.label }}</text>
+      <view v-else class="pref-panel-head">
+        <text class="tag neighbor-pref-label" :class="group.tone">{{ group.label }}</text>
+        <text>{{ neighbor.prefs[group.key].length }} 项</text>
+      </view>
+      <view v-if="neighbor.prefs[group.key].length || compact" class="mat-list">
+        <WikiLink v-for="gift in neighbor.prefs[group.key]" :key="gift.id" :href="gift.href"
+          :class="[compact ? 'mat-pill mat-pill-sm' : 'gift-pill is-' + group.key, { 'neighbor-gift-link': gift.href }]">
+          <WikiImage v-if="gift.icon" loading="lazy" :class="compact ? 'pill-icon' : 'neighbor-gift-icon'" :src="asset(gift.icon)" alt="" mode="aspectFit" />
+          <text>{{ gift.name }}</text>
+          <text v-if="group.key === 'like' && affinity?.[gift.id]" class="tag tag-xs neighbor-affinity"
+            :class="{ 'is-four': affinity?.[gift.id] === 4 }" :title="giftGuideSource">+{{ affinity?.[gift.id] }}</text>
         </WikiLink>
-        <span v-if="!neighbor.prefs[key].length" class="neighbor-pref-empty">暂无具名礼物</span>
-      </div>
-      <p v-else class="detail-text">暂无具名{{ label }}</p>
-    </div>
-  </div>
-  <div v-if="neighborGiftTags[neighbor.npcId]" class="neighbor-gift-tags">
-    <div v-for="[key, label, tone] in tags" :key="key" class="neighbor-pref-preview">
-      <span class="tag tag-xs neighbor-pref-label" :class="tone">{{ label }}</span>
-      <div class="mat-list"><span v-for="tag in neighborGiftTags[neighbor.npcId]?.[key]" :key="tag" class="mat-pill mat-pill-sm">{{ tag }}</span></div>
-    </div>
-  </div>
+        <text v-if="!neighbor.prefs[group.key].length" class="neighbor-pref-empty">暂无具名礼物</text>
+      </view>
+      <p v-else class="detail-text">暂无具名{{ group.label }}</p>
+    </view>
+  </view>
+  <view v-if="tags" class="neighbor-gift-tags">
+    <view v-for="group in groups" :key="group.tagKey" class="neighbor-pref-preview">
+      <text class="tag tag-xs neighbor-pref-label" :class="group.tone">{{ group.tagLabel }}</text>
+      <view class="mat-list"><text v-for="tag in tags[group.tagKey]" :key="tag" class="mat-pill mat-pill-sm">{{ tag }}</text></view>
+    </view>
+  </view>
 </template>
-
-<style scoped>
-.neighbor-gift-list { display: contents; }
-.neighbor-gift-tags { display: grid; gap: 6px; margin-top: 8px; }
-</style>

@@ -27,8 +27,6 @@ interface Props {
   unpaginated?: boolean;
 }
 const { kind, now = false, rows = [], count, catalogFullHref, catalogPage, catalogItemIds, catalogItemNames, catalogLookupIds, catalogItemAliases, catalogShelfTabs, clientPager, unpaginated } = Astro.props;
-const insideRows = rows.filter((r) => !r.outside);
-const outsideRows = rows.filter((r) => r.outside);
 const clientPagerPages = clientPager && clientPager > catalogPageSize ? Math.ceil(clientPager / catalogPageSize) : 0;
 const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerPages) : [];
 ---
@@ -61,28 +59,9 @@ const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerP
     </div>
   </div>
 
-  {outsideRows.map((row) => (
-    <div class="filter-group-row" data-dim={row.dim}>
-      <span class="filter-group-label">{row.label}</span>
-      <div class:list={["filter-group-pills", row.many && "is-many"]} role="group" aria-label={row.aria}>
-        {row.pills.map((p) => (
-          <button
-            class:list={["filter-pill", p.active && "active"]}
-            type="button"
-            data-val={p.val}
-            aria-pressed={p.active ? "true" : "false"}
-          >
-            {p.dot && <i class={`tier-dot ${p.dot}`}></i>}
-            <span>{p.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  ))}
-
   <div class="filter-collapsible">
     <div class="filter-panel-rows">
-      {insideRows.map((row) => (
+      {rows.map((row) => (
         <div class:list={["filter-group-row", row.dim === "sort" && "filter-sort-row"]} data-dim={row.dim}>
           <span class="filter-group-label">{row.label}</span>
           <div class:list={["filter-group-pills", row.many && "is-many"]} role="group" aria-label={row.aria}>
@@ -91,6 +70,7 @@ const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerP
                 class:list={["filter-pill", p.active && "active"]}
                 type="button"
                 data-val={p.val}
+                data-filter-key={p.filterKey}
                 aria-pressed={p.active ? "true" : "false"}
                 data-field={p.field}
                 data-dir={p.dir}

@@ -2,6 +2,7 @@
 import { computed, reactive } from "vue";
 import { asset } from "../shared/assets";
 import type { Recipe } from "../shared/cooking";
+import WikiImage from "./WikiImage.vue";
 import CodexFacts from "./CodexFacts.vue";
 import IndexPicker from "./IndexPicker.vue";
 
@@ -22,7 +23,7 @@ const ingredients = computed(() => props.recipe.ingredients.map(slot => ({
       <IndexPicker v-if="slot.options.length > 1" v-model="selected[slot.slot]"
         :options="slot.options.map(option => option.name)" :label="'选择食材：' + slot.rule" />
       <view v-if="slot.current" class="wiki-row">
-        <image v-if="slot.current.icon" :src="asset(slot.current.icon)" class="wiki-thumb" mode="aspectFit" />
+        <WikiImage v-if="slot.current.icon" loading="lazy" alt="" :src="asset(slot.current.icon)" class="wiki-thumb" mode="aspectFit" />
         <view class="wiki-grow">
           <text>{{ slot.current.name }}</text>
           <view class="wiki-muted">{{ slot.current.source }}</view>

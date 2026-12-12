@@ -5,7 +5,8 @@ const optimizedImages: Record<string, string | undefined> = optimizedAssets.imag
 
 export function assetPath(path: string) {
   const url = "/assets/" + path.replace(/^\/?(?:assets\/)?/, "");
-  return optimizedImages[url] ?? url;
+  // H5 发布阶段会把脚本内的 PNG 映射键改为 .png.webp，版本化 JSON 仍保留原路径。
+  return optimizedImages[url] ?? (url.endsWith('.png') ? optimizedImages[url + '.webp'] : undefined) ?? url;
 }
 
 export function asset(path: string) {

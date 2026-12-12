@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// #ifdef H5
+import WikiButton from "../../components/WikiButton.vue";
+import WikiImage from "../../components/WikiImage.vue";
 import ZoomPhoto from "../../components/ZoomPhoto.vue";
-// #endif
 import { computed, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import CreatureActions from "./CreatureActions.vue";
@@ -35,7 +35,6 @@ onLoad(options => {
   id.value = Number(pageOptions(options).id);
   load();
 });
-
 </script>
 
 <template>
@@ -47,7 +46,7 @@ onLoad(options => {
     <text v-if="loading">正在读取动物详情…</text>
     <view v-else-if="error">
       <text>动物数据加载失败</text>
-      <button size="mini" @click="load">重试</button>
+      <WikiButton class="btn btn-sm" @click="load">重试</WikiButton>
     </view>
     <text v-else-if="!animal">未找到该动物</text>
     <template v-else-if="detail">
@@ -55,8 +54,7 @@ onLoad(options => {
         <view class="detail-hero-grid">
           <view class="detail-hero-media">
             <view class="thumb-box thumb-xl">
-              <!-- #ifdef H5 --><img v-if="animal.iconBig || animal.icon" :src="asset(animal.iconBig || animal.icon)" :alt="animal.name" /><!-- #endif -->
-              <!-- #ifndef H5 --><image v-if="animal.iconBig || animal.icon" class="wiki-hero-image" :src="asset(animal.iconBig || animal.icon)" mode="aspectFit" /><!-- #endif -->
+              <WikiImage loading="lazy" v-if="animal.iconBig || animal.icon" class="wiki-hero-image" :src="asset(animal.iconBig || animal.icon)" :alt="animal.name" mode="aspectFit" />
             </view>
           </view>
           <view class="detail-hero-info">
@@ -90,7 +88,7 @@ onLoad(options => {
 
       <section v-if="animal.codexFacts || detail.itemDescription" class="detail-section">
         <h3>拾光收藏</h3>
-        <!-- #ifdef H5 -->
+
         <div v-if="facts.length" class="kv-grid">
           <div v-for="[label, value] in facts" :key="label" class="kv-item"><div class="kv-label">{{ label }}</div>
             <div class="kv-val codex-fact-lines"><span v-for="line in value.split('；')" :key="line">{{ line }}</span></div>
@@ -106,30 +104,6 @@ onLoad(options => {
           <ul v-if="animal.codexFacts.researchPools.length" class="detail-text codex-fact-list"><li><strong>研究配置引用的奖励池</strong></li>
             <li v-for="line in animal.codexFacts.researchPools" :key="line">{{ line }}</li></ul>
         </template>
-        <!-- #endif -->
-        <!-- #ifndef H5 -->
-        <view v-if="animal.codexFacts" class="kv-grid">
-          <view v-for="[label, value] in animal.codexFacts.specs" :key="label" class="kv-item">
-            <text class="kv-label">{{ label }}</text>
-            <text>{{ value }}</text>
-          </view>
-        </view>
-        <template v-if="animal.codexFacts">
-          <view v-if="animal.codexFacts.objectives.length" class="fact-list">
-            <text class="fact-label">研究课题</text>
-            <view v-for="text in animal.codexFacts.objectives" :key="text">{{ text }}</view>
-          </view>
-          <view v-if="animal.codexFacts.milestones.length" class="fact-list">
-            <text class="fact-label">课题档位</text>
-            <view v-for="text in animal.codexFacts.milestones" :key="text">{{ text }}</view>
-          </view>
-          <text v-if="animal.codexFacts.objectives.length || animal.codexFacts.milestones.length" class="creature-muted">{{ codexResearchNote }}</text>
-          <view v-if="animal.codexFacts.researchPools.length" class="fact-list">
-            <text class="fact-label">研究配置引用的奖励池</text>
-            <view v-for="text in animal.codexFacts.researchPools" :key="text">{{ text }}</view>
-          </view>
-        </template>
-        <!-- #endif -->
         <view v-if="detail.itemDescription" class="creature-copy">{{ detail.itemDescription }}</view>
       </section>
 
@@ -141,12 +115,7 @@ onLoad(options => {
           <text>的资源路径。</text>
         </view>
         <view class="photo-frame-wrap">
-          <!-- #ifdef H5 -->
           <ZoomPhoto image-class="wiki-plate" :path="animal.gallery" :alt="animal.galleryReferencedItemId ? `展陈配置引用图 ${animal.galleryReferencedItemId}` : animal.name + '图鉴实景'" />
-          <!-- #endif -->
-          <!-- #ifndef H5 -->
-          <image class="gallery" :src="asset(animal.gallery)" mode="widthFix" :aria-label="animal.name + detail.galleryTitle" />
-          <!-- #endif -->
         </view>
       </section>
       </article>
@@ -158,7 +127,7 @@ onLoad(options => {
         </view>
         <view class="related-chip-grid">
         <WikiLink v-for="entry in detail.related" :key="entry.id" :href="creatureDetailUrl(entry.id)" class="related-mini-card">
-          <view v-if="entry.icon" class="thumb-box thumb-sm"><image :src="asset(entry.icon)" mode="aspectFit" /></view>
+          <view v-if="entry.icon" class="thumb-box thumb-sm"><WikiImage loading="lazy" :src="asset(entry.icon)" class="catalog-icon" alt="" mode="aspectFit" /></view>
           <view class="related-mini-meta">
             <strong>{{ entry.name }}</strong>
             <view class="creature-muted">{{ shortHabitat(entry.habitat) || shortRegion(entry.region) }} · {{ entry.time }}</view>
@@ -173,10 +142,7 @@ onLoad(options => {
 
 <style scoped>
 .back { margin-bottom: 10px; }
-.fact-list { margin: 8px 0; }
-.fact-label { font-weight: 800; }
 .reference { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-.gallery { display: block; width: 100%; max-width: 680px; margin: auto; }
 .codex-fact-lines { display: grid; gap: 3px; }
 .codex-fact-suite { margin-top: 10px; align-items: center; }
 .codex-fact-suite .kv-label { margin: 0; }

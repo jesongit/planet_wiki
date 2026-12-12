@@ -1,9 +1,12 @@
 <script lang="ts">
 import { asset } from "../shared/assets";
 
+// #ifdef H5
 let lightbox: HTMLDialogElement | undefined;
 
+// #endif
 function showPhoto(src: string, alt: string) {
+  // #ifdef H5
   if (!lightbox) {
     const dialog = document.createElement("dialog");
     dialog.className = "lightbox-dialog";
@@ -29,17 +32,36 @@ function showPhoto(src: string, alt: string) {
   img.alt = caption.textContent = alt;
   caption.hidden = !alt;
   if (!lightbox.open) lightbox.showModal();
+  // #endif
+  // #ifndef H5
+  uni.previewImage({ urls: [src], current: src });
+  // #endif
 }
 </script>
 
 <script setup lang="ts">
-import { NativeButton } from "./NativeControls";
-defineProps<{ path: string; alt: string; imageClass?: string }>();
+import { computed, ref } from "vue";
+import WikiButton from "./WikiButton.vue";
+import WikiImage from "./WikiImage.vue";
+defineOptions({ options: { virtualHost: true } });
+const props = defineProps<{ path: string; alt: string; imageClass?: string }>();
+const src = computed(() => asset(props.path));
+const failedSrc = ref("");
+
+function openPhoto() {
+  if (failedSrc.value === src.value) {
+    failedSrc.value = "";
+    return;
+  }
+  showPhoto(src.value, props.alt);
+}
 </script>
 
 <template>
-  <NativeButton type="button" class="lightbox-trigger" title="点击放大查看" :data-lightbox-src="asset(path)" :data-lightbox-alt="alt"
-    @click="showPhoto(asset(path), alt)">
-    <img :class="imageClass" :src="asset(path)" :alt="alt" loading="lazy" decoding="async" />
-  </NativeButton>
+  <WikiButton type="button" class="lightbox-trigger" :title="failedSrc === src ? '点击重试' : '点击放大查看'"
+    :data-lightbox-src="src" :data-lightbox-alt="alt" @click="openPhoto">
+    <text v-if="failedSrc === src">图片加载失败，点击重试</text>
+    <WikiImage v-else :class="imageClass || 'zoom-media'" :src="src" :alt="alt" mode="aspectFit"
+      :loading="imageClass === 'wiki-plate' ? 'eager' : 'lazy'" @error="failedSrc = src" />
+  </WikiButton>
 </template>

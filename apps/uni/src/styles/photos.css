@@ -1,0 +1,15 @@
+/* 微信 image 不会按原图尺寸撑开 auto，懒加载前就要给相框和图片留出空间。 */
+.wiki-shell .photo-frame-wrap {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+}
+.wiki-shell .photo-frame-wrap .wiki-plate {
+  width: 100%;
+  height: 240px;
+}
+.wiki-shell .media-card-img .zoom-media,
+.wiki-shell .season-cover .zoom-media {
+  width: 100%;
+  height: 200px;
+}

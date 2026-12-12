@@ -1,0 +1,81 @@
+/* 额外选择器和快捷入口用于触屏与窄屏布局。 */
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .catalog-mobile { display: none !important; }
+}
+.catalog-extra {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0;
+  border-top: 1px dashed var(--line-soft); padding: 7px 0;
+}
+.catalog-extra .chip, .catalog-extra .market-input { max-width: 100%; overflow-wrap: anywhere; }
+.catalog-extra .chip.active { background: var(--yellow); color: #493c2e; }
+.catalog-all-link { margin-top: 8px; align-self: start; }
+.catalog-list .card-head-right .filter-quick-link { margin: 0; padding: 0 7px; font-size: 11px; line-height: 27px; white-space: nowrap; }
+.catalog-icon { display: block; width: 100%; height: 100%; object-fit: contain; }
+.catalog-price-icon { width: 14px; height: 14px; flex: none; object-fit: contain; }
+.cooking-filters .filter-group-label { padding-left: 0; }
+.cooking-filters .filter-group-label::before { content: none; }
+.cooking-filters .tier-dot { display: none; }
+
+.other-food-drawer .staples-head {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 7px; width: 100%;
+  margin: 0; padding: 9px 14px; background: transparent; color: inherit; font-size: 13px; cursor: pointer;
+}
+.other-food-drawer .staples-head.is-open { border-bottom: 1px dashed var(--line-soft); }
+.other-food-drawer .staple-info { display: flex; align-items: center; gap: 5px; }
+
+/* WXSS 的遮罩不支持本地 URL，双端共用同一张内嵌星形。 */
+.creature-stars .creature-star {
+  --star-shape: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAYAAADE6YVjAAAACXBIWXMAAAsTAAALEwEAmpwYAAABqElEQVRIx7XWvWsUURTG4WfXERuJWIiFhRFiYWMrIwhqZWEhAQsRMYgWwlyxsRJLa4u5VcAv/Ihg5f+QcBEFOwVRxELFmCLgRzAp1mYi6ya7k7izL1yYORfOb+4Zzntuq9PpqFNZ5DtwBAdxL8T02SbUqoOURX4Bt7tC85gMMc01AimLvI132NeztYKzIaanG4G0a/aPrQOArXhSFnlRFnlr2JNM41JNjk9Y6Hpfxne8xI0Q03I2AJDh1AaqsadavTqO3ZgaVK6r2GU4nS+LvJWtc4L9uInTmlGWdSUfq5JfxpaGAHMhppWsAhzFwz61HUZ3ISuLfBueYaxhwAIer/ZJNgIAlCGmpVXIL3RGAHnwt+NDTB1cHAGk/c9DiOkOpipPakqTa2ghpvs4XBliEzrT17vKIt+OGZxsADQeYvq4xlZCTD9wDksNQE70tfoQ0yJeNQA5VDdPXjcAWayDvBgS8A23VN3eT7M1SR7hGr5iLyawE1/wFvNVDw6EvKmmXq9p/saVENN0V+xDtTY346uvuN4Tfo6JHkAjV6ID1cXhfYjp5//8nD9dZYG+77ykAAAAAABJRU5ErkJggg==");
+  display: flex; align-items: center; justify-content: center; margin: 0; padding: 0; background: transparent;
+}
+.creature-stars .creature-star::before {
+  content: ""; width: 15px; height: 15px; background: currentColor;
+  -webkit-mask: var(--star-shape) center / contain no-repeat, var(--star-shape) center / 12px no-repeat;
+  -webkit-mask-composite: xor;
+  mask: var(--star-shape) center / contain no-repeat, var(--star-shape) center / 12px no-repeat;
+  mask-composite: exclude;
+}
+.creature-stars .creature-star.is-active::before {
+  background: var(--yellow);
+  -webkit-mask: var(--star-shape) center / contain no-repeat;
+  mask: var(--star-shape) center / contain no-repeat;
+}
+
+/* 微信原生按钮有默认宽度和行高，链接和按钮共用同一套尺寸。 */
+.wx-nav.catalog-pagination .page-btn {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  box-sizing: border-box; width: auto; margin: 0; padding: 0 3px; line-height: 1; white-space: nowrap;
+}
+.wx-nav.catalog-pagination .catalog-pagination-item, .wx-nav.catalog-pagination .catalog-pagination-gap { flex: none; }
+.wx-nav.catalog-pagination .catalog-pagination-controls { max-width: 100%; }
+.wx-nav.catalog-pagination .catalog-pagination-numbers { min-width: 0; flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  .catalog-filter-panel .filter-search-row { flex-wrap: wrap; }
+  .catalog-filter-panel .filter-search-box { min-width: 0; }
+  .catalog-filter-panel .filter-quick-tools { min-width: 0; flex-wrap: wrap; }
+  .catalog-filter-panel .filter-group-pills.is-many { max-height: 79px; overflow-y: auto; }
+  .catalog-filter-panel .filter-pill, .catalog-filter-panel .filter-collapse-btn,
+  .catalog-filter-panel .filter-reset-btn, .catalog-filter-panel .filter-now-btn { margin: 0; }
+  .catalog-pagination .catalog-pagination-controls, .catalog-pagination .catalog-pagination-numbers { gap: 4px; flex-wrap: nowrap; }
+  .catalog-pagination .page-btn { min-width: 28px; height: 28px; padding: 0 6px; margin: 0; }
+  .catalog-card .card-head { align-items: flex-start; gap: 7px; }
+  .catalog-card .card-heading { min-width: 0; flex: 1; gap: 9px; }
+  .catalog-card .card-title { overflow-wrap: anywhere; }
+  .tier-green .card-tier-orb { background: #c6ecc8; box-shadow: 0 0 0 1px #69b879; }
+  .tier-blue .card-tier-orb { background: #c5dcf7; box-shadow: 0 0 0 1px #69aaff; }
+  .tier-purple .card-tier-orb { background: #e8c4f4; box-shadow: 0 0 0 1px #cf74ea; }
+  .tier-gold .card-tier-orb { background: #fbe097; box-shadow: 0 0 0 1px #ffb800; }
+  .tier-prismatic .card-tier-orb { background: linear-gradient(130deg, #ffe6aa, #b9f3db, #bdd0ff, #ffc4e9); box-shadow: 0 0 0 1px #c599e4; }
+  .catalog-card .entry-actions.is-inline, .creature-stars { display: flex; align-items: center; flex-wrap: nowrap; }
+  .creature-stars { gap: 0; }
+  .catalog-card .entry-icon-btn { margin: 0; padding: 0; }
+  .catalog-card .pill-icon { width: 16px; height: 16px; }
+  .other-food-drawer .staples-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+  .other-food-drawer .staple-info { flex-wrap: wrap; white-space: normal; }
+}
+@media (max-width: 365px) {
+  .catalog-filter-panel .filter-search-box { flex-basis: 100%; }
+  .catalog-pagination .page-btn { min-width: 23px; padding: 0 3px; }
+  .catalog-pagination .catalog-pagination-controls, .catalog-pagination .catalog-pagination-numbers { gap: 2px; }
+}

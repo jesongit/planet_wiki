@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { useCatalogBatch } from "../../shared/catalog-batch";
+import WikiButton from "../../components/WikiButton.vue";
+import WikiImage from "../../components/WikiImage.vue";
+import { computed, ref, shallowRef } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import CatalogCard from "../../components/CatalogCard.vue";
 import CropLayouts from "../../components/CropLayouts.vue";
-import FilterPicker from "../../components/FilterPicker.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
 import { loadVersionedData } from "../../shared/data";
@@ -16,27 +18,29 @@ const tab = ref("crops");
 const species = ref("");
 const keyword = ref("");
 type Route = { goal: Flower; steps: Flower[][] };
-const routes = ref<{ species: string; routes: Route[] }[]>([]);
+const routes = shallowRef<{ species: string; routes: Route[] }[]>([]);
 const plots = [
   { title: "同色杂交", desc: "同色亲本按棋盘格错开，余下的格子留给可能长出的新株。", rows: ["红空红空红", "空红空红空", "红空红空红", "空红空红空", "红空红空红"] },
   { title: "异色杂交", desc: "按配方选两种花色。图中白花定点摆放，紫花穿插，留出四个空位。", rows: ["白紫白紫白", "紫空紫空紫", "白紫白紫白", "紫空紫空紫", "白紫白紫白"] },
 ];
 const plotTones: Record<string, string> = { 红: "red", 白: "white", 紫: "purple", 空: "empty" };
-const status = ref("正在读取杂交路线…");
+const status = ref<"idle" | "loading" | "ready" | "failed">("idle");
+let flowerAnchor = "";
 const visible = computed(() => {
   const terms = searchTerms(keyword.value);
   return routes.value.filter(group => !species.value || group.species === species.value).flatMap(group => group.routes)
-    .filter(route => matchesTerms(terms, flowerName(route.goal), route.goal.plantId,
+    .filter(route => !terms.length || matchesTerms(terms, flowerName(route.goal), route.goal.plantId,
       ...route.steps.flatMap(step => step.map(flowerName))));
 });
 const star = asset("official/star-brown.png");
-// #ifdef H5
 const tips = [
   ["bountiful", "亲本", "按配方选花", "用同品种花株，同色配方也要两株"],
   ["exotic", "浇水", "次日查看空位", "每天给亲本浇水，也可请友邻助浇"],
   ["king", "留种", "保留新花色", "留几株作下一轮亲本，稀有花可少采摘"],
 ];
-const trees = computed(() => visible.value.map(route => {
+const { rendered, afterRender } = useCatalogBatch("cultivation",
+  () => tab.value === "flowers" ? visible.value : [], [tab, keyword, species]);
+function buildTree(route: Route) {
   const byId = new Map(route.steps.map(step => [step[2].plantId, step]));
   const nodes: { flower: Flower; column: number; depth: number; kind: string }[] = [];
   const joins: { left: number; right: number; depth: number }[] = [];
@@ -63,40 +67,65 @@ const trees = computed(() => visible.value.map(route => {
   place(route.goal, 0);
   return { ...route, nodes, joins, columns, levels,
     label: route.steps.map(([a, b, goal]) => `${a.color}与${b.color}可培育出${goal.color}`).join("。") };
-}));
-function switchTab(value: string) {
-  tab.value = value;
-  history.replaceState(history.state, "", "#" + value);
 }
-// #endif
-onLoad(async options => {
+const cache = new WeakMap<Route, ReturnType<typeof buildTree>>();
+const trees = computed(() => rendered.value.map(route => {
+  if (!cache.has(route)) cache.set(route, buildTree(route));
+  return cache.get(route)!;
+}));
+async function loadFlowers() {
+  if (status.value === "loading" || status.value === "ready") return;
+  status.value = "loading";
+  try {
+    routes.value = await loadVersionedData<typeof routes.value>("cultivation");
+  } catch {
+    status.value = "failed";
+    return;
+  }
+  status.value = "ready";
+  const anchor = flowerAnchor;
+  if (!anchor || tab.value !== "flowers") return;
+  if (routes.value.some(group => group.species === anchor)) species.value = anchor;
+  afterRender(() => {
+    if (flowerAnchor === anchor) scrollToAnchor(anchor);
+  });
+}
+function switchTab(value: string) {
+  if (tab.value !== value) flowerAnchor = "";
+  tab.value = value;
+  if (value === "flowers") void loadFlowers();
+  // #ifdef H5
+  history.replaceState(history.state, "", "#" + value);
+  // #endif
+}
+onLoad(options => {
   const { anchor } = pageOptions(options);
-  if (anchor && anchor !== "crops" && anchor !== "all-exotic") tab.value = "flowers";
-  await loadVersionedData<typeof routes.value>("cultivation").then(value => {
-    routes.value = value;
-    if (value.some(group => group.species === anchor)) species.value = anchor!;
-    status.value = "";
-  }, () => { status.value = "杂交路线加载失败"; });
-  if (anchor) scrollToAnchor(anchor);
+  if (!anchor) return;
+  if (anchor === "crops" || anchor === "all-exotic") {
+    scrollToAnchor(anchor);
+    return;
+  }
+  tab.value = "flowers";
+  flowerAnchor = anchor;
+  void loadFlowers();
 });
 </script>
 
 <template>
   <WikiShell active="/gardening/cultivation/">
-    <!-- #ifdef H5 -->
     <h1 class="sr-only">种植培育</h1>
     <div class="cultivation-switcher"><div class="guide-switcher" role="group" aria-label="培育指南">
-      <button v-for="[key, label] in [['crops', '培育作物'], ['flowers', '培育花卉']]" :key="key" type="button"
-        class="guide-switcher-tab" :aria-pressed="tab === key" @click="switchTab(key)">{{ label }}</button>
+      <WikiButton v-for="[key, label] in [['crops', '培育作物'], ['flowers', '培育花卉']]" :key="key" type="button"
+        class="guide-switcher-tab" :class="{ 'is-selected': tab === key }" :aria-pressed="tab === key" @click="switchTab(key)">{{ label }}</WikiButton>
     </div></div>
     <section v-if="tab === 'crops'" id="crops" class="cultivation-section"><CropLayouts expanded /></section>
     <section v-else id="flowers" class="cultivation-section">
       <header class="detail-sheet cultivation-title"><div class="section-title-group">
-        <img class="official-star-bullet" :src="star" alt="" /><h2 class="section-title">培育花卉</h2>
+        <WikiImage class="official-star-bullet" :src="star" alt="" /><h2 class="section-title">培育花卉</h2>
         <span class="portal-count-pill">{{ routes.length }} 种花卉 · {{ routes.reduce((sum, group) => sum + group.routes.length, 0) }} 条杂交路线</span>
       </div></header>
       <section id="layouts" class="staples-drawer layouts-drawer flower-guide">
-        <header class="staples-head"><img class="official-star-bullet" :src="star" alt="" /><h2>花卉种植技巧</h2></header>
+        <header class="staples-head"><WikiImage class="official-star-bullet" :src="star" alt="" /><h2 class="flower-title">花卉种植技巧</h2></header>
         <div class="layouts-body">
           <div class="layouts-overview">
             <div class="layouts-formulas" aria-label="种植要点">
@@ -120,78 +149,45 @@ onLoad(async options => {
             </article>
           </div>
           <div class="demo-tips"><span class="demo-tips-badge">培育提示</span><p class="demo-tips-text">摆位为示意，实际有效邻接范围待实测。可先用一对指定亲本试种，再扩大花田。</p></div>
+          <view class="route-notes"><view v-for="tip in flowerGrowingGuide" :key="tip">{{ tip }}</view></view>
         </div>
       </section>
       <div id="flower-routes" class="route-filter filter-group-pills" role="group" aria-label="按花种筛选杂交路线">
         <input v-model="keyword" class="wiki-input" placeholder="搜索花卉杂交路线" aria-label="搜索花卉杂交路线" />
-        <button v-for="name in ['', ...routes.map(group => group.species)]" :key="name" type="button" class="filter-pill"
-          :class="{ active: species === name }" :aria-pressed="species === name" @click="species = name">{{ name || '全部' }}</button>
+        <WikiButton v-for="name in ['', ...routes.map(group => group.species)]" :key="name" type="button" class="filter-pill"
+          :class="{ active: species === name }" :aria-pressed="species === name" @click="species = name">{{ name || '全部' }}</WikiButton>
       </div>
-      <p v-if="status" class="wiki-muted">{{ status }}</p>
+      <view v-if="status === 'failed'" class="wiki-row" role="status">
+        <text class="wiki-muted">杂交路线加载失败</text>
+        <WikiButton type="button" class="btn btn-sm" @click="loadFlowers">重试</WikiButton>
+      </view>
+      <p v-else-if="status !== 'ready'" class="wiki-muted" role="status">正在读取杂交路线…</p>
+      <text v-else class="wiki-muted route-count">共 {{ visible.length }} 条杂交路线</text>
       <div class="grid compact-grid route-cards">
         <CatalogCard v-for="(tree, index) in trees" :id="index === 0 || trees[index - 1].goal.species !== tree.goal.species ? tree.goal.species : undefined"
           :key="tree.goal.plantId" :name="tree.goal.color + tree.goal.species" :icon="tree.goal.icon" :tier="tree.goal.quality?.code ?? tree.goal.quality?.tier" thumb-size="sm">
           <div class="route-viewport"><div class="route-tree" :style="{ '--columns': tree.columns, '--levels': tree.levels }" role="img" :aria-label="tree.label">
-            <span v-for="(join, i) in tree.joins" :key="i" class="tree-join" :style="{ '--column': join.left, '--span': join.right - join.left, '--row': tree.levels - join.depth }" aria-hidden="true"><i /></span>
+            <span v-for="(join, i) in tree.joins" :key="i" class="tree-join" :style="{ '--column': join.left, '--span': join.right - join.left, '--row': tree.levels - join.depth }" aria-hidden="true"><view class="tree-arm" /></span>
             <span v-for="(node, i) in tree.nodes" :key="i" class="route-flower" :class="'is-' + node.kind"
               :style="{ '--column': node.column, '--row': tree.levels - node.depth }" aria-hidden="true">
-              <span class="flower-orb"><img v-if="node.flower.icon" :src="asset(node.flower.icon)" alt="" loading="lazy" /></span><span>{{ node.flower.color }}</span>
+              <span class="flower-orb"><WikiImage loading="lazy" class="flower-image" v-if="node.flower.icon" :src="asset(node.flower.icon)" alt="" /></span><span>{{ node.flower.color }}</span>
             </span>
           </div></div>
+          <view class="route-steps">
+            <text v-for="([left, right, goal], i) in tree.steps" :key="i">
+              {{ i + 1 }}. {{ flowerName(left) }} × {{ flowerName(right) }} → {{ flowerName(goal) }}
+            </text>
+          </view>
         </CatalogCard>
       </div>
     </section>
-    <!-- #endif -->
-    <!-- #ifndef H5 -->
-    <view class="wiki-stack">
-      <view class="filter-bar wiki-stack">
-        <text class="wiki-title">种植培育</text>
-        <view class="wiki-row">
-          <button class="wiki-button" :class="{ 'wiki-button-active': tab === 'crops' }" @click="tab = 'crops'">培育作物</button>
-          <button class="wiki-button" :class="{ 'wiki-button-active': tab === 'flowers' }" @click="tab = 'flowers'">培育花卉</button>
-        </view>
-      </view>
-      <view v-if="tab === 'crops'" id="crops"><CropLayouts expanded /></view>
-      <view v-else id="flowers" class="wiki-stack">
-        <view id="layouts" class="detail-sheet wiki-stack">
-          <text class="wiki-heading">花株摆位与浇水</text>
-          <text v-for="tip in flowerGrowingGuide" :key="tip">{{ tip }}</text>
-          <view class="wiki-row">
-            <view v-for="plot in plots" :key="plot.title" class="wiki-stack">
-              <text class="wiki-bold">{{ plot.title }}</text>
-              <view class="demo-grid" style="--cols:5" :aria-label="plot.title + '摆位'">
-                <text v-for="(cell, index) in plot.rows.join('')" :key="index" class="demo-cell" :class="'is-' + plotTones[cell]">
-                  {{ cell === '空' ? '·' : cell }}
-                </text>
-              </view>
-            </view>
-          </view>
-        </view>
-        <view id="flower-routes" class="wiki-row">
-          <input v-model="keyword" class="wiki-input" placeholder="搜索花卉杂交路线" aria-label="搜索花卉杂交路线" />
-          <FilterPicker v-model="species" label="花种" :options="routes.map(group => group.species)" />
-          <text class="wiki-muted">{{ status || '共 ' + visible.length + ' 条杂交路线' }}</text>
-        </view>
-        <view class="grid compact-grid">
-          <CatalogCard v-for="route in visible" :key="route.goal.plantId" :name="flowerName(route.goal)" :icon="route.goal.icon"
-            :tier-label="route.goal.quality?.label" :tier="route.goal.quality?.tier">
-            <view class="wiki-stack">
-              <text v-for="([left, right, goal], i) in route.steps" :key="i">
-                {{ i + 1 }}. {{ flowerName(left) }} × {{ flowerName(right) }} → {{ flowerName(goal) }}
-              </text>
-            </view>
-          </CatalogCard>
-        </view>
-      </view>
-    </view>
-    <!-- #endif -->
   </WikiShell>
 </template>
 
 <style scoped>
-/* #ifdef H5 */
+  .route-steps { display: grid; gap: 4px; }
+  @media (min-width: 761px) { .route-notes, .route-steps, .route-count { display: none; } }
   .cultivation-switcher { margin-bottom: .8rem; }
-  .cultivation-section[hidden] { display: none; }
   .cultivation-section .cultivation-title {
     padding: 6px clamp(10px, 2vw, 18px);
     margin-bottom: 10px;
@@ -201,18 +197,21 @@ onLoad(async options => {
   }
   .route-filter { padding: 3px 3px 5px; scroll-margin-top: 84px; }
   .route-filter .filter-pill { flex: none; cursor: pointer; }
-  .route-cards [data-route-species][hidden] { display: none; }
   .grid.route-cards {
     margin-top: 12px;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   }
-  .route-cards .wiki-card[id] { scroll-margin-top: 84px; }
+  .route-cards .wiki-card { scroll-margin-top: 84px; }
   .route-viewport { container-type: inline-size; overflow-x: auto; padding: 4px 0 2px; }
   .route-tree {
+    --slot: 36px;
+    /* #ifdef H5 */
     --slot: clamp(32px, calc(100cqi / var(--columns)), 46px);
+    /* #endif */
     --node: 48px;
     --arm: 10px;
     --row-height: calc(var(--node) + 2 * var(--arm));
+    --branch-ink: var(--purple-ink);
     --branch-ink: color-mix(in srgb, var(--purple-ink) 52%, var(--line-strong));
     position: relative;
     width: calc(var(--columns) * var(--slot));
@@ -231,7 +230,7 @@ onLoad(async options => {
     border-top: 0;
     border-radius: 0 0 6px 6px;
   }
-  .tree-join i {
+  .tree-join .tree-arm {
     position: absolute;
     top: 100%;
     left: 50%;
@@ -239,7 +238,7 @@ onLoad(async options => {
     height: var(--arm);
     background: var(--branch-ink);
   }
-  .tree-join i::after {
+  .tree-join .tree-arm::after {
     content: "";
     position: absolute;
     left: -2px;
@@ -268,7 +267,7 @@ onLoad(async options => {
     color: var(--ink);
   }
   .flower-orb { display: grid; place-items: center; }
-  .flower-orb img { width: 27px; height: 27px; object-fit: contain; }
+  .flower-orb .flower-image { width: 27px; height: 27px; object-fit: contain; }
   .route-flower.is-hybrid { background: color-mix(in srgb, var(--purple-soft) 55%, var(--paper-card)); }
   .route-flower.is-goal { background: var(--purple-soft); color: var(--purple-ink); border-color: var(--branch-ink); }
 
@@ -278,7 +277,7 @@ onLoad(async options => {
     padding: 9px 14px;
     border-bottom: 1px dashed var(--line-soft);
   }
-  .flower-guide h2 { margin: 0; font-size: inherit; font-weight: 900; }
+  .flower-guide .flower-title { margin: 0; font-size: inherit; font-weight: 900; }
   .flower-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .flower-methods .demo-method {
     flex-direction: column;
@@ -309,5 +308,4 @@ onLoad(async options => {
   @media (max-width: 640px) {
     .flower-methods { grid-template-columns: minmax(0, 1fr); }
   }
-/* #endif */
 </style>

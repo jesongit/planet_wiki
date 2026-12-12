@@ -31,7 +31,7 @@ function updateField<K extends keyof Journal>(field: K, value: Journal[K]) {
   const current = state[field];
   const next = toRaw(value);
   for (const key of Object.keys(current)) {
-    if (Object.hasOwn(next, key)) continue;
+    if (Object.prototype.hasOwnProperty.call(next, key)) continue;
     delete current[key];
     if (field === "collected") membership.get(key)?.clear();
   }

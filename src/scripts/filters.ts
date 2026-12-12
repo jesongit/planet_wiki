@@ -3,23 +3,20 @@ import { effectiveCookingStar } from "../lib/journal-backup";
 import { searchQuery } from "./search-query";
 import { catalogPageSize, compareCatalogNames } from "../lib/catalog-page";
 import { catalogSearchQuery } from "../lib/catalog-search";
+import { buildFilterRows } from "../lib/filter-options";
 import type { FurnitureFilterSource } from "./furniture-filter-source";
 import {
   pillDimensions,
-  names,
+  limitDimensions,
   placeholders,
   collectLabels,
-  SEASONS,
   qualityOrder,
-  qualityDotClass,
-  formatOptionLabel,
   noSortKinds,
   noQualityLabel,
   shopSortOptions,
   tvShoppingSortOptions,
   cookingValueSortOptions,
   cookingProficiencySort,
-  compareFilterOptions,
 } from "../lib/filter-config";
 
 function qualityScore(tier: string | undefined, quality: string | undefined, unrankedScore: number): number {
@@ -193,10 +190,10 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     searchForm = el("form");
     searchForm.className = "filter-search-box";
     searchForm.setAttribute("role", "search");
-    input.enterKeyHint = "search";
 
     input = el("input");
     input.type = "search";
+    input.enterKeyHint = "search";
     input.className = "input-box";
     input.placeholder = placeholders[kind] || "输入关键词筛选...";
     input.setAttribute("aria-label", "按关键词、ID 或拼音首字母筛选");
@@ -265,31 +262,36 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   const prerenderedRows = prerendered ? all<HTMLElement>(".filter-group-row[data-dim]", root) : [];
   const adoptedDims = new Set<string>(prerenderedRows.map((row) => row.dataset.dim!));
 
-  const wirePillRow = (row: HTMLElement, key: string) => {
-    const creatureWeather = kind === "creatures" && key === "weather";
-    const allValue = key === "collect" ? "all" : "";
-    const buttons = all<HTMLButtonElement>(".filter-pill", row);
+  const wirePillRow = (row: HTMLElement, dim: string) => {
+    const dimensions = dim === "limits" ? limitDimensions[kind] : [dim];
+    const allValue = dim === "collect" ? "all" : "";
+    const buttons = all<HTMLButtonElement>(".filter-pill", row).map((btn) => ({
+      btn,
+      key: btn.dataset.filterKey ?? dim,
+      value: btn.dataset.val ?? allValue,
+    }));
     const syncGroup = () => {
-      const selected = selectedPills.get(key);
-      for (const btn of buttons) {
-        const value = btn.dataset.val ?? allValue;
-        const on = value === allValue ? !selected : Boolean(selected?.has(value));
+      const hasSelection = dimensions.some((key) => selectedPills.has(key));
+      for (const { btn, key, value } of buttons) {
+        const on = value === allValue ? !hasSelection : Boolean(selectedPills.get(key)?.has(value));
         btn.classList.toggle("active", on);
         btn.setAttribute("aria-pressed", String(on));
       }
     };
-    for (const btn of buttons) {
-      const value = btn.dataset.val ?? allValue;
+    for (const { btn, key, value } of buttons) {
       btn.onclick = () => {
-        const selected = selectedPills.get(key) ?? new Set<string>();
-        if (value === allValue) selected.clear();
-        else if (!selected.delete(value)) selected.add(value);
-        if (selected.size) selectedPills.set(key, selected);
-        else selectedPills.delete(key);
-        if (key === "collect" && selected.size === 1 && selected.has("done")) nowOnly = false;
+        if (value === allValue) {
+          for (const dimension of dimensions) selectedPills.delete(dimension);
+        } else {
+          const selected = selectedPills.get(key) ?? new Set<string>();
+          if (!selected.delete(value)) selected.add(value);
+          if (selected.size) selectedPills.set(key, selected);
+          else selectedPills.delete(key);
+          if (key === "collect" && selected.size === 1 && selected.has("done")) nowOnly = false;
+        }
         syncGroup();
         update();
-        if (creatureWeather && value) {
+        if (kind === "creatures" && key === "weather" && value) {
           (matched[0]?.section || output).scrollIntoView({ block: "start", behavior: "instant" });
         }
       };
@@ -350,76 +352,44 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
     (prerendered && collapsible.querySelector<HTMLDivElement>(".filter-panel-rows")) || el("div");
   rowsContainer.className = "filter-panel-rows";
 
-  // 一行一种条件（仅创建未被预渲染覆盖的维度）
-  for (const key of pillDimensions[kind] || []) {
-    if (adoptedDims.has(key)) continue;
-    const rawValues = key === "season" ? [...SEASONS]
-      : [...new Set(cards.flatMap((c) => (c.ds[key] || "").split("、")).filter(Boolean))];
-    const creatureWeather = kind === "creatures" && key === "weather";
-    if (rawValues.length <= 1 && !creatureWeather) continue;
-    rawValues.sort((a, b) => compareFilterOptions(kind, key, a, b));
+  // 仅补齐没有静态渲染的筛选行。
+  const expectedDims = [...(pillDimensions[kind] ?? [])];
+  if (limitDimensions[kind]) expectedDims.push("limits");
+  else if (hasCollectState) expectedDims.push("collect");
+  if (expectedDims.some((dim) => !adoptedDims.has(dim))) {
+    const rows = buildFilterRows(kind, cards.map(({ ds }) => ds), { sort: false });
+    for (const row of rows) {
+      if (adoptedDims.has(row.dim)) continue;
+      const frow = el("div");
+      frow.className = "filter-group-row";
+      frow.dataset.dim = row.dim;
+      const label = el("span", row.label);
+      label.className = "filter-group-label";
+      const group = el("div");
+      group.className = row.many ? "filter-group-pills is-many" : "filter-group-pills";
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", row.aria);
 
-    const frow = el("div");
-    frow.className = "filter-group-row";
-    frow.dataset.dim = key;
-    const groupLabel = names[key] || key;
-    const flabel = el("span", groupLabel);
-    flabel.className = "filter-group-label";
-    const fbody = el("div");
-    fbody.className = rawValues.length + 1 > 14 ? "filter-group-pills is-many" : "filter-group-pills";
-    fbody.setAttribute("role", "group");
-    fbody.setAttribute("aria-label", key === "season" ? "选择季节" : groupLabel);
-
-    for (const value of ["", ...rawValues]) {
-      const label = value ? formatOptionLabel(key, value) : "全部";
-      const btn = el("button");
-      btn.type = "button";
-      btn.className = "filter-pill";
-      btn.dataset.val = value;
-      if (key === "quality" && value) {
-        const dot = el("i");
-        dot.className = `tier-dot ${qualityDotClass(value)}`;
-        btn.append(dot, el("span", label));
-      } else {
-        btn.textContent = label;
+      for (const pill of row.pills) {
+        const btn = el("button");
+        btn.type = "button";
+        btn.className = "filter-pill";
+        btn.dataset.val = pill.val;
+        if (pill.filterKey) btn.dataset.filterKey = pill.filterKey;
+        if (pill.dot) {
+          const dot = el("i");
+          dot.className = `tier-dot ${pill.dot}`;
+          btn.append(dot, el("span", pill.label));
+        } else {
+          btn.textContent = pill.label;
+        }
+        group.append(btn);
       }
-      fbody.append(btn);
+
+      frow.append(label, group);
+      wirePillRow(frow, row.dim);
+      rowsContainer.append(frow);
     }
-
-    frow.append(flabel, fbody);
-    wirePillRow(frow, key);
-    (creatureWeather ? root : rowsContainer).append(frow);
-  }
-
-  // 收录/收集状态单独成行（未预渲染时才创建）
-  if (hasCollectState && !adoptedDims.has("collect")) {
-    const meta = collectLabels[kind];
-    const frow = el("div");
-    frow.className = "filter-group-row";
-    const flabel = el("span", meta.label);
-    flabel.className = "filter-group-label";
-    const fbody = el("div");
-    fbody.className = "filter-group-pills";
-    fbody.setAttribute("role", "group");
-    fbody.setAttribute("aria-label", `${meta.label}状态`);
-
-    const stateOptions: Array<{ val: "all" | "missing" | "done"; text: string }> = [
-      { val: "all", text: "全部" },
-      { val: "missing", text: meta.missing },
-      { val: "done", text: meta.done },
-    ];
-    for (const opt of stateOptions) {
-      const btn = el("button", opt.text);
-      btn.type = "button";
-      btn.className = "filter-pill";
-      btn.dataset.val = opt.val;
-      fbody.append(btn);
-    }
-
-    frow.dataset.dim = "collect";
-    frow.append(flabel, fbody);
-    wirePillRow(frow, "collect");
-    rowsContainer.append(frow);
   }
 
   if (nowBtn) {

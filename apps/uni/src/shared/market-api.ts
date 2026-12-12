@@ -3,6 +3,7 @@ import type { CropConflict } from "../../../../functions/_lib/merge.ts";
 import type { CropPost, CropPriceEntry, MarketChannel, MarketState, PeriodInfo, Publisher, ShopItem, ShopPost } from "../../../../functions/_lib/types.ts";
 import { SHARE_ENDPOINT } from "../../../../src/lib/journal-backup.ts";
 import { isShopPage } from "../../../../src/lib/shop-page-shape.ts";
+import { marketRead, snapshot, invalidateMarkets } from './market-cache.ts';
 import { API_BASE } from "../config/env.ts";
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
@@ -39,6 +40,7 @@ async function send<T>(path: string, method: Method, body?: unknown, token?: str
   status = reply.statusCode;
   result = reply.data;
   // #endif
+  if (method !== 'GET' && status >= 200 && status < 300 && path.startsWith('/api/market/')) invalidateMarkets();
   if (status === 204) return undefined as T;
   if (status < 200 || status >= 300 || !result) {
     const error = (result as ApiFailure | null)?.error;
@@ -92,8 +94,17 @@ export function marketState() {
   return send<MarketState>("/api/market/state", "GET");
 }
 
-export function marketList<T extends MarketChannel>(channel: T, fresh = false) {
-  return send<MarketList<T extends "crops" ? CropPost : ShopPost>>(`/api/market/${channel}${fresh ? "?fresh=1" : ""}`, "GET");
+function readBoard<T>(key: string, load: () => Promise<T>, fresh = false, reuse = false) {
+  // #ifdef H5
+  // 页面首屏可重用快照。独立 API 调用、后续分页等仍直接读取服务端。
+  if (!reuse && !fresh) return load();
+  // #endif
+  return marketRead(key, load, fresh);
+}
+
+export function marketList<T extends MarketChannel>(channel: T, fresh = false, reuse = false) {
+  const path = `/api/market/${channel}`;
+  return readBoard(path, () => send<MarketList<T extends "crops" ? CropPost : ShopPost>>(path + (fresh ? '?fresh=1' : ''), 'GET'), fresh, reuse);
 }
 
 export interface ShopFilters {
@@ -106,15 +117,24 @@ export function shopFiltersFromOptions({ q, shelf, seed }: Record<string, string
   return { q, shelf, seed: seed && /^\d+$/.test(seed) ? Number(seed) : undefined };
 }
 
-export async function fetchShopPage({ page = 1, shelf, q, seed, fresh = false }: ShopFilters & { page?: number; fresh?: boolean } = {}) {
+export const peekCrops = () => snapshot<MarketList<CropPost>>('/api/market/crops');
+
+function shopPath({ page = 1, shelf, q, seed }: ShopFilters & { page?: number }) {
   let query = `?view=page&page=${page}`;
   if (shelf) query += "&shelf=" + encodeURIComponent(shelf);
   if (seed !== undefined) query += "&seed=" + seed;
   else if (q) query += "&q=" + encodeURIComponent(q);
-  if (fresh) query += "&fresh=1";
-  const data = await send<unknown>("/api/market/shop" + query, "GET");
-  if (!isShopPage(data)) throw new MarketApiError(502, "INVALID_SHOP_PAGE", "商店分页数据格式不符，请刷新页面后再试");
-  return data;
+  return '/api/market/shop' + query;
+}
+
+export const peekShopPage = (filters: ShopFilters = {}) => snapshot<Awaited<ReturnType<typeof fetchShopPage>>>(shopPath(filters));
+export async function fetchShopPage(filters: ShopFilters & { page?: number; fresh?: boolean; reuse?: boolean } = {}) {
+  const path = shopPath(filters);
+  return readBoard(path, async () => {
+    const data = await send<unknown>(path + (filters.fresh ? '&fresh=1' : ''), 'GET');
+    if (!isShopPage(data)) throw new MarketApiError(502, 'INVALID_SHOP_PAGE', '商店分页数据格式不符，请刷新页面后再试');
+    return data;
+  }, filters.fresh, filters.reuse);
 }
 
 export function publishCrops(body: { profile: Publisher; entries: CropPriceEntry[]; confirmReplace?: true }) {
@@ -166,14 +186,21 @@ interface ConsignmentQuotePage {
 export const consignmentGroupKey = ({ itemId, sizeTag, shiny }: ConsignmentGroup) =>
   itemId + ":" + (sizeTag ?? "") + ":" + Number(shiny);
 
-export function consignmentIndex() {
-  return send<PeriodInfo & { now: string; groups: ConsignmentGroup[] }>(consignmentsPath + "?view=index", "GET");
+type Directory = PeriodInfo & { now: string; groups: ConsignmentGroup[]; preview?: ConsignmentQuotePage[] };
+type Quotes = { groups: ConsignmentQuotePage[] };
+const directoryPath = consignmentsPath + '?view=index&preview=1';
+export const peekConsignments = () => snapshot<Directory>(directoryPath);
+export function consignmentIndex(fresh = false) {
+  return marketRead(directoryPath, () => send<Directory>(directoryPath, 'GET'), fresh);
 }
 
-export function consignmentQuotes(groups: string[], period: string, cursor?: string | null) {
-  const query = "?view=quotes&groups=" + encodeURIComponent(groups.join(",")) + "&period=" + encodeURIComponent(period);
-  return send<{ groups: ConsignmentQuotePage[] }>(consignmentsPath + query
-    + (cursor ? "&cursor=" + encodeURIComponent(cursor) : ""), "GET");
+const quoteQuery = (groups: string[], period: string) => '?view=quotes&groups=' + encodeURIComponent(groups.join(',')) + '&period=' + encodeURIComponent(period);
+export const peekQuotes = (groups: string[], period: string) => peekConsignments()?.period === period
+  ? snapshot<Quotes>(directoryPath + '#' + quoteQuery(groups, period)) : undefined;
+export function consignmentQuotes(groups: string[], period: string, cursor?: string | null, fresh = false) {
+  const query = quoteQuery(groups, period);
+  if (cursor) return send<Quotes>(consignmentsPath + query + '&cursor=' + encodeURIComponent(cursor), 'GET');
+  return marketRead(directoryPath + '#' + query, () => send<Quotes>(consignmentsPath + query, 'GET'), fresh, directoryPath);
 }
 
 type ConsignmentPublishEntry = Omit<ConsignmentInput, "xianyuPrice" | "xianyuUrl" | "sizeTag">;

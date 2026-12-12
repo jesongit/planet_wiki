@@ -1,7 +1,9 @@
 <script setup lang="ts">
 defineProps<{ name: string }>();
-// #ifdef H5
+defineOptions({ options: { virtualHost: true } });
 const paths: Record<string, string> = {
+  bell: "M6 10a6 6 0 0 1 12 0c0 3.2.6 4.6 1.4 5.6.4.5.1 1.4-.7 1.4H5.3c-.8 0-1.1-.9-.7-1.4C5.4 14.6 6 13.2 6 10ZM10 20a2.2 2.2 0 0 0 4 0",
+  up: "M12 19V5m-6 6 6-6 6 6",
   check: "M20 6 9 17l-5-5",
   progress: "M5 3h14v18H5zM8 8h8m-8 4h8m-8 4h5",
   creatures: "M12 12c-2 0-4 2-4 4s2 3 4 3 4-1 4-3-2-4-4-4ZM5 10v1m4-5v1m6-1v1m4 3v1",
@@ -15,13 +17,17 @@ const paths: Record<string, string> = {
   bilibili: "M7.5 4.5 10 7m6.5-2.5L14 7M7 7h10a3.5 3.5 0 0 1 3.5 3.5V16a3.5 3.5 0 0 1-3.5 3.5H7A3.5 3.5 0 0 1 3.5 16v-5.5A3.5 3.5 0 0 1 7 7Zm1.2 5.2 1.8-.8m5.8.8-1.8-.8m-3.6 3.8a2 2 0 0 0 3.2 0",
   github: "M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2c.1-.3.6-1.5-.1-3.2 0 0-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1c-.7 1.7-.2 2.9-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21",
 };
-// #endif
 // #ifndef H5
-const symbols: Record<string, string> = {
-  search: "⌕", check: "✓", materials: "▤", backup: "⇩", progress: "▣", creatures: "♧",
-  flowers: "❀", "crop-variants": "♧", cooking: "♨", furniture: "▣", appearance: "♢", shop: "▤", gem: "◇",
-  bilibili: "哔", github: "GH",
+const miniPaths: Record<string, string> = {
+  search: "M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm2 9-3.5-3.5",
+  materials: "M3 10h18l-2.2 8a2 2 0 0 1-1.9 1.5H7.1A2 2 0 0 1 5.2 18L3 10Zm4 0 3-5m7 5-3-5m-5 8 .6 3m5.4-3-.6 3",
+  backup: "M12 3v12m-4-4 4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
+  qq: "M4.5 10C4 3 7.8 0 12 0s8 3 7.5 10c3 7 3.5 11 .5 7q-1 3-3 4c6 3 0 3-5 2-5 1-11 1-5-2q-2-1-3-4c-3 4-2.5 0 .5-7Z",
 };
+import { svgMask } from "../shared/mini-icon";
+function iconMask(name: string) {
+  return svgMask(miniPaths[name] ?? paths[name], name === "qq", name === "search" ? 2.4 : 1.9);
+}
 // #endif
 </script>
 
@@ -82,6 +88,6 @@ const symbols: Record<string, string> = {
   </svg>
   <!-- #endif -->
   <!-- #ifndef H5 -->
-  <text class="control-icon" aria-hidden="true">{{ symbols[name] }}</text>
+  <view class="control-icon mini-icon" :style="iconMask(name)" aria-hidden="true" />
   <!-- #endif -->
 </template>

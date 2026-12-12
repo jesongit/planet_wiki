@@ -7,7 +7,17 @@ import { shopFiltersFromOptions, type ShopFilters } from "../../shared/market-ap
 import { pageOptions } from "../../shared/routes";
 
 const filters = ref<ShopFilters>();
-onLoad(options => { filters.value = shopFiltersFromOptions(pageOptions(options)); });
+onLoad(options => {
+  const initial = shopFiltersFromOptions(pageOptions(options));
+  // #ifdef H5
+  filters.value = initial;
+  // #endif
+  // #ifndef H5
+  const query = Object.entries(initial).filter(([, value]) => value !== undefined)
+    .map(([key, value]) => `&${key}=${encodeURIComponent(String(value))}`).join("");
+  uni.redirectTo({ url: "/pages/mutual/index?anchor=shop" + query, fail: () => { filters.value = initial; } });
+  // #endif
+});
 </script>
 
 <template>

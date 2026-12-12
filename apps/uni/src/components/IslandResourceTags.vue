@@ -22,5 +22,7 @@ const specialty = computed(() => props.group === "plants" ? props.theme?.replace
 .tag { white-space: nowrap; text-decoration: none; }
 .travel-specialty.tag { background: #a63812; color: #fff8ef; font-weight: 800; }
 :global([data-theme="night"]) .travel-specialty.tag { background: #ffad70; color: #451c0d; }
+/* #ifdef H5 */
 a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .14em; }
+/* #endif */
 </style>

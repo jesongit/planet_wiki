@@ -3,7 +3,18 @@ import { onLaunch } from "@dcloudio/uni-app";
 import { reloadJournal } from "./shared/journal";
 import { loadTheme } from "./shared/theme";
 
+// #ifndef H5
+import { trackCatalogs } from './shared/preload';
+import { performanceSnapshot } from './shared/performance';
+// #endif
+
 onLaunch(() => {
+  // #ifndef H5
+  trackCatalogs();
+  // Expose only bounded, local diagnostics for the WeChat developer console.
+  const app = getApp<{ globalData?: Record<string, unknown> }>();
+  if (app) (app.globalData ??= {}).wikiPerformance = performanceSnapshot;
+  // #endif
   reloadJournal();
   loadTheme();
   // #ifdef H5
@@ -15,8 +26,16 @@ onLaunch(() => {
 
 <style>
 /* #ifndef H5 */
-@import "./styles/mini.css";
+@import "./styles/design.css";
+@import "./styles/weixin-controls.css";
+@import "./styles/photos.css";
 /* #endif */
+@import "./styles/home.css";
+@import "./styles/journal.css";
+@import "./styles/people.css";
+@import "./styles/catalog.css";
+@import "./styles/guides.css";
+@import "./styles/market.css";
 
 /* #ifdef H5 */
 html[data-theme="night"] { color-scheme: dark; }
@@ -66,14 +85,6 @@ html[data-theme="night"] { color-scheme: dark; }
 .wiki-list-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--line-soft); }
 .wiki-specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 7px; }
 .wiki-spec { padding: 7px 9px; background: var(--paper-soft); border-radius: var(--radius-sm); }
-.wiki-modal-backdrop {
-  position: fixed; inset: 0; z-index: 150; display: grid; place-items: center; padding: 12px;
-  background: rgba(34, 28, 22, 0.46); backdrop-filter: blur(4px);
-}
-.wiki-shell .wiki-modal {
-  width: 100%; max-height: 86vh; overflow: auto; overscroll-behavior: contain;
-  border-radius: 26px; background: var(--paper-card); box-shadow: var(--shadow-lg);
-}
 .wiki-shell .journal-panel-title-row .wiki-heading { font-size: 19px; }
 .wiki-shell .control-icon { flex: none; display: inline-block; font-size: 18px; line-height: 1; }
 .wiki-shell .section-title-group { min-width: 0; }
@@ -82,6 +93,9 @@ html[data-theme="night"] { color-scheme: dark; }
 .wiki-shell .filter-bar .wiki-input { background: var(--paper-soft); border-radius: 999px; }
 .wiki-shell .filter-bar .wiki-input:focus-within { background: var(--paper-card); }
 .wiki-shell .filter-bar .page-title { margin: 0; }
+/* uni-button 默认的左右自动外边距会把每行剩余宽度分到按钮两侧。 */
+.filter-group-pills { justify-content: flex-start; }
+.filter-group-pills .filter-pill { margin: 0; flex: none; }
 .filter-quick-link.guide-quick-link {
   display: inline-flex;
   align-items: center;
@@ -99,6 +113,4 @@ html[data-theme="night"] { color-scheme: dark; }
 }
 .guide-quick-link:focus-visible { outline: 2px solid var(--purple-ink); outline-offset: 2px; }
 .wiki-shell .bottom-brand-sub { font-size: .72rem; opacity: .75; font-weight: 400; }
-.wiki-shell .footer-links { display: flex; flex-wrap: wrap; gap: 7px 14px; }
-.wiki-shell .footer-links a, .wiki-shell .footer-links view { color: inherit; }
 </style>

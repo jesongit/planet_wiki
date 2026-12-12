@@ -1,7 +1,6 @@
 const dayMs = 86_400_000;
-const shanghaiDate = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
-});
+// 游戏日历按北京时间计算，避免依赖客户端时区和 Intl 的地区日期格式。
+const shanghaiDate = (ms: number) => new Date(ms + 8 * 3_600_000).toISOString().slice(0, 10);
 
 type TimeRange = { startMs: number; endMs: number };
 type DateOfBirth = { month: number; day: number };
@@ -11,11 +10,11 @@ const midnight = (year: number, month: number, day: number) =>
   Date.parse(`${year}-${twoDigits(month)}-${twoDigits(day)}T00:00:00+08:00`);
 
 export function timelineDate(ms: number) {
-  return shanghaiDate.format(ms).slice(5).replace("-", ".");
+  return shanghaiDate(ms).slice(5).replace("-", ".");
 }
 
 export function currentCalendarMonth(now: number) {
-  const [year, month, day] = shanghaiDate.format(now).split("-").map(Number);
+  const [year, month, day] = shanghaiDate(now).split("-").map(Number);
   return {
     year,
     month,

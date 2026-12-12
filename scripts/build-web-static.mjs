@@ -4,6 +4,8 @@ import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { cookingGuideTitle } from "../src/lib/navigation.ts";
+import { webEntry } from '../apps/uni/src/shared/web-entry.ts';
+import { copyFirstIcons } from '../apps/uni/scripts/copy-first-icons.mjs';
 import { buildWikiData } from "./build-wiki-data.mjs";
 import { outputFiles, rewritePngOutput, sourceOnlyFiles } from "./pages-assets.mjs";
 import { verifyH5 } from "./verify-pages-output.mjs";
@@ -14,6 +16,8 @@ const root = new URL("../", import.meta.url);
 const publicDir = fileURLToPath(new URL("public/", root));
 const output = fileURLToPath(new URL("dist-h5/", root));
 const astroSite = "https://xbgd.pid.im";
+// 在 Astro 加载项目根目录环境变量前，固定本次 H5 构建的同源配置。
+const sameOriginMarket = !process.env.VITE_API_BASE && !process.env.VITE_DATA_BASE;
 const viteOutput = fileURLToPath(new URL("apps/uni/dist/h5/", root));
 const astroOutput = fileURLToPath(new URL("apps/uni/dist/static-astro/", root));
 
@@ -56,12 +60,56 @@ function staticPage(path, html) {
   };
 }
 
+// 首次访问直接并行请求当前路由的静态依赖，不预取其他页面和动态导入。
+async function routeHints(manifest) {
+  const dir = join(viteOutput, 'assets');
+  const names = await readdir(dir);
+  const modules = new Map();
+  for (const file of names.filter(name => /^pages-.*\.js$/.test(name))) {
+    const js = await readFile(join(dir, file), 'utf8');
+    const imports = [...js.matchAll(/\bimport\s*(?:\{[^}]*\}\s*from\s*)?["']\.\/([\w.-]+\.js)["']/g)]
+      .map(match => match[1]).filter(name => !name.startsWith('index-') && names.includes(name));
+    modules.set(file.split('.')[0], [...new Set([file, ...imports])]
+      .map(name => `<link rel="modulepreload" href="/assets/${name}">`).join('\n  '));
+  }
+  return path => {
+    const entry = webEntry(path);
+    if (!entry) return '';
+    const tags = [modules.get(entry.module) ?? ''];
+    // 三个市场共用一个文档，浏览器才能读取片段。只提前取本次打开的公开榜单。
+    if (entry.module === 'pages-mutual-mutual' && sameOriginMarket) {
+      tags.unshift(`<script>
+        (() => {
+          const query = new URLSearchParams(location.search);
+          const tab = location.hash.slice(1) || query.get('market-tab') || 'crops';
+          const consign = tab === 'consignments';
+          const paths = [consign ? '${manifest.basePath}/${manifest.files.consignmentCatalog}' : '/data/market/catalog.json'];
+          if (consign) paths.push('/api/market/consignments?view=index&preview=1');
+          else if (tab === 'crops') paths.push('/api/market/crops');
+          else if (tab === 'shop' && !['q','seed','shelf'].some(k => query.has(k))) paths.push('/api/market/shop?view=page&page=1');
+          for (const path of paths) {
+            const link = document.createElement('link');
+            link.rel = 'preload'; link.as = 'fetch'; link.crossOrigin = 'anonymous'; link.href = path;
+            document.head.appendChild(link);
+          }
+        })();
+      </script>`);
+    }
+    for (const key of entry.keys) {
+      const file = manifest.files[key === 'cooking' ? 'cookingIndex' : key];
+      if (typeof file === 'string') tags.push(`<link rel="preload" as="fetch" href="${manifest.basePath}/${file}" crossorigin="anonymous">`);
+    }
+    return tags.join('\n  ');
+  };
+}
+
 function shell(page, resources) {
   return `<!doctype html>
 <html lang="zh-CN" data-theme="day">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preload" as="fetch" href="/data/manifest.json" crossorigin="anonymous">
   ${page.metadata}
   ${resources}
   <noscript>${page.fallbackStyles}
@@ -73,10 +121,9 @@ function shell(page, resources) {
   </noscript>
 </head>
 <body>
-  <div id="app">${page.header ?? ""}
-    ${page.main}
-    ${page.footer ?? ""}
-  </div>
+  <div id="app"><noscript>${[page.header, page.main, page.footer].join('\n')
+    .replace(/<\/?noscript\b[^>]*>/gi, '')
+    .replace(/ data-(?:collection-scores|choices)="[^"]*"/g, '')}</noscript></div>
 </body>
 </html>
 `;
@@ -101,7 +148,7 @@ async function buildStaticPages(stage1) {
     (!stage1 || /^(?:index\.html|404\.html|creatures\/(?:\d+\/)?index\.html)$/.test(file)));
 
   const data = join(output, "data");
-  await buildWikiData(data);
+  const hints = await routeHints(await buildWikiData(data));
 
   for (const entry of await readdir(output)) {
     if (entry !== "data") await rm(join(output, entry), { recursive: true });
@@ -130,7 +177,10 @@ async function buildStaticPages(stage1) {
     const target = join(output, file);
     await mkdir(dirname(target), { recursive: true });
     const redirect = ["/creatures/weather/", "/gardening/flowers/crossbreeding/", "/mutual/crops/", "/mutual/shop/"].includes(path);
-    const body = redirect ? html : shell(staticPage(path, html), resources);
+    // 市场脚本须位于阻塞样式之前，避免浏览器等 CSS 下载后才发出行情请求。
+    const preload = redirect ? '' : hints(path);
+    const body = redirect ? html : shell(staticPage(path, html), preload.startsWith('<script>')
+      ? preload + '\n  ' + resources : resources + '\n  ' + preload);
     await writeFile(target, body);
     const head = body.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? body;
     const canonical = head.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
@@ -142,6 +192,7 @@ async function buildStaticPages(stage1) {
   const sitemap = await readFile(sitemapPath, "utf8");
   await writeFile(sitemapPath, sitemap.replace(/<url><loc>([^<]+)<\/loc>[\s\S]*?<\/url>/g, (entry, url) =>
     excludedFromSitemap.has(url) ? "" : entry));
+  copyFirstIcons(output);
   await rewritePngOutput(output, await outputFiles(output));
   await verifyH5(output, astroOutput);
   console.log(`H5 静态输出 ${htmlFiles.length} 个 HTML`);

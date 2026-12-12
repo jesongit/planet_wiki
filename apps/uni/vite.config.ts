@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sirv from "sirv";
+import { weixinElementClasses, weixinStyle } from "./scripts/weixin-style.mjs";
 import { defineConfig, type Plugin } from "vite";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -51,8 +52,13 @@ function fixH5ChunkNames(): Plugin {
   };
 }
 
+const weixin = process.env.UNI_PLATFORM === "mp-weixin";
 export default defineConfig({
-  plugins: [uni(), wikiPublicData(), ...(process.env.UNI_PLATFORM === "h5" ? [fixH5ChunkNames()] : [])],
+  define: weixin && process.env.WIKI_STARTER_FILE ? {
+    __WIKI_STARTER__: readFileSync(process.env.WIKI_STARTER_FILE, 'utf8'),
+  } : {},
+  plugins: [weixin && weixinElementClasses() as Plugin, uni(), wikiPublicData(), !weixin && fixH5ChunkNames()],
+  css: weixin ? { postcss: { plugins: [weixinStyle()] } } : undefined,
   publicDir: false,
   server: {
     proxy: {
@@ -71,6 +77,8 @@ export default defineConfig({
   build: {
     outDir: resolve(root, process.env.UNI_PLATFORM === "mp-weixin" ? "dist-mp-weixin" : "dist-h5"),
     emptyOutDir: true,
+    // 页面独立样式合计约 34 KiB，随基础样式传输，避免导航再等一轮 CSS 请求。
+    ...(process.env.UNI_PLATFORM === 'h5' ? { cssCodeSplit: false } : {}),
     terserOptions: { maxWorkers: 2 },
   },
 });

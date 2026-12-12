@@ -79,6 +79,29 @@ export const catalogOrder = (a: CatalogItem, b: CatalogItem) =>
   (a.catalogRank ?? Infinity) - (b.catalogRank ?? Infinity) || Number(b.inHomepageCodex) - Number(a.inHomepageCodex) || a.id - b.id;
 
 export const catalogCategory = (item: CatalogItem) => item.catalogCategory || item.category || item.group;
+// 套装页只保留成员的索引行，跳转位置仍按完整图鉴的默认排序计算。
+export function catalogSetMembers(kind: CatalogKind, members: ItemSummary[], items: CatalogItem[]) {
+  const ids = new Set(members.map(member => member.id));
+  const indexed = new Map<number, { item: CatalogItem; href: string }>();
+  if (items.length) {
+    const ordered = [...items].sort(catalogOrder);
+    for (const [position, item] of ordered.entries()) {
+      if (!ids.has(item.id)) continue;
+      indexed.set(item.id, { item, href: catalogEntryHref(kind, item.id, position) });
+      if (indexed.size === ids.size) break;
+    }
+  }
+  return members.map(member => {
+    const row = indexed.get(member.id);
+    const item = row?.item;
+    return {
+      id: member.id, name: member.name, source: member.source, icon: member.icon || item?.icon, summary: item, href: row?.href,
+      tier: itemQuality(item?.decorQualityRank)?.tier,
+      tierLabel: item && (kind === "furniture" ? item.group : catalogCategory(item)),
+    };
+  });
+}
+
 export const catalogQuality = (item: CatalogItem) => itemQuality(item.decorQualityRank)?.label;
 export const catalogFacets = (item: CatalogItem): OptionCard => ({
   category: catalogCategory(item), quality: catalogQuality(item), group: item.group, ...item.filterValues,

@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed } from "vue";
+// #ifdef H5
+import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { createCombobox, el } from "../../../../src/scripts/market-shared";
+// #endif
 import type { DecorationChoice } from "../shared/decoration";
 
+defineOptions({ options: { virtualHost: true, styleIsolation: "apply-shared" } });
 const props = defineProps<{ label: string; placeholder: string; options: DecorationChoice[]; modelValue?: number }>();
 const emit = defineEmits<{ "update:modelValue": [value: number | undefined] }>();
+// #ifdef H5
 const root = ref<HTMLElement>();
 const optionsById = computed(() => new Map(props.options.map(option => [option.value, option])));
 let combo: ReturnType<typeof createCombobox>;
@@ -45,19 +50,36 @@ function expand() {
   combo.input.focus();
   combo.open();
 }
+// #endif
+// #ifndef H5
+const index = computed(() => props.options.findIndex(option => option.value === props.modelValue));
+const labels = computed(() => ["未选择", ...props.options.map(option => option.pickerLabel)]);
+// #endif
 </script>
 
 <template>
+  <!-- #ifdef H5 -->
   <div class="design-picker" :class="{ 'has-selection': modelValue !== undefined }">
     <div ref="root" />
     <button v-if="modelValue !== undefined" type="button" class="design-control design-clear"
       :aria-label="'清除选择 · ' + label" @click="emit('update:modelValue', undefined)">×</button>
     <button type="button" class="design-control" :aria-label="'展开选项 · ' + label" @click="expand">▾</button>
   </div>
+  <!-- #endif -->
+  <!-- #ifndef H5 -->
+  <picker class="native-picker" mode="selector" :range="labels" :value="index + 1" :aria-label="label"
+    @change="emit('update:modelValue', options[Number($event.detail.value) - 1]?.value)">
+    <view class="native-picker-face" role="button">
+      <text class="native-picker-value">{{ options[index]?.label ?? placeholder }}</text>
+      <text class="native-picker-arrow">▾</text>
+    </view>
+  </picker>
+  <!-- #endif -->
 </template>
 
 <style scoped>
 .design-picker { position: relative; min-width: 0; }
+/* #ifdef H5 */
 .design-picker :deep(.market-combo-input) {
   display: block; height: calc(var(--design-control-height) - 2px); padding: 0 1.6rem 0 0;
   background: transparent; box-shadow: none; text-overflow: ellipsis; font-size: inherit;
@@ -81,4 +103,5 @@ function expand() {
   .design-picker { font-size: 16px; }
   .design-picker :deep(.market-combo-option) { min-height: 40px; }
 }
+/* #endif */
 </style>

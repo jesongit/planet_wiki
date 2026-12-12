@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue";
+import { useCatalogFeed } from "../../shared/catalog-batch";
+import WikiButton from "../../components/WikiButton.vue";
+import { computed, reactive, shallowRef, ref, watch } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
-import { catalogPageHref, catalogPageSize, catalogPageRows, type CatalogPage } from "../../../../../src/lib/catalog-page";
+import { catalogPageHref, catalogPageSize, type CatalogPage } from "../../../../../src/lib/catalog-page";
 import { buildFilterRows } from "../../../../../src/lib/filter-options";
 import SearchField from "../../components/SearchField.vue";
 import WikiPager from "../../components/WikiPager.vue";
@@ -13,13 +15,13 @@ import {
   sortCreatures, type Creature, type CreatureSort,
 } from "../../shared/creatures";
 import CatalogCard from "../../components/CatalogCard.vue";
-import { loadVersionedData } from "../../shared/data";
+import { loadListData } from "../../shared/data";
 import FilterPills from "../../components/FilterPills.vue";
 import { gameClock } from "../../shared/home";
 import { isCollected } from "../../shared/journal";
 import { creatureDetailUrl, pageOptions } from "../../shared/routes";
 
-const creatures = ref<Creature[]>([]);
+const creatures = shallowRef<Creature[]>([]);
 const loading = ref(true);
 const error = ref(false);
 const keyword = ref("");
@@ -41,8 +43,8 @@ const panelRows = computed(() => rows.value.filter(row => row !== weather.value)
 const scoped = computed(() => creatures.value.filter(animal => animal.inHomepageCodex));
 const marked = computed(() => scoped.value.filter(({ id }) => collected(id)).length);
 const visible = computed(() => {
-  const clock = gameClock(new Date());
-  const candidates = nowOnly.value ? creatures.value.filter(animal => !collected(animal.id)
+  const clock = nowOnly.value ? gameClock(new Date()) : undefined;
+  const candidates = clock ? creatures.value.filter(animal => !collected(animal.id)
     && (!animal.time || /全天|任意/.test(animal.time) || animal.time.includes(clock.period))
     && (!animal.season || /全年|任意/.test(animal.season) || animal.season.includes(clock.season))) : creatures.value;
   const matching = filterCreatures(candidates, { ...picks, keyword: keyword.value }, collected);
@@ -51,6 +53,11 @@ const visible = computed(() => {
 });
 
 const pages = computed(() => Math.ceil(visible.value.length / catalogPageSize));
+watch(pages, count => {
+  if (page.value !== "all" && creatures.value.length) page.value = Math.min(page.value, Math.max(1, count));
+});
+const { rendered, mobile } = useCatalogFeed("creatures", visible, page, catalogPageSize,
+  [keyword, nowOnly, computed(() => ({ ...picks }))]);
 
 function toggleNow() {
   nowOnly.value = !nowOnly.value;
@@ -71,7 +78,7 @@ function resetFilters() {
 async function load() {
   loading.value = true;
   error.value = false;
-  await loadVersionedData<Creature[]>("creatures").then(result => { creatures.value = result; }, () => { error.value = true; });
+  await loadListData<Creature[]>("creatures").then(result => { creatures.value = result; }, () => { error.value = true; });
   loading.value = false;
 }
 
@@ -79,8 +86,8 @@ onLoad(options => {
   const query = pageOptions(options);
   filtersOpen.value = uni.getSystemInfoSync().windowWidth > 760;
   draft.value = keyword.value = query.q ?? "";
-  page.value = query.page === "all" ? "all" : Number(query.page) || 1;
   nowOnly.value = query.now === "1";
+  page.value = query.page === "all" ? "all" : Number(query.page) || 1;
   load();
 });
 </script>
@@ -90,15 +97,15 @@ onLoad(options => {
   <view class="creature-page">
     <h1 class="creature-title sr-only">动物图鉴</h1>
     <text v-if="!loading && !error" class="sr-only">已收集 {{ marked }} / {{ scoped.length }}</text>
-    <view class="toolbar filter-panel">
-      <view class="filter-search-row">
+    <view class="toolbar filter-panel catalog-filter-panel">
+      <view class="filter-search-row" :class="{ 'has-query': draft.trim() || keyword }">
         <SearchField v-model="draft" class="filter-search-box" label="搜索动物"
           placeholder="搜索名称、英文名、ID 或图鉴编号" clearable :active="Boolean(keyword)" @submit="keyword = $event" />
         <view class="filter-quick-tools">
-          <button type="button" class="filter-now-btn" :class="{ active: nowOnly }" :aria-pressed="nowOnly" @click="toggleNow">⚡ 此刻可抓</button>
-          <button type="button" class="filter-collapse-btn" :aria-expanded="filtersOpen"
-            @click="filtersOpen = !filtersOpen">{{ filtersOpen ? "收起筛选 ▴" : "展开筛选 ▾" }}</button>
-          <button v-if="filtered" type="button" class="filter-reset-btn" @click="resetFilters">重置筛选</button>
+          <WikiButton type="button" class="filter-now-btn" :class="{ active: nowOnly }" :aria-pressed="nowOnly" @click="toggleNow">⚡ 此刻可抓</WikiButton>
+          <WikiButton type="button" class="filter-collapse-btn" :aria-expanded="filtersOpen"
+            @click="filtersOpen = !filtersOpen">{{ filtersOpen ? "收起筛选 ▴" : "展开筛选 ▾" }}</WikiButton>
+          <WikiButton v-if="filtered" type="button" class="filter-reset-btn" @click="resetFilters">重置筛选</WikiButton>
           <text v-if="!loading && !error" class="count-badge">共 {{ visible.length }} / {{ creatures.length }}</text>
         </view>
       </view>
@@ -115,18 +122,18 @@ onLoad(options => {
           </view>
         </view>
       </view>
-      <WikiPager v-if="page !== 'all'" :page="page" :pages="pages" :total="visible.length" :href="filtered ? undefined : routePage"
+      <WikiPager v-if="!mobile && page !== 'all'" :page="page" :pages="pages" :total="visible.length" :href="filtered ? undefined : routePage"
         top @change="page = $event" />
     </view>
 
     <view v-if="loading" class="status">正在读取动物图鉴…</view>
     <view v-else-if="error" class="status">
       <text>动物数据加载失败</text>
-      <button size="mini" @click="load">重试</button>
+      <WikiButton class="status-retry btn btn-sm" @click="load">重试</WikiButton>
     </view>
     <view v-else-if="!visible.length" class="status">没有符合条件的动物</view>
     <view class="grid compact-grid">
-      <CatalogCard v-for="animal in catalogPageRows(visible, page)" :key="animal.id" :name="animal.name" :icon="animal.icon"
+      <CatalogCard v-for="animal in rendered" :key="animal.id" :name="animal.name" :icon="animal.icon"
         :tier="creatureQuality(animal.codexStarScores)?.tier" :tier-label="animal.cat" :href="creatureDetailUrl(animal.id)">
         <template #sub>
           <text v-for="tag in creatureListTags(animal)" :key="tag" class="tag tag-xs tag-blue">{{ tag }}</text>
@@ -135,9 +142,9 @@ onLoad(options => {
         <p v-if="animal.desc" class="card-desc">{{ animal.desc }}</p>
       </CatalogCard>
     </view>
-    <WikiPager v-if="page !== 'all'" :page="page" :pages="pages" :total="visible.length"
+    <WikiPager v-if="!mobile && page !== 'all'" :page="page" :pages="pages" :total="visible.length"
       :href="filtered ? undefined : routePage" @change="page = $event" />
-    <WikiLink v-if="!loading && !error && (page === 'all' || pages > 1)" class="filter-quick-link catalog-all-link"
+    <WikiLink v-if="!mobile && !loading && !error && (page === 'all' || pages > 1)" class="filter-quick-link catalog-all-link"
       :href="catalogPageHref('creatures', page === 'all' ? 1 : 'all')">{{ page === 'all' ? '返回分页' : '查看全部' }}</WikiLink>
   </view>
   </WikiShell>
@@ -145,6 +152,6 @@ onLoad(options => {
 
 <style scoped>
 .status { margin: 12px 0; color: var(--ink-muted); }
-.status button { margin-left: 8px; }
+.status-retry { margin-left: 8px; }
 .catalog-all-link { margin-top: 8px; }
 </style>

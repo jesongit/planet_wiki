@@ -1,0 +1,63 @@
+import type { CookingData, CookingPrices, Recipe } from "./cooking";
+
+type Dish = Pick<Recipe, "id" | "productId" | "name" | "en" | "icon" | "category" | "appliance" |
+  "clientTierCn" | "productQualityRank" | "inHomepageCodex" | "baseStamina" | "effects" | "nameVariants">;
+type IngredientSlot = Recipe["ingredients"][number];
+type SlotInfo = Pick<IngredientSlot, "slot" | "rule" | "fixed">;
+type Option = { name: string; icon?: string; price?: number; cost?: number };
+export type Slot = SlotInfo & { options: Option[] };
+export type CalculatorRow = Dish & { slots: Slot[] };
+export interface CookingCalculator {
+  proficiencyBonuses: number[];
+  recipes: (Dish & { slots: (SlotInfo & { group: number })[] })[];
+  options: Option[];
+  optionGroups: number[][];
+}
+
+function sortedOptions({ options, qty, defaultId }: IngredientSlot, prices: CookingPrices["ingredientPrices"]) {
+  return options.filter(({ itemId }) => itemId !== 48004 && itemId !== 48005).map(({ itemId, name, icon }) => {
+    const price = prices[itemId];
+    return { itemId, name, icon, price, cost: price === undefined ? undefined : price * qty };
+  }).sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity) ||
+    Number(b.itemId === defaultId) - Number(a.itemId === defaultId) || a.itemId - b.itemId);
+}
+
+// Full data remains the H5 source and the fallback for pre-index manifests.
+export function fullCalculatorRows({ recipes }: CookingData, { ingredientPrices }: CookingPrices) {
+  return recipes.map(recipe => ({ ...recipe, slots: recipe.ingredients.map(ingredient => ({
+    slot: ingredient.slot, rule: ingredient.rule, fixed: ingredient.fixed,
+    options: sortedOptions(ingredient, ingredientPrices),
+  })) }));
+}
+
+export function buildCookingCalculator({ recipes }: CookingData, { proficiencyBonuses, ingredientPrices }: CookingPrices): CookingCalculator {
+  const options: Option[] = [];
+  const optionGroups: number[][] = [];
+  const optionIds = new Map<string, number>();
+  const groupIds = new Map<string, number>();
+  function groupFor(ingredient: IngredientSlot) {
+    // Cost depends on quantity. Equal-price ordering can depend on the slot's default.
+    const ids = sortedOptions(ingredient, ingredientPrices).map(({ name, icon, price, cost }) => {
+      const option = { name, icon, price, cost };
+      const key = JSON.stringify(option);
+      if (!optionIds.has(key)) optionIds.set(key, options.push(option) - 1);
+      return optionIds.get(key)!;
+    });
+    const key = ids.join(",");
+    if (!groupIds.has(key)) groupIds.set(key, optionGroups.push(ids) - 1);
+    return groupIds.get(key)!;
+  }
+  return { proficiencyBonuses, options, optionGroups, recipes: recipes.map(({ id, productId, name, en, icon,
+    category, appliance, clientTierCn, productQualityRank, inHomepageCodex, baseStamina, effects, nameVariants, ingredients }) => ({
+    id, productId, name, en, icon, category, appliance, clientTierCn, productQualityRank, inHomepageCodex,
+    baseStamina: baseStamina && { points: baseStamina.points },
+    effects: effects.map(({ name }) => ({ name })), nameVariants: nameVariants.map(({ name }) => ({ name })),
+    slots: ingredients.map(ingredient => ({ slot: ingredient.slot, rule: ingredient.rule,
+      fixed: ingredient.fixed || undefined, group: groupFor(ingredient) })),
+  })) };
+}
+
+export function calculatorRows({ recipes, optionGroups, options }: CookingCalculator): CalculatorRow[] {
+  const groups = optionGroups.map(ids => ids.map(id => options[id]));
+  return recipes.map(recipe => ({ ...recipe, slots: recipe.slots.map(({ group, ...slot }) => ({ ...slot, options: groups[group] })) }));
+}

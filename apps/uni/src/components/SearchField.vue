@@ -4,6 +4,8 @@ import { ref } from "vue";
 import { NativeButton, NativeForm, NativeInput } from "./NativeControls";
 // #endif
 
+// 微信端让调用方的布局类直接作用在包含输入框和按钮的根节点。
+defineOptions({ options: { virtualHost: true } });
 defineProps<{
   label: string;
   placeholder?: string;
@@ -59,4 +61,17 @@ function clear() {
 <style scoped>
 .search-field { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
 .search-field-input { flex: 1; min-width: 0; }
+/* #ifdef MP-WEIXIN */
+.search-field { align-items: center; box-sizing: border-box; max-width: 100%; }
+.search-field .search-field-input { flex: 1 1 0; width: 0; min-width: 0; }
+.search-field .filter-clear-btn, .search-field .search-submit {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  width: auto; min-width: 0; margin: 0; line-height: 1.2; white-space: nowrap;
+}
+.search-field .search-submit { margin-left: auto; }
+.search-field.filter-search-box .search-field-input { height: 30px; }
+@media (max-width: 760px) {
+  .search-field.filter-search-box { flex-basis: 100%; }
+}
+/* #endif */
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WikiButton from "../../components/WikiButton.vue";
 import { computed } from "vue";
 import { CREATURE_STAR_LEVELS, effectiveCreatureStar } from "../../../../../src/lib/journal-backup";
 import { isCollected, state, toggleCreatureStar } from "../../shared/journal";
@@ -18,13 +19,9 @@ function label(level: number) {
 <template>
   <view class="entry-actions" :class="{ 'is-inline': inline }">
     <view class="creature-stars" role="group" :aria-label="`生物标记星级 · ${current ? `当前 ${current} 星` : '未标记'}`">
-      <button v-for="level in CREATURE_STAR_LEVELS" :key="level" type="button" class="entry-icon-btn creature-star"
+      <WikiButton v-for="level in CREATURE_STAR_LEVELS" :key="level" type="button" class="entry-icon-btn creature-star"
         :class="{ 'is-active': current >= level }" :aria-pressed="current >= level" :title="label(level)" :aria-label="label(level)"
-        @click.stop="toggleCreatureStar(id, level)">
-        <!-- #ifndef H5 -->
-        {{ current >= level ? '★' : '☆' }}
-        <!-- #endif -->
-      </button>
+        @click.stop="toggleCreatureStar(id, level)" />
     </view>
   </view>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WikiImage from "../../components/WikiImage.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
@@ -7,7 +8,7 @@ import { asset } from "../../shared/assets";
 <template>
   <WikiShell>
     <article class="detail-sheet notfound-card">
-      <image class="notfound-mascot" :src="asset('official/mascot-smile.png')" mode="aspectFit" />
+      <WikiImage class="notfound-mascot" alt="" :src="asset('official/mascot-smile.png')" mode="aspectFit" />
       <h1 class="wiki-title">这页手账被星风吹走啦</h1>
       <view class="notfound-links">
         <WikiLink href="/" class="btn btn-primary">返回星布谷星笺首页</WikiLink>

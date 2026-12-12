@@ -45,7 +45,7 @@ function mergeStars<Level extends number>(ids: string[], incomingIds: string[], 
   const merged: Record<string, Level> = {};
   for (const id of ids) {
     const stars = incomingMarked.has(id) ? incoming : current;
-    if (Object.hasOwn(stars, id)) merged[id] = stars[id];
+    if (Object.prototype.hasOwnProperty.call(stars, id)) merged[id] = stars[id];
   }
   return merged;
 }

@@ -5,7 +5,7 @@ import { filterPillActive, filterPillLabel, filterPillValue } from "../shared/fi
 
 defineOptions({ options: { virtualHost: true } });
 type Pill = PillData & { filterKey?: string };
-const props = defineProps<{ row: FilterRowData; values: Record<string, string> }>();
+const props = defineProps<{ row: FilterRowData; values: Record<string, string>; hideDot?: boolean }>();
 const emit = defineEmits<{ change: [patch: Record<string, string>] }>();
 
 // 合并行的“全部”只重置本行各维度，普通行沿用原有单维度逻辑。
@@ -29,7 +29,7 @@ function select(key: string, pill: Pill) {
   <view class="filter-group-pills" :class="{ 'is-many': row.many }" role="group" :aria-label="row.aria">
     <button v-for="button in buttons" :key="button.id" type="button" class="filter-pill"
       :class="{ active: button.active }" :aria-pressed="button.active" @click="select(button.key, button.pill)">
-      <i v-if="button.pill.dot" class="tier-dot" :class="button.pill.dot" />
+      <i v-if="!hideDot && button.pill.dot" class="tier-dot" :class="button.pill.dot" />
       <span>{{ button.label }}</span>
     </button>
   </view>

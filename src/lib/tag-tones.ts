@@ -6,6 +6,10 @@ export type TagToneKey =
   | "tag-green"
   | "tag-gold"
   | "tag-purple"
+  | "tag-teal"
+  | "tag-red"
+  | "tag-slate"
+  | "tag-orange"
   | "";
 
 const toneByKey: Record<string, TagToneKey> = {
@@ -18,6 +22,10 @@ const toneByKey: Record<string, TagToneKey> = {
   season: "tag-purple",
   // 料理
   stamina: "tag-gold",
+  effects: "tag-teal",
+  dishTagsMeatVeg: "tag-red",
+  quality: "tag-slate",
+  taste: "tag-orange",
   appliance: "tag-purple",
   // dish 菜式
   dish: "tag-green",

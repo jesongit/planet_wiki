@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import WikiButton from "../../components/WikiButton.vue";
+import WikiImage from "../../components/WikiImage.vue";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import { islandResourceGroups, starseaIslandHref, starseaListPath, starseaMapPath } from "../../../../../src/lib/starsea-travel";
@@ -71,30 +73,19 @@ onLoad(async options => {
     <view v-if="map && selected" class="travel-atlas">
       <view class="travel-toolbar">
         <view class="guide-switcher" role="group" aria-label="地图星域">
-          <button v-for="zone in data?.maps" :key="zone.id" class="guide-switcher-tab" type="button"
-            :aria-pressed="zone.id === map.id" @click="zone.id !== map.id && selectIsland(zone.points[0].id)">{{ zone.name }}</button>
+          <WikiButton v-for="zone in data?.maps" :key="zone.id" class="guide-switcher-tab" :class="{ 'is-selected': zone.id === map.id }" type="button"
+            :aria-pressed="zone.id === map.id" @click="zone.id !== map.id && selectIsland(zone.points[0].id)">{{ zone.name }}</WikiButton>
         </view>
         <WikiLink class="filter-quick-link travel-list-button" :href="starseaListPath">岛屿列表</WikiLink>
       </view>
       <view class="travel-map" role="region" aria-label="星海地图">
         <view :key="map.id" class="travel-map-region" role="group" :aria-label="map.name + '地图'"
           :style="{ paddingTop: map.background.height / map.background.width * 100 + '%' }">
-          <!-- #ifdef H5 -->
-          <img class="travel-map-background" :src="asset(map.background.src)" :width="map.background.width"
-            :height="map.background.height" alt="" decoding="async" />
-          <!-- #endif -->
-          <!-- #ifndef H5 -->
-          <image class="travel-map-background" :src="asset(map.background.src)" mode="scaleToFill" />
-          <!-- #endif -->
-          <WikiLink v-for="pin in map.points" :key="pin.id" class="travel-pin" :href="starseaIslandHref(pin.id)" inline
+          <WikiImage class="travel-map-background" :src="asset(map.background.src)" mode="scaleToFill" />
+          <WikiLink v-for="pin in map.points" :key="pin.id" class="travel-pin" :class="{ 'is-selected': pin.id === selectedId, 'is-special': pin.unlockVisits === 8 }" :href="starseaIslandHref(pin.id)" inline
             :style="{ left: pin.x * 100 + '%', top: pin.y * 100 + '%' }" :data-unlock-visits="pin.unlockVisits"
             :aria-current="pin.id === selectedId ? 'true' : undefined" @follow="selectIsland(pin.id)">
-            <!-- #ifdef H5 -->
-            <img class="travel-pin-icon" :src="asset(pin.icon)" width="42" height="42" alt="" decoding="async" />
-            <!-- #endif -->
-            <!-- #ifndef H5 -->
-            <image class="travel-pin-icon" :src="asset(pin.icon)" mode="aspectFit" />
-            <!-- #endif -->
+            <WikiImage class="travel-pin-icon" :src="asset(pin.icon)" mode="aspectFit" />
             <text class="travel-pin-label">{{ pin.name }}</text>
           </WikiLink>
         </view>
@@ -147,8 +138,8 @@ onLoad(async options => {
   position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center;
   width: var(--icon-size); height: var(--icon-size); border-radius: 50%; color: #fff; text-decoration: none;
 }
-.travel-pin[data-unlock-visits="8"] { color: #ffd35e; }
-.travel-pin[aria-current="true"]::after {
+.travel-pin.is-special { color: #ffd35e; }
+.travel-pin.is-selected::after {
   content: ""; position: absolute; inset: -3px; pointer-events: none;
   border: 2px solid #ff5360; border-radius: 50%; box-shadow: 0 0 0 1px #15233d;
 }
@@ -160,8 +151,14 @@ onLoad(async options => {
   position: absolute; top: calc(100% + 1px); padding: 0 .28em; border-radius: 4px;
   background: #131c30ed; font-size: .64rem; font-weight: 700; white-space: nowrap;
 }
-.travel-pin:is(:hover, :focus-visible, [aria-current="true"]) { z-index: 1; }
-.travel-pin:is(:hover, :focus-visible, [aria-current="true"]) .travel-pin-icon {
+/* #ifdef H5 */
+.travel-pin:hover, .travel-pin:focus-visible,
+/* #endif */
+.travel-pin.is-selected { z-index: 1; }
+/* #ifdef H5 */
+.travel-pin:hover .travel-pin-icon, .travel-pin:focus-visible .travel-pin-icon,
+/* #endif */
+.travel-pin.is-selected .travel-pin-icon {
   filter: sepia(1) saturate(4) drop-shadow(0 0 5px #ffd35ea8);
 }
 .travel-details { grid-area: detail; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -193,10 +190,5 @@ onLoad(async options => {
   .travel-island-card { overflow: auto; }
 }
 @media (max-width: 760px) { .travel-toolbar .guide-switcher-tab { padding-inline: .45rem; } }
-/* #endif */
-/* #ifndef H5 */
-.guide-switcher { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 12px; background: var(--paper-warm); }
-.guide-switcher-tab { padding: 5px 7px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-muted); font-size: 14px; }
-.guide-switcher-tab[aria-pressed="true"] { background: var(--paper-card); color: var(--ink); font-weight: 700; }
 /* #endif */
 </style>

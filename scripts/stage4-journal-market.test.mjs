@@ -43,6 +43,9 @@ const hooks = registerHooks({
     const file = new URL(url);
     const target = file.searchParams.get("target");
     let source = readFileSync(file, "utf8");
+    if (file.pathname.endsWith("/mobile-feed.ts")) {
+      return { format: "module", source: "export const useMobileFeed = () => ({ value: false })", shortCircuit: true };
+    }
     if (file.pathname.endsWith("/WikiLink.vue")) {
       return { format: "module", source: "export default {}", shortCircuit: true };
     }
@@ -60,6 +63,7 @@ const hooks = registerHooks({
       // 直接运行组件的 setup，测试用虚拟时钟调用 tick，不挂载模板或启动定时器。
       source = source.match(/<script setup lang="ts">([\s\S]*?)<\/script>/)[1]
         .replace(/^import .*?(?:\.vue|NativeControls|shared\/data)";$/gm, "")
+        .replace(/^defineOptions\([\s\S]*?\);/m, '')
         .replace('matchMedia("(max-width: 760px)").matches', 'false')
         .replace("onMounted, onUnmounted, ", "")
         .replace("const props = defineProps", `export function createBoard(channel) {
@@ -220,6 +224,10 @@ test("双端直接标记星级、更新星级和取消标记，兼容没有星�
 test("双端文件和链接预览、取消、合并、覆盖与写入回滚", async t => {
   const dataVersion = "1799978";
   const { web, mini, failOn, uni } = localStores(t);
+  uni.request = async ({ url }) => {
+    assert.match(url, /\/data\/manifest\.json$/);
+    return { statusCode: 200, data: { dataVersion } };
+  };
   uni.chooseMessageFile = async () => ({ tempFiles: [{ size: 512, path: "backup.json" }] });
   uni.getFileSystemManager = () => ({ readFileSync: () => JSON.stringify(v5) });
   for (const [client, panel, storage] of [[h5, h5Panel, web], [mp, mpPanel, mini]]) {
@@ -234,7 +242,7 @@ test("双端文件和链接预览、取消、合并、覆盖与写入回滚", as
     if (panel.readFile) {
       panel.readFile({ target: { files: [{ size: 512, text: async () => JSON.stringify(v5) }] } });
       await new Promise(resolve => setImmediate(resolve));
-    } else await panel.chooseBackupFile();
+    } else await panel.chooseBackupFile("merge");
     assert.deepEqual(plain(panel.pending.value), v5);
     assert.deepEqual(plain(panel.preview.value.collections.find(row => row.label === webCodec.labels.creatures)),
       { label: "动物", current: 3, incoming: 4, added: 1, removed: 0 });
@@ -579,6 +587,7 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   assert.deepEqual(directory.groups, [{ itemId: item.id, sizeTag: null, shiny: false, count: 6 }]);
   const group = h5Market.consignmentGroupKey(directory.groups[0]);
   const firstPage = (await mpMarket.consignmentQuotes([group], directory.period)).groups[0];
+  assert.deepEqual(directory.preview, [firstPage]);
   assert.equal(firstPage.listings.length, 5);
   assert.ok(firstPage.nextCursor);
   const nextPage = (await h5Market.consignmentQuotes([group], directory.period, firstPage.nextCursor)).groups[0];
@@ -586,7 +595,8 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   assert.equal(nextPage.nextCursor, null);
   assert.equal(new Set([...firstPage.listings, ...nextPage.listings].map(row => row.id)).size, 6);
   await mpMarket.markConsignmentSoldOut(listings[0].id, directory.period);
-  assert.equal((await h5Market.consignmentIndex()).groups[0].count, 5);
+  // 微信售罄后，H5 手动刷新应绕过自身尚未超时的首屏快照。
+  assert.equal((await h5Market.consignmentIndex(true)).groups[0].count, 5);
 
   const key = `market:v1:crops:${periods.crop.period}`;
   const cached = await h5Market.marketList("crops");

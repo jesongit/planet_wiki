@@ -11,6 +11,54 @@ const htmlFiles = async path => (await readdir(new URL(path, root), { recursive:
   .map(file => file.replaceAll("\\", "/")).filter(file => file.endsWith(".html")).sort();
 const h5Files = await htmlFiles("dist-h5/");
 
+test('网页并行加载当前页脚本和数据，静态图片仅在禁用脚本时出现', async () => {
+  const manifest = JSON.parse(await read('dist-h5/data/manifest.json'));
+  for (const [path, key] of [['', 'home'], ['appearance/sets/', 'appearanceSets'], ['furniture/', 'furnitureIndex'],
+    ['creatures/', 'creaturesIndex'], ['cooking/', 'cookingIndex'], ['guides/cooking-value/', 'cookingCalculator'],
+    ['gardening/cultivation/', null], ['mutual/', null]]) {
+    const html = await read(`dist-h5/${path}index.html`);
+    const [head, body] = html.split('<body>');
+    assert.match(head, /rel="modulepreload" href="\/assets\/pages-/);
+    const hints = [...head.matchAll(/as="fetch" href="(\/data\/v\/[^" ]+)"/g)].map(m => m[1]);
+    assert.deepEqual(hints, key ? [`${manifest.basePath}/${manifest.files[key]}`] : [], path);
+    assert.equal(body.match(/<\/noscript>/gi)?.length, 1, path);
+    assert.doesNotMatch(body.replace(/<noscript>[\s\S]*?<\/noscript>/, ''), /<img\b/i);
+    assert.doesNotMatch(body, /data-(collection-scores|choices)=/);
+  }
+});
+
+test('市场直达页在组件启动前只预载当前频道，带筛选的商店跳过默认报价', async t => {
+  if (process.env.VITE_API_BASE || process.env.VITE_DATA_BASE) return t.skip('独立数据域不启用同源预加载');
+  const head = (await read('dist-h5/mutual/index.html')).split('</head>')[0];
+  const script = [...head.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m => m[1].includes('/api/market/'));
+  assert.ok(script);
+  assert.ok(script.index < head.indexOf('rel="stylesheet"'), '行情预载不能等待样式加载');
+  const { runInNewContext } = await import('node:vm');
+  for (const [suffix, expected] of [['#crops', 'crops'], ['#shop', 'shop?view=page&page=1'], ['#consignments', 'consignments?view=index&preview=1'], ['?shelf=A#shop', null]]) {
+    const links = [];
+    runInNewContext(script[1], { location: new URL('https://example.org/mutual/' + suffix), URLSearchParams,
+      document: { createElement: () => ({}), head: { appendChild: el => links.push(el.href) } } });
+    assert.deepEqual(links.filter(url => url.startsWith('/api/')), expected ? ['/api/market/' + expected] : []);
+    assert.ok(links[0].endsWith(suffix === '#consignments' ? '/consignment-catalog.json' : '/market/catalog.json'));
+  }
+});
+
+test("微信页尾与移动 Web 保持相同入口，弹窗保留搜索分组、反馈和关闭操作", async () => {
+  const component = name => read(`dist-mp-weixin/components/${name}.wxml`);
+  const shell = await component("WikiShell");
+  const footer = shell.slice(shell.indexOf("official-bottom-bar"));
+  assert.match(footer, /bottom-mascot-brand[\s\S]+bottom-social-row/);
+  assert.doesNotMatch(footer, /footer-links|万象收藏|星海奇季/);
+  assert.doesNotMatch(await read("dist-mp-weixin/pages/index/index.wxml"), /home-announcement/);
+  const announcement = await component("AnnouncementPanel");
+  assert.match(announcement, /<wiki-dialog\b[\s\S]+<wiki-button\b[^>]*bindclick[^>]*>✕[\s\S]+问题反馈与共建[\s\S]+announce-qq-btn/);
+  assert.doesNotMatch(announcement, /<native-button/);
+  assert.match(await component("SearchBar"), /全站极速搜索[\s\S]+search-group-title[\s\S]+显示更多结果/);
+  assert.match(await component("JournalPanel"), /journal-panel-header[\s\S]+<scroll-view/);
+  assert.match(await component("MarketDialog"), /<wiki-dialog\b[\s\S]+data-market-close[\s\S]+market-dialog-body/);
+  assert.match(await component("WikiDialog"), /wiki-shade[^>]+catchtouchmove[\s\S]+aria-modal="true"[\s\S]+<slot/);
+});
+
 test("H5 与 Astro 的全部 HTML 路径逐条相同", async () => {
   const astroFiles = await htmlFiles("dist/");
   assert.ok(astroFiles.includes("starsea-travel/islands/index.html"));
@@ -59,9 +107,12 @@ test("H5 和微信小程序的烹饪和杂交入口共用筛选栏样式且没�
   assert.match(cooking, /id="other-food-stamina"/);
   assert.match(guide, /<h1\b[^>]*>烹饪菜肴<\/h1>/);
   assert.doesNotMatch(guide, /菜价计算/);
+  const filters = await read("dist-mp-weixin/components/CatalogFilters.wxml");
+  assert.match(filters, /<view class="[^"]*filter-search-row[^"]*"><search-field[^>]*\/><view class="[^"]*filter-quick-tools[^"]*"><slot name="tools"\/>/);
   for (const [template, label] of [[miniCooking, "烹饪菜肴"], [miniFlowers, "杂交路线"]]) {
-    const link = new RegExp(`<view class="filter-search-row"><search-field[^>]*\\/><wiki-link\\b[^>]*\\bclass="filter-quick-link guide-quick-link"[^>]*>${label}<\\/wiki-link>`);
-    assert.match(template, link);
+    const tools = template.match(/<catalog-filters\b[^>]*>([\s\S]*?)<\/catalog-filters>/)?.[1] ?? "";
+    const link = new RegExp(`<wiki-link\\b(?=[^>]*\\bslot="tools")(?=[^>]*\\bclass="filter-quick-link guide-quick-link(?: [^"]*)?")[^>]*>${label}</wiki-link>`);
+    assert.match(tools, link);
   }
   assert.equal(JSON.parse(miniGuide).navigationBarTitleText, "烹饪菜肴");
 });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WikiImage from "./WikiImage.vue";
 import { computed } from "vue";
 import { asset } from "../shared/assets";
 
@@ -8,14 +9,13 @@ const icon = computed(() => asset(`standalone/${props.currency ? icons[props.cur
 </script>
 
 <template>
-  <span class="catalog-price" :class="{ 'other-currency': currency }">
-    <img :src="icon" :alt="currency || ''" width="14" height="14" loading="lazy" decoding="async" />
-    <span>{{ currency ? value.toLocaleString('zh-CN') : value + ' 碎钱' }}</span>
-  </span>
+  <view class="catalog-price" :class="{ 'other-currency': currency }">
+    <WikiImage loading="lazy" class="catalog-price-icon" :src="icon" :alt="currency || ''" mode="aspectFit" />
+    <text>{{ currency ? value.toLocaleString('zh-CN') : value + ' 碎钱' }}</text>
+  </view>
 </template>
 
 <style scoped>
 .catalog-price { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .catalog-price.other-currency { font-weight: 700; }
-.catalog-price img { flex: none; object-fit: contain; }
 </style>

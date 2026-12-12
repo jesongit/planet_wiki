@@ -71,6 +71,16 @@ export const navigation = [
   },
 ];
 
+export const marketTabs = [["crops", "今日菜价"], ["consignments", "物品寄售"], ["shop", "格连商店"]] as const;
+export const marketHref = (channel: string) => `/mutual/#${channel}`;
+
+// 桌面保留市场入口，抽屉直接进入各个页签。
+export const mobileNavigation = [
+  { label: "", links: navigation.flatMap(({ label, links }) => links.length === 1 && links[0][1] !== "/mutual/" ? [[label, links[0][1]] as const] : []) },
+  { label: "市场", links: marketTabs.map(([channel, label]) => [label, marketHref(channel)] as const) },
+  ...navigation.filter(({ links }) => links.length > 1),
+];
+
 const allNavHrefs: readonly string[] = navigation.flatMap((g) => g.links.map(([, href]) => href));
 
 /**
@@ -79,6 +89,10 @@ const allNavHrefs: readonly string[] = navigation.flatMap((g) => g.links.map(([,
  */
 export function isNavLinkCurrent(href: string, activeNav: string | undefined) {
   if (activeNav === undefined) return false;
+  if (href.startsWith("/mutual/#")) {
+    if (activeNav === "/mutual/") return href === marketHref("crops");
+    return href === activeNav || href.replace("#", "") + "/" === activeNav;
+  }
   if (activeNav === href) return true;
   if (href === "/" || !activeNav.startsWith(href)) return false;
   return !allNavHrefs.some((other) => other !== href && other.length > href.length && activeNav.startsWith(other));

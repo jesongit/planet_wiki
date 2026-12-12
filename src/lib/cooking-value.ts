@@ -16,9 +16,19 @@ export function estimateCookingValue(
   };
 }
 
-export const formatCookingPrice = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 }).format;
+function cookingFormatter(signed: boolean) {
+  if (typeof Intl !== "undefined" && typeof Intl.NumberFormat === "function") {
+    return new Intl.NumberFormat("zh-CN", {
+      maximumFractionDigits: 2, signDisplay: signed ? "exceptZero" : "auto",
+    }).format;
+  }
+  return (value: number) => {
+    const rounded = Number(value.toFixed(2));
+    const [whole, fraction] = String(rounded).split(".");
+    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (signed && rounded > 0 ? "+" : "") + grouped + (fraction ? `.${fraction}` : "");
+  };
+}
 
-export const formatCookingProfit = new Intl.NumberFormat("zh-CN", {
-  maximumFractionDigits: 2,
-  signDisplay: "exceptZero",
-}).format;
+export const formatCookingPrice = cookingFormatter(false);
+export const formatCookingProfit = cookingFormatter(true);

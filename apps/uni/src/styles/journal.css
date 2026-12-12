@@ -1,0 +1,56 @@
+.journal-dialog .journal-panel-title-wrap { flex: 1; min-width: 0; }
+.journal-title { font-size: 19px; font-weight: 900; }
+.journal-scroll { display: block; margin-top: 14px; max-height: calc(85vh - 158px); overflow-y: auto; }
+.journal-content { padding-bottom: 4px; overflow-wrap: anywhere; }
+.journal-item { flex: 1; min-width: 120px; }
+.journal-bold { font-weight: 700; }
+.journal-material-totals { margin: 8px 0 14px; }
+.journal-dialog .journal-row { font-variant-numeric: tabular-nums; }
+.journal-dialog .journal-row .journal-controls { margin-left: auto; }
+.journal-dialog .journal-selected { background: var(--yellow-soft); }
+.journal-dialog .btn[disabled] { opacity: .5; }
+.journal-dialog .backup-export-controls { margin-top: 0; }
+.journal-dialog .backup-export-controls .btn { padding: 0 min(2.6vw, 14px); }
+.journal-dialog .backup-import-controls { justify-content: center; }
+.journal-dialog .backup-code-field { width: 100%; max-width: 368px; margin: 20px auto 0; }
+.journal-dialog .backup-code-cell {
+  height: 48px;
+  overflow: hidden;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-soft);
+  text-align: center;
+  font: 700 20px/45px monospace;
+  white-space: nowrap;
+}
+.backup-code-cell.is-long { font-size: 12px; }
+.backup-code-cell.is-focused { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.journal-dialog .backup-code-input { position: absolute; left: 0; top: 0; width: 100%; height: 48px; opacity: 0; }
+.journal-disclosure {
+  display: block;
+  margin: 12px 0 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  color: var(--ink-muted);
+  text-align: left;
+  cursor: pointer;
+}
+.journal-output {
+  display: block;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  white-space: pre-wrap;
+  user-select: text;
+  font-size: 12.5px;
+}
+.backup-compare-row {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr .9fr 1.1fr;
+  gap: 5px;
+  padding: 8px clamp(5px, 2vw, 12px);
+  border-top: 1px solid var(--line-soft);
+}
+.backup-compare-head { border-top: 0; font-weight: 700; color: var(--ink-muted); }

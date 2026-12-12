@@ -44,6 +44,7 @@ export interface Code {
 }
 
 export interface HomeData {
+  season?: Season;
   banner?: { title: string; image: string; description: string };
   codexHubEntries: CollectionMetric[];
   homepageMetrics: CollectionMetric[];

@@ -62,7 +62,7 @@ test("manifest 清单与分块完整，目录 ID 唯一", () => {
   assert.match(hash, /^[a-f0-9]{10}$/);
   assert.equal(basePath, `/data/v/${hash}`);
   assert.deepEqual(Object.keys(files).sort(), [
-    "home", "searchIndex", "creatures", "cooking", "neighbors", "gardening", "achievements", "events", "world", "shop",
+    "home", "searchIndex", "creatures", "creaturesIndex", "cooking", "cookingIndex", "cookingCalculator", "neighbors", "neighborsIndex", "gardening", "achievements", "events", "world", "shop",
     "furnitureSets", "furnitureIndex", "furnitureChunks", "appearanceSets", "appearanceIndex", "appearanceChunks",
     "actions", "bazaar-shop", "design-cards", "loomix-shopping", "gift-boxes", "planet-decorations", "avatars",
     "titles", "building-blueprints", "ground-designs", "starseaTravel", "cultivation", "decoration", "cookingValue", "consignmentCatalog",
@@ -84,6 +84,14 @@ test("manifest 清单与分块完整，目录 ID 唯一", () => {
     assert.ok(rows.every(row => Number.isInteger(row[field])), name);
     assert.equal(new Set(rows.map(row => row[field])).size, rows.length, name);
   };
+  for (const [kind, id] of [['creatures', 'id'], ['neighbors', 'npcId']]) {
+    const full = contents.get(files[kind]);
+    const list = contents.get(files[kind + 'Index']);
+    assert.deepEqual(list.map(row => row[id]), full.map(row => row[id]));
+    assert.ok(JSON.stringify(list).length < JSON.stringify(full).length, `${kind} 列表必须比详情小`);
+  }
+  assert.equal(current.homeSeason, true);
+  assert.deepEqual(contents.get(files.home).season.chapters.map(chapter => chapter.id), contents.get(files.world).season.chapters.map(chapter => chapter.id));
   uniqueIds(contents.get(files.creatures), "creatures");
   uniqueIds(contents.get(files.cooking).recipes, "recipes");
   uniqueIds(contents.get(files.cooking).otherFoods, "otherFoods");
@@ -103,6 +111,8 @@ test("manifest 清单与分块完整，目录 ID 唯一", () => {
     uniqueIds(items, kind + " items");
     uniqueIds(index, kind + " index");
     assert.equal(sets.length, source.sets.length);
+    assert.deepEqual(index.map(item => item.mats ?? []), items.map(item => item.mats ?? []), `${kind} 列表材料必须完整，无需二次分片请求`);
+    assert.deepEqual(sets.map(s => s.members.map(m => m.id)), source.sets.map(s => s.members.map(m => m.id)));
     assert.equal(items.length, source.items.length);
     assert.deepEqual(index.map(({ id, chunk }) => [id, chunk]),
       chunks.flatMap((rows, i) => rows.map(({ id }) => [id, i])));
@@ -280,7 +290,14 @@ test("独立构建支持自定义输出、稳定哈希和旧版本保留窗口",
   const build = (...args) => execFileSync(process.execPath, ["scripts/build-wiki-data.mjs", "--out", output, ...args]);
   build();
   const first = read(output, "manifest.json");
-  assert.deepEqual(first, manifest());
+  const { thumbnails, ...dataOnly } = manifest();
+  assert.equal(thumbnails.hash, first.hash);
+  assert.ok(Object.values(thumbnails.icons).length > 0);
+  for (const id of Object.values(thumbnails.icons)) {
+    assert.match(id, /^[0-9a-f]{24}$/);
+    assert.ok(existsSync(`dist-h5/thumbnails/${id}.webp`));
+  }
+  assert.deepEqual(first, dataOnly);
   for (const file of publishedDataFiles) assert.deepEqual(readFileSync(join(output, file)), readFileSync(join("public/data", file)));
   for (const [hash, time] of [["1111111111", 1000], ["2222222222", 2000]]) {
     const directory = join(output, "v", hash);

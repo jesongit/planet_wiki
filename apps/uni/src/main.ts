@@ -1,15 +1,38 @@
 import { createSSRApp } from "vue";
 import App from "./App.vue";
 // #ifdef H5
-import "../../../src/styles/global.css";
-import "../../../src/styles/announcement.css";
-import "../../../src/styles/home.css";
-import "../../../src/styles/planting-layouts.css";
-import "../../../src/styles/market-controls.css";
-import "../../../src/styles/market-dialog.css";
-import "../../../src/styles/market-listings.css";
+import "./styles/design.css";
 import "./styles/h5.css";
-import { notFoundPage, stage3Routes, toLegacyUrl, webLocation } from "./shared/routes";
+import { notFoundPage, onWebNavigate, stage3Routes, toLegacyUrl, webLocation } from "./shared/routes";
+import { webEntry } from './shared/web-entry';
+import { loadCookingCalculator, loadListData, loadMarketCatalog, loadVersionedData } from './shared/data';
+import { consignmentIndex, fetchShopPage, marketList, shopFiltersFromOptions } from './shared/market-api';
+
+onWebNavigate(href => {
+  const { pathname: path, hash, searchParams } = new URL(href, location.origin);
+  if (path === '/mutual/') {
+    const tab = hash.slice(1) || searchParams.get('market-tab');
+    if (tab === 'consignments') {
+      void loadVersionedData('consignmentCatalog', { prefetch: true }).catch(() => {});
+      void consignmentIndex().catch(() => {});
+    } else {
+      void loadMarketCatalog().catch(() => {});
+      const request = tab === 'shop'
+        ? fetchShopPage({ ...shopFiltersFromOptions(Object.fromEntries(searchParams)), reuse: true })
+        : marketList('crops', false, true);
+      void request.catch(() => {});
+    }
+    return;
+  }
+  for (const key of webEntry(path)?.keys ?? []) {
+    const request = key === 'cookingCalculator' ? loadCookingCalculator()
+      : key === 'creaturesIndex' ? loadListData('creatures', { prefetch: true })
+      : key === 'neighborsIndex' ? loadListData('neighbors', { prefetch: true })
+      : loadVersionedData(key, { prefetch: true });
+    // 页面会复用进行中的请求，并负责重试及显示错误。
+    void request.catch(() => {});
+  }
+});
 
 interface H5Route {
   path: string;

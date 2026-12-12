@@ -101,7 +101,8 @@ test("市场行独立渲染相对时间，保留复制、分享和售罄按钮",
   for (const board of ["MarketBoard", "ConsignmentBoard"]) {
     const source = componentSource(board);
     assert.doesNotMatch(source, /点赞|举报|⋯|reactToMarket|market-list-activity/);
-    assert.match(source, /<MarketIdentity[^>]*\/>[\s\S]*?<time class="market-list-time"[^>]*>\{\{ quoteTime/);
+    assert.match(source, board === 'MarketBoard' ? /<MarketListing[\s\S]*?:now="quoteNow"/ : /<MarketListing[\s\S]*?:now="now"/);
+    if (board === 'MarketBoard') assert.match(source, /const quoteNow = computed[\s\S]*?now\.value/);
   }
   const listing = componentSource("MarketListing");
   assert.match(listing, /\["time", "时间"\]/);
@@ -110,8 +111,12 @@ test("市场行独立渲染相对时间，保留复制、分享和售罄按钮",
     assert.match(componentSource(board), /@share="shareGroup\(/);
     assert.match(componentSource(board), /copyShare\(shareListingText\(/);
   }
-  assert.match(componentSource("MarketIdentity"), /@click="copyMarketText/);
-  assert.match(componentSource("ConsignmentBoard"), /确认售罄/);
+  assert.match(listing, /time: quoteTime\(row.updatedAt, props.now\)/);
+  assert.match(listing, /<MarketIdentity[\s\S]*?market-list-time/);
+  assert.match(listing, /@click="confirmSale\(row.id\)"/);
+  assert.match(componentSource("MarketIdentity"), /copyMarketText\(value,[\s\S]*copyCode\(value\)[\s\S]*@click="copy"/);
+  assert.match(listing, /确认售罄/);
+  assert.match(componentSource("ConsignmentBoard"), /confirming\.value !== listing\.id[\s\S]*@sold-out="soldOut"/);
 });
 
 test("家具卡片模板保留材料和来源，去除尺寸", () => {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WikiImage from "./WikiImage.vue";
 import { asset } from "../shared/assets";
 import WikiLink from "./WikiLink.vue";
 
@@ -15,22 +16,12 @@ const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag
   <article class="card wiki-card catalog-card" :class="[tier && 'tier-' + tier, { 'card-hover': href, 'card-icon-core': icon && !cover }]"
     :data-tier="tier">
     <WikiLink v-if="cover" :href="href" class="set-cover" :class="{ 'is-suit': suit }" @follow="$emit('follow')">
-      <!-- #ifdef H5 -->
-      <img :src="asset(cover)" :alt="name" loading="lazy" />
-      <!-- #endif -->
-      <!-- #ifndef H5 -->
-      <image :src="asset(cover)" mode="aspectFit" class="set-cover-img" lazy-load />
-      <!-- #endif -->
+      <WikiImage loading="lazy" :src="asset(cover)" :alt="name" mode="aspectFit" class="set-cover-img" />
     </WikiLink>
     <view class="card-head">
       <WikiLink :href="href" :inline="inlineLink" class="card-title-row card-heading" @follow="$emit('follow')">
         <view v-if="icon || (!cover && !hidePlaceholder)" class="thumb-box" :class="['thumb-' + (thumbSize ?? 'md'), icon ? 'card-tier-orb' : 'thumb-placeholder']" :data-icon-tier="icon ? tier : undefined">
-          <!-- #ifdef H5 -->
-          <img v-if="icon" class="catalog-icon" :src="asset(icon)" alt="" loading="lazy" decoding="async" />
-          <!-- #endif -->
-          <!-- #ifndef H5 -->
-          <image v-if="icon" class="catalog-icon" :src="asset(icon)" mode="aspectFit" lazy-load />
-          <!-- #endif -->
+          <WikiImage loading="lazy" v-if="icon" class="catalog-icon" :src="asset(icon)" alt="" mode="aspectFit" />
           <text v-if="!icon" class="thumb-placeholder-text" :data-chars="Math.min(name.length, 2)">{{ name.slice(0, 2) }}</text>
         </view>
         <view class="card-title-text">
@@ -59,8 +50,6 @@ const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag
 
 <style scoped>
 .catalog-card { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; }
-.catalog-icon { display: block; width: 100%; height: 100%; object-fit: contain; }
-.set-cover-img { width: 100%; height: 130px; }
 .card-head-right { width: auto; flex: none; }
 .card-title-line, .card-sub-tags { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
 .card-title-line { gap: 3px 7px; }

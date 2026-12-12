@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import WikiButton from "../../components/WikiButton.vue";
+import WikiImage from "../../components/WikiImage.vue";
 import { computed, ref } from "vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -27,8 +29,7 @@ loadVersionedData<GardeningData>("gardening").then(data => { garden.value = data
         <WikiLink v-for="entry in links" :key="entry.href" :href="entry.href" class="portal-card portal-card-compact">
           <view class="portal-compact-head">
             <view class="portal-icon-box">
-              <!-- #ifdef H5 --><img v-if="entry.icon" :src="asset(entry.icon)" alt="" /><!-- #endif -->
-              <!-- #ifndef H5 --><image v-if="entry.icon" class="portal-image" :src="asset(entry.icon)" mode="aspectFit" /><!-- #endif -->
+              <WikiImage v-if="entry.icon" class="portal-image" :src="asset(entry.icon)" alt="" mode="aspectFit" />
             </view>
             <view class="portal-compact-title">
               <h3>{{ entry.title }}</h3><text v-if="entry.count !== undefined" class="portal-count-pill">{{ entry.count }} {{ entry.unit }}</text>
@@ -37,41 +38,38 @@ loadVersionedData<GardeningData>("gardening").then(data => { garden.value = data
           <p>{{ entry.desc }}</p>
         </WikiLink>
       </view>
-      <!-- #ifndef H5 -->
-      <view v-if="garden" class="staples-drawer">
-        <button type="button" class="staples-head" :aria-expanded="notesOpen" @click="notesOpen = !notesOpen">
+      <view v-if="garden" class="staples-drawer guide-mobile-extra">
+        <WikiButton type="button" class="staples-head" :aria-expanded="notesOpen" @click="notesOpen = !notesOpen">
           肥料、浇水档位与种植提示 <text class="staples-toggle-hint">{{ notesOpen ? "收起" : "展开" }} ▾</text>
-        </button>
+        </WikiButton>
         <view v-if="notesOpen" class="layouts-body">
-        <WikiLink href="/gardening/cultivation/#flower-routes" class="wiki-link">种植培育 →</WikiLink>
-        <view class="detail-sheet wiki-stack">
-          <text class="wiki-heading" role="heading" aria-level="2">肥料</text>
-          <view v-for="fertilizer in garden.fertilizers" :key="fertilizer.itemId">
-            <text class="wiki-bold">{{ fertilizer.name }}</text>
-            <view>{{ plainPlantText(fertilizer.desc) }}</view>
+          <WikiLink href="/gardening/cultivation/#flower-routes" class="wiki-link">种植培育 →</WikiLink>
+          <view class="detail-sheet wiki-stack">
+            <text class="wiki-heading" role="heading" aria-level="2">肥料</text>
+            <view v-for="fertilizer in garden.fertilizers" :key="fertilizer.itemId">
+              <text class="wiki-bold">{{ fertilizer.name }}</text>
+              <view>{{ plainPlantText(fertilizer.desc) }}</view>
+            </view>
           </view>
-        </view>
-        <view class="detail-sheet wiki-stack">
-          <text class="wiki-heading" role="heading" aria-level="2">浇水档位</text>
-          <text class="wiki-muted">数值来自游戏配置，{{ garden.watering.note }}。</text>
-          <view v-for="row in watering" :key="row.value" class="wiki-row">
-            <text class="wiki-bold">{{ row.value }}</text>
-            <text v-if="row.visitorTier" class="wiki-tag">访客第 {{ row.visitorTier }} 档</text>
-            <text v-if="row.neighborTier" class="wiki-tag">友邻第 {{ row.neighborTier }} 档</text>
+          <view class="detail-sheet wiki-stack">
+            <text class="wiki-heading" role="heading" aria-level="2">浇水档位</text>
+            <text class="wiki-muted">数值来自游戏配置，{{ garden.watering.note }}。</text>
+            <view v-for="row in watering" :key="row.value" class="wiki-row">
+              <text class="wiki-bold">{{ row.value }}</text>
+              <text v-if="row.visitorTier" class="wiki-tag">访客第 {{ row.visitorTier }} 档</text>
+              <text v-if="row.neighborTier" class="wiki-tag">友邻第 {{ row.neighborTier }} 档</text>
+            </view>
           </view>
-        </view>
-        <view class="detail-sheet wiki-stack">
-          <text class="wiki-heading" role="heading" aria-level="2">种植提示</text>
-          <view v-for="(tip, index) in garden.tips" :key="index">
-            <text class="wiki-bold">{{ tip.topic }}</text>
-            <view class="wiki-copy">{{ plainPlantText(tip.text) }}</view>
+          <view class="detail-sheet wiki-stack">
+            <text class="wiki-heading" role="heading" aria-level="2">种植提示</text>
+            <view v-for="(tip, index) in garden.tips" :key="index">
+              <text class="wiki-bold">{{ tip.topic }}</text>
+              <view class="wiki-copy">{{ plainPlantText(tip.text) }}</view>
+            </view>
           </view>
-        </view>
         </view>
       </view>
       <text v-else role="status">{{ failed ? "种植数据加载失败" : "正在读取种植数据…" }}</text>
-      <!-- #endif -->
-      <!-- #ifdef H5 --><p v-if="failed" role="status">种植数据加载失败</p><!-- #endif -->
   </WikiShell>
 </template>
 

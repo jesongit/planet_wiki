@@ -3,25 +3,28 @@ import { navigateToLegacy, navigateToUni } from "../shared/routes";
 
 defineOptions({ options: { virtualHost: true } });
 
-const props = defineProps<{ href?: string; uniPath?: string; inline?: boolean }>();
+const props = defineProps<{ href?: string; uniPath?: string; inline?: boolean; menu?: boolean; target?: string; rel?: string }>();
 const emit = defineEmits<{ follow: [] }>();
 
 function follow(event?: MouseEvent) {
   if (!props.href || event?.metaKey || event?.ctrlKey || event?.shiftKey || event?.altKey) return;
+  // #ifdef H5
+  if (props.target === '_blank') return;
+  // #endif
   event?.preventDefault?.();
   emit("follow");
   if (props.inline) return;
-  if (props.uniPath) navigateToUni(props.uniPath);
-  else navigateToLegacy(props.href);
+  if (props.uniPath) navigateToUni(props.uniPath, props.menu);
+  else navigateToLegacy(props.href, props.menu);
 }
 </script>
 
 <template>
   <!-- #ifdef H5 -->
-  <a v-if="href" :href="href" @click="follow"><slot /></a>
+  <a v-if="href" :href="href" :target="target" :rel="rel" @click="follow"><slot /></a>
   <view v-else><slot /></view>
   <!-- #endif -->
   <!-- #ifndef H5 -->
-  <view :role="href ? 'link' : undefined" @click="follow"><slot /></view>
+  <view class="wiki-anchor" :role="href ? 'link' : undefined" @click="follow"><slot /></view>
   <!-- #endif -->
 </template>

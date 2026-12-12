@@ -1,0 +1,31 @@
+.guide-table { display: table; width: 100%; border-collapse: separate; border-spacing: 0; font-size: .83rem; }
+.guide-body { display: table-row-group; }
+.guide-row { display: table-row; background: var(--paper-card); scroll-margin-top: 24px; }
+.guide-body .guide-row:nth-child(even) { background: var(--paper-soft); }
+.guide-cell { display: table-cell; padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft); }
+.guide-header .guide-cell { background: var(--paper-warm); font-weight: 700; white-space: nowrap; }
+.guide-title { font-weight: 700; background: inherit; }
+.guide-body .guide-row:last-child .guide-cell { border-bottom: 0; }
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .wiki-shell .guide-mobile-extra { display: none; }
+}
+
+/* 微信的 page 根节点下共用同一份行数据，按卡片排列各列。 */
+page .guide-table, page .guide-cell { display: block; min-width: 0; }
+page .guide-table .guide-row { min-width: 0; box-sizing: border-box; }
+
+/* 原生 picker 占据所在列，长名称省略时保留箭头和右侧价格。 */
+page .native-picker { display: block; min-width: 0; max-width: 100%; }
+page .native-picker-face, page .wiki-shell .native-picker-face.wiki-button {
+  display: flex; align-items: center; gap: 5px; box-sizing: border-box;
+  width: 100%; min-width: 0; min-height: 36px; font-size: 14px;
+}
+page .native-picker-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+page .native-picker-arrow { flex: none; color: var(--ink-2); }
+page .guide-table .guide-body { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+page .guide-table .guide-header { display: none; }
+page .guide-body .guide-row { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 12px; padding: 10px; gap: 6px; }
+page .guide-body .guide-cell { border-bottom: 0; padding: 0; min-width: 0; }
+page .guide-switcher { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 12px; background: var(--paper-warm); }
+page .guide-switcher-tab { padding: 5px 7px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-muted); font-size: 14px; }
+page .guide-switcher-tab.is-selected { background: var(--paper-card); color: var(--ink); font-weight: 700; }

@@ -2176,6 +2176,12 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 .tag-red { background: var(--coral-soft); color: var(--coral-ink); }
 .tag-purple { background: var(--purple-soft); color: var(--purple-ink); }
 .tag-gray { background: var(--paper-warm); color: var(--ink-muted); }
+.tag-teal { background: #d4f4f4; color: #075f68; }
+.tag-slate { background: #e6e9f0; color: #424d64; }
+.tag-orange { background: #ffe6cc; color: #893807; }
+[data-theme="night"] .tag-teal { background: #123e46; color: #90eeef; }
+[data-theme="night"] .tag-slate { background: #333b50; color: #d5deef; }
+[data-theme="night"] .tag-orange { background: #4d3022; color: #ffbc88; }
 
 .mat-list {
   display: flex;
@@ -4342,6 +4348,7 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
     margin-left: auto;
   }
   .header-actions .journal-tools,
+  .header-actions .header-theme-toggle,
   .header-actions #themeToggle {
     display: none;
   }

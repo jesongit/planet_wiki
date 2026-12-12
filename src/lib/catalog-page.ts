@@ -2,8 +2,10 @@ export const catalogPageSize = 48;
 export type CatalogKind = "furniture" | "appearance" | "shop" | "creatures";
 export type CatalogPage = number | "all";
 
-const catalogNameCollator = new Intl.Collator("zh-CN");
-export const compareCatalogNames = catalogNameCollator.compare;
+// 微信部分 JS 运行环境缺少 Intl，共享模块必须能在页面注册前加载。
+export const compareCatalogNames = typeof Intl !== "undefined" && typeof Intl.Collator === "function"
+  ? new Intl.Collator("zh-CN").compare
+  : (a: string, b: string) => a.localeCompare(b);
 
 export function catalogPageHref(kind: CatalogKind, page: CatalogPage) {
   if (page === 1) return `/${kind}/`;
