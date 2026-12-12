@@ -2,6 +2,8 @@
 import { computed, ref, watch } from "vue";
 import { CODE_PATTERN, JOURNAL_VERSION, SHARE_CODE_LENGTH, importLink, labels, mergeJournalBackup, MAX_BACKUP_BYTES, parseBackup, type JournalBackup } from "../../../../src/lib/journal-backup.ts";
 import { catalogSearchHref } from "../../../../src/lib/catalog-search.ts";
+import { materialsShareText } from "../../../../src/lib/wiki-share-text";
+import { copyShare } from "../shared/copy-share";
 import { asset } from "../shared/assets";
 import { loadManifest, loadVersionedData } from "../shared/data";
 import { collectionProgress, type CollectionMetric } from "../shared/home";
@@ -109,12 +111,10 @@ function updateQuantity(id: string, quantity: number) {
   void run(() => setCraftBagQty(id, quantity));
 }
 
-function copyMaterials() {
-  const lines = materials.value.map(({ name, qty }) => `${name} ×${qty}`);
-  return run(async () => {
-    await uni.setClipboardData({ data: ["制作材料清单", ...lines].join("\n") });
-    message.value = "已复制材料汇总";
-  });
+function shareMaterials() {
+  const items = Object.entries(state.craftBag).map(([id, qty]) => ({ name: furniture.value.get(id)?.name ?? `物品 #${id}`, qty }));
+  const text = materialsShareText(items, materials.value);
+  if (text) return run(() => copyShare(text));
 }
 
 function resetMaterials() {
@@ -298,7 +298,7 @@ function chooseBackupFile() {
               </span>
             </div>
             <div class="journal-controls">
-              <NativeButton class="btn btn-primary btn-sm" type="button" :disabled="busy || !materials.length" @click="copyMaterials">复制材料汇总</NativeButton>
+              <NativeButton class="btn btn-primary btn-sm" type="button" :disabled="busy || !materials.length" @click="shareMaterials">分享材料清单</NativeButton>
               <NativeButton class="btn btn-ghost btn-sm" type="button" :disabled="busy" @click="resetMaterials">清空材料清单</NativeButton>
             </div>
           </template>
@@ -418,7 +418,7 @@ function chooseBackupFile() {
                 </view>
               </template>
               <view class="wiki-row">
-                <button class="wiki-button" :disabled="busy || !materials.length" @click="copyMaterials">复制材料汇总</button>
+                <button class="wiki-button" :disabled="busy || !materials.length" @click="shareMaterials">分享材料清单</button>
                 <button class="wiki-button" :disabled="busy" @click="resetMaterials">清空材料清单</button>
               </view>
             </template>

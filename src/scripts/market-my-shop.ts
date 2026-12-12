@@ -28,18 +28,12 @@ export function initMyShop(root: HTMLElement, now: () => number, productChip: (i
   const personal = initPersonalMarket<SavedItem>({
     dialog,
     button: root.querySelector<HTMLButtonElement>("[data-open-my-shop]")!,
-    shareTitle: "我的商品",
+    kind: "shop",
     storageKey: "planet:market:shop:my-items",
     currentPeriod: () => shopPeriod(now()).period,
     renderItems(items, removeItem) {
       showGroup(outsideList, items.filter((item) => !item.inside), removeItem);
       showGroup(insideList, items.filter((item) => item.inside), removeItem);
-    },
-    shareLines(items) {
-      return [false, true].map((inside) => {
-        const names = items.filter((item) => item.inside === inside).map(({ name }) => name);
-        return `${inside ? "内部商品" : "外部商品"}：${names.join("、") || MARKET_MISSING}`;
-      });
     },
   });
 

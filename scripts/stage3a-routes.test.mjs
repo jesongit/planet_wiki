@@ -105,7 +105,11 @@ test("市场行独立渲染相对时间，保留复制、分享和售罄按钮",
   }
   const listing = componentSource("MarketListing");
   assert.match(listing, /\["time", "时间"\]/);
-  assert.match(listing, /@click="share"/);
+  assert.match(listing, /:disabled="!canShare" @click="emit\('share'\)"/);
+  for (const board of ["MarketBoard", "ConsignmentBoard"]) {
+    assert.match(componentSource(board), /@share="shareGroup\(/);
+    assert.match(componentSource(board), /copyShare\(shareListingText\(/);
+  }
   assert.match(componentSource("MarketIdentity"), /@click="copyMarketText/);
   assert.match(componentSource("ConsignmentBoard"), /确认售罄/);
 });

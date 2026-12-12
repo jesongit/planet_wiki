@@ -19,6 +19,7 @@
 !/scripts/stage3a-routes.test.mjs
 !/scripts/stage3-routes.test.mjs
 !/scripts/stage4-journal-market.test.mjs
+!/scripts/share-text.test.mjs
 /functions/_lib/*.test.ts
 /functions/_lib/sqlite-test-db.ts
 /functions/_lib/migrate-drop-legacy.sql
@@ -54,4 +55,6 @@ dist-mp-weixin/
 _worker.bundle
 .dev.vars
 /.env
+*.key
+*.pem
 .astro/

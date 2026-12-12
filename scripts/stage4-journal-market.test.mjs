@@ -29,11 +29,12 @@ const hooks = registerHooks({
     const parent = context.parentURL && new URL(context.parentURL);
     if (parent?.href.startsWith(app.href) && specifier.startsWith(".")) {
       const url = new URL(specifier, parent);
+      if (!/\.[^/]+$/.test(url.pathname)) url.pathname += ".ts";
       if (url.href.startsWith(app.href)) {
-        if (!/\.(ts|vue)$/.test(url.pathname)) url.pathname += ".ts";
         url.search = parent.search;
         return { url: url.href, shortCircuit: true };
       }
+      return next(url.href, context);
     }
     return next(specifier, context);
   },

@@ -4,7 +4,8 @@ import { itemQuality, type IconTier } from "../lib/catalog-quality";
 import type { ConsignmentInput } from "../lib/consignment";
 import { isShopPage } from "../lib/shop-page-shape";
 import { nameSearchQuery, searchQuery } from "./search-query";
-import { openShareImage } from "./share-image";
+import { shareListingText } from "../lib/market-share-text";
+import { copyShareText } from "./share-text";
 import { cropPeriod, shopPeriod } from "../../functions/_lib/period.ts";
 import type { ShopPage } from "../../functions/_lib/types.ts";
 
@@ -602,15 +603,11 @@ export async function copyMarketText(text: string, success: string, fallback: st
 }
 
 type RankedMarketEntry = {
-  post: { profile: Publisher };
-  entry: { price?: number; updatedAt?: number };
+  post: { profile: Publisher; period: string };
+  entry?: { price?: number; updatedAt?: number };
 };
 
 export const MARKET_MISSING = "暂无";
-
-export function marketShareLine({ post: { profile }, entry }: RankedMarketEntry) {
-  return [entry.price == null ? undefined : formatPrice(entry.price), displayNick(profile), profile.starCode || MARKET_MISSING, profile.uid || MARKET_MISSING].filter(Boolean).join("  ");
-}
 
 export function createMarketItemIcon(icon: string | null | undefined, quality?: number | IconTier, className = "") {
   const src = iconUrl(icon);
@@ -631,8 +628,8 @@ export function createMarketCard(
   template: HTMLTemplateElement,
   item: { name: string; icon: string | null; qualityRank?: number; iconTier?: IconTier },
   ranked: RankedMarketEntry[],
+  kind: "crops" | "shop" | "consignments",
   referencePrice?: number | null,
-  shareLine?: (entry: RankedMarketEntry, index: number) => string,
 ) {
   const card = template.content.querySelector("article")!.cloneNode(true) as HTMLElement;
   const starLength = Math.max(0, ...ranked.map(({ post }) => post.profile.starCode.length));
@@ -662,25 +659,10 @@ export function createMarketCard(
       toast("这张卡片还没有记录，等有谷民分享后再来试试吧");
       return;
     }
-    const snapshot = card.cloneNode(true) as HTMLElement;
-    const rows = snapshot.querySelector(".market-list-rows")!;
-    rows.replaceChildren(...Array.from(rows.children).slice(0, 3));
-    snapshot.querySelector(".card-head-right")?.remove();
-    snapshot.querySelector("[data-consignment-more]")?.remove();
-    const content = card.closest("[data-market-page]")!.cloneNode(false) as HTMLElement;
-    const listings = card.parentElement!.cloneNode(false) as HTMLElement;
-    listings.classList.add("share-image-single-card");
-    listings.append(snapshot);
-    content.append(listings);
-    void openShareImage({
-      title: item.name,
-      content,
-      width: 440,
-      lines: [
-        ...(referencePrice == null ? [] : [`参考价 ${formatPrice(referencePrice)} 碎钱`]),
-        ...ranked.slice(0, 3).map(shareLine ?? marketShareLine),
-      ],
-    });
+    const rows = ranked.slice(0, 3).map(({ post: { profile }, entry }) => ({
+      profile: { nick: profile.nick, starCode: profile.starCode }, price: entry?.price,
+    }));
+    void copyShareText(shareListingText(kind, item.name, rows, ranked[0].post.period, referencePrice), toast);
   });
   return { card, list: card.querySelector("ul")! };
 }

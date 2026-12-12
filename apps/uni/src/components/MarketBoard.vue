@@ -4,6 +4,8 @@ import { isShareableShopItem, PERSONAL_SHOP_SHELF } from "../../../../functions/
 import type { CropPost, MarketCatalog, MarketChannel, PeriodInfo, Publisher, ShopPage, ShopPost } from "../../../../functions/_lib/types.ts";
 import { identityKey } from "../../../../functions/_lib/merge.ts";
 import { LIMITS, normalizeProfile } from "../../../../functions/_lib/validate.ts";
+import { shareAllCropsText, shareListingText, sharePersonalText } from "../../../../src/lib/market-share-text.ts";
+import { copyShare } from "../shared/copy-share";
 import { asset } from "../shared/assets";
 import { fetchJson } from "../shared/http";
 import { fetchShopPage, marketList, MarketApiError, publishCrops, publishShop, type ShopFilters } from "../shared/market-api";
@@ -178,39 +180,16 @@ type MarketRow = {
   inside?: boolean;
 };
 
-// #ifdef H5
-function quoteLine(row: MarketRow) {
-  const { nick, starCode, uid } = row.profile;
-  return [crops ? `${row.price.toLocaleString("zh-CN")} 碎钱` : row.inside ? "店内" : "店外",
-    nick || "神秘谷民", starCode && `星空码 ${starCode}`, uid && `UID ${uid}`].filter(Boolean).join(" · ");
-}
-
-async function shareMarket(title: string, lines: string[]) {
-  if (!lines.length) {
-    uni.showToast({ title: "本时段还没有可以分享的报价", icon: "none" });
-    return;
-  }
-  const content = document.createElement("section");
-  content.className = "detail-sheet";
-  const heading = document.createElement("h2");
-  heading.className = "section-title";
-  heading.textContent = title;
-  const list = document.createElement("ul");
-  for (const line of lines) {
-    const row = document.createElement("li");
-    row.className = "market-list-row";
-    row.textContent = line;
-    list.append(row);
-  }
-  content.append(heading, list);
-  const { openShareImage } = await import("../../../../src/scripts/share-image");
-  await openShareImage({ title, lines, content }, title => uni.showToast({ title, icon: "none" }));
-}
-
 function shareAllCrops() {
-  return shareMarket("今日菜价", rankCrops().map(({ name, rows }) => `${name} · ${quoteLine(rows[0])}`));
+  const best = rankCrops().map(({ name, rows }) => ({ name, price: rows[0].price, profile: rows[0].profile }));
+  if (!best.length) return uni.showToast({ title: "本时段还没有可以分享的报价", icon: "none" });
+  return copyShare(shareAllCropsText(best, period.value?.period));
 }
-// #endif
+
+function shareGroup(group: MarketGroup) {
+  if (!group.rows.length) return;
+  return copyShare(shareListingText(props.channel, group.name, group.rows, period.value?.period, group.price));
+}
 
 const remaining = computed(() => period.value ? Math.max(0, Math.ceil((Date.parse(period.value.resetAt) - now.value) / 1000)) : 0);
 const countdown = computed(() => {
@@ -410,7 +389,9 @@ function completePublish(post: CropPost | ShopPost) {
   publishOpen.value = false;
   void refresh().then(() => { notice.value = "发布成功"; });
 }
+// #endif
 const personalItems = computed(() => remaining.value ? personal.value.shops[account.value]?.items ?? [] : []);
+// #ifdef H5
 const shopSections = computed(() => [false, true].map(insideShop => ({
   inside: insideShop, items: personalItems.value.filter(item => Boolean(item.inside) === insideShop),
 })));
@@ -437,12 +418,13 @@ function removeLocalShopItem(id: number) {
     uni.showToast({ title: "无法更新本地商品记录，请稍后重试", icon: "none" });
   }
 }
+// #endif
 
 function sharePersonalMarket() {
-  return shareMarket(crops ? "我的菜价" : "我的商品", personalItems.value.map(item =>
-    `${item.name} · ${crops ? item.price + ' 碎钱' : item.inside ? '店内' : '店外'}`));
+  const owner = personal.value.shops[account.value];
+  if (!owner || !personalItems.value.length) return;
+  return copyShare(sharePersonalText(props.channel, owner.profile, personalItems.value, personal.value.period));
 }
-// #endif
 
 function replaceRequired(error: unknown): error is MarketApiError {
   return error instanceof MarketApiError && error.status === 409 && error.code === "REPLACE_CONFIRM";
@@ -466,9 +448,7 @@ function replaceRequired(error: unknown): error is MarketApiError {
           <view class="market-hero-actions">
             <!-- #ifdef H5 --><WikiLink v-if="!crops" class="btn-storybook" href="/shop/">商店图鉴</WikiLink><!-- #endif -->
             <button v-if="crops" class="btn btn-storybook" :disabled="busy" @click="refresh()">刷新</button>
-            <!-- #ifdef H5 -->
             <button v-if="crops && period" class="btn btn-storybook" @click="shareAllCrops">分享今日菜价</button>
-            <!-- #endif -->
             <!-- #ifdef H5 -->
             <NativeButton v-if="catalog" type="button" class="btn-storybook" aria-haspopup="dialog" @click="personalOnly = true">{{ crops ? '我的菜价' : '我的商品' }}</NativeButton>
             <!-- #endif -->
@@ -498,7 +478,7 @@ function replaceRequired(error: unknown): error is MarketApiError {
         :hint="crops ? '当前时段在此浏览器发布的报价，每天 06:00、12:00、20:00 换价' : '当前时段在此浏览器发布的商品，每天 06:00 换新'"
         @close="personalOnly = false">
         <template #title-action>
-          <NativeButton v-if="personalItems.length" class="btn-storybook btn-storybook-yellow" type="button" @click="sharePersonalMarket">分享图片</NativeButton>
+          <NativeButton v-if="personalItems.length" class="btn-storybook btn-storybook-yellow" type="button" @click="sharePersonalMarket">分享</NativeButton>
         </template>
         <select v-if="accounts.length" v-model="account" class="market-input" aria-label="选择发布账号">
           <option v-for="(name, index) in accounts" :key="index" :value="index">{{ name }}</option>
@@ -528,7 +508,8 @@ function replaceRequired(error: unknown): error is MarketApiError {
       <!-- #ifndef H5 -->
       <view v-if="catalog && personalOnly" class="detail-sheet wiki-stack">
         <IndexPicker v-if="remaining && accounts.length > 1" v-model="account" :options="accounts" label="选择发布账号" />
-        <template v-if="remaining && personal.shops[account]?.items.length">
+        <template v-if="personalItems.length">
+          <button class="wiki-button" @click="sharePersonalMarket">分享</button>
           <text class="wiki-muted">{{ [personal.shops[account].profile.nick, personal.shops[account].profile.starCode, personal.shops[account].profile.uid].filter(Boolean).join(' · ') }}</text>
           <view v-for="item in personal.shops[account].items" :key="item.itemId" class="wiki-row">
             <image v-if="item.icon" :src="asset(item.icon)" class="thumb-sm" mode="aspectFit" lazy-load />
@@ -602,7 +583,7 @@ function replaceRequired(error: unknown): error is MarketApiError {
         <div class="grid compact-grid market-listings" data-list>
           <MarketListing v-for="group in groups" :key="group.id" :kind="channel" :name="group.name" :icon="group.icon"
             :tier="group.iconTier" :quality-rank="group.qualityRank" :price="group.price"
-            :share-lines="group.rows.slice(0, 3).map(quoteLine)">
+            :can-share="!!group.rows.length" @share="shareGroup(group)">
             <li v-for="row in group.rows" :key="row.postId" class="market-list-row"
               :data-shop-position="crops ? undefined : row.inside ? 'inside' : 'outside'"
               :title="crops ? undefined : row.inside ? '商店内部' : '商店外部'">
@@ -625,6 +606,7 @@ function replaceRequired(error: unknown): error is MarketApiError {
                 <strong class="card-title">{{ group.name }}</strong>
                 <view class="card-meta"><text v-for="tab in group.tabs" :key="tab" class="tag tag-blue">{{ tab }}</text></view>
               </view>
+              <button class="wiki-button" :disabled="!group.rows.length" @click="shareGroup(group)">分享</button>
             </view>
             <view class="market-list-body"><view class="market-list-viewport">
             <view v-for="row in group.rows" :key="row.postId" class="wiki-list-row market-list-row">

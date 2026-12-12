@@ -54,11 +54,9 @@ test("H5 顶栏工具使用原站 SVG，星海静态页保留宝箱来源说明"
   assert.match(islands, /丰饶宝箱的岛屿对应关系/);
 });
 
-test("H5 使用浏览器可加载的相对路径导入分享图渲染器", () => {
+test("H5 分享仅使用文本，不再打包分享图渲染器", () => {
   const assets = new URL("../dist-h5/assets/", import.meta.url);
-  const share = readdirSync(assets).find(name => name.startsWith("src-scripts-share-image."));
-  assert.ok(share);
-  assert.match(readFileSync(new URL(share, assets), "utf8"), /import\(["']\.\/[^"']*html2canvas/);
+  assert.deepEqual(readdirSync(assets).filter(name => /share-image|html2canvas/i.test(name)), []);
 });
 
 test("默认排序优先显示首页图鉴范围，支持名称、品质和收集状态排序", () => {

@@ -1,5 +1,6 @@
 import { MARKET_MISSING, el, identityKey, initDialog, readHistory, readProfile, toast, type Publisher } from "./market-shared";
-import { openShareImage } from "./share-image";
+import { sharePersonalText } from "../lib/market-share-text";
+import { copyShareText } from "./share-text";
 
 type Profile = Pick<Publisher, "uid" | "starCode"> & { nick?: string };
 const accountKey = (profile: Profile) => identityKey({ ...profile, nick: profile.nick ?? "" });
@@ -78,14 +79,13 @@ function collectItems<T extends Item>(items: T[]) {
   return [...latest.values()];
 }
 
-export function initPersonalMarket<T extends Item>(options: {
+export function initPersonalMarket<T extends Item & { name: string; price?: number | null; inside?: boolean }>(options: {
   dialog: HTMLDialogElement;
   button: HTMLButtonElement;
-  shareTitle: string;
+  kind: "crops" | "shop";
   storageKey: string;
   currentPeriod: () => string;
   renderItems: (items: T[], removeItem: (itemId: number) => void) => void;
-  shareLines: (items: T[]) => string[];
 }) {
   const { dialog, button, storageKey, currentPeriod, renderItems } = options;
   const share = dialog.querySelector<HTMLButtonElement>("[data-personal-share]")!;
@@ -153,19 +153,9 @@ export function initPersonalMarket<T extends Item>(options: {
   button.hidden = false;
   share.addEventListener("click", () => {
     render();
-    const { profile, items } = current();
-    const panel = dialog.querySelector<HTMLElement>(".journal-panel")!.cloneNode(true) as HTMLElement;
-    panel.classList.add("share-image-personal");
-    panel.querySelector(".journal-panel-hint")?.remove();
-    panel.querySelector("[data-personal-options]")?.remove();
-    panel.querySelectorAll("button").forEach((button) => button.remove());
-    const content = dialog.closest("[data-market-page]")!.cloneNode(false) as HTMLElement;
-    content.append(panel);
-    void openShareImage({
-      title: options.shareTitle,
-      content,
-      lines: [accountFields(profile).map((field) => field.textContent.trim()).join("  "), ...options.shareLines(items)],
-    });
+    const { profile, items, state } = current();
+    const rows = items.map(({ name, price, inside }) => ({ name, price: price ?? undefined, inside }));
+    void copyShareText(sharePersonalText(options.kind, profile, rows, state.period), toast);
   });
   window.addEventListener("pageshow", syncPeriod);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) syncPeriod(); });

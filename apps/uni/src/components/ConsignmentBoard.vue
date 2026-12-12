@@ -2,6 +2,8 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import type { ConsignmentItem, ConsignmentStars } from "../../../../src/lib/consignment";
 import { normalizeProfile } from "../../../../functions/_lib/validate";
+import { shareListingText } from "../../../../src/lib/market-share-text.ts";
+import { copyShare } from "../shared/copy-share";
 import { asset } from "../shared/assets";
 import { loadVersionedData } from "../shared/data";
 import { consignmentGroupKey, consignmentIndex, consignmentQuotes, markConsignmentSoldOut, publishConsignments,
@@ -247,16 +249,13 @@ function completePublish(listings: OwnedConsignment[]) {
   closeEditor();
   void run(load);
 }
-
-function shareLine({ entry, profile }: ConsignmentListing) {
-  return [
-    consignmentRangeText(entry.quantityMin, entry.quantityMax) + " 个",
-    consignmentRangeText(entry.priceMin, entry.priceMax) + " 碎钱/个",
-    entry.stars && entry.stars + " 星", entry.size, entry.shiny && "焕彩",
-    profile.nick, profile.starCode, profile.uid,
-  ].filter(Boolean).join(" · ");
-}
 // #endif
+
+function shareGroup(key: string, name: string) {
+  const rows = offers.value[key]?.listings;
+  if (!rows?.length) return;
+  return copyShare(shareListingText("consignments", name, rows));
+}
 </script>
 
 <template>
@@ -380,7 +379,7 @@ function shareLine({ entry, profile }: ConsignmentListing) {
     <div class="grid compact-grid market-listings" data-list>
       <MarketListing v-for="group in visible" :key="group.key" kind="consignments" :name="group.row.name" :icon="group.row.icon"
         :quality-rank="group.row.qualityRank" :creature="group.row.kind === 'creature'"
-        :share-lines="offers[group.key]?.listings.slice(0, 3).map(shareLine) ?? []">
+        :can-share="!!offers[group.key]?.listings.length" @share="shareGroup(group.key, group.row.name)">
         <template #title>
           <span v-if="group.sizeTag || group.shiny" class="market-consignment-variant-tags">
             <span v-if="group.sizeTag" class="tag tag-xs market-consignment-variant-tag tag-gold">{{ group.sizeTag.toUpperCase() }}</span>
@@ -417,6 +416,7 @@ function shareLine({ entry, profile }: ConsignmentListing) {
       <CatalogCard v-for="group in visible" :key="group.key" :name="group.row.name" :icon="group.row.icon ?? undefined"
         :tags="[group.row.category, group.sizeTag === 'min' ? '最小' : group.sizeTag === 'max' ? '最大' : '', group.shiny ? '异色' : ''].filter(Boolean)">
         <text class="wiki-muted">{{ group.count }} 条报价</text>
+        <button class="wiki-button" :disabled="!offers[group.key]?.listings.length" @click="shareGroup(group.key, group.row.name)">分享</button>
         <view v-for="listing in offers[group.key]?.listings" :key="listing.id" class="wiki-spec wiki-stack">
           <text>{{ listing.entry.priceMin }}{{ listing.entry.priceMax !== listing.entry.priceMin ? '–' + listing.entry.priceMax : '' }} 碎钱 ·
             {{ listing.entry.quantityMin }}{{ listing.entry.quantityMax !== listing.entry.quantityMin ? '–' + listing.entry.quantityMax : '' }} 件

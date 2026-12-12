@@ -1,7 +1,8 @@
 // 今日菜价 /mutual/crops/ ：行式编辑器 + 按作物分组的报价清单。规格见 docs/mutual-market-plan.md §3、§4。
 import { cropPeriod } from "../../functions/_lib/period";
 import { initPersonalMarket } from "./market-personal";
-import { openShareImage } from "./share-image";
+import { shareAllCropsText } from "../lib/market-share-text";
+import { copyShareText } from "./share-text";
 import {
   LIMITS,
   MARKET_MISSING,
@@ -14,7 +15,6 @@ import {
   createMarketRow,
   el,
   fetchCrops,
-  marketShareLine,
   identityKey,
   initDialog,
   initProfile,
@@ -61,28 +61,10 @@ async function boot() {
       toast("本时段还没有可以分享的报价");
       return;
     }
-    const content = root!.cloneNode(false) as HTMLElement;
-    const heading = root!.querySelector(".market-hero .section-title-group")!.cloneNode(true) as HTMLElement;
-    heading.querySelector("[data-count-pill]")!.textContent = "各作物最高报价";
-    heading.classList.add("share-image-market-heading");
-    const list = el("section", "market-listing market-listing-crops share-image-crop-list");
-    const body = el("div", "market-list-body");
-    const columns = el("div", "market-list-head");
-    columns.append(...["作物", "价格", "昵称", "星空码", "UID"].map((label) => el("span", undefined, label)));
-    const rows = el("ul", "market-list-rows");
-    for (const { crop, ranked: [highest] } of rankedCrops) {
-      const row = createMarketRow({ post: highest.post, price: highest.entry.price });
-      row.prepend(cropName(crop));
-      rows.append(row);
-    }
-    body.append(columns, rows);
-    list.append(heading, body);
-    content.append(list);
-    void openShareImage({
-      title: "今日菜价",
-      content,
-      lines: rankedCrops.map(({ crop, ranked }) => `${crop.name}  ${marketShareLine(ranked[0])}`),
-    });
+    const rows = rankedCrops.map(({ crop, ranked: [{ post: { profile }, entry }] }) => ({
+      name: crop.name, price: entry.price, profile: { nick: profile.nick, starCode: profile.starCode },
+    }));
+    void copyShareText(shareAllCropsText(rows, rankedCrops[0].ranked[0].post.period), toast);
   });
   const countdown = createMarketCountdown(countdownEl, "crops");
   const personalDialog = root!.querySelector<HTMLDialogElement>("[data-my-crops-dialog]")!;
@@ -90,7 +72,7 @@ async function boot() {
   const myCrops = initPersonalMarket<{ itemId: number; updatedAt: number; name: string; icon: string | null; price: number }>({
     dialog: personalDialog,
     button: root!.querySelector<HTMLButtonElement>("[data-open-my-crops]")!,
-    shareTitle: "我的菜价",
+    kind: "crops",
     storageKey: "planet:market:crops:my-quotes",
     currentPeriod: () => cropPeriod(countdown.now()).period,
     renderItems(items) {
@@ -103,9 +85,6 @@ async function boot() {
         row.append(cropName(cropById.get(item.itemId) ?? item), priceFragment(item.price)!);
         return row;
       }));
-    },
-    shareLines(items) {
-      return items.length ? items.map(({ name, price }) => `${name}  ${price.toLocaleString("zh-CN")}`) : [MARKET_MISSING];
     },
   });
   countdown.onReset = myCrops.syncPeriod;
@@ -271,7 +250,7 @@ async function boot() {
     const cards = document.createDocumentFragment();
     const total = rankedCrops.length;
     for (const { crop, ranked } of rankedCrops) {
-      const { card, list } = createMarketCard(cardTemplate, crop, ranked);
+      const { card, list } = createMarketCard(cardTemplate, crop, ranked, "crops");
       for (const { post, entry } of ranked) {
         list.append(createMarketRow({ post, price: entry.price }));
       }

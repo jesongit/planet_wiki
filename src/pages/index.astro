@@ -88,13 +88,10 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
             <div class="home-code-actions">
               {codes.length > 0 && (
                 <button class="home-code-region-tab home-code-share" type="button"
-                data-code-share
-                title="生成当前页签（国服）的全部兑换码分享图"
-                aria-label="生成当前页签（国服）的全部兑换码分享图"
-              >
-                分享所有兑换码
-                <span aria-hidden="true" data-code-share-region>（国服）</span>
-              </button>
+                  data-code-share
+                  title="分享当前页签（国服）的有效兑换码"
+                  aria-label="分享当前页签（国服）的有效兑换码"
+                >分享</button>
               )}
               {intlCodes.length > 0 && (
                 <div class="home-code-region-tabs" data-code-region-tabs role="group" aria-label="切换区服兑换码">

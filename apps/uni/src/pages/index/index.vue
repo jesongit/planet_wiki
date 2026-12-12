@@ -5,6 +5,8 @@ import { seasonCover } from "../../../../../src/lib/asset-url";
 import { IMPORT_ORIGIN } from "../../../../../src/lib/journal-backup";
 import { sortCodes } from "../../../../../src/lib/redeem-codes";
 import { SITE_NAME } from "../../../../../src/lib/site";
+import { canShareCode, redeemCodesShareText } from "../../../../../src/lib/wiki-share-text";
+import { copyShare } from "../../shared/copy-share";
 import CodexHub from "../../components/CodexHub.vue";
 import HomeTimeline from "../../components/HomeTimeline.vue";
 import WikiIcon from "../../components/WikiIcon.vue";
@@ -37,7 +39,7 @@ const variants = computed(() => seasonCover(coverPath.value));
 const cover = computed(() => coverPath.value ? asset(variants.value?.full ?? coverPath.value) : "");
 const coverSrcset = computed(() => variants.value ? `${asset(variants.value.small)} 720w, ${cover.value} 1100w` : undefined);
 const clock = computed(() => gameClock(new Date(now.value)));
-const codes = computed(() => sortCodes(home.value?.codes.map(code => ({ ...code, redeemed: isCollected("codes", code.code) })) ?? [], now.value));
+const codes = computed(() => sortCodes(home.value?.codes.filter(code => canShareCode(code, now.value)).map(code => ({ ...code, redeemed: isCollected("codes", code.code) })) ?? [], now.value));
 const regionCodes = computed(() => codes.value.filter(code => (code.region === "国服") === (region.value === "国服")));
 const regionCount = (item: string) => codes.value.filter(code => (code.region === "国服") === (item === "国服")).length;
 // #ifdef H5
@@ -111,8 +113,13 @@ function finishImport() {
   // #endif
 }
 
-async function copyCode(value: string, id: string) {
-  if (!value) return;
+async function copyCode(code: HomeData["codes"][number]) {
+  if (!canShareCode(code)) {
+    now.value = Date.now();
+    uni.showToast({ title: "兑换码已失效", icon: "none" });
+    return;
+  }
+  const { code: value, id } = code;
   // #ifdef H5
   const copyFailed = () => uni.showToast({ title: "复制失败，请手动复制", icon: "none" });
   if (!navigator.clipboard) return copyFailed();
@@ -124,28 +131,13 @@ async function copyCode(value: string, id: string) {
 }
 
 async function shareCodes() {
-  const title = `星布谷地 ${region.value}兑换码`;
-  const lines = regionCodes.value.map(code => [code.code, code.reward].filter(Boolean).join("  "));
-  // #ifdef H5
-  const list = codeList.value!;
-  const content = list.parentElement!.cloneNode(false) as HTMLElement;
-  const header = content.cloneNode(false) as HTMLElement;
-  header.className = "today-block-head";
-  const heading = document.createElement("strong");
-  heading.className = "today-block-title";
-  heading.textContent = title;
-  header.append(heading);
-  const cards = list.cloneNode(true) as HTMLElement;
-  cards.style.removeProperty("--code-list-height");
-  cards.querySelectorAll(".home-cn-code-redeem, .home-cn-code-copy-hint").forEach(node => node.remove());
-  cards.querySelectorAll(".is-redeemed").forEach(node => node.classList.remove("is-redeemed"));
-  content.append(header, cards);
-  const { openShareImage } = await import("../../../../../src/scripts/share-image");
-  await openShareImage({ title, lines, content }, title => uni.showToast({ title, icon: "none" }));
-  // #endif
-  // #ifndef H5
-  await copyCode([title, ...lines, SITE_NAME + " https://xbgd.pid.im"].join("\n"), "all");
-  // #endif
+  now.value = Date.now();
+  const text = redeemCodesShareText(region.value, regionCodes.value, now.value);
+  if (!text) {
+    uni.showToast({ title: "暂无有效兑换码", icon: "none" });
+    return;
+  }
+  await copyShare(text);
 }
 
 function activityStatus(activity: Activity) {
@@ -177,7 +169,7 @@ function activityStatus(activity: Activity) {
               </view>
               <view class="home-code-actions">
                 <button v-if="regionCodes.length" type="button" class="home-code-region-tab home-code-share"
-                  @click="shareCodes">{{ copied === 'all' ? '已复制全部' : '分享所有兑换码' }} <span>（{{ region }}）</span></button>
+                  @click="shareCodes">分享所有兑换码 <span>（{{ region }}）</span></button>
                 <view class="home-code-region-tabs" role="group" aria-label="切换区服兑换码">
                   <button v-for="item in ['国服', '国际服']" :key="item" type="button" class="home-code-region-tab"
                     :class="{ 'is-active': region === item }" :aria-pressed="region === item" @click="region = item">{{ item }}{{ regionCount(item) ? " (" + regionCount(item) + ")" : "" }}</button>
@@ -190,8 +182,8 @@ function activityStatus(activity: Activity) {
               <text v-if="!regionCodes.length" class="wiki-muted">暂无有效兑换码</text>
               <article v-for="code in regionCodes" :id="'home-code-' + code.id" :key="code.id" role="button" tabindex="0"
                 class="home-cn-code-ticket" :class="{ 'is-redeemed': isCollected('codes', code.code) }" :title="'点击复制兑换码 ' + code.code"
-                @click="copyCode(code.code, code.id)" @keydown.enter.self.prevent="copyCode(code.code, code.id)"
-                @keydown.space.self.prevent="copyCode(code.code, code.id)">
+                @click="copyCode(code)" @keydown.enter.self.prevent="copyCode(code)"
+                @keydown.space.self.prevent="copyCode(code)">
                 <view class="home-cn-code-top">
                   <view class="home-cn-code-title-line">
                     <code>{{ code.code }}</code>

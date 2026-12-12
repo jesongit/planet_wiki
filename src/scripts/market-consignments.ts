@@ -58,18 +58,6 @@ function hasTrait(entry: Pick<ConsignmentInput, "sizeTag" | "shiny">, trait: Tra
 const root = document.querySelector<HTMLElement>('[data-market-page="consignments"]');
 if (root) boot(root);
 
-function variantText(item: ConsignmentItem, entry: ConsignmentInput) {
-  if (item.kind !== "creature") return "";
-  const size = entry.size == null ? "" : `${entry.size} ${item.size?.unit ?? ""}`.trim();
-  return [entry.stars && `${entry.stars} 星`, size, entry.sizeTag?.toUpperCase(), entry.shiny && "焕彩"].filter(Boolean).join(" · ");
-}
-
-function listingText(item: ConsignmentItem, entry: ConsignmentInput) {
-  const quantity = consignmentRangeText(entry.quantityMin, entry.quantityMax);
-  const price = consignmentRangeText(entry.priceMin, entry.priceMax);
-  return [`${quantity} 个 · ${price} 碎钱/个`, variantText(item, entry)].filter(Boolean).join(" · ");
-}
-
 function consignmentTraits(entry: Pick<ConsignmentInput, "sizeTag" | "shiny">) {
   const tags = el("span", "market-consignment-variant-tags");
   for (const { value, label } of TRAITS) {
@@ -676,14 +664,8 @@ function boot(root: HTMLElement) {
   function createListingCard(group: ListingGroup, initial: ConsignmentQuotePage | undefined, period: string) {
     const { item } = group;
     let cursor = initial?.nextCursor ?? null;
-    const ranked: { post: Listing; entry: Record<string, never> }[] = [];
-    const { card, list } = createMarketCard(template, item, ranked, undefined, ({ post }, index) => {
-      const entry = ranked[index].post.entry;
-      const external = xianyuDetails(entry);
-      const { profile } = post;
-      return [listingText(item, entry), profile.nick || MARKET_MISSING, profile.starCode || MARKET_MISSING,
-        profile.uid || MARKET_MISSING, external ? `¥${external.price} ${external.url}` : MARKET_MISSING].join("  ");
-    });
+    const ranked: { post: Listing }[] = [];
+    const { card, list } = createMarketCard(template, item, ranked, "consignments");
     if (item.kind === "creature") card.dataset.consignmentCreature = "";
     const tags = consignmentTraits(group);
     const summary = el("span", "market-consignment-card-count", `共 ${group.count} 条`);
@@ -707,7 +689,7 @@ function boot(root: HTMLElement) {
       for (const listing of listings) {
         if (soldOut.has(listing.id) || loadedIds.has(listing.id)) continue;
         loadedIds.add(listing.id);
-        ranked.push({ post: listing, entry: {} });
+        ranked.push({ post: listing });
         starLength = Math.max(starLength, listing.profile.starCode.length);
         uidLength = Math.max(uidLength, listing.profile.uid.length);
         const row = createConsignmentRow(listing, item.kind === "creature");

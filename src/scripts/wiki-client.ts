@@ -5,7 +5,8 @@ import { materials, backup } from "./panels";
 import { catalogCards, entryAction, pressed, refreshEntryActions, toggleCollection } from "./entry-actions";
 import { search } from "./search";
 import { sortCodes } from "../lib/redeem-codes";
-import { openShareImage } from "./share-image";
+import { canShareCode, redeemCodesShareText } from "../lib/wiki-share-text";
+import { copyShareText } from "./share-text";
 import { effectiveCreatureStar } from "../lib/journal-backup";
 import { importFromAddress } from "./journal-import";
 
@@ -269,7 +270,7 @@ document.addEventListener("click", (event) => {
   if (!btn) {
     const copyCard = target.closest<HTMLElement>("[data-copy-code]");
     if (copyCard && !target.closest("a")) {
-      void copy(copyCard.dataset.copyCode!);
+      copyTicket(copyCard);
     }
     return;
   }
@@ -294,7 +295,7 @@ document.addEventListener("click", (event) => {
     } catch {
       toast("当前主题仅在本页生效");
     }
-  } else if (action === "copy-code") void copy(btn.dataset.code!);
+  } else if (action === "copy-code") copyTicket(btn.closest<HTMLElement>("[data-copy-code]")!);
   else if (action === "redeem") toggleCollection("codes", btn.dataset.code!);
   else if (["search", "materials", "backup"].includes(action)) openPanel(action);
 });
@@ -307,7 +308,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") menus.forEach((menu) => (menu.open = false));
   if ((e.key === "Enter" || e.key === " ") && e.target instanceof HTMLElement && e.target.hasAttribute("data-copy-code")) {
     e.preventDefault();
-    void copy(e.target.dataset.copyCode!);
+    copyTicket(e.target);
   }
 });
 
@@ -392,6 +393,20 @@ if (carousel && carousel.dataset.chapters) {
   }
 }
 
+function readTicket(ticket: HTMLElement) {
+  const status = ticket.querySelector<HTMLElement>("[data-code-status]")?.dataset;
+  return {
+    code: ticket.dataset.copyCode!, reward: ticket.querySelector(".home-cn-code-reward")?.textContent,
+    startTime: status?.start, endTime: status?.end,
+  };
+}
+
+function copyTicket(ticket: HTMLElement) {
+  const code = readTicket(ticket);
+  if (canShareCode(code)) void copy(code.code);
+  else toast("兑换码尚未生效或已过期");
+}
+
 // Homepage redeem codes
 /**
  * 兑换码排序（复用 src/lib/redeem-codes.ts 的 sortCodes，作用于首页网格的直接子票）：
@@ -424,42 +439,22 @@ if (homeCodesGrid) {
   let tickets = sortCodeTickets(homeCodesGrid);
   const guides = all<HTMLElement>("[data-redeem-guide-region]");
   const shareBtn = document.querySelector<HTMLButtonElement>("button[data-code-share]");
-  const GAME_NAME = "星布谷地";
 
   const currentRegion = () =>
     tabs.find((t) => t.classList.contains("is-active"))?.dataset.regionTab || "国服";
   const syncShareBtn = () => {
     if (!shareBtn) return;
     const region = currentRegion();
-    const label = `生成当前页签（${region}）的全部兑换码分享图`;
-    const suffix = shareBtn.querySelector("[data-code-share-region]");
-    if (suffix) suffix.textContent = `（${region}）`;
+    const label = `分享当前页签（${region}）的有效兑换码`;
     shareBtn.title = label;
     shareBtn.setAttribute("aria-label", label);
   };
   shareBtn?.addEventListener("click", () => {
     const region = currentRegion();
-    const title = `${GAME_NAME} ${region}兑换码`;
-    const content = homeCodesGrid.parentElement!.cloneNode(false) as HTMLElement;
-    const header = homeCodesGrid.previousElementSibling!.cloneNode(true) as HTMLElement;
-    header.querySelector(".home-code-actions")?.remove();
-    header.querySelector(".today-block-title > span")!.textContent = title;
-    const grid = homeCodesGrid.cloneNode(false) as HTMLElement;
-    const shared = publicTickets.filter((ticket) => !tabs.length || ticket.dataset.codeRegion === region);
-    for (const ticket of shared) {
-      const card = ticket.cloneNode(true) as HTMLElement;
-      card.hidden = false;
-      card.classList.remove("is-redeemed");
-      card.querySelector(".home-cn-code-redeem")?.remove();
-      card.querySelector(".home-cn-code-copy-hint")?.remove();
-      grid.append(card);
-    }
-    content.append(header, grid);
-    void openShareImage({
-      title,
-      content,
-      lines: shared.map((ticket) => `${ticket.dataset.code}  ${ticket.querySelector(".home-cn-code-reward")?.textContent?.trim() || ""}`.trimEnd()),
-    });
+    const codes = publicTickets.filter((ticket) => ticket.dataset.codeRegion === region).map(readTicket);
+    const text = redeemCodesShareText(region, codes);
+    if (!text) return toast("暂无有效兑换码");
+    void copyShareText(text, toast);
   });
 
   const fitCodeRows = () => {

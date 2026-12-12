@@ -4,6 +4,8 @@ import { createShareCode, importShareCode, makeImportLink, showImportError, snap
 import { restoreWithPreview } from "./journal-import-preview";
 import { asset } from "../lib/asset-url";
 import { catalogSearchHref } from "../lib/catalog-search";
+import { materialsShareText } from "../lib/wiki-share-text";
+import { copyShareText } from "./share-text";
 
 function controls(...buttons: HTMLButtonElement[]) {
   const bar = el("div");
@@ -36,6 +38,7 @@ export async function materials(root: HTMLElement) {
     return;
   }
   const furniture = await dataset("furniture");
+  const plan: { name: string; qty: number }[] = [];
   const totals = new Map<number, { name: string; qty: number; icon: string }>();
   root.replaceChildren();
 
@@ -45,6 +48,7 @@ export async function materials(root: HTMLElement) {
 
   for (const [id, qty] of Object.entries(state.craftBag)) {
     const item = furniture.items.find((i) => i.id === Number(id) && i.craftable);
+    plan.push({ name: item?.name || id, qty });
     const row = el("div");
     row.className = "journal-row";
     const title = el("a", `${item?.name || id} ×${qty}`);
@@ -68,7 +72,6 @@ export async function materials(root: HTMLElement) {
     });
   }
 
-  const lines = Array.from(totals.values(), (m) => m.name + " ×" + m.qty);
   const pillWrap = el("div");
   pillWrap.className = "mat-list";
   pillWrap.style.margin = "8px 0 14px";
@@ -87,7 +90,7 @@ export async function materials(root: HTMLElement) {
     sumHead,
     pillWrap,
     controls(
-      styledBtn("复制材料汇总", "primary", () => copy(["制作材料清单", ...lines].join("\n"))),
+      styledBtn("分享", "primary", () => void copyShareText(materialsShareText(plan, [...totals.values()]), toast)),
       styledBtn("清空材料清单", "ghost", () => {
         if (confirm("清空所有制作计划？")) {
           state.craftBag = {};

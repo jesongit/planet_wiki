@@ -361,7 +361,7 @@ async function boot() {
       const ranked = ownersByItem.get(id);
       if (!item || !ranked) continue;
       ranked.sort((a, b) => b.entry.updatedAt - a.entry.updatedAt);
-      const { card, list } = createMarketCard(cardTemplate, item, ranked, item.price);
+      const { card, list } = createMarketCard(cardTemplate, item, ranked, "shop", item.price);
       for (const { post, entry } of ranked) {
         const shopPosition = entry.inside === true ? "inside" : "outside";
         list.append(createMarketRow({ post, shopPosition }));
