@@ -5,6 +5,13 @@ export interface Gift {
   href?: string;
 }
 
+export interface GiftSelection {
+  gift: Gift;
+  neighborName: string;
+  preference: "like" | "dislike";
+  affinity?: number;
+}
+
 export interface Neighbor {
   npcId: number;
   name: string;

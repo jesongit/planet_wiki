@@ -3,6 +3,8 @@ import { useCatalogBatch } from "../../shared/catalog-batch";
 import { computed, shallowRef, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import CatalogFilters from "../../components/CatalogFilters.vue";
+import GiftDialog from "../../components/GiftDialog.vue";
+import type { GiftSelection } from "../../shared/neighbors";
 import NeighborGifts from "../../components/NeighborGifts.vue";
 import WikiButton from "../../components/WikiButton.vue";
 import WikiImage from "../../components/WikiImage.vue";
@@ -16,6 +18,7 @@ import { facetMatches } from "../../shared/filters";
 import { matchesTerms, searchTerms } from "../../shared/search";
 
 const neighbors = shallowRef<Neighbor[]>();
+const selection = ref<GiftSelection>();
 const failed = ref("");
 const keyword = ref("");
 const filters = ref<Record<string, string>>({});
@@ -62,8 +65,9 @@ onLoad(options => {
             <view class="neighbor-sub-tags"><text class="tag tag-xs neighbor-area">邂逅区域 · {{ neighbor.encounterArea }}</text></view>
           </view>
         </WikiLink>
-        <NeighborGifts :neighbor="neighbor" compact />
+        <NeighborGifts @select="selection = $event" :neighbor="neighbor" compact />
       </article>
     </view>
+    <GiftDialog v-if="selection" :selection="selection" @close="selection = undefined" />
   </WikiShell>
 </template>

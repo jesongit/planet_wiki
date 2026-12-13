@@ -3,11 +3,12 @@ import { computed } from "vue";
 import { giftGuideAffinity, giftGuideSource } from "../../../../src/lib/neighbor-gift-affinity";
 import { neighborGiftTags } from "../../../../src/lib/neighbor-gift-tags";
 import { asset } from "../shared/assets";
-import type { Neighbor } from "../shared/neighbors";
+import type { GiftSelection, Neighbor } from "../shared/neighbors";
 import WikiImage from "./WikiImage.vue";
-import WikiLink from "./WikiLink.vue";
+import WikiButton from "./WikiButton.vue";
 
 const props = defineProps<{ neighbor: Neighbor; compact?: boolean }>();
+const emit = defineEmits<{ select: [selection: GiftSelection] }>();
 const groups = [
   { key: "like", label: "偏爱礼物", tone: "tag-green", tagKey: "likeTags", tagLabel: "好感词条" },
   { key: "dislike", label: "反感礼物", tone: "tag-red", tagKey: "dislikeTags", tagLabel: "反感词条" },
@@ -25,13 +26,14 @@ const tags = computed(() => neighborGiftTags[props.neighbor.npcId]);
         <text>{{ neighbor.prefs[group.key].length }} 项</text>
       </view>
       <view v-if="neighbor.prefs[group.key].length || compact" class="mat-list">
-        <WikiLink v-for="gift in neighbor.prefs[group.key]" :key="gift.id" :href="gift.href"
-          :class="[compact ? 'mat-pill mat-pill-sm' : 'gift-pill is-' + group.key, { 'neighbor-gift-link': gift.href }]">
+        <WikiButton v-for="gift in neighbor.prefs[group.key]" :key="gift.id" type="button"
+          @click="emit('select', { gift, neighborName: neighbor.name, preference: group.key, affinity: group.key === 'like' ? affinity?.[gift.id] : undefined })"
+          :class="[compact ? 'mat-pill mat-pill-sm' : 'gift-pill is-' + group.key, 'neighbor-gift-link']">
           <WikiImage v-if="gift.icon" loading="lazy" :class="compact ? 'pill-icon' : 'neighbor-gift-icon'" :src="asset(gift.icon)" alt="" mode="aspectFit" />
           <text>{{ gift.name }}</text>
           <text v-if="group.key === 'like' && affinity?.[gift.id]" class="tag tag-xs neighbor-affinity"
             :class="{ 'is-four': affinity?.[gift.id] === 4 }" :title="giftGuideSource">+{{ affinity?.[gift.id] }}</text>
-        </WikiLink>
+        </WikiButton>
         <text v-if="!neighbor.prefs[group.key].length" class="neighbor-pref-empty">暂无具名礼物</text>
       </view>
       <p v-else class="detail-text">暂无具名{{ group.label }}</p>

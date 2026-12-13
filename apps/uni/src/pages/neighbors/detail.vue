@@ -7,6 +7,8 @@ import WikiButton from "../../components/WikiButton.vue";
 import WikiImage from "../../components/WikiImage.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import CollectButton from "../../components/CollectButton.vue";
+import GiftDialog from "../../components/GiftDialog.vue";
+import type { GiftSelection } from "../../shared/neighbors";
 import NeighborGifts from "../../components/NeighborGifts.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
@@ -15,6 +17,7 @@ import { type Neighbor } from "../../shared/neighbors";
 import { pageOptions } from "../../shared/routes";
 
 const neighbor = ref<Neighbor>();
+const selection = ref<GiftSelection>();
 const failed = ref("");
 const status = ref<"loading" | "error" | "ready">("loading");
 let npcId = 0;
@@ -109,7 +112,7 @@ onLoad(options => {
 
           <section class="detail-section">
             <h3>送礼偏好速查</h3>
-            <NeighborGifts :neighbor="neighbor" />
+            <NeighborGifts @select="selection = $event" :neighbor="neighbor" />
             <p v-if="neighbor.hasGiftPreference ?? neighbor.clientDetails?.gift_preference?.length" class="detail-text">偏爱礼物的亲密度点数参考小铭同学qaQ233整理的《三测友邻礼物偏好》。</p>
           </section>
           <section v-if="rewardGroups.length" class="detail-section">
@@ -186,5 +189,6 @@ onLoad(options => {
         </article>
       </template>
     </view>
+    <GiftDialog v-if="selection" :selection="selection" @close="selection = undefined" />
   </WikiShell>
 </template>

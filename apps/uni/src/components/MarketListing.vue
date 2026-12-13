@@ -14,7 +14,7 @@ import WikiImage from "./WikiImage.vue";
 
 const props = defineProps<{
   kind: "crops" | "shop" | "consignments"; name: string; icon: string | null; tier?: IconTier; qualityRank?: number;
-  price?: number | null; canShare: boolean; creature?: boolean;
+  price?: number | null; canShare?: boolean; compact?: boolean; creature?: boolean;
   rows?: { postId: string; profile: Publisher; entry: { updatedAt: number }; price: number; inside?: boolean }[];
   listings?: ConsignmentListing[]; now?: number; count?: number; sizeTag?: string | null;
   shiny?: boolean; hasMore?: boolean; autoMore?: boolean; busy?: boolean; confirming?: string;
@@ -98,9 +98,9 @@ function confirmSale(id: string) {
           <view v-if="count != null" class="market-consignment-card-count">共 {{ count }} 条</view>
         </view></view>
       </view>
-      <view class="card-head-right"><WikiButton class="btn-storybook market-share" type="button" :aria-label="'分享' + name" :disabled="!canShare" @click="emit('share')">分享</WikiButton></view>
+      <view v-if="!compact" class="card-head-right"><WikiButton class="btn-storybook market-share" type="button" :aria-label="'分享' + name" :disabled="!canShare" @click="emit('share')">分享</WikiButton></view>
     </view>
-    <WikiScroll horizontal class="market-horizontal">
+    <WikiScroll v-if="!compact || quotes.length" horizontal class="market-horizontal">
       <view class="market-quotes" :class="{ 'market-list-body': !tableWidth }" :style="tableWidth ? { minWidth: tableWidth + 'px' } : undefined">
         <view class="market-quote-line market-quote-head" :class="{ 'market-list-head': !tableWidth }" aria-hidden="true">
           <view v-for="column in tracks" :key="column.key" class="market-quote-cell" :class="'market-cell-' + column.key"
