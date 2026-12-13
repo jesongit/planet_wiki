@@ -93,8 +93,10 @@ const guideData = JSON.stringify({ items, candidates }).replace(/</g, "\\u003c")
                           {materials.length ? materials.map(({ name, icon, qty }) => (
                             <span class="design-material-entry"><Pic path={icon} alt="" />{`${name} ×${qty}`}</span>
                           )) : acquisitions.length ? null : "—"}
-                          {acquisitions.map(({ name, qty, source }) => (
-                            <span class="design-acquisition-entry">{`${name} ×${qty} · ${source}`}</span>
+                          {acquisitions.map(({ name, qty, source, recipeHref }) => (
+                            <span class="design-acquisition-entry">{recipeHref
+                              ? <>{`${name} · ${source} ×${qty} · `}<a href={recipeHref}>查看菜谱</a></>
+                              : `${name} ×${qty} · ${source}`}</span>
                           ))}
                         </output>
                       </div>

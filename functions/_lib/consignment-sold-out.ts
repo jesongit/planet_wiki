@@ -16,7 +16,14 @@ export function soldOutUnavailable(): HttpError {
   return new HttpError(503, "SOLD_OUT_UNAVAILABLE", "售罄标记暂时不可用，请稍后再试");
 }
 
+// 同一实例的分组、预览、翻页只枚举一次。仅复用已完成的结果，不跨请求共享 KV I/O。
+const MARK_CACHE_MS = 5_000;
+const marks = new WeakMap<KVNamespace, { period: string; ids: Set<string>; startedAt: number }>();
+
 async function listSoldOutIds(kv: KVNamespace, period: string): Promise<Set<string>> {
+  const startedAt = Date.now();
+  const cached = marks.get(kv);
+  if (cached?.period === period && startedAt - cached.startedAt < MARK_CACHE_MS) return cached.ids;
   const ids = new Set<string>();
   const prefix = markPrefix(period);
   let cursor: string | undefined;
@@ -28,13 +35,21 @@ async function listSoldOutIds(kv: KVNamespace, period: string): Promise<Set<stri
     }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
+  // 标记在本期只增不减。合并并发写入，避免 KV 传播期间售罄报价重新出现。
+  const latest = marks.get(kv);
+  if (latest?.period === period) {
+    for (const id of ids) latest.ids.add(id);
+    latest.startedAt = Math.max(latest.startedAt, startedAt);
+    return latest.ids;
+  }
+  marks.set(kv, { period, ids, startedAt });
   return ids;
 }
 
 export async function readSoldOutIds(kv: KVNamespace | undefined, period: string): Promise<Set<string>> {
   if (kv) {
     try {
-      return await listSoldOutIds(kv, period);
+      return new Set(await listSoldOutIds(kv, period));
     } catch (error) {
       console.warn("[market] failed to read consignment sold-out markers", error);
     }

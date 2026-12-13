@@ -11,13 +11,13 @@ import { asset } from "../../shared/assets";
 import {
   codexResearchNote, creatureDetail, creatureSpecs, shortHabitat, shortRegion, type Creature,
 } from "../../shared/creatures";
-import { loadVersionedData } from "../../shared/data";
+import { catalogError, loadVersionedData } from "../../shared/data";
 import { creatureDetailUrl, creatureIndexUrl, pageOptions } from "../../shared/routes";
 
 const id = ref(0);
 const creatures = ref<Creature[]>([]);
 const loading = ref(true);
-const error = ref(false);
+const error = ref("");
 const animal = computed(() => creatures.value.find(item => item.id === id.value));
 const detail = computed(() => animal.value && creatureDetail(animal.value, creatures.value));
 const facts = computed(() => animal.value?.codexFacts?.specs.filter(([label]) => label !== "所属套组") ?? []);
@@ -25,8 +25,8 @@ const suite = computed(() => animal.value?.codexFacts?.specs.find(([label]) => l
 
 async function load() {
   loading.value = true;
-  error.value = false;
-  await loadVersionedData<Creature[]>("creatures").then(result => { creatures.value = result; }, () => { error.value = true; });
+  error.value = "";
+  await loadVersionedData<Creature[]>("creatures").then(result => { creatures.value = result; }, reason => { error.value = catalogError(reason, "动物数据加载失败"); });
   loading.value = false;
   if (animal.value) uni.setNavigationBarTitle({ title: animal.value.name + "捕捉攻略 · 星布谷星笺" });
 }
@@ -45,7 +45,7 @@ onLoad(options => {
     </view>
     <text v-if="loading">正在读取动物详情…</text>
     <view v-else-if="error">
-      <text>动物数据加载失败</text>
+      <text>{{ error }}</text>
       <WikiButton class="btn btn-sm" @click="load">重试</WikiButton>
     </view>
     <text v-else-if="!animal">未找到该动物</text>

@@ -486,6 +486,24 @@ textarea {
   transform: translateY(-1px);
 }
 
+.header-inner .mobile-journal,
+.header-inner .header-search-pill,
+.header-actions .icon-btn,
+.mobile-drawer-tools .icon-btn {
+  margin: 0;
+  line-height: 1;
+}
+
+.journal-tools .icon-btn,
+.mobile-drawer-tools .icon-btn {
+  overflow: visible;
+}
+
+.journal-tools .icon-btn::after,
+.mobile-drawer-tools .icon-btn::after {
+  border: 0;
+}
+
 .header-actions .icon-btn {
   background: #493c2e;
   color: #fffdf7;
@@ -506,6 +524,9 @@ textarea {
 }
 
 .badge-dot {
+  line-height: 17px;
+  white-space: nowrap;
+  pointer-events: none;
   position: absolute;
   top: -4px;
   right: -4px;
@@ -4080,10 +4101,11 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 /* 抽屉顶部快捷工具：沿用头部圆形图标样式 */
 .mobile-drawer-tools {
   display: flex;
+  justify-content: space-around;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 2px 2px 12px;
+  padding: 5px 4px 12px;
   border-bottom: 1.5px dashed var(--line-soft);
   margin-bottom: 6px;
 }
@@ -4159,6 +4181,9 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 @media (max-width: 900px) {
   .main-nav {
     display: none;
+  }
+  .header-inner {
+    gap: 8px;
   }
   .mobile-journal {
     display: grid;
@@ -4820,7 +4845,7 @@ a.card-title-row:hover .card-title {
 /* 套组详情 Hero */
 .set-hero-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 52%) minmax(0, 1fr);
   gap: 22px;
   align-items: center;
 }
@@ -6325,18 +6350,30 @@ body {
 }
 
 /* 4. 完整展示插画/套装图 + 图片弹窗 Lightbox */
+.furniture-sets-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+
 .set-cover {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 190px;
-  aspect-ratio: auto;
-  padding: 8px;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  padding: 0;
 }
 
-.set-cover.is-suit {
-  height: 240px;
+.set-hero-cover:not(.is-suit) {
+  padding: 0;
+  aspect-ratio: 2 / 1;
+  width: 100%;
+}
+
+.set-cover:not(.is-suit) img,
+.set-hero-cover:not(.is-suit) img {
+  width: 100%;
+  height: auto;
 }
 
 .set-cover img,

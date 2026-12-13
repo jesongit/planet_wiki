@@ -3,7 +3,7 @@ import WikiButton from "../../components/WikiButton.vue";
 import WikiImage from "../../components/WikiImage.vue";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
-import { islandResourceGroups, starseaIslandHref, starseaListPath, starseaMapPath } from "../../../../../src/lib/starsea-travel";
+import { islandResourceGroups, islandUnlockHint, islandUnlockLegend, starseaIslandHref, starseaListPath, starseaMapPath } from "../../../../../src/lib/starsea-travel";
 import IslandResourceTags from "../../components/IslandResourceTags.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -18,6 +18,7 @@ const error = ref(false);
 const map = computed(() => data.value?.maps.find(map => map.points.some(pin => pin.id === selectedId.value)));
 const islands = computed(() => new Map(data.value?.islands.map(island => [island.id, island])));
 const selected = computed(() => selectedId.value === undefined ? undefined : islands.value.get(selectedId.value));
+const unlockHint = computed(() => islandUnlockHint(map.value?.points.find(pin => pin.id === selectedId.value)?.unlockVisits));
 const groups = computed(() => islandResourceGroups.filter(([group]) => selected.value?.resources?.[group]?.length));
 
 function selectIsland(id: number) {
@@ -82,16 +83,17 @@ onLoad(async options => {
         <view :key="map.id" class="travel-map-region" role="group" :aria-label="map.name + '地图'"
           :style="{ paddingTop: map.background.height / map.background.width * 100 + '%' }">
           <WikiImage class="travel-map-background" :src="asset(map.background.src)" mode="scaleToFill" />
-          <WikiLink v-for="pin in map.points" :key="pin.id" class="travel-pin" :class="{ 'is-selected': pin.id === selectedId, 'is-special': pin.unlockVisits === 8 }" :href="starseaIslandHref(pin.id)" inline
+          <WikiLink v-for="pin in map.points" :key="pin.id" class="travel-pin" :class="{ 'is-selected': pin.id === selectedId, 'is-special': !!pin.unlockVisits }" :href="starseaIslandHref(pin.id)" inline
             :style="{ left: pin.x * 100 + '%', top: pin.y * 100 + '%' }" :data-unlock-visits="pin.unlockVisits"
             :aria-current="pin.id === selectedId ? 'true' : undefined" @follow="selectIsland(pin.id)">
             <WikiImage class="travel-pin-icon" :src="asset(pin.icon)" mode="aspectFit" />
-            <text class="travel-pin-label">{{ pin.name }}</text>
+            <text class="travel-pin-label">{{ pin.unlockVisits ? '★' : '' }}{{ pin.name }}</text>
           </WikiLink>
         </view>
+        <p class="travel-region-name">{{ islandUnlockLegend }}</p>
       </view>
       <view class="travel-details">
-        <text class="sr-only" role="status">已选中{{ selected.name }}</text>
+        <text class="sr-only" role="status">已选中{{ selected.name }}，{{ unlockHint }}</text>
         <view v-if="map.encounters.length" class="travel-encounters" role="list" :aria-label="map.name + '可初次偶遇的友邻'">
           <view v-for="encounter in map.encounters" :key="encounter.neighborId" class="travel-encounter" role="listitem">
             <strong>{{ encounter.neighbor }}</strong>
@@ -104,6 +106,7 @@ onLoad(async options => {
             <header>
               <p class="travel-region-name">{{ map.name }}</p>
               <h2 class="travel-island-name">{{ selected.name }}</h2>
+              <p v-if="unlockHint" class="travel-region-name">{{ unlockHint }}</p>
             </header>
             <view class="travel-meta">
               <text v-if="selected.islandType" class="tag tag-xs tag-purple">{{ selected.islandType }}</text>

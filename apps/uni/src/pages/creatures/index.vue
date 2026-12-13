@@ -15,7 +15,7 @@ import {
   sortCreatures, type Creature, type CreatureSort,
 } from "../../shared/creatures";
 import CatalogCard from "../../components/CatalogCard.vue";
-import { loadListData } from "../../shared/data";
+import { catalogError, loadListData } from "../../shared/data";
 import FilterPills from "../../components/FilterPills.vue";
 import { gameClock } from "../../shared/home";
 import { isCollected } from "../../shared/journal";
@@ -23,7 +23,7 @@ import { creatureDetailUrl, pageOptions } from "../../shared/routes";
 
 const creatures = shallowRef<Creature[]>([]);
 const loading = ref(true);
-const error = ref(false);
+const error = ref("");
 const keyword = ref("");
 const draft = ref("");
 const nowOnly = ref(false);
@@ -77,8 +77,8 @@ function resetFilters() {
 
 async function load() {
   loading.value = true;
-  error.value = false;
-  await loadListData<Creature[]>("creatures").then(result => { creatures.value = result; }, () => { error.value = true; });
+  error.value = "";
+  await loadListData<Creature[]>("creatures").then(result => { creatures.value = result; }, reason => { error.value = catalogError(reason, "动物数据加载失败"); });
   loading.value = false;
 }
 
@@ -128,7 +128,7 @@ onLoad(options => {
 
     <view v-if="loading" class="status">正在读取动物图鉴…</view>
     <view v-else-if="error" class="status">
-      <text>动物数据加载失败</text>
+      <text>{{ error }}</text>
       <WikiButton class="status-retry btn btn-sm" @click="load">重试</WikiButton>
     </view>
     <view v-else-if="!visible.length" class="status">没有符合条件的动物</view>

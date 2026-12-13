@@ -6,6 +6,13 @@ const LIMIT = 30 * 1024 * 1024;
 const orderStorage = 'wiki-images-order-v1';
 const FILE = /^(?:(?:img|thumb)-[a-f0-9]{24}\.webp|[a-f0-9]{10}-\d{1,10}(?:_-?\d{1,20}_[a-f0-9]{16})?\.png)$/;
 let version = '';
+// filename() only admits ASSET_BASE. Keep this decision in memory for that origin only.
+let assetDomainDenied = false;
+
+function isDomainDenial(error: unknown) {
+  const message = String((error as { errMsg?: string } | null)?.errMsg ?? (error instanceof Error ? error.message : error));
+  return /\b(?:url|domain) (?:is )?not in (?:the )?(?:downloadFile )?domain list\b|\bdomain (?:is )?not allowed\b|不在(?:以下)?\s*(?:downloadFile\s*)?合法域名列表/i.test(message);
+}
 
 export function setImageVersion(hash: string) {
   version = /^[a-f0-9]{10}$/.test(hash) ? hash : '';
@@ -83,6 +90,7 @@ function openCache() {
     const { url, name } = job;
     // The component may have left the viewport while the directory was being scanned.
     if (!job.listeners.size || filename(url) !== name) return url;
+    if (assetDomainDenied) return '';
     const path = `${dir}/${name}`;
     const cached = sizes.get(name);
     if (cached) {
@@ -98,7 +106,11 @@ function openCache() {
         if (res.statusCode === 200 && res.tempFilePath) resolve(res.tempFilePath);
         else reject(new Error('Image unavailable'));
       },
-    }));
+    })).catch(error => {
+      if (isDomainDenial(error)) assetDomainDenied = true;
+      throw error;
+    });
+    if (assetDomainDenied) return '';
     const stat = fs.statSync(temp);
     if (Array.isArray(stat) || !stat.size || stat.size > LIMIT) throw new Error('Invalid image size');
     recordPerf('image.download', { bytes: stat.size, ms: Date.now() - start });
@@ -164,6 +176,10 @@ function enqueue(url: string, listener: Listener, priority: number) {
   const name = filename(url);
   if (!name || typeof wx === 'undefined' || !wx.getFileSystemManager || !wx.downloadFile) {
     listener(url);
+    return () => {};
+  }
+  if (assetDomainDenied) {
+    listener(''); // requestImage supplies the original image even for a thumbnail request.
     return () => {};
   }
   let job = jobs.get(name);

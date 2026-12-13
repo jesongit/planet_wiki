@@ -95,10 +95,10 @@ function once<T>(key: string, load: () => Promise<T>): Promise<T> {
   return request;
 }
 
-async function fetchManifest() {
+async function fetchManifest(query = "") {
   recordPerf("data:manifest-request");
   try {
-    const manifest = await fetchJson<Manifest>("/data/manifest.json");
+    const manifest = await fetchJson<Manifest>("/data/manifest.json" + query);
     if (!validManifest(manifest)) throw new Error("图鉴清单无效");
     latest = manifest;
     initThumbnails(manifest);
@@ -135,9 +135,9 @@ function download(m: Manifest, name: string) {
 }
 
 // Stage replacements in the background and publish the next snapshot for cold start.
-function refresh(current: Manifest) {
+function refresh(current: Manifest, query = "") {
   if (checking) return checking;
-  checking = fetchManifest().finally(() => { checking = undefined; });
+  checking = fetchManifest(query).finally(() => { checking = undefined; });
   void checking.then(next => stage(current, next)).catch(() => recordPerf("data:refresh-failed"));
   return checking;
 }
@@ -216,9 +216,32 @@ const groups: Partial<Record<DataKey, string>> = {
   cookingValue: "cooking",
 };
 
+// H5 的普通清单 URL 可能仍由旧版 Service Worker 提供。每组每版只强制检查一次。
+const rechecked = new Set<string>();
+function recoverManifest(group: string, source: Manifest, error: unknown) {
+  if (latest && latest.hash !== source.hash) return latest;
+  const key = `${group}:${source.hash}`;
+  if (checking) {
+    rechecked.add(key);
+    return checking.catch(() => undefined);
+  }
+  if (!(error instanceof Error && /^HTTP (404|410)\b/.test(error.message)) || rechecked.has(key)) return;
+  rechecked.add(key);
+  return refresh(source, cache ? "" : `?expired=${source.hash}`).catch(() => undefined);
+}
+
+class CatalogUpdated extends Error {
+  constructor() {
+    super(starter || cache ? "图鉴已更新，请重新打开小程序后再试" : "图鉴已更新，请重新打开页面或刷新后再试");
+  }
+}
+export function catalogError(error: unknown, fallback: string) {
+  return error instanceof CatalogUpdated ? error.message : fallback;
+}
+
 // A group can advance only before a caller has seen any of its data. Concurrent
 // requests for e.g. sets and index must both honor the first successful result.
-async function loadGroup<T>(group: string, select: (m: Manifest) => string, chunk = false): Promise<T> {
+async function loadGroup<T>(group: string, select: (m: Manifest) => string, options?: { chunk?: boolean; prefetch?: boolean }): Promise<T> {
   const current = await loadManifest();
   let source = versions.get(group) ?? current;
   if (starter && source === starter.manifest) {
@@ -229,7 +252,7 @@ async function loadGroup<T>(group: string, select: (m: Manifest) => string, chun
     if (live && !compatible(live)) {
       if (!versions.has(group)) source = live;
       else if (!starter.compressed[name] && live.fileHashes?.[name] !== source.fileHashes?.[name]) {
-        throw new Error('图鉴已更新，请重新打开小程序后再试');
+        throw new CatalogUpdated();
       }
     }
   }
@@ -238,16 +261,14 @@ async function loadGroup<T>(group: string, select: (m: Manifest) => string, chun
   try {
     data = await loadFile<T>(source, name);
   } catch (error) {
-    if (!cache) throw error;
-    const expired = latest?.hash === source.hash && error instanceof Error && /^HTTP (404|410)\b/.test(error.message);
-    const next = !latest || expired ? await refresh(current).catch(() => undefined) : latest;
+    const next = await recoverManifest(group, source, error);
     if (!next || next.hash === source.hash) throw error;
     const locked = versions.get(group);
-    if (locked === source || (chunk && !locked)) {
+    if (locked === source || (options?.chunk && !locked)) {
       // The old request may have failed before the new manifest arrived.
       if (!source.fileHashes?.[name] || source.fileHashes[name] !== next.fileHashes?.[name]) {
         recordPerf("data:version-locked", { group });
-        throw new Error("图鉴已更新，请重新打开小程序后再试", { cause: error });
+        throw new CatalogUpdated();
       }
     } else {
       source = locked ?? next;
@@ -256,24 +277,34 @@ async function loadGroup<T>(group: string, select: (m: Manifest) => string, chun
     data = await loadFile<T>(source, select(source));
   }
   const winner = versions.get(group);
-  if (winner && winner !== source) return loadFile<T>(winner, select(winner));
-  versions.set(group, source);
+  if (winner && winner !== source) {
+    // 回退到新版期间旧版可能先交付。原文件已下线时不能把新版结果交给旧版页面。
+    if (winner === current && winner.hash !== source.hash &&
+        (!winner.fileHashes?.[name] || winner.fileHashes[name] !== source.fileHashes?.[name])) {
+      throw new CatalogUpdated();
+    }
+    return loadFile<T>(winner, select(winner));
+  }
+  if (!options?.prefetch) versions.set(group, source);
   return data;
 }
 
+// 同一文件只还原一次。预取的旧版索引不能遮住切版后选中的新文件。
+const restored = new WeakMap<object, ReturnType<typeof restoreRecipes>>();
 export async function loadVersionedData<T>(key: DataKey, options?: { prefetch?: boolean }) {
   if (!options?.prefetch) recordPerf("data:open", { key });
-  if (key === 'cooking') return once<T>('recipes', async () => {
-    const data = await loadGroup<Parameters<typeof restoreRecipes>[0]>(key, m => m.files.cookingIndex ?? m.files.cooking);
-    return restoreRecipes(data) as T;
-  });
-  return loadGroup<T>(groups[key] ?? key, m => m.files[key]);
+  if (key === 'cooking') {
+    const data = await loadGroup<Parameters<typeof restoreRecipes>[0]>(key, m => m.files.cookingIndex ?? m.files.cooking, options);
+    if (!restored.has(data)) restored.set(data, restoreRecipes(data));
+    return restored.get(data) as T;
+  }
+  return loadGroup<T>(groups[key] ?? key, m => m.files[key], options);
 }
 
 export async function loadListData<T>(key: "creatures" | "neighbors", options?: { prefetch?: boolean }) {
   const index = `${key}Index` as const;
   if (!options?.prefetch) recordPerf("data:open", { key: index });
-  return loadGroup<T>(key, m => m.files[index] ?? m.files[key]);
+  return loadGroup<T>(key, m => m.files[index] ?? m.files[key], options);
 }
 
 export async function loadMarketCatalog<T>(): Promise<T> {
@@ -284,27 +315,24 @@ export async function loadMarketCatalog<T>(): Promise<T> {
   });
 }
 
-export async function loadCookingCalculator<T>() {
+export async function loadCookingCalculator<T>(options?: { prefetch?: boolean }) {
   const manifest = versions.get("cooking") ?? await loadManifest();
-  // 新 H5 可能短暂读到浏览器缓存的旧清单。旧精简表没有收购基价，单独更新整张计算表。
-  if (!starter && manifest.files.cookingCalculator && !manifest.cookingSplitPrices) {
-    return once<T>("cooking-split-prices", async () => {
-      const next = await fetchJson<Manifest>("/data/manifest.json?cookingSplitPrices=1");
-      if (!validManifest(next) || !next.cookingSplitPrices || !next.files.cookingCalculator) {
-        throw new Error("菜价数据正在更新，请稍后刷新重试");
-      }
-      return loadFile<T>(next, next.files.cookingCalculator);
-    });
-  }
   // 微信预览或旧缓存可能仍指向仅含收购价的版本。使用包内完整计算表，避免混算两版食材。
   const active = manifest === starter?.manifest ? latest ?? manifest : manifest;
   if (starter?.manifest.cookingSplitPrices && starter.manifest.files.cookingCalculator &&
       (active === starter.manifest || !active.cookingSplitPrices)) {
     return loadFile<T>(starter.manifest, starter.manifest.files.cookingCalculator);
   }
-  if (!manifest.files.cookingCalculator || (manifest === starter?.manifest && latest && !compatible(latest) && !latest.files.cookingCalculator)) return undefined;
-  recordPerf("data:open", { key: "cookingCalculator" });
-  return loadGroup<T>("cooking", m => m.files.cookingCalculator ?? "");
+  // 旧清单可能连精简表都没有。只刷新一次，始终使用同一张含成本和收购基价的表。
+  if (!active.cookingSplitPrices || !active.files.cookingCalculator) {
+    // 导航预取失败后，页面挂载也复用这次检查。计算表的网络失败仍可重试。
+    const next = await once("cooking-split-prices", () =>
+      fetchJson<Manifest>("/data/manifest.json?cookingSplitPrices=1").catch(() => undefined));
+    if (!validManifest(next) || !next.cookingSplitPrices || !next.files.cookingCalculator) return undefined;
+    return loadFile<T>(next, next.files.cookingCalculator);
+  }
+  if (!options?.prefetch) recordPerf("data:open", { key: "cookingCalculator" });
+  return loadGroup<T>("cooking", m => m.cookingSplitPrices ? m.files.cookingCalculator ?? "" : "", options);
 }
 
 export async function loadChunk<T>(kind: ChunkKind, chunkIndex: number) {
@@ -312,5 +340,5 @@ export async function loadChunk<T>(kind: ChunkKind, chunkIndex: number) {
     const name = manifest.files[`${kind}Chunks`][chunkIndex];
     if (!name) throw new RangeError(`未知数据分块 ${kind} ${chunkIndex}`);
     return name;
-  }, true);
+  }, { chunk: true });
 }

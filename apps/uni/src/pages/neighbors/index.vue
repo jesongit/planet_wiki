@@ -9,14 +9,14 @@ import WikiImage from "../../components/WikiImage.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
-import { loadListData } from "../../shared/data";
+import { catalogError, loadListData } from "../../shared/data";
 import type { Neighbor } from "../../shared/neighbors";
 import { pageOptions } from "../../shared/routes";
 import { facetMatches } from "../../shared/filters";
 import { matchesTerms, searchTerms } from "../../shared/search";
 
 const neighbors = shallowRef<Neighbor[]>();
-const failed = ref(false);
+const failed = ref("");
 const keyword = ref("");
 const filters = ref<Record<string, string>>({});
 const filterCards = computed(() => neighbors.value?.map(({ encounterArea }) => ({ encounterArea })) ?? []);
@@ -30,10 +30,10 @@ const visible = computed(() => {
 const { rendered } = useCatalogBatch("neighbors",
   () => visible.value, [keyword, filters]);
 function load() {
-  failed.value = false;
+  failed.value = "";
   loadListData<Neighbor[]>("neighbors").then(value => {
     neighbors.value = [...value].sort((a, b) => Number(Boolean(b.prefs.like.length)) - Number(Boolean(a.prefs.like.length)) || a.npcId - b.npcId);
-  }, () => { failed.value = true; });
+  }, reason => { failed.value = catalogError(reason, "友邻档案加载失败"); });
 }
 onLoad(options => {
   keyword.value = pageOptions(options).q ?? "";
@@ -45,7 +45,7 @@ onLoad(options => {
   <WikiShell active="/neighbors/">
     <h1 class="sr-only">友邻档案</h1>
     <CatalogFilters v-model:query="keyword" v-model:values="filters" kind="neighbors" :cards="filterCards" :total="filterCards.length" :shown="visible.length" />
-    <view v-if="failed" class="wiki-row"><text>友邻档案加载失败</text><WikiButton type="button" class="wiki-button" @click="load">重试</WikiButton></view>
+    <view v-if="failed" class="wiki-row"><text>{{ failed }}</text><WikiButton type="button" class="wiki-button" @click="load">重试</WikiButton></view>
     <text v-else-if="!neighbors" class="wiki-muted">正在读取友邻档案…</text>
     <view v-else class="grid grid-3 neighbors-grid">
       <article v-for="neighbor in rendered" :key="neighbor.npcId" class="card card-hover neighbor-card">

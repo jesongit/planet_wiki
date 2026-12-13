@@ -85,18 +85,27 @@ type ShopPageRow = {
 export async function listShopPage(db: D1Database, period: string, page: number, allowedIds: ReadonlySet<number>,
   candidateIds: number[],
 ): Promise<Omit<ShopPage, keyof PeriodInfo | "now">> {
-  // 目录顺序先确定商品页，详情查询只从当页商品的索引键读入记录。计数与详情使用同一个 SQLite 快照。
+  // 按目录、发布分别做索引探查，找到首个有效条目即停止。计数与详情共用一个快照。
+  const catalog = [...allowedIds];
+  const fullCatalog = candidateIds.length === catalog.length && catalog.every((id, index) => candidateIds[index] === id);
+  const matches = fullCatalog ? `SELECT ordinal, catalog_id FROM available` : `
+    SELECT key AS ordinal, value AS catalog_id FROM json_each(?)
+    WHERE value IN (SELECT catalog_id FROM available)`;
   const { results } = await db.prepare(`
-    WITH totals AS MATERIALIZED (
-      SELECT COUNT(DISTINCT p.id) AS total_posts, COUNT(DISTINCT i.catalog_id) AS total_items,
-        json_group_array(DISTINCT i.catalog_id) AS available
-      FROM market_posts p CROSS JOIN market_items i ON i.post_id = p.id
-      WHERE p.channel = 'shop' AND p.period = ? AND +i.catalog_id IN (SELECT value FROM json_each(?))
+    WITH available AS MATERIALIZED (
+      SELECT a.key AS ordinal, a.value AS catalog_id FROM json_each(?) a WHERE EXISTS (
+        SELECT 1 FROM market_items i CROSS JOIN market_posts p ON p.id = i.post_id
+        WHERE i.catalog_id = a.value AND p.channel = 'shop' AND p.period = ?
+      )
     ),
-    matches AS MATERIALIZED (
-      SELECT key AS ordinal, value AS catalog_id FROM json_each(?)
-      WHERE value IN (SELECT value FROM totals, json_each(totals.available))
+    totals AS MATERIALIZED (
+      SELECT COUNT(*) AS total_posts, (SELECT COUNT(*) FROM available) AS total_items
+      FROM market_posts p WHERE p.channel = 'shop' AND p.period = ? AND EXISTS (
+        SELECT 1 FROM market_items i WHERE i.post_id = p.id
+          AND +i.catalog_id IN (SELECT catalog_id FROM available)
+      )
     ),
+    matches AS MATERIALIZED (${matches}),
     meta AS MATERIALIZED (
       SELECT matched_items, total_items, total_posts,
         MAX(1, MIN(?, (matched_items + ${SHOP_PAGE_SIZE - 1}) / ${SHOP_PAGE_SIZE})) AS page
@@ -117,7 +126,7 @@ export async function listShopPage(db: D1Database, period: string, page: number,
     )
     SELECT meta.*, ranked.* FROM meta LEFT JOIN ranked ON position <= ${SHOP_PUBLIC_LIMIT}
     ORDER BY updated_at DESC, id DESC, catalog_id
-  `).bind(period, JSON.stringify([...allowedIds]), JSON.stringify(candidateIds), page, period).all<ShopPageRow>();
+  `).bind(JSON.stringify(catalog), period, period, ...(fullCatalog ? [] : [JSON.stringify(candidateIds)]), page, period).all<ShopPageRow>();
   const [meta] = results;
   const rows = results.filter((row) => row.id !== null);
   const ordinals = new Map(rows.map(({ ordinal, catalog_id }) => [ordinal, catalog_id]));

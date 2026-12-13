@@ -2,7 +2,7 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import GuideSwitcher from "@/components/GuideSwitcher.astro";
 import IslandResourceTags from "@/components/IslandResourceTags.astro";
-import { islandResourceGroups, starseaIslandHref, starseaListPath } from "@/lib/starsea-travel";
+import { islandResourceGroups, islandUnlockHint, islandUnlockLegend, starseaIslandHref, starseaListPath } from "@/lib/starsea-travel";
 import { asset, load } from "@/lib/wiki";
 
 const islands = new Map(load("world").islands.map((island) => [island.id, island]));
@@ -40,15 +40,16 @@ const firstIsland = maps[0]?.points[0]?.id;
             <img class="travel-map-background" src={asset(background.src)} alt="" loading={id === firstMap ? "eager" : "lazy"}
               decoding="async" width={background.width} height={background.height} />
             {points.map(({ id, name, x, y, icon, unlockVisits }) => (
-              <a class="travel-pin" href={starseaIslandHref(id)} data-travel-select={id} data-unlock-visits={unlockVisits}
+              <a class:list={["travel-pin", { "is-special": !!unlockVisits }]} href={starseaIslandHref(id)} data-travel-select={id} data-unlock-visits={unlockVisits}
                 aria-current={id === firstIsland ? "true" : undefined}
                 style={{ "--pin-x": `${x * 100}%`, "--pin-y": `${y * 100}%` }}>
                 <img src={asset(icon)} width="42" height="42" alt="" loading="lazy" decoding="async" />
-                <span>{name}</span>
+                <span>{unlockVisits ? '★' : ''}{name}</span>
               </a>
             ))}
           </div>
         ))}
+        <p class="travel-region-name">{islandUnlockLegend}</p>
       </section>
 
       <div class="travel-details">
@@ -65,7 +66,8 @@ const firstIsland = maps[0]?.points[0]?.id;
           </ul>
         ))}
         <section class="travel-island-card" aria-label="选中岛屿" tabindex="0">
-          {maps.flatMap(({ id: region, name: regionName, points }) => points.map(({ id, name, themeRaw }) => {
+          {maps.flatMap(({ id: region, name: regionName, points }) => points.map(({ id, name, themeRaw, unlockVisits }) => {
+            const unlockHint = islandUnlockHint(unlockVisits);
             const resource = resources.get(id);
             const islandType = islandTypes[id];
             const availableGroups = islandResourceGroups.filter(([group]) => resource?.[group]?.length);
@@ -74,6 +76,7 @@ const firstIsland = maps[0]?.points[0]?.id;
                 <header class="travel-detail-head">
                   <p class="travel-region-name">{regionName}</p>
                   <h2>{name}</h2>
+                  {unlockHint && <p class="travel-region-name" data-unlock-hint>{unlockHint}</p>}
                 </header>
                 <div class="travel-meta">
                   {islandType && <span class="tag tag-xs tag-purple">{islandType}</span>}
@@ -124,7 +127,7 @@ const firstIsland = maps[0]?.points[0]?.id;
         if (`island-${link.dataset.travelSelect}` === detail.id) link.setAttribute("aria-current", "true");
         else link.removeAttribute("aria-current");
       }
-      status.textContent = `已选中${detail.dataset.islandName}`;
+      status.textContent = [`已选中${detail.dataset.islandName}`, detail.querySelector("[data-unlock-hint]")?.textContent].filter(Boolean).join("，");
     }
 
     function selectIsland(detail: HTMLElement) {
@@ -181,7 +184,7 @@ const firstIsland = maps[0]?.points[0]?.id;
     display: grid; place-items: center; width: var(--icon-size); height: var(--icon-size);
     border-radius: 50%; color: #fff; text-decoration: none;
   }
-  .travel-pin[data-unlock-visits="8"] { color: #ffd35e; }
+  .travel-pin.is-special { color: #ffd35e; }
   .travel-pin[aria-current="true"]::after {
     content: ""; position: absolute; inset: -3px; pointer-events: none;
     border: 2px solid #ff5360; border-radius: 50%; box-shadow: 0 0 0 1px #15233d;

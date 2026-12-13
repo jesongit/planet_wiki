@@ -158,15 +158,11 @@ export async function checkRateLimit(db: D1Database, ip: string, now = Date.now(
   const bucket = Math.floor(now / RATE_LIMIT_WINDOW_MS);
   const expiresAt = (bucket + 1) * RATE_LIMIT_WINDOW_MS;
   const key = `${await sha256Hex(`ip:${ip}`)}:${bucket}`;
-  await db
-    .prepare(
-      `INSERT INTO rate_limits(key, count, expires_at) VALUES(?, 1, ?)
-       ON CONFLICT(key) DO UPDATE SET count = count + 1`,
-    )
-    .bind(key, expiresAt)
-    .run();
-  const res = await db.prepare(`SELECT count FROM rate_limits WHERE key = ?`).bind(key).first<{ count: number }>();
-  const count = res?.count ?? 0;
+  const row = await db.prepare(`INSERT INTO rate_limits(key, count, expires_at) VALUES(?, 1, ?)
+    ON CONFLICT(key) DO UPDATE SET count = count + 1 RETURNING count`)
+    .bind(key, expiresAt).first<{ count: number }>();
+  if (!row) throw new Error("D1 rate limit counter unavailable");
+  const { count } = row;
   return { allowed: count <= RATE_LIMIT_MAX, count, retryAfterSec: Math.max(1, Math.ceil((expiresAt - now) / 1000)) };
 }
 

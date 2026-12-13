@@ -6,18 +6,18 @@ import "./styles/h5.css";
 import './shared/pwa';
 import { notFoundPage, onWebNavigate, stage3Routes, toLegacyUrl, webLocation } from "./shared/routes";
 import { webEntry } from './shared/web-entry';
-import { loadCookingCalculator, loadListData, loadMarketCatalog, loadVersionedData } from './shared/data';
+import { loadCookingCalculator, loadListData, loadVersionedData } from './shared/data';
+import { warmMarketCatalog } from './shared/market-warmup';
 import { consignmentIndex, fetchShopPage, marketList, shopFiltersFromOptions } from './shared/market-api';
 
 onWebNavigate(href => {
   const { pathname: path, hash, searchParams } = new URL(href, location.origin);
   if (path === '/mutual/') {
     const tab = hash.slice(1) || searchParams.get('market-tab');
+    warmMarketCatalog(tab);
     if (tab === 'consignments') {
-      void loadVersionedData('consignmentCatalog', { prefetch: true }).catch(() => {});
       void consignmentIndex().catch(() => {});
     } else {
-      void loadMarketCatalog().catch(() => {});
       const request = tab === 'shop'
         ? fetchShopPage({ ...shopFiltersFromOptions(Object.fromEntries(searchParams)), reuse: true })
         : marketList('crops', false, true);
@@ -26,7 +26,7 @@ onWebNavigate(href => {
     return;
   }
   for (const key of webEntry(path)?.keys ?? []) {
-    const request = key === 'cookingCalculator' ? loadCookingCalculator()
+    const request = key === 'cookingCalculator' ? loadCookingCalculator({ prefetch: true })
       : key === 'creaturesIndex' ? loadListData('creatures', { prefetch: true })
       : key === 'neighborsIndex' ? loadListData('neighbors', { prefetch: true })
       : loadVersionedData(key, { prefetch: true });

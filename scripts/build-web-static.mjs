@@ -113,7 +113,7 @@ function shell(page, release, resources) {
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="wiki-release" content="${release}">
   <link rel="manifest" href="/app.webmanifest">
-  <link rel="apple-touch-icon" href="/assets/pwa/starnote-180.png">
+  <link rel="apple-touch-icon" href="/assets/pwa/site-logo-180.png">
   <meta name="theme-color" content="#126365">
   <link rel="preload" as="fetch" href="/data/manifest.json" crossorigin="anonymous">
   ${page.metadata}

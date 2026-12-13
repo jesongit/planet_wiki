@@ -194,6 +194,11 @@ const initialLoading = computed(() => {
   // #endif
 });
 const remaining = computed(() => period.value ? Math.max(0, Math.ceil((Date.parse(period.value.resetAt) - now.value) / 1000)) : 0);
+const shortCountdown = computed(() => {
+  const seconds = remaining.value;
+  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+    .map(value => String(value).padStart(2, "0")).join(":");
+});
 const countdown = computed(() => {
   const seconds = remaining.value;
   return `${Math.floor(seconds / 3600)} 小时 ${Math.floor(seconds / 60) % 60} 分 ${seconds % 60} 秒`;
@@ -436,7 +441,7 @@ function sharePersonalMarket() {
           </view>
           <view v-if="period" class="detail-text"
             :title="crops ? '每日 06:00、12:00、20:00 换价' : '每日 06:00 换新'">
-            <text class="tag tag-blue">剩余{{ countdown }}后清空</text>
+            <text class="tag tag-blue"><text class="countdown-long">剩余{{ countdown }}后清空</text><text class="countdown-short">{{ shortCountdown }} 后清空</text></text>
           </view>
           <view class="market-hero-actions">
             <WikiLink v-if="!crops" class="btn-storybook" href="/shop/">商店图鉴</WikiLink>
@@ -555,31 +560,16 @@ function sharePersonalMarket() {
 </template>
 
 <style scoped>
-.market-hero { padding: 6px clamp(10px, 2vw, 18px); margin-bottom: 0; }
-.market-hero .section-head {
-  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; margin: 0;
-}
-.market-hero .section-title-group { gap: 3px 7px; }
-.market-hero .detail-text { margin: 0; font-size: 13px; line-height: 1.35; }
-.market-hero-actions, .market-toolbar, .market-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.market-hero-actions { grid-column: 3; }
-.market-hero-actions .btn-storybook { height: 32px; padding-inline: 10px; white-space: nowrap; }
-.market-hero ~ .wiki-section { margin-top: 10px; }
+.market-toolbar, .market-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .market-empty { padding: 26px; text-align: center; }
 .market-toolbar { margin-bottom: 10px; }
 .market-toolbar .market-search { flex: 1 1 185px; max-width: 360px; }
 .market-more { display: flex; justify-content: center; margin-top: 12px; }
 .market-error { color: var(--coral-ink); font-weight: 700; }
-@media (max-width: 760px) {
-  .market-hero .section-head { grid-template-columns: minmax(0, 1fr) auto; }
-  .market-hero .section-title-group { grid-column: 1 / -1; }
-  .market-hero .detail-text { grid-area: 2 / 1; }
-  .market-hero-actions { grid-area: 2 / 2; }
-  .market-hero-actions .btn-storybook { padding-inline: 7px; font-size: 12px; }
-}
-@media (max-width: 520px) {
-  .market-hero .detail-text { grid-area: 2 / 1 / 3 / -1; }
-  .market-hero-actions { grid-area: 3 / 1 / 4 / -1; justify-content: flex-end; }
+.countdown-short { display: none; }
+@media (max-width: 420px) {
+  .countdown-long { display: none; }
+  .countdown-short { display: inline; }
 }
   .market-personal-list { max-height: 50vh; overflow-y: auto; margin: 0; }
   .market-personal-list .market-crop-row { grid-template-columns: minmax(0, 1fr) auto; }

@@ -51,10 +51,15 @@ if (guide) {
           entry.append(`${name} ×${qty}`);
           return entry;
         });
-        const acquisitionEntries = acquisitions.map(({ name, qty, source }) => {
+        const acquisitionEntries = acquisitions.map(({ name, qty, source, recipeHref }) => {
           const entry = document.createElement("span");
           entry.className = "design-acquisition-entry";
-          entry.textContent = `${name} ×${qty} · ${source}`;
+          if (recipeHref) {
+            const link = document.createElement("a");
+            link.href = recipeHref;
+            link.textContent = "查看菜谱";
+            entry.append(`${name} · ${source} ×${qty} · `, link);
+          } else entry.textContent = `${name} ×${qty} · ${source}`;
           return entry;
         });
         total.replaceChildren(...materialEntries, ...acquisitionEntries);
@@ -92,7 +97,7 @@ if (guide) {
         updateMaterials();
       }
       const combo = createCombobox({
-        label, placeholder, maxResults: options.length, minPopupWidth: 310,
+        label, placeholder, loadMore: true, minPopupWidth: 310,
         items: sortedOptions.map((id) => ({ value: id, label: items[id].name, icon: items[id].icon })),
         renderOptionDetail: ({ value: id }) => {
           const { shopPrice } = items[id];

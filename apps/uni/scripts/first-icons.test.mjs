@@ -72,9 +72,20 @@ test('本地 H5 数据首批 12 道菜、默认食材与常用图鉴均命中', 
   for (const set of ['appearanceSets', 'furnitureSets'].flatMap(key => data(key).slice(0, 12))) {
     const src = asset(set.icon || set.iconBig);
     const seen = [];
-    bindImage({ properties: { ahc: 'set-cover-img' } }, { src, loading: 'lazy' }, value => seen.push(value)).stop();
-    assert.ok(firstIconFor(src));
-    assert.deepEqual(seen, [firstIconFor(src)]);
+    let enter;
+    const scope = { properties: { ahc: 'set-cover-img' }, createIntersectionObserver() {
+      return { relativeToViewport() { return this; }, observe(_, cb) { enter = cb; }, disconnect() {} };
+    } };
+    const binding = bindImage(scope, { src, loading: 'lazy' }, value => seen.push(value));
+    const placeholder = firstIconFor(src);
+    assert.ok(placeholder);
+    assert.deepEqual(seen, [placeholder]);
+    enter({ intersectionRatio: 1 });
+    assert.deepEqual(seen, [placeholder, src]);
+    assert.equal(binding.handleError(), true);
+    assert.deepEqual(seen, [placeholder, src, placeholder]);
+    assert.equal(binding.handleError(), false);
+    binding.stop();
   }
   for (const recipe of fullCalculatorRows(data('cooking'), data('cookingValue')).slice(0, 12)) {
     check(recipe.icon);

@@ -31,6 +31,7 @@ export function bindImage(scope: ImageScope | undefined, props: {
   let cancel: (() => void) | undefined;
   let stopped = false;
   const local = localIcon(scope, original);
+  const cover = String(scope?.properties?.ahc ?? '').split(/\s+/).includes('set-cover-img');
   let requested = local ?? original;
   let shown: string | undefined;
   function visible(inside: boolean) {
@@ -39,7 +40,7 @@ export function bindImage(scope: ImageScope | undefined, props: {
       cancel?.();
       cancel = undefined;
     } else if (!cancel) {
-      requested = isIcon(scope) ? thumbnailFor(original) : original;
+      requested = !cover && isIcon(scope) ? thumbnailFor(original) : original;
       cancel = requestImage(requested, src => {
         shown = src;
         observer?.disconnect();
@@ -47,11 +48,11 @@ export function bindImage(scope: ImageScope | undefined, props: {
       }, props.fetchpriority, original);
     }
   }
-  // 包内资源直接交给原生 image，跳过可见性监听和下载队列。
-  shown = local;
+  // 套组的包内小图仅占位，进入视口后换成完整封面。普通图标仍只读包内文件。
+  shown = cover ? undefined : local;
   display(local);
-  if (!local && props.loading !== 'lazy') visible(true);
-  else if (!local && original) {
+  if (!shown && props.loading !== 'lazy') visible(true);
+  else if (!shown && original) {
     try {
       observer = scope!.createIntersectionObserver!({ thresholds: [0, 0.001] });
       observer.relativeToViewport({ top: 80, bottom: 240 })
@@ -71,7 +72,13 @@ export function bindImage(scope: ImageScope | undefined, props: {
     },
     handleError() {
       if (!shown || stopped) return true;
-      if (shown === original) return false;
+      if (shown === original) {
+        if (!cover || !local) return false;
+        shown = local;
+        display(local);
+        return true;
+      }
+      if (shown === local && cover) return false;
       if (requested && shown !== requested) invalidateImage(shown);
       recordPerf('image.decodeFallback');
       shown = original;

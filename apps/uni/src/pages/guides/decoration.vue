@@ -172,7 +172,10 @@ onLoad(async options => {
                     <span v-for="material in list.materials" :key="material.id" class="design-material-entry">
                       <WikiImage loading="lazy" class="material-image" v-if="material.icon" :src="asset(material.icon)" alt="" />{{ material.name }} ×{{ material.qty }}
                     </span>
-                    <span v-for="item in list.acquisitions" :key="item.name" class="design-acquisition-entry">{{ item.name }} ×{{ item.qty }} · {{ item.source }}</span>
+                    <span v-for="item in list.acquisitions" :key="item.name" class="design-acquisition-entry">
+                      <template v-if="item.recipeHref">{{ item.name }} · {{ item.source }} ×{{ item.qty }} · <WikiLink :href="item.recipeHref">查看菜谱</WikiLink></template>
+                      <template v-else>{{ item.name }} ×{{ item.qty }} · {{ item.source }}</template>
+                    </span>
                     <span v-if="!list.materials.length && !list.acquisitions.length">—</span>
                   </view>
                 </div>

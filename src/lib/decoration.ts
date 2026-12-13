@@ -7,6 +7,7 @@ export interface DesignItem {
   id: number;
   name: string;
   craftable: boolean;
+  recipeId?: number;
   sources: string[];
   icon?: string;
   themeTags?: string[];
@@ -99,7 +100,7 @@ export function loadDecorationGuide() {
       if (daily) sources.add("格连商店 · 每日刷新货架");
     }
     return items[id] = {
-      id, name, craftable, sources: [...sources],
+      id, name, craftable, recipeId: recipe?.id, sources: [...sources],
       themeTags: item && [...new Set([
         ...(item.furnitureDetails?.defaultColorTags ?? []),
         ...furnitureMaterialTags(item.furnitureDetails),

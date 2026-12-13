@@ -14,6 +14,32 @@ const publicResponse = response => response.status === 200 && !response.redirect
   !/no-store|private/i.test(response.headers.get('cache-control') || '') &&
   !/cookie|authorization|\*/i.test(response.headers.get('vary') || '');
 
+// Stop at the release tag even if the server is still streaming the body.
+async function releaseTag(response) {
+  if (!response.body) return;
+  const reader = response.clone().body.getReader();
+  const decoder = new TextDecoder();
+  let remaining = 8192, head = '';
+  try {
+    while (remaining > 0) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      head += decoder.decode(value.subarray(0, remaining), { stream: true });
+      remaining -= value.byteLength;
+      const tag = head.match(/<meta name="wiki-release" content="[^"]*">/);
+      if (tag || head.includes('</head>')) return tag?.[0];
+    }
+  } finally {
+    // Waiting for the cloned branch to cancel would also wait for the original.
+    void reader.cancel().catch(() => {});
+  }
+}
+
+async function matchesHash(response, expected) {
+  const hash = await crypto.subtle.digest('SHA-256', await response.arrayBuffer());
+  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('') === expected;
+}
+
 async function install() {
   const cache = await caches.open(current);
   const paths = Object.keys(CONFIG.hashes);
@@ -24,11 +50,9 @@ async function install() {
       if (!publicResponse(response)) throw Error(`Unavailable core asset ${path}`);
       // Pages may inject analytics into HTML. Check its release marker instead.
       if (path === '/') {
-        if (!(await response.clone().text()).includes(marker)) throw Error('Inconsistent shell');
-      } else {
-        const hash = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
-        const hex = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
-        if (hex !== CONFIG.hashes[path]) throw Error(`Inconsistent core asset ${path}`);
+        if (await releaseTag(response) !== marker) throw Error('Inconsistent shell');
+      } else if (!await matchesHash(response.clone(), CONFIG.hashes[path])) {
+        throw Error(`Inconsistent core asset ${path}`);
       }
       await cache.put(path, response);
     }
@@ -56,6 +80,7 @@ function kind(url) {
   const { origin, pathname, search } = new URL(url);
   if (origin !== self.location.origin || search) return;
   if (Object.hasOwn(CONFIG.hashes, pathname)) return 'core';
+  if (Object.hasOwn(CONFIG.lazy, pathname)) return 'code';
   if (data.has(pathname)) return 'data';
   if (/^\/(assets|first-icons|thumbnails)\/[\w%./-]+\.(png|jpe?g|webp|gif|svg|avif)$/i.test(pathname)) return 'image';
 }
@@ -80,6 +105,12 @@ async function asset(url, type, extend) {
   const response = await fetch(url, { credentials: 'omit' });
   const mime = response.headers.get('content-type') || '';
   if (publicResponse(response)) {
+    if (type === 'code') {
+      extend((async () => {
+        const copy = response.clone();
+        if (await matchesHash(copy.clone(), CONFIG.lazy[new URL(url).pathname])) await cache.put(url, copy);
+      })().catch(() => {}));
+    }
     if (type === 'image' && mime.startsWith('image/')) extend(saveImage(cache, url, response.clone()));
     if (type === 'data' && mime.includes('application/json')) extend(cache.put(url, response.clone()).catch(() => {}));
   }
@@ -91,7 +122,8 @@ self.addEventListener('message', event => {
   // On first install the initial requests predate clients.claim(). Re-fetch only
   // public, already requested files, never copying request credentials or headers.
   if (Array.isArray(event.data?.warm)) event.waitUntil((async () => {
-    const queue = event.data.warm.filter(url => ['image', 'data'].includes(kind(url))).slice(0, imageLimit + data.size);
+    const queue = event.data.warm.filter(url => ['image', 'data', 'code'].includes(kind(url)))
+      .slice(0, imageLimit + data.size + Object.keys(CONFIG.lazy).length);
     async function warm() {
       while (queue.length) {
         const url = queue.shift();
@@ -110,19 +142,19 @@ function offline() {
 }
 
 async function navigate(request, path) {
-  const required = CONFIG.routes[path];
+  const required = CONFIG.dependencies[CONFIG.routes[path]];
   try {
     const response = await fetch(request);
     if (!publicResponse(response) || !response.headers.get('content-type')?.includes('text/html')) return response;
     // Check every H5 document, including the online-only market and query links.
     // Keep the browser's original location but never store navigation responses.
-    const html = await response.clone().text();
-    if (!html.includes('name="wiki-release"') || html.includes(marker)) return response;
+    const tag = await releaseTag(response);
+    if (!tag || tag === marker) return response;
     return await caches.match('/', { cacheName: current }) || response;
   } catch {
     if (!required) return offline();
     const cache = await caches.open(current);
-    for (const file of required) if (!await cache.match(file)) return offline();
+    if (!(await Promise.all(required.map(file => cache.match(file)))).every(Boolean)) return offline();
     // uni-app resolves the canonical route from location, including SPA visits.
     return await cache.match('/') || offline();
   }

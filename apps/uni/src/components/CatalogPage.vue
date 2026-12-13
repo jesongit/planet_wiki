@@ -18,7 +18,7 @@ import {
   catalogCategory, catalogFacets, catalogOrder, catalogTags, catalogTitles,
   type CatalogItem, type CatalogKind,
 } from "../shared/catalog";
-import { loadVersionedData } from "../shared/data";
+import { catalogError, loadVersionedData } from "../shared/data";
 import { isCollected } from "../shared/journal";
 import { scrollToAnchor } from "../shared/links";
 import { facetMatches } from "../shared/filters";
@@ -31,7 +31,7 @@ const title = catalogTitles[kind];
 const baseHref = `/${kind}/`;
 const setsHref = baseHref + "sets/";
 const items = shallowRef<CatalogItem[]>();
-const failed = ref(false);
+const failed = ref("");
 const page = ref<CatalogPage>(options.page === "all" ? "all" : Math.max(1, Number(options.page) || 1));
 const keyword = ref(options.q ?? "");
 const facetKeys = kind === "furniture" ? pillDimensions.furniture : ["category", "quality", "group"];
@@ -89,9 +89,9 @@ function pageHref(next: CatalogPage) {
 }
 
 async function load() {
-  failed.value = false;
+  failed.value = "";
   await loadVersionedData<CatalogItem[]>(kind === "furniture" ? "furnitureIndex" : "appearanceIndex").then(
-    rows => { items.value = [...rows].sort(catalogOrder); }, () => { failed.value = true; },
+    rows => { items.value = [...rows].sort(catalogOrder); }, error => { failed.value = catalogError(error, "图鉴加载失败"); },
   );
   const focus = Number(options.focus ?? /^item-(\d+)$/.exec(options.anchor ?? "")?.[1]);
   if (!focus || !items.value) return;
@@ -126,7 +126,7 @@ load();
         </template>
         <WikiPager v-if="!mobile && currentPage !== 'all'" :page="currentPage" :pages="pageCount" :total="matching.length" :href="pageHref" top />
       </CatalogFilters>
-      <view v-if="failed" class="wiki-row"><text>图鉴加载失败</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
+      <view v-if="failed" class="wiki-row"><text>{{ failed }}</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
       <text v-else-if="!items" class="wiki-muted">正在读取图鉴…</text>
       <template v-else>
         <view v-if="!matching.length" class="wiki-muted">没有符合条件的条目</view>

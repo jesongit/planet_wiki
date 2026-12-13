@@ -38,7 +38,9 @@ export type Journal = {
   creatureStars: Record<string, CreatureStar | 0>;
   cookingStars: Record<string, CookingStar | 0>;
 };
-export type JournalBackup = Omit<Journal, "craftBag"> & { version: number; dataVersion?: string };
+// 仅在导入期间保留原版本，避免迁移补出的空表参与合并或进入导出格式。
+const sourceVersion = Symbol('sourceVersion');
+export type JournalBackup = Omit<Journal, "craftBag"> & { version: number; dataVersion?: string; [sourceVersion]?: number };
 
 function mergeStars<Level extends number>(ids: string[], incomingIds: string[], current: Record<string, Level>, incoming: Record<string, Level>) {
   const incomingMarked = new Set(incomingIds);
@@ -58,6 +60,7 @@ export function activeCollections(value: unknown): unknown {
 }
 
 export function mergeJournalBackup(current: Journal, backup: JournalBackup): JournalBackup {
+  const version = backup[sourceVersion] ?? backup.version;
   const kinds = new Set([...Object.keys(current.collected), ...Object.keys(backup.collected)]);
   const collected = Object.fromEntries([...kinds].map(kind => [kind, [...new Set([
     ...(current.collected[kind] ?? []),
@@ -68,8 +71,8 @@ export function mergeJournalBackup(current: Journal, backup: JournalBackup): Jou
     version: backup.version,
     dataVersion: backup.dataVersion,
     collected,
-    creatureStars: mergeStars(collected.creatures ?? [], backup.collected.creatures ?? [], current.creatureStars, backup.creatureStars),
-    cookingStars: mergeStars(collected.cooking ?? [], backup.collected.cooking ?? [], current.cookingStars, backup.cookingStars),
+    creatureStars: mergeStars(collected.creatures ?? [], version >= CREATURE_STARS_JOURNAL_VERSION ? backup.collected.creatures ?? [] : [], current.creatureStars, backup.creatureStars),
+    cookingStars: mergeStars(collected.cooking ?? [], version >= JOURNAL_VERSION ? backup.collected.cooking ?? [] : [], current.cookingStars, backup.cookingStars),
   };
 }
 
@@ -114,7 +117,9 @@ function validateBackup(data: unknown): JournalBackup {
     || (dataVersion !== undefined && typeof dataVersion !== "string")) {
     throw new BackupError("备份格式有误或内容不完整");
   }
-  return { version: JOURNAL_VERSION, dataVersion, collected, creatureStars, cookingStars };
+  const migrated = { version: JOURNAL_VERSION, dataVersion, collected, creatureStars, cookingStars };
+  if (version !== JOURNAL_VERSION) Object.defineProperty(migrated, sourceVersion, { value: version });
+  return migrated;
 }
 
 const IMPORT_PREFIX = `${IMPORT_ORIGIN}?import=`;

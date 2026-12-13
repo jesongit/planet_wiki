@@ -17,7 +17,7 @@ import WikiPager from "../../components/WikiPager.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
 import { type CookingData, type Recipe } from "../../shared/cooking";
-import { loadVersionedData } from "../../shared/data";
+import { catalogError, loadVersionedData } from "../../shared/data";
 import { isCollected, state } from "../../shared/journal";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";
@@ -25,7 +25,7 @@ import { facetMatches } from "../../shared/filters";
 import { matchesTerms, searchTerms } from "../../shared/search";
 
 const data = shallowRef<CookingData>();
-const failed = ref(false);
+const failed = ref("");
 const keyword = ref("");
 const filters = ref<Record<string, string>>({});
 let anchor = "";
@@ -82,8 +82,8 @@ const foods = computed(() => [...data.value?.otherFoods ?? []].sort((a, b) => b.
 const dishStyles = (recipe: Recipe) => recipe.dishTags?.join("、") || recipe.category;
 
 async function load() {
-  failed.value = false;
-  await loadVersionedData<CookingData>("cooking").then(value => { data.value = value; }, () => { failed.value = true; });
+  failed.value = "";
+  await loadVersionedData<CookingData>("cooking").then(value => { data.value = value; }, reason => { failed.value = catalogError(reason, "菜谱加载失败"); });
   const index = visible.value.findIndex(recipe => "recipe-" + recipe.id === anchor);
   if (index !== -1) {
     open.value = visible.value[index].id;
@@ -128,7 +128,7 @@ onLoad(options => {
           </view>
         </view>
       </view>
-      <view v-if="failed" class="wiki-row"><text>菜谱加载失败</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
+      <view v-if="failed" class="wiki-row"><text>{{ failed }}</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
       <text v-else-if="!data" class="wiki-muted">正在读取菜谱…</text>
       <template v-else>
         <view class="grid compact-grid cooking-grid">

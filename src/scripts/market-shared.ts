@@ -829,6 +829,8 @@ export function createCombobox(params: {
   items: ComboOption[];
   nameOnly?: boolean;
   maxResults?: number;
+  /** 开启后 maxResults 为每批数量，触底或方向键越界时继续追加。 */
+  loadMore?: boolean;
   minPopupWidth?: number;
   renderOptionDetail?: (item: ComboOption) => HTMLElement | null;
   onSelect?: (value: number | undefined) => void;
@@ -838,6 +840,7 @@ export function createCombobox(params: {
   let current: number | undefined;
   let visible: ComboOption[] = [];
   let renderedQuery: string | undefined;
+  let appendNext: (() => void) | undefined;
   let active = -1;
 
   const root = el("div", "market-combo");
@@ -868,6 +871,11 @@ export function createCombobox(params: {
     list.hidden = true;
     input.setAttribute("aria-expanded", "false");
     list.querySelector(".is-active")?.classList.remove("is-active");
+    if (params.loadMore && visible.length > maxResults) {
+      renderedQuery = undefined;
+      appendNext = undefined;
+      list.replaceChildren();
+    }
     active = -1;
   };
   const render = () => {
@@ -877,34 +885,38 @@ export function createCombobox(params: {
     if (query === renderedQuery) return;
     renderedQuery = query;
     visible = [];
-    for (const item of items) {
-      if (visible.length >= maxResults) break;
-      if (!query || matches(item.label, item.keywords?.toLowerCase(), item.value)) visible.push(item);
-    }
-    const results = document.createDocumentFragment();
     active = -1;
-    if (!visible.length) {
-      list.replaceChildren(el("div", "market-combo-empty", "没有匹配的结果"));
-      return;
-    }
+    let cursor = 0;
     let lastGroup: string | undefined;
-    for (const item of visible) {
-      if (item.group && !query && item.group !== lastGroup) {
-        lastGroup = item.group;
-        results.append(el("div", "market-combo-group", item.group));
+    const appendBatch = () => {
+      const results = document.createDocumentFragment();
+      const limit = visible.length + maxResults;
+      while (cursor < items.length && visible.length < limit) {
+        const item = items[cursor++];
+        if (query && !matches(item.label, item.keywords?.toLowerCase(), item.value)) continue;
+        visible.push(item);
+        if (item.group && !query && item.group !== lastGroup) {
+          lastGroup = item.group;
+          results.append(el("div", "market-combo-group", item.group));
+        }
+        const option = el("button", "market-combo-option");
+        option.type = "button";
+        option.setAttribute("role", "option");
+        option.dataset.value = String(item.value);
+        const icon = createMarketItemIcon(item.icon, item.iconTier ?? item.qualityRank, "market-icon");
+        if (icon) option.append(icon);
+        option.append(el("span", undefined, item.label));
+        const detail = params.renderOptionDetail?.(item);
+        if (detail) option.append(detail);
+        results.append(option);
       }
-      const option = el("button", "market-combo-option");
-      option.type = "button";
-      option.setAttribute("role", "option");
-      option.dataset.value = String(item.value);
-      const icon = createMarketItemIcon(item.icon, item.iconTier ?? item.qualityRank, "market-icon");
-      if (icon) option.append(icon);
-      option.append(el("span", undefined, item.label));
-      const detail = params.renderOptionDetail?.(item);
-      if (detail) option.append(detail);
-      results.append(option);
-    }
-    list.replaceChildren(results);
+      list.append(results);
+      appendNext = params.loadMore && cursor < items.length ? appendBatch : undefined;
+    };
+    list.replaceChildren();
+    appendBatch();
+    if (!visible.length) list.append(el("div", "market-combo-empty", "没有匹配的结果"));
+    if (params.loadMore) list.scrollTop = 0;
   };
   /**
    * 顶层浮层以文档为绝对定位基准，按输入框位置对齐。
@@ -1007,6 +1019,7 @@ export function createCombobox(params: {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
     if (list.hidden) open();
+    if (event.key === "ArrowDown" && active === visible.length - 1) appendNext?.();
     const nodes = [...list.querySelectorAll<HTMLElement>(".market-combo-option")];
     if (!nodes.length) return;
     active = (active + (event.key === "ArrowDown" ? 1 : -1) + nodes.length) % nodes.length;
@@ -1018,6 +1031,9 @@ export function createCombobox(params: {
     if (top < list.scrollTop) list.scrollTop = top;
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
   });
+  if (params.loadMore) list.addEventListener("scroll", () => {
+    if (!list.hidden && list.scrollTop + list.clientHeight >= list.scrollHeight - 1) appendNext?.();
+  }, { passive: true });
   // 按在浮层的空白或滚动条上时别让输入框失焦（失焦会收起浮层）
   list.addEventListener("mousedown", (event) => event.preventDefault());
   list.addEventListener("click", ({ target }) => {
@@ -1043,6 +1059,7 @@ export function createCombobox(params: {
     },
     setOptions(next) {
       items = next;
+      appendNext = undefined;
       renderedQuery = undefined;
       if (current !== undefined && labelOf(current) === "") clear();
     },

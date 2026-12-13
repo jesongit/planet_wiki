@@ -17,7 +17,7 @@ let combo: ReturnType<typeof createCombobox>;
 onMounted(() => {
   combo = createCombobox({
     label: props.label, placeholder: props.placeholder, items: props.options,
-    maxResults: props.options.length, minPopupWidth: 310,
+    loadMore: true, minPopupWidth: 310,
     renderOptionDetail: ({ value }) => {
       const { status, matchTitle, price } = optionsById.value.get(value)!;
       if (!status && !price) return null;

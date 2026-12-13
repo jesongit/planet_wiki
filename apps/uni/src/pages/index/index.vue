@@ -14,7 +14,6 @@ import { loadVersionedData } from "../../shared/data";
 // #ifndef H5
 import { warmHome } from "../../shared/preload";
 // #endif
-import { warmMarkets } from "../../shared/market-warmup";
 import { collectionProgress, collectionScore, type HomeData } from "../../shared/home";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";
@@ -61,21 +60,14 @@ onLoad(options => {
   }
   load();
 });
+// #ifndef H5
 const shown = ref(false);
 onShow(() => { shown.value = true; });
 onHide(() => { shown.value = false; });
 watchPostEffect(cleanup => {
-  if (shown.value && home.value) {
-    const stopMarkets = warmMarkets();
-    // #ifdef H5
-    cleanup(stopMarkets);
-    // #endif
-    // #ifndef H5
-    const stopCatalogs = warmHome();
-    cleanup(() => { stopCatalogs(); stopMarkets(); });
-    // #endif
-  }
+  if (shown.value && home.value) cleanup(warmHome());
 });
+// #endif
 onShow(() => {
   now.value = Date.now();
   timer = setInterval(() => { now.value = Date.now(); }, 30000);

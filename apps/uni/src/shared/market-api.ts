@@ -94,12 +94,12 @@ export function marketState() {
   return send<MarketState>("/api/market/state", "GET");
 }
 
-function readBoard<T>(key: string, load: () => Promise<T>, fresh = false, reuse = false) {
+function readBoard<T>(key: string, load: () => Promise<T>, fresh = false, reuse = false, validate?: (value: unknown) => value is T) {
   // #ifdef H5
   // 页面首屏可重用快照。独立 API 调用、后续分页等仍直接读取服务端。
   if (!reuse && !fresh) return load();
   // #endif
-  return marketRead(key, load, fresh);
+  return marketRead(key, load, fresh, undefined, validate);
 }
 
 export function marketList<T extends MarketChannel>(channel: T, fresh = false, reuse = false) {
@@ -127,14 +127,14 @@ function shopPath({ page = 1, shelf, q, seed }: ShopFilters & { page?: number })
   return '/api/market/shop' + query;
 }
 
-export const peekShopPage = (filters: ShopFilters = {}) => snapshot<Awaited<ReturnType<typeof fetchShopPage>>>(shopPath(filters));
+export const peekShopPage = (filters: ShopFilters = {}) => snapshot(shopPath(filters), undefined, isShopPage);
 export async function fetchShopPage(filters: ShopFilters & { page?: number; fresh?: boolean; reuse?: boolean } = {}) {
   const path = shopPath(filters);
   return readBoard(path, async () => {
     const data = await send<unknown>(path + (filters.fresh ? '&fresh=1' : ''), 'GET');
     if (!isShopPage(data)) throw new MarketApiError(502, 'INVALID_SHOP_PAGE', '商店分页数据格式不符，请刷新页面后再试');
     return data;
-  }, filters.fresh, filters.reuse);
+  }, filters.fresh, filters.reuse, isShopPage);
 }
 
 export function publishCrops(body: { profile: Publisher; entries: CropPriceEntry[]; confirmReplace?: true }) {

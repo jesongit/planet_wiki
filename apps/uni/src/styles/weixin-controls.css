@@ -42,6 +42,14 @@ image { flex-shrink: 0; }
 /* 微信 image 不按文件的固有尺寸撑开 auto，给懒加载封面预留实际可见区域。 */
 .wiki-shell .set-cover { flex: none; }
 .wiki-shell .set-cover .set-cover-img { display: block; width: 100%; height: 100%; }
-.wiki-shell .set-hero-cover .set-hero-image { display: block; width: 100%; height: 220px; }
+.wiki-shell .set-hero-cover .set-hero-image { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; }
 .wiki-shell .set-hero-cover.is-suit .set-hero-image { height: 360px; }
 .wiki-shell .set-hero-frames .media-card-img image { height: 200px; }
+
+/* 微信的 page 根节点下共用同一份行数据，按卡片排列各列。 */
+page .guide-table, page .guide-cell { display: block; min-width: 0; }
+page .guide-table .guide-row { min-width: 0; box-sizing: border-box; }
+page .guide-table .guide-body { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+page .guide-table .guide-header { display: none; }
+page .guide-body .guide-row { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: 12px; padding: 10px; gap: 6px; }
+page .guide-body .guide-cell { border-bottom: 0; padding: 0; min-width: 0; }

@@ -26,12 +26,6 @@ function selectChannel(id: string) {
 }
 
 onLoad(syncChannel);
-import { warmMarkets } from '../../shared/market-warmup';
-import { onShow, onHide, onUnload } from '@dcloudio/uni-app';
-let stop: (() => void) | undefined;
-onShow(() => { stop?.(); stop = warmMarkets(); });
-onHide(() => stop?.());
-onUnload(() => stop?.());
 // #ifdef H5
 const syncHash = () => syncChannel();
 onMounted(() => window.addEventListener("hashchange", syncHash));
@@ -74,5 +68,8 @@ onUnmounted(() => window.removeEventListener("hashchange", syncHash));
   .market-share-note { text-wrap: balance; }
   .market-share-note-full { display: none; }
   .market-share-note-short { display: inline; }
+}
+@media (max-width: 374px) {
+  .market-switcher { grid-template-columns: 1fr; gap: 4px; }
 }
 </style>

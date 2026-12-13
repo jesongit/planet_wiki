@@ -23,7 +23,7 @@
 /* #ifndef H5 */
 .market-switcher .guide-switcher { padding: 3px; gap: 3px; }
 .market-switcher .guide-switcher-tab { padding: 0 10px; font-size: 14px; line-height: 32px; }
-.market-hero-actions .btn-storybook, .consignment-actions .btn-storybook { white-space: nowrap; font-size: 12px; }
+.market-hero-actions .btn-storybook { white-space: nowrap; font-size: 12px; }
 .market-toolbar .market-search { min-width: 0; flex: 1 1 0; }
 .market-toolbar .wiki-button.chip { max-width: 100px; overflow: hidden; white-space: nowrap; }
 .market-filters .filter-search-row { min-width: 0; flex-wrap: wrap; }

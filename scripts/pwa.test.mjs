@@ -12,32 +12,42 @@ function worker(fetch, storage, version) {
   const self = { location: { origin }, addEventListener: (key, handler) => { events[key] = handler; } };
   const caches = { match: async () => new Response('old shell'), open: async () => caches };
   const script = version ? source.replace(/^const VERSION = '[^']+'/, `const VERSION = '${version}'`) : source;
-  const config = runInNewContext(script + '\nCONFIG', { self, URL, Response, caches: storage ?? caches, fetch });
+  const config = runInNewContext(script + '\nCONFIG', { self, URL, Response, crypto, TextDecoder, caches: storage ?? caches, fetch });
   self.clients = { claim: async () => {} };
-  function lifecycle(name) {
+  function lifecycle(name, data) {
     let result;
-    events[name]({ waitUntil: pending => { result = pending; } });
+    events[name]({ data, waitUntil: pending => { result = pending; } });
     return result;
   }
   function request(path, options = {}) {
     let result;
+    const writes = [];
     events.fetch({ request: { url: new URL(path, origin).href, method: 'GET', headers: new Headers(), ...options },
-      respondWith: promise => { result = promise; } });
+      waitUntil: pending => writes.push(pending),
+      respondWith: promise => { result = promise.then(async response => {
+        await Promise.all(writes);
+        return response;
+      }); } });
     return result;
   }
-  return { config, request, lifecycle };
+  return { config, request, lifecycle, self };
 }
 
 test('PWA 版本匹配最终缩略图清单、首页和所有代码分片', () => {
   const { config } = worker();
-  for (const [path, hash] of Object.entries(config.hashes)) {
+  for (const [path, hash] of Object.entries({ ...config.hashes, ...config.lazy })) {
     assert.equal(createHash('sha256').update(read(path === '/' ? '/index.html' : path)).digest('hex'), hash, path);
   }
   const manifest = JSON.parse(read('/data/manifest.json'));
   assert.ok(manifest.thumbnails);
   assert.ok(config.data.every(path => path.startsWith(`${manifest.basePath}/`)));
   assert.ok(!config.data.includes(`${manifest.basePath}/${manifest.files.consignmentCatalog}`));
-  for (const icon of JSON.parse(read('/app.webmanifest')).icons) {
+  const icons = JSON.parse(read('/app.webmanifest')).icons;
+  assert.deepEqual(icons.map(icon => icon.sizes), ['192x192', '512x512']);
+  const apple = read('/index.html').toString().match(/rel="apple-touch-icon" href="([^"]+)"/)?.[1];
+  for (const icon of [...icons, { src: apple, sizes: '180x180' }]) {
+    assert.equal(icon.src, `/assets/pwa/site-logo-${icon.sizes.split('x')[0]}.png`);
+    assert.ok(config.hashes[icon.src], `缺少安装图标预缓存 ${icon.src}`);
     const png = read(icon.src);
     assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes);
   }
@@ -47,6 +57,9 @@ test('不拦截授权、查询资源、跨域、写操作和市场接口', () =>
   const { request } = worker();
   for (const path of ['/api/market/crops', '/data/market/catalog.json', '/assets/a.png?token=x', 'https://other.test/assets/a.png']) {
     assert.equal(request(path), undefined);
+  }
+  for (const query of ['expired=aaaaaaaaaa', 'cookingSplitPrices=1']) {
+    assert.equal(request(`/data/manifest.json?${query}`), undefined);
   }
   assert.equal(request('/data/manifest.json', { method: 'POST' }), undefined);
   assert.equal(request('/assets/a.png', { headers: new Headers({ authorization: 'secret' }) }), undefined);
@@ -63,6 +76,78 @@ test('更新等待期间按原地址使用同版入口，离线市场和未收�
   const offline = worker(() => { throw Error('offline'); });
   assert.equal((await offline.request('/creatures/?now=1', navigation)).status, 200);
   for (const path of ['/missing/', '/mutual/']) assert.equal((await offline.request(path, navigation)).status, 503);
+});
+
+test('同版标记、跨段标记和超过读取上限的无标记文档均不等待尾段', { timeout: 3000 }, async () => {
+  const { release } = worker().config;
+  const tag = `<meta name="wiki-release" content="${release}">`;
+  for (const chunks of [[tag], [tag.slice(0, 17), tag.slice(17)], ['x'.repeat(8192)]]) {
+    let stream;
+    const response = new Response(new ReadableStream({ start(controller) { stream = controller; } }),
+      { headers: { 'Content-Type': 'text/html' } });
+    const online = worker(() => response);
+    const pending = online.request('/creatures/?now=1', { mode: 'navigate' });
+    for (const chunk of chunks) stream.enqueue(new TextEncoder().encode(chunk));
+    assert.equal(await pending, response);
+    stream.enqueue(new TextEncoder().encode('尾段'));
+    stream.close();
+    assert.equal(await response.text(), chunks.join('') + '尾段');
+  }
+});
+
+test('只预缓存首页，访问或首次直达图鉴后才能离线重开，缺分片时提示离线', async () => {
+  const saved = new Map(), requests = [];
+  const pathOf = url => new URL(url, origin).pathname;
+  const storage = {
+    open: async () => storage,
+    put: async (url, response) => saved.set(pathOf(url), response),
+    match: async url => saved.get(pathOf(url))?.clone(),
+  };
+  let offline = false, corrupt;
+  const { config, request, lifecycle, self } = worker(url => {
+    if (offline) throw Error('offline');
+    const path = pathOf(url);
+    requests.push(path);
+    if (path === corrupt) return new Response('wrong version');
+    return new Response(read(path === '/' ? '/index.html' : path), {
+      headers: { 'Content-Type': path.endsWith('.json') ? 'application/json' : 'text/javascript' },
+    });
+  }, storage);
+  let updates = 0;
+  self.skipWaiting = async () => { updates++; };
+  await lifecycle('install');
+  const pages = requests.filter(path => path.includes('/pages-'));
+  assert.equal(pages.length, 1);
+  assert.match(pages[0], /pages-index-index\./);
+  assert.ok(!requests.some(path => /furniture|appearance|MarketBoard|pages-mutual/.test(path)));
+  assert.ok(!Object.keys(config.lazy).some(path => /MarketBoard|pages-mutual/.test(path)));
+  const navigate = path => request(path, { mode: 'navigate' });
+  for (const route of ['/furniture/', '/appearance/']) {
+    const files = config.dependencies[config.routes[route]];
+    const page = files.find(path => path.includes('/pages-'));
+    assert.ok(page);
+    offline = true;
+    assert.equal((await navigate(route)).status, 503);
+    offline = false;
+    if (route === '/furniture/') {
+      for (const path of files) await request(path);
+    } else {
+      await lifecycle('message', { warm: files.map(path => origin + path) });
+    }
+    offline = true;
+    assert.equal((await navigate(route + '?q=test')).status, 200);
+    for (const path of files) assert.equal((await request(path)).status, 200);
+    saved.delete(page);
+    offline = false;
+    corrupt = page;
+    await request(page);
+    assert.equal(saved.has(page), false);
+    offline = true;
+    assert.equal((await navigate(route)).status, 503);
+  }
+  assert.equal(updates, 0);
+  await lifecycle('message', 'apply-update');
+  assert.equal(updates, 1);
 });
 
 test('升级失败或等待版被替换，不会误删仍在编辑的旧页分片', async () => {

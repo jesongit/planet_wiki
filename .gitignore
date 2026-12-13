@@ -23,6 +23,7 @@
 !/scripts/inputs/thumbnails-v1.json
 !/scripts/mini-navigation.test.mjs
 !/scripts/image-cache.test.mjs
+!/scripts/weixin-config.test.mjs
 !/scripts/catalog-batch.test.mjs
 !/scripts/unified-ui.test.mjs
 !/scripts/preload.test.mjs
@@ -36,6 +37,11 @@
 !/scripts/stage3-routes.test.mjs
 !/scripts/stage4-journal-market.test.mjs
 !/scripts/share-text.test.mjs
+!/scripts/starsea-unlock.test.mjs
+!/scripts/decoration.test.mjs
+!/scripts/market-cost.mjs
+!/scripts/test-functions.mjs
+!/scripts/data-release.test.mjs
 /functions/_lib/*.test.ts
 /functions/_lib/sqlite-test-db.ts
 /functions/_lib/migrate-drop-legacy.sql

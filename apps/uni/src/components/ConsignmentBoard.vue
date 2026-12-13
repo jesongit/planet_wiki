@@ -339,14 +339,14 @@ function shareGroup(key: string, name: string) {
 
 <template>
   <view class="wiki-stack" data-market-page="consignments">
-    <view class="detail-sheet consignment-hero">
+    <view class="detail-sheet market-hero">
       <view class="section-head">
         <view class="section-title-group">
           <WikiImage mode="aspectFit" class="official-star-bullet" :src="asset('official/star-brown.png')" alt="" /><text class="section-title">物品寄售</text>
           <view class="portal-count-pill">{{ period ? groups.length + ' 项' : error ? '加载失败' : '加载中…' }}</view>
         </view>
         <view class="detail-text"><view class="tag tag-blue">寄售每日 06:00 刷新</view></view>
-        <view class="consignment-actions">
+        <view class="market-hero-actions">
           <WikiButton class="btn-storybook" type="button" :disabled="busy || !items.length" aria-haspopup="dialog" @click="showMine">我的寄售</WikiButton>
           <WikiButton class="btn-storybook btn-storybook-yellow" type="button" :disabled="busy || !period"
             aria-haspopup="dialog" @click="editor = true">发布寄售</WikiButton>
@@ -418,16 +418,9 @@ function shareGroup(key: string, name: string) {
 .manageable { min-width: 530px; }
 .manageable .personal-table-row { grid-template-columns: minmax(80px, 1.5fr) repeat(4, minmax(0, 1fr)) 72px 8.5rem; }
 .consignment-personal-actions { display: flex; gap: 4px; }
-.consignment-hero { padding: 6px clamp(10px, 2vw, 18px); margin-bottom: 0; }
-.consignment-hero .section-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 3px 12px; align-items: center; margin: 0; }
-.consignment-hero .section-title-group { gap: 3px 7px; }
-.consignment-hero .detail-text { margin: 0; }
-.consignment-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.consignment-actions .btn-storybook { height: 32px; padding-inline: 10px; }
 .consignment-filters, .consignment-empty { margin: 0; }
 .consignment-empty { padding: 20px; text-align: center; }
 @media (max-width: 520px) {
-  .consignment-hero .section-head { grid-template-columns: minmax(0, 1fr); }
   .consignment-filters .filter-search-row { flex-wrap: wrap; }
 }
 </style>

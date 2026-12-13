@@ -1,6 +1,6 @@
 {
-  // 榜单缓存按环境隔离，D1 延用 Pages 现有绑定。
-  // 本地 Pages 预览默认模拟 KV 和 D1，不访问线上数据。
+  // 顶层供 pages dev --local 模拟 KV 和 D1，保留原本的本地存储标识。
+  // 远程 Pages 预览在核实独立绑定前不接入数据库、缓存或写入服务。
   // 生成分享码需要在 Pages Functions 中设置 SLINK_ADMIN_TOKEN 密钥。
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "planet-wiki",
@@ -17,6 +17,11 @@
     }
   ],
   "env": {
+    "preview": {
+      "vars": { "PREVIEW_API_LOCKED": "1" },
+      "d1_databases": [],
+      "kv_namespaces": []
+    },
     "production": {
       "compatibility_date": "2026-11-01",
       "services": [{ "binding": "SLINK", "service": "slink" }],

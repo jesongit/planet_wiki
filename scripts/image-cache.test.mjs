@@ -167,6 +167,52 @@ test('文件索引尚未就绪时退出页面也不发起下载', async t => {
   assert.equal(downloads.length, 0);
 });
 
+test('下载域名明确被拒后排队、并发和后续缩略图都回退原图，重启恢复下载', async t => {
+  const { downloads, files, finish } = setup(t);
+  const { requestImage, prefetchImages } = await import('../apps/uni/src/shared/image-cache.ts?denied');
+  const thumb = n => `${ASSET_BASE}/thumbnails/${id(n)}.webp`;
+  const load = n => new Promise(resolve => requestImage(thumb(n), resolve, 'auto', url(n)));
+  const pending = [1, 2, 3, 4, 5].map(load);
+  await tick();
+  assert.equal(downloads.length, 4);
+  downloads[0].fail({ errMsg: 'downloadFile:fail url not in domain list' });
+  await tick();
+  for (const i of [1, 2, 3]) await finish(i);
+  assert.deepEqual(await Promise.all(pending), [1, 2, 3, 4, 5].map(url));
+  assert.equal(files.size, 0);
+  prefetchImages([url(7)]);
+  assert.equal(await load(6), url(6));
+  const other = 'https://other.example.com/a.webp';
+  assert.equal(await new Promise(resolve => requestImage(other, resolve, 'auto', url(1))), other);
+  await tick();
+  assert.equal(downloads.length, 4);
+  const restarted = await import('../apps/uni/src/shared/image-cache.ts?restarted');
+  const retry = new Promise(resolve => restarted.requestImage(url(1), resolve));
+  await tick();
+  await finish(4);
+  assert.ok((await retry).endsWith(name(1)));
+});
+
+test('超时、域名解析失败与 HTTP 403 不会停用后续缓存', async t => {
+  const { downloads, finish } = setup(t);
+  const { requestImage } = await import('../apps/uni/src/shared/image-cache.ts?transient');
+  const load = () => new Promise(resolve => requestImage(url(1), resolve));
+  for (const errMsg of ['downloadFile:fail timeout', 'downloadFile:fail domain resolution failed']) {
+    const pending = load();
+    await tick();
+    downloads.at(-1).fail({ errMsg });
+    assert.equal(await pending, url(1));
+  }
+  const forbidden = load();
+  await tick();
+  await finish(2, 403);
+  assert.equal(await forbidden, url(1));
+  const retry = load();
+  await tick();
+  await finish(3);
+  assert.ok((await retry).endsWith(name(1)));
+});
+
 test('缺失微信 API、HTTP 失败与写入超限时保留原地址', async t => {
   const { requestImage } = await import('../apps/uni/src/shared/image-cache.ts?fallback');
   const load = () => new Promise(resolve => requestImage(url(1), resolve, 'auto', url(2)));

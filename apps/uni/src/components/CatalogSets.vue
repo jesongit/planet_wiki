@@ -13,7 +13,7 @@ import WikiLink from "./WikiLink.vue";
 import WikiShell from "./WikiShell.vue";
 import { asset } from "../shared/assets";
 import { catalogSetMembers, catalogTitles, type CatalogItem, type CatalogSet } from "../shared/catalog";
-import { loadVersionedData } from "../shared/data";
+import { catalogError, loadVersionedData } from "../shared/data";
 import { isCollected, toggleCatalogSet } from "../shared/journal";
 import { matchesTerms, searchTerms } from "../shared/search";
 
@@ -25,7 +25,8 @@ const baseHref = catalogHref + "sets/";
 const detail = setId !== undefined;
 const sets = shallowRef<CatalogSet[]>();
 const members = shallowRef<ReturnType<typeof catalogSetMembers>>([]);
-const indexFailed = ref(false);
+const indexFailed = ref("");
+const setsError = ref("");
 const status = ref<"loading" | "error" | "ready">("loading");
 const set = computed(() => sets.value?.find(row => row.id === setId));
 const keyword = ref("");
@@ -76,13 +77,13 @@ function markSet(entry: CatalogSet) {
 async function loadIndex() {
   const entry = set.value;
   if (!entry) return;
-  indexFailed.value = false;
+  indexFailed.value = "";
   try {
     // 卡片所需的材料、获取方式、标签已随索引发布，无需逐个读取详情分片。
     const items = await loadVersionedData<CatalogItem[]>(kind === "furniture" ? "furnitureIndex" : "appearanceIndex");
     members.value = catalogSetMembers(kind, entry.members, items);
-  } catch {
-    indexFailed.value = true;
+  } catch (error) {
+    indexFailed.value = catalogError(error, "未能读取单品资料");
   }
 }
 
@@ -90,7 +91,8 @@ async function load() {
   status.value = "loading";
   try {
     sets.value = await loadVersionedData<CatalogSet[]>(kind === "furniture" ? "furnitureSets" : "appearanceSets");
-  } catch {
+  } catch (error) {
+    setsError.value = catalogError(error, "套装加载失败");
     status.value = "error";
     return;
   }
@@ -114,9 +116,9 @@ load();
         <WikiLink :href="catalogHref" class="today-block-link catalog-mobile">← 返回{{ catalogTitles[kind] }}图鉴</WikiLink>
       </view>
       <text v-if="status === 'loading'" class="wiki-muted">正在读取套装…</text>
-      <view v-else-if="status === 'error'" class="wiki-row"><text>套装加载失败</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
+      <view v-else-if="status === 'error'" class="wiki-row"><text>{{ setsError }}</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
       <template v-else-if="!detail">
-        <view class="grid" :class="kind === 'appearance' ? 'grid-4 suit-sets-grid' : 'grid-3'">
+        <view class="grid" :class="kind === 'appearance' ? 'grid-4 suit-sets-grid' : 'furniture-sets-grid'">
           <CatalogCard v-for="entry in rendered" :key="entry.id" :name="entry.name" :cover="entry.icon || entry.iconBig" :suit="kind === 'appearance'"
             :tier="itemQuality(entry.decorQualityRank)?.tier"
             :class="{ 'suit-set-card': kind === 'appearance' }" :href="baseHref + entry.id + '/'" :sub="entry.en">
@@ -172,7 +174,7 @@ load();
           <WikiImage class="official-star-bullet" :src="asset('official/star-brown.png')" alt="" mode="aspectFit" />
           <h2 class="section-title">套组成员一览</h2><text class="portal-count-pill">{{ set.members.length }} 件</text>
         </view></view>
-        <view v-if="indexFailed" class="wiki-row"><text>未能读取单品资料</text><WikiButton class="wiki-button" @click="loadIndex">重试</WikiButton></view>
+        <view v-if="indexFailed" class="wiki-row"><text>{{ indexFailed }}</text><WikiButton class="wiki-button" @click="loadIndex">重试</WikiButton></view>
         <view class="grid compact-grid" :class="{ 'furniture-grid': kind === 'furniture' }">
           <CatalogCard v-for="item in members" :key="item.id" :name="item.name" :icon="item.icon"
             :href="item.href"

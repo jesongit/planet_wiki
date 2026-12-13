@@ -49,7 +49,10 @@ async function setup(t, { weixin = true, kind = 'furniture', setId, index } = {}
       .replace(/\/\/ #ifdef (MP-WEIXIN|H5)([\s\S]*?)\/\/ #endif/g, (_, platform, body) => (platform === 'MP-WEIXIN') === weixin ? body : ''),
       { vue, '@dcloudio/uni-app': { onReachBottom(fn) { hooks.bottom = fn; } } }),
     '../../../../src/lib/catalog-quality': quality, '../shared/catalog': catalog, '../shared/search': search,
-    '../shared/data': { async loadVersionedData(key) { calls.push(key); return key.endsWith('Sets') ? sets : index(); } },
+    '../shared/data': {
+      catalogError: (_, fallback) => fallback,
+      async loadVersionedData(key) { calls.push(key); return key.endsWith('Sets') ? sets : index(); },
+    },
     '../shared/journal': { isCollected(_, id) { hooks.checks++; return marked.has(id); } },
   }).default;
   const vm = scope.run(() => page.setup({ kind, setId }, { expose() {} }));
@@ -97,10 +100,10 @@ test('套装详情先显示成员，索引失败时保留内容并可单独重�
   reject(new Error('offline'));
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(vm.status.value, 'ready');
-  assert.equal(vm.indexFailed.value, true);
+  assert.equal(vm.indexFailed.value, '未能读取单品资料');
   assert.equal(vm.members.value[0].name, '成员0');
   await vm.loadIndex();
-  assert.equal(vm.indexFailed.value, false);
+  assert.equal(vm.indexFailed.value, '');
   assert.deepEqual(calls, ['furnitureSets', 'furnitureIndex', 'furnitureIndex']);
   assert.equal(vm.members.value[0].href, '/furniture/page/2/#item-0');
   assert.equal(vm.members.value[0].summary.mats[0].qty, 2);

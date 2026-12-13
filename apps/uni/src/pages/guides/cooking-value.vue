@@ -13,9 +13,8 @@ import WikiPager from "../../components/WikiPager.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
-import type { CookingData, CookingPrices } from "../../shared/cooking";
-import { calculatorRows, fullCalculatorRows, type CalculatorRow, type CookingCalculator, type Slot } from "../../shared/cooking-calculator";
-import { loadCookingCalculator, loadVersionedData } from "../../shared/data";
+import { calculatorRows, type CalculatorRow, type CookingCalculator, type Slot } from "../../shared/cooking-calculator";
+import { loadCookingCalculator } from "../../shared/data";
 import { isCollected, state } from "../../shared/journal";
 import { pageOptions } from "../../shared/routes";
 import { facetMatches } from "../../shared/filters";
@@ -101,9 +100,8 @@ function ingredientLabels(slot: Slot) {
 }
 async function loadDishes() {
   const calculator = await loadCookingCalculator<CookingCalculator>();
-  if (calculator) return { rows: calculatorRows(calculator), bonuses: calculator.proficiencyBonuses };
-  const [data, prices] = await Promise.all([loadVersionedData<CookingData>("cooking"), loadVersionedData<CookingPrices>("cookingValue")]);
-  return { rows: fullCalculatorRows(data, prices), bonuses: prices.proficiencyBonuses };
+  if (!calculator) throw new Error("缺少新版菜价表");
+  return { rows: calculatorRows(calculator), bonuses: calculator.proficiencyBonuses };
 }
 onLoad(async options => {
   keyword.value = pageOptions(options).q ?? "";
@@ -114,7 +112,7 @@ onLoad(async options => {
     if (data.rows.some(({ id }) => isCollected("cooking", id))) filters.value = { collect: "done" };
     status.value = "";
   } catch {
-    status.value = "菜价数据加载失败";
+    status.value = "未能获取新版菜价，暂时无法计算利润。请联网后重新打开页面。";
   }
 });
 </script>

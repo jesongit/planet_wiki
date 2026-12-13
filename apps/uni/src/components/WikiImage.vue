@@ -21,7 +21,6 @@ function webSrc() {
   const url = props.src;
   if (!url || props.srcset || failedSrc.value === url) return url;
   const classes = String(attrs.class ?? '').split(/\s+/);
-  if (classes.includes('set-cover-img')) return firstIconFor(url) ?? url;
   if (classes.some(c => ['catalog-icon', 'pill-icon', 'ingredient-image', 'market-orb-image', 'dish-image', 'wiki-thumb', 'search-entry-icon'].includes(c))) {
     return firstIconFor(url) ?? thumbnailFor(url);
   }
@@ -41,9 +40,12 @@ const mounted = ref(false);
 const local = computed(() => localIcon(instance?.$scope, props.src));
 let binding: ReturnType<typeof bindImage> | undefined;
 onMounted(() => { mounted.value = true; });
-// 本地命中在 setup 首次渲染前绑定。仅远程图需要等待原生节点挂载。
-watch(() => [props.src, props.loading, props.fetchpriority, local.value || mounted.value], (_, __, cleanup) => {
-  if (!local.value && !mounted.value) return;
+// 先显示包内图，挂载后再观察套组封面是否进入视口。
+watch(() => [props.src, props.loading, props.fetchpriority, mounted.value], (_, __, cleanup) => {
+  if (!mounted.value) {
+    imageSrc.value = local.value;
+    return;
+  }
   binding = bindImage(instance?.$scope, props, src => { imageSrc.value = src; });
   cleanup(binding.stop);
 }, { immediate: true });

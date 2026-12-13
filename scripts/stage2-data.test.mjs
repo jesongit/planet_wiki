@@ -23,6 +23,16 @@ test("H5 及微信小程序构建产物齐全并通过发布校验", () => {
   execSync("pnpm verify:output", { stdio: "pipe" });
 });
 
+test("攻略表格的微信卡片布局不覆盖 H5 表头与行列", () => {
+  const css = readdirSync("dist-h5/assets").filter(name => name.endsWith(".css"))
+    .map(name => readFileSync(join("dist-h5/assets", name), "utf8")).join("\n");
+  assert.match(css, /\.guide-row\s*\{\s*display:\s*table-row/);
+  assert.doesNotMatch(css, /uni-page-body\s+\.guide-(?:table|body|cell)\b/);
+  const wxss = readFileSync("dist-mp-weixin/app.wxss", "utf8");
+  assert.match(wxss, /page\s+\.guide-table\s+\.guide-header\s*\{\s*display:\s*none/);
+  assert.match(wxss, /page\s+\.guide-body\s+\.guide-row\s*\{\s*display:\s*grid/);
+});
+
 test("微信小程序搜索组件同时编译键盘确认与搜索按钮", () => {
   const template = readFileSync("dist-mp-weixin/components/SearchField.wxml", "utf8");
   assert.match(template, /<input\b(?=[^>]*confirm-type="search")(?=[^>]*bindconfirm=)/);

@@ -28,7 +28,7 @@ export async function readShopPage(ctx: MarketContext, params: URLSearchParams):
       return null;
     });
     let data: ShopPageData;
-    if (hit && hit.expiresAt > Date.now() && isShopPageData(hit.data) && hit.data.page === 1) {
+    if (hit && Number.isSafeInteger(hit.expiresAt) && hit.expiresAt > Date.now() && isShopPageData(hit.data, current.period) && hit.data.page === 1) {
       data = hit.data;
     } else {
       const [db, { catalog, itemIds }] = await Promise.all([prepareRead(ctx), requireCatalog(ctx)]);
@@ -48,6 +48,6 @@ export async function readShopPage(ctx: MarketContext, params: URLSearchParams):
       }
     }
     const now = Date.now();
-    if (now < resetAt) return { now: new Date(now).toISOString(), ...current, ...data };
+    if (now < resetAt) return { ...data, ...current, now: new Date(now).toISOString() };
   }
 }

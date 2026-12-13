@@ -24,7 +24,7 @@ const dimensions = ["starseaZone", "area", "islandType", "theme"] as const;
 const rows = computed(() => data.value?.islands.map(island => {
   const facets = { starseaZone: island.zone ?? "未确认星域", area: island.region, islandType: island.islandType, theme: island.themeRaw };
   const resourceNames = islandResourceGroups.flatMap(([group]) => island.resources?.[group]?.map(item => item.name) ?? []);
-  return { island, facets, resourceNames };
+  return { island: { ...island, hasResources: resourceNames.length > 0 }, facets, resourceNames };
 }) ?? []);
 const cards = computed(() => rows.value.map(({ facets }) => facets));
 const islands = computed(() => {
@@ -91,19 +91,22 @@ onLoad(async options => {
           </view>
           <view class="guide-body" role="rowgroup">
             <view class="guide-row" role="row" v-for="island in rendered" :id="'island-' + island.id" :key="island.id">
-              <view class="guide-cell guide-title" role="rowheader">{{ island.name }}</view>
+              <view class="guide-cell guide-title" role="rowheader">
+                {{ island.name }}<text v-if="!island.hasResources" class="travel-unlisted">暂无资源记录</text>
+              </view>
               <view class="guide-cell" role="cell">
-                {{ island.region }}
+                <text class="travel-meta-label">区域</text>{{ island.region }}
                 <small v-if="island.zone" class="travel-secondary">
                   <WikiLink v-if="island.mapped" :href="starseaMapPath + '#island-' + island.id">{{ island.zone }}</WikiLink>
                   <template v-else>{{ island.zone }}</template>
                 </small>
               </view>
               <view class="guide-cell" role="cell">
-                {{ island.islandType || island.themeRaw || "—" }}
+                <text class="travel-meta-label">{{ island.islandType ? '类型' : '主题' }}</text>{{ island.islandType || island.themeRaw || "—" }}
                 <small v-if="island.islandType && island.themeRaw && island.themeRaw !== island.islandType" class="travel-secondary">{{ island.themeRaw }}</small>
               </view>
-              <view class="guide-cell travel-group" role="cell" v-for="[group, label] in islandResourceGroups" :key="group">
+              <view class="guide-cell travel-group" role="cell" v-for="[group, label] in islandResourceGroups" :key="group"
+                :class="{ 'is-empty': !island.resources?.[group]?.length }">
                 <span class="travel-label">{{ label }}</span>
                 <IslandResourceTags :group="group" :items="island.resources?.[group]" :theme="island.themeRaw" />
               </view>
@@ -130,11 +133,33 @@ onLoad(async options => {
 .travel-table .guide-cell:nth-child(-n+3) { white-space: nowrap; }
 .travel-secondary { display: block; color: var(--ink-muted); }
 .travel-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* #ifndef H5 */
-.travel-table-scroll { border: none; }
-.travel-table { min-width: 0; }
-.travel-table .guide-cell:first-child { position: static; font-size: 1rem; }
-.travel-group { display: flex; gap: 8px; }
-.travel-label { position: static; width: auto; height: auto; clip-path: none; display: block; flex: none; font-weight: 700; }
+.travel-unlisted, .travel-meta-label { display: none; }
+/* #ifdef H5 */
+@media (max-width: 900px) {
+/* #endif */
+  .travel-table-scroll { border: none; overflow: visible; }
+  .travel-table { display: block; min-width: 0; font-size: .93rem; }
+  .travel-table .guide-header { display: none; }
+  .travel-table .guide-body { display: grid; gap: 10px; }
+  .travel-table .guide-body .guide-row {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px;
+    padding: 12px; border: 1px solid var(--line-soft); border-radius: 12px;
+    background: var(--paper-card); scroll-margin-top: 80px;
+  }
+  .travel-table .guide-row .guide-cell { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; }
+  .travel-table .guide-row .guide-title {
+    position: static; grid-column: 1 / -1; display: flex; align-items: center;
+    justify-content: space-between; gap: 6px; font-size: 1.1rem;
+  }
+  .travel-meta-label { display: inline; margin-right: 6px; color: var(--ink-muted); }
+  .travel-unlisted { display: inline; font-size: .8rem; color: var(--ink-muted); font-weight: 400; }
+  .travel-table .guide-row .travel-group {
+    display: grid; grid-column: 1 / -1; grid-template-columns: 5.5em minmax(0, 1fr);
+    gap: 6px; padding-top: 7px; border-top: 1px solid var(--line-soft);
+  }
+  .travel-table .guide-row .travel-group.is-empty { display: none; }
+  .travel-label { position: static; width: auto; height: auto; clip-path: none; font-weight: 700; color: var(--ink-2); }
+/* #ifdef H5 */
+}
 /* #endif */
 </style>

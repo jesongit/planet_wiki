@@ -22,6 +22,8 @@ import { RATE_LIMIT_WINDOW_MS } from "../functions/_lib/http.ts";
 import { shopPageCacheKey } from "../functions/_lib/list-cache.ts";
 import { resetSchemaCache } from "../functions/_lib/schema.ts";
 import { resetCatalogCache } from "../functions/_lib/catalog.ts";
+import { onRequest as previewGuard } from "../functions/api/_middleware.ts";
+import { isShopPage } from "../src/lib/shop-page-shape.ts";
 
 // 加载 uni 条件编译后的客户端。两套模块各用自己的会话和 Vue 状态。
 const app = new URL("../apps/uni/src/", import.meta.url);
@@ -93,7 +95,7 @@ const [h5, mp, miniCodec, h5Market, mpMarket, h5Panel, mpPanel, h5Profile, mpPro
   appImport("shared/market-profile.ts", "h5"), appImport("shared/market-profile.ts", "mp"),
 ]);
 const { createBoard } = await appImport("components/MarketBoard.vue", "h5");
-const [webWarmup, mpWarmup] = await Promise.all(['h5', 'mp'].map(target => appImport('shared/market-warmup.ts', target)));
+const webWarmup = await appImport('shared/market-warmup.ts', 'h5');
 hooks.deregister();
 
 const wish = {
@@ -173,6 +175,25 @@ test("下线分组从旧本地记录和 V3/V4/V5 文件与链接中移除，保�
   assert.equal(web.get(key), JSON.stringify(stored));
   assert.deepEqual(mini.get(key), stored);
   assert.throws(() => webCodec.parseBackup(JSON.stringify({ ...v5, collected: { unknown: [] } })), /备份格式有误/);
+});
+
+test('旧档合并只覆盖原版本支持的星级，文件与分享一致', async t => {
+  localStores(t);
+  const collected = { creatures: ['1'], cooking: ['9'] };
+  const current = { collected, creatureStars: { 1: 3 }, cookingStars: { 9: 4 } };
+  for (const [version, fish, dish] of [[3, 3, 4], [4, 2, 4], [5, 2, 0]]) {
+    const raw = { version, collected, creatureStars: { 1: 2 }, cookingStars: { 9: 0 } };
+    const packed = version === 5 ? webCodec.compactBackup(raw) : [version, null, [['creatures','B'],['cooking','J']], [], {}];
+    if (version === 4) packed.push(raw.creatureStars);
+    for (const client of [h5, mp]) for (const input of [JSON.stringify(raw), zlibToken(JSON.stringify(packed))]) {
+      const backup = await client.resolveShareInput(input);
+      const merged = webCodec.mergeJournalBackup(current, backup);
+      assert.deepEqual(merged.creatureStars, { 1: fish });
+      assert.deepEqual(merged.cookingStars, { 9: dish });
+      assert.deepEqual(backup.cookingStars, version === 5 ? { 9: 0 } : {});
+      assert.deepEqual(backup.creatureStars, version === 3 ? {} : { 1: 2 });
+    }
+  }
 });
 
 test("V3/V4 JSON 与压缩档迁移到 V5，Web 与 fflate 双向互通", async t => {
@@ -436,26 +457,17 @@ async function errorCode(promise, status, code) {
   assert.equal((await response.json()).error.code, code);
 }
 
-test('首页和频道预热仅拉取静态目录，不并发请求三份市场榜单', async t => {
-  const networkCalls = [];
-  const original = globalThis.uni;
-  t.after(() => { globalThis.uni = original; });
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  t.mock.getter(globalThis, 'navigator', () => ({ onLine: true }));
-  t.mock.method(globalThis, 'fetch', async url => { networkCalls.push(url); return Response.json({}); });
-  let networkType = '4g';
-  globalThis.uni = {
-    getNetworkType: ({ success }) => success({ networkType }),
-    request: async ({ url }) => { networkCalls.push(url); return { statusCode: 200, data: {} }; },
-  };
-  for (const warmup of [mpWarmup, mpWarmup, webWarmup]) {
-    warmup.warmMarkets();
-    t.mock.timers.tick(500);
-    await new Promise(resolve => setImmediate(resolve));
-    if (networkType === '4g') assert.deepEqual(networkCalls, []);
-    networkType = 'wifi';
+test('首页和小程序不预热市场，H5 导航只加载目标频道目录', t => {
+  for (const page of ['index', 'mutual']) {
+    assert.doesNotMatch(readFileSync(new URL('pages/' + page + '/index.vue', app), 'utf8'),
+      /market-warmup|loadMarketCatalog|consignmentCatalog|marketList\(|fetchShopPage\(|consignmentIndex\(/);
   }
-  assert.deepEqual(networkCalls, ['/data/consignmentCatalog', '/data/consignmentCatalog', '/data/market/catalog.json']);
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async url => { calls.push(url); return Response.json({}); });
+  for (const tab of [null, 'shop', 'crops', 'consignments']) {
+    webWarmup.warmMarketCatalog(tab);
+    assert.deepEqual(calls.splice(0), [tab === 'consignments' ? '/data/consignmentCatalog' : '/data/market/catalog.json']);
+  }
 });
 
 test("市场冷启动时单次 D1 故障不传染并发请求，正常读榜不清理限流表", async t => {
@@ -590,17 +602,67 @@ test("商店只回写本次更新的商品，换期失败清空旧榜并可重�
   assert.deepEqual(board.personal.value, { period: page.period, shops: [] });
 });
 
-test("H5 与小程序拒绝不符合分页格式的商店响应", async t => {
+test('远程预览仅放行周期查询，禁止有写入副作用的请求，本地和生产继续调用原处理器', async () => {
+  const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  const { preview, production } = config.env;
+  assert.deepEqual(preview.d1_databases, []);
+  assert.deepEqual(preview.kv_namespaces, []);
+  assert.ok(config.d1_databases.some(binding => binding.binding === 'DB'));
+  const request = (target, method, path) => previewGuard({ env: target.vars ?? {},
+    request: new Request('https://example.test/api/' + path, { method }), next: () => Response.json({ ok: true }) });
+  for (const target of [config, production]) assert.equal(request(target, 'POST', 'market/shop').status, 200);
+  assert.equal(request(preview, 'GET', 'market/state').status, 200);
+  for (const [method, path] of [['GET', 'market/shop'], ['POST', 'market/state'], ['POST', 'journal-share'],
+    ['POST', 'market/import'], ['PATCH', 'market/consignments/1'], ['DELETE', 'market/consignments/1']]) {
+    const response = request(preview, method, path);
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error.code, 'PREVIEW_API_LOCKED');
+  }
+});
+
+test('商店快照逐层校验帖子、身份和商品字段', () => {
+  const profile = { nick: '谷民', starCode: '', uid: '123' };
+  const item = { itemId: 201, updatedAt: 1, likes: 0, reports: 0 };
+  const post = { id: 'shop1', period: '2026-12-07', createdAt: 1, updatedAt: 2, profile, items: [item] };
+  const page = { page: 1, pageSize: 24, matchedItems: 1, itemIds: [201], posts: [post], totals: { posts: 1, items: 1 },
+    period: post.period, now: '2026-12-07T04:30:00Z', resetAt: '2026-12-08T00:00:00Z' };
+  assert.equal(isShopPage(page), true);
+  for (const bad of [null, { ...post, period: 'old' }, { ...post, profile: null }, { ...post, items: [null] },
+    ...Object.keys(post).map(key => ({ ...post, [key]: undefined })),
+    ...Object.keys(profile).map(key => ({ ...post, profile: { ...profile, [key]: null } })),
+    ...Object.keys({ ...item, inside: true }).map(key => ({ ...post, items: [{ ...item, [key]: -1 }] }))]) {
+    assert.equal(isShopPage({ ...page, posts: [bad] }), false);
+  }
+});
+
+test("H5 与小程序拒绝不符合分页格式的商店响应，重试后只淘汰损坏的快照", async t => {
   const { uni } = localStores(t);
   const valid = { page: 1, pageSize: 24, matchedItems: 0, itemIds: [], posts: [], totals: { posts: 0, items: 0 },
     period: "2026-12-07", now: "2026-12-07T04:30:00Z", resetAt: "2026-12-08T00:00:00Z" };
   let data = valid;
   t.mock.method(globalThis, "fetch", async () => Response.json(data));
   uni.request = async () => ({ statusCode: 200, data });
-  for (data of [{ ...valid, itemIds: undefined }, { ...valid, posts: [{}] }, { ...valid, resetAt: "invalid" }]) {
-    const error = { status: 502, code: "INVALID_SHOP_PAGE" };
-    await assert.rejects(h5Market.fetchShopPage(), error);
-    await assert.rejects(mpMarket.fetchShopPage(), error);
+  const filters = { q: '坏页', reuse: true };
+  for (data of [{ ...valid, itemIds: undefined }, { ...valid, posts: [{}] }, { ...valid, resetAt: 'invalid' },
+    { ...valid, page: 0 }, { ...valid, pageSize: 0 }, { ...valid, matchedItems: -1 }, { ...valid, posts: [{ items: [null] }] }]) {
+    for (const client of [h5Market, mpMarket]) {
+      await assert.rejects(client.fetchShopPage(filters), { status: 502, code: 'INVALID_SHOP_PAGE' });
+      assert.equal(client.peekShopPage(filters), undefined);
+    }
+  }
+  for (const client of [h5Market, mpMarket]) {
+    data = structuredClone(valid);
+    const other = { ...filters, q: '保留' };
+    await client.fetchShopPage(other);
+    data = structuredClone(valid);
+    const page = await client.fetchShopPage(filters);
+    page.posts.push({ items: [null] });
+    assert.equal(client.peekShopPage(filters), undefined);
+    data = structuredClone(valid);
+    (await client.fetchShopPage(filters)).pageSize = 0;
+    data = structuredClone(valid);
+    assert.equal((await client.fetchShopPage(filters)).pageSize, 24);
+    assert.equal(client.peekShopPage(other).pageSize, 24);
   }
 });
 
@@ -696,9 +758,12 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   kv.set(shopKey, JSON.stringify(cachedShop));
   assert.equal((await h5Market.fetchShopPage()).matchedItems, 99);
   assert.equal((await mpMarket.fetchShopPage({ fresh: true })).matchedItems, 26);
-  for (const data of [{ ...cachedShop.data, page: 2 }, { ...cachedShop.data, itemIds: undefined }]) {
+  kv.set('journal-backup:untouched', 'keep');
+  for (const data of [{ ...cachedShop.data, page: 2 }, { ...cachedShop.data, itemIds: undefined },
+    { ...cachedShop.data, pageSize: 0 }, { ...cachedShop.data, posts: [{ ...cachedShop.data.posts[0], items: [null] }] }]) {
     kv.set(shopKey, JSON.stringify({ ...cachedShop, data }));
     assert.equal((await h5Market.fetchShopPage()).matchedItems, 26);
+    assert.equal(kv.get('journal-backup:untouched'), 'keep');
   }
   t.mock.timers.tick(1);
   const conflict = { ...miniQuote, entries: [{ cropId: 102, price: 51 }] };

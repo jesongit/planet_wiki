@@ -34,6 +34,14 @@ export interface StarseaMap {
   sourceNote?: string;
 }
 
+// 表 667 的开放条件按本星域已探索的岛屿数计算。参见 https://www.9game.cn/xingbugudi/12269056.html 玩法要点第 3 条。
+export function islandUnlockHint(unlockVisits?: number) {
+  if (unlockVisits === 0) return "本星域初始开放";
+  return (unlockVisits ?? 0) > 0 ? `探索完本星域最初开放的 ${unlockVisits} 座岛后解锁` : "";
+}
+
+export const islandUnlockLegend = "★ 标记的岛屿需探索完本星域的初始岛屿后解锁。";
+
 export const starseaMapPath = "/starsea-travel/";
 export const starseaListPath = "/starsea-travel/islands/";
 export const starseaIslandHref = (id: number) => `${starseaListPath}#island-${id}`;

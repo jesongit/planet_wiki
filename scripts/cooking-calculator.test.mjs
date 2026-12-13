@@ -95,7 +95,7 @@ test("相同候选列表复用，数量、同价默认项、未知价格与禁�
   assert.deepEqual(slots[3].options.map(o => o.name), ["1", "2", "3"]);
 });
 
-test("新清单并发访问只请求一个菜肴文件，旧清单保留双文件读取", async () => {
+test("新清单并发访问只取一张菜价表，旧清单刷新后仍可单独读取原始数据", async () => {
   const hooks = registerHooks({ resolve(name, context, next) {
     if (context.parentURL?.includes("/apps/uni/src/shared/")) {
       if (name === "./http") return { url: "data:text/javascript,export const fetchJson=path=>globalThis.fetchDish(path)", shortCircuit: true };
@@ -120,7 +120,7 @@ test("新清单并发访问只请求一个菜肴文件，旧清单保留双文�
       if (legacy) {
         assert.equal(data, undefined);
         await Promise.all([api.loadVersionedData("cooking"), api.loadVersionedData("cookingValue")]);
-        assert.deepEqual(calls, [basePath + "/cooking.json", basePath + "/prices.json"]);
+        assert.deepEqual(calls, ["/data/manifest.json?cookingSplitPrices=1", basePath + "/cooking.json", basePath + "/prices.json"]);
       } else assert.deepEqual(calls, [basePath + "/cooking-calculator.json"]);
     }
     // 微信真机预览期间线上清单可能还没有更新，不能用旧价覆盖新包。

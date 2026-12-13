@@ -10,11 +10,12 @@ import CollectButton from "../../components/CollectButton.vue";
 import NeighborGifts from "../../components/NeighborGifts.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
-import { loadVersionedData } from "../../shared/data";
+import { catalogError, loadVersionedData } from "../../shared/data";
 import { type Neighbor } from "../../shared/neighbors";
 import { pageOptions } from "../../shared/routes";
 
 const neighbor = ref<Neighbor>();
+const failed = ref("");
 const status = ref<"loading" | "error" | "ready">("loading");
 let npcId = 0;
 const showQuotes = ref(false);
@@ -51,7 +52,7 @@ function load() {
     neighbor.value = entries.find(entry => entry.npcId === npcId);
     status.value = "ready";
     if (neighbor.value) uni.setNavigationBarTitle({ title: neighbor.value.name + " · 友邻档案" });
-  }, () => { status.value = "error"; });
+  }, reason => { failed.value = catalogError(reason, "友邻档案加载失败"); status.value = "error"; });
 }
 onLoad(options => {
   const params = pageOptions(options);
@@ -65,7 +66,7 @@ onLoad(options => {
     <view class="wiki-stack">
       <WikiLink v-if="!neighbor" class="wiki-link" href="/neighbors/">← 返回友邻档案</WikiLink>
       <text v-if="status === 'loading'" class="wiki-muted">正在读取友邻档案…</text>
-      <view v-else-if="status === 'error'" class="wiki-row"><text>友邻档案加载失败</text><WikiButton type="button" class="wiki-button" @click="load">重试</WikiButton></view>
+      <view v-else-if="status === 'error'" class="wiki-row"><text>{{ failed }}</text><WikiButton type="button" class="wiki-button" @click="load">重试</WikiButton></view>
       <text v-else-if="!neighbor">未找到该友邻</text>
       <template v-else>
         <article class="detail-sheet neighbor-profile-sheet">
