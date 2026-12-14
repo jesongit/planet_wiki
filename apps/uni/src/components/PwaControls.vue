@@ -15,7 +15,7 @@ const android = /Android/i.test(navigator.userAgent);
   <WikiDialog v-if="guide && showInstall" title="安装星布谷星笺" panel="install" panel-class="pwa-guide" @close="guide = false">
     <div class="wiki-stack">
       <strong class="wiki-heading">安装星布谷星笺</strong>
-      <p>请先下载手账备份。桌面应用可能无法读取浏览器里的记录，尤其是 iPhone 和 iPad。安装后可在「手账备份」中导入。材料清单仅保存在原设备的浏览器中。</p>
+      <p>请先下载手账备份。桌面应用可能无法读取浏览器里的记录，尤其是 iPhone 和 iPad。如需迁移制作清单或名片，请在导出时勾选相应内容，安装后在「手账备份」中导入并选择恢复。</p>
       <p v-if="ios">用 Safari 打开本站，点「分享」→「添加到主屏幕」，如有「作为网页 App 打开」请开启，再点「添加」。</p>
       <p v-else-if="android">用 Chrome 打开本站，在浏览器菜单中选择「安装应用」或「添加到主屏幕」。</p>
       <p v-else>在 Chrome 或 Edge 地址栏点安装图标，也可在浏览器菜单中选择安装此网站。Mac 上可用 Safari 的「添加到程序坞」。</p>

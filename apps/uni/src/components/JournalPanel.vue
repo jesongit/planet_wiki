@@ -1,16 +1,17 @@
 <script lang="ts">
 import BackupInput from "./BackupInput.vue";
+import MarketInput from "./MarketInput.vue";
 import WikiButton from "./WikiButton.vue";
 import WikiDialog from "./WikiDialog.vue";
 import WikiImage from "./WikiImage.vue";
 import WikiLink from "./WikiLink.vue";
 
-export default { components: { BackupInput, WikiButton, WikiDialog, WikiImage, WikiLink } };
+export default { components: { BackupInput, MarketInput, WikiButton, WikiDialog, WikiImage, WikiLink } };
 </script>
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { CODE_PATTERN, JOURNAL_VERSION, SHARE_CODE_LENGTH, importLink, labels, mergeJournalBackup, MAX_BACKUP_BYTES, parseBackup, type JournalBackup } from "../../../../src/lib/journal-backup.ts";
+import { CODE_PATTERN, JOURNAL_VERSION, SHARE_CODE_LENGTH, importLink, labels, MAX_BACKUP_BYTES, parseBackup, validJournalProfile, type JournalBackup } from "../../../../src/lib/journal-backup.ts";
 import { catalogSearchHref } from "../../../../src/lib/catalog-search.ts";
 import { materialsShareText } from "../../../../src/lib/wiki-share-text";
 import { copyShare } from "../shared/copy-share";
@@ -18,8 +19,9 @@ import { asset } from "../shared/assets";
 import { loadManifest, loadVersionedData } from "../shared/data";
 import { collectionProgress, type CollectionMetric } from "../shared/home";
 import {
-  clearCraftBag, createShareCode, journalSnapshot, preserveRadiance, resolveShareInput, restoreJournal, setCraftBagQty, state, summarizeBackup,
+  clearCraftBag, createShareCode, journalSnapshot, prepareJournalImport, resolveShareInput, restoreJournal, setCraftBagQty, state, summarizeBackup,
 } from "../shared/journal";
+import { readMarketProfile } from "../shared/market-profile";
 import { encodeBackup } from "../shared/journal-backup-codec";
 import type { CatalogItem } from "../shared/catalog";
 
@@ -54,8 +56,34 @@ const materials = computed(() => {
   }
   return [...totals.values()];
 });
-const importResult = computed(() => pending.value && preserveRadiance(mode.value === "merge"
-  ? mergeJournalBackup(state, pending.value) : pending.value));
+const exportProfile = ref(false);
+const exportCraftBag = ref(false);
+const profile = ref({ nick: "", starCode: "", uid: "" });
+const profileInvalid = computed(() => exportProfile.value && !validJournalProfile(profile.value));
+const importProfile = ref(false);
+const importCraftBag = ref(false);
+const importResult = computed(() => pending.value && prepareJournalImport(pending.value, mode.value, {
+  includeProfile: importProfile.value, includeCraftBag: importCraftBag.value,
+}));
+const scopeText = computed(() => {
+  const backup = pending.value;
+  if (!backup) return "";
+  return (backup.scope ?? Object.keys(backup.collected)).map(key => (labels[key] ?? key) + (backup.mergeOnly?.includes(key) ? '（仅合并）' : '')).join("、") || "无";
+});
+function bagSummary(bag: Record<string, number>) {
+  const quantities = Object.values(bag);
+  return `${quantities.length} 种，共 ${quantities.reduce((sum, qty) => sum + qty, 0)} 件`;
+}
+function profileText(card: NonNullable<JournalBackup["profile"]>) {
+  return `昵称 ${card.nick} · 星空码 ${card.starCode} · UID ${card.uid}`;
+}
+function toggleExportProfile() {
+  if (!exportProfile.value) profile.value = readMarketProfile();
+  exportProfile.value = !exportProfile.value;
+}
+watch([exportProfile, exportCraftBag, profile], () => {
+  shareCode.value = output.value = message.value = "";
+}, { deep: true });
 const preview = computed(() => importResult.value && summarizeBackup(state, importResult.value));
 const progress = computed(() => {
   const metrics = new Map(props.metrics.map(metric => [metric.key, metric]));
@@ -130,8 +158,12 @@ function resetMaterials() {
 }
 
 async function snapshot() {
+  const options = {
+    profile: exportProfile.value ? { ...profile.value } : undefined,
+    includeCraftBag: exportCraftBag.value,
+  };
   const dataVersion = await loadManifest().then(manifest => manifest.dataVersion, () => undefined);
-  return journalSnapshot(dataVersion);
+  return journalSnapshot(dataVersion, options);
 }
 
 async function copy(value: string | Promise<string>) {
@@ -154,6 +186,7 @@ async function copy(value: string | Promise<string>) {
 }
 
 function exportJson() {
+  shareCode.value = output.value = "";
   return run(async () => {
     const json = JSON.stringify(await snapshot(), null, 2);
     // #ifdef H5
@@ -171,16 +204,31 @@ function exportJson() {
 }
 
 function exportLink() {
-  return run(() => copy(snapshot().then(encodeBackup).then(importLink)));
+  shareCode.value = output.value = "";
+  return run(() => copy(snapshot().then(async backup => importLink(await encodeBackup(backup), !!backup.profile))));
 }
 
 function exportCode() {
-  return run(() => copy(snapshot().then(createShareCode).then(code => { shareCode.value = code; return code; })));
+  return run(async () => {
+    if (exportProfile.value) {
+      const content = `将上传含市场名片的备份，拿到分享码的人都能看到以下信息。\n${profileText(profile.value)}`;
+      // #ifdef H5
+      if (!window.confirm(content)) return;
+      // #endif
+      // #ifdef MP-WEIXIN
+      if (!(await uni.showModal({ title: "确认上传名片？", content, confirmText: "上传" })).confirm) return;
+      // #endif
+    }
+    shareCode.value = output.value = "";
+    await copy(snapshot().then(createShareCode).then(code => { shareCode.value = code; return code; }));
+  });
 }
 
 const code = ref("");
 const codeReady = computed(() => code.value.length >= SHARE_CODE_LENGTH && CODE_PATTERN.test(code.value));
 watch(pending, backup => {
+  importProfile.value = importCraftBag.value = false;
+  if (backup) exportProfile.value = exportCraftBag.value = false;
   if (backup) void loadManifest().then(manifest => { dataVersion.value = manifest.dataVersion; }, () => {});
 });
 
@@ -258,16 +306,17 @@ function chooseBackupFile(nextMode: typeof mode.value) {
             <WikiImage alt="" class="official-star-bullet" :src="asset('official/star-brown.png')" mode="aspectFit" />
             <text class="journal-title" role="heading" aria-level="2">{{ title }}</text>
           </view>
-          <view v-if="preview" class="journal-panel-hint">{{ mode === 'merge' ? '合并图鉴标记与星级，同一条目以备份为准。' : '导入会替换本设备的图鉴标记与星级。' }}材料清单留在本设备。</view>
+          <view v-if="preview" class="journal-panel-hint">{{ mode === 'merge' ? '合并图鉴标记，同一条目取较高星级。' : '仅覆盖备份范围内的标记与星级，其余图鉴不变。' }}已有焕彩会保留。</view>
           <view v-else-if="heading[1]" class="journal-panel-hint">{{ heading[1] }}</view>
         </view>
         <WikiButton class="icon-btn" type="button" data-close title="关闭" aria-label="关闭" :disabled="busy" @click="closePanel">✕</WikiButton>
       </view>
       <scroll-view :key="panel" scroll-y class="journal-scroll" :data-panel-content="panel">
         <view class="journal-content">
-          <view v-if="section === 'backup' && Object.keys(state.radiantCreatures).length" class="journal-panel-hint">生物焕彩仅保存在本机，导出与分享按三星记录，导入时保留本机焕彩。</view>
           <template v-if="preview">
             <view class="journal-panel-hint backup-compare-version">项目数据版本　{{ dataVersion || '未知' }} → {{ pending?.dataVersion || '旧备份未记录' }}</view>
+            <view class="journal-panel-hint">受影响的图鉴范围　{{ scopeText }}</view>
+            <view class="search-group-title">升星 {{ preview.changes.up }} 次 · 降星 {{ preview.changes.down }} 次 · 焕彩 {{ preview.changes.radiantBefore }} → {{ preview.changes.radiantAfter }}</view>
             <view class="backup-compare-table" role="table" aria-label="手账导入前后对比">
               <view role="row" class="backup-compare-row backup-compare-head">
                 <text v-for="label in ['项目', '当前手账', '导入后', '变化']" :key="label" role="columnheader">{{ label }}</text>
@@ -288,6 +337,18 @@ function chooseBackupFile(nextMode: typeof mode.value) {
               <WikiButton type="button" class="btn btn-secondary btn-sm" :class="{ 'journal-selected': mode === 'merge' }" :aria-pressed="mode === 'merge'" @click="mode = 'merge'">合并导入</WikiButton>
               <WikiButton type="button" class="btn btn-secondary btn-sm" :class="{ 'journal-selected': mode === 'replace' }" :aria-pressed="mode === 'replace'" @click="mode = 'replace'">覆盖导入</WikiButton>
             </view>
+            <template v-if="pending?.profile">
+              <view class="search-group-title">备份中的市场名片</view>
+              <view class="journal-panel-hint" selectable>{{ profileText(pending.profile) }}</view>
+              <WikiButton type="button" class="journal-disclosure" :aria-pressed="importProfile" :disabled="busy" @click="importProfile = !importProfile">{{ importProfile ? '☑' : '☐' }} 采用备份名片，整组替换本机昵称、星空码和 UID</WikiButton>
+            </template>
+            <view v-else class="journal-panel-hint">备份未包含市场名片，保留本机名片。</view>
+            <template v-if="pending?.craftBag">
+              <view class="search-group-title">备份中的制作清单 · {{ bagSummary(pending.craftBag) }}</view>
+              <WikiButton type="button" class="journal-disclosure" :aria-pressed="importCraftBag" :disabled="busy" @click="importCraftBag = !importCraftBag">{{ importCraftBag ? '☑' : '☐' }} 恢复制作清单（{{ mode === 'merge' ? '同一物品取较大数量' : '整份替换本机清单' }}）</WikiButton>
+              <view class="journal-panel-hint">本机 {{ bagSummary(state.craftBag) }} → 导入后 {{ bagSummary(importResult?.craftBag ?? state.craftBag) }}</view>
+            </template>
+            <view v-else class="journal-panel-hint">备份未包含制作清单，保留本机清单。</view>
             <view v-if="message" class="backup-compare-removed" role="alert">{{ message }}</view>
             <view class="journal-controls backup-compare-actions">
               <WikiButton type="button" class="btn btn-secondary btn-sm" autofocus :disabled="busy" @click="cancelImport">取消</WikiButton>
@@ -334,10 +395,24 @@ function chooseBackupFile(nextMode: typeof mode.value) {
             </template>
           </template>
           <template v-else>
+            <view class="journal-panel-hint">v6 备份包含图鉴标记、星级和焕彩。导入时会保留本机已有的焕彩。</view>
+            <WikiButton type="button" class="journal-disclosure" :aria-pressed="exportProfile" :disabled="busy" @click="toggleExportProfile">{{ exportProfile ? '☑' : '☐' }} 包含市场名片（昵称、星空码、UID）</WikiButton>
+            <template v-if="exportProfile">
+              <view class="market-hint">拿到备份、链接或分享码的人都能看到名片。生成分享码会将备份上传到服务器。</view>
+              <view class="journal-panel-hint">请核对并填齐三项。这里的修改仅用于导出。</view>
+              <view v-if="busy" class="journal-panel-hint">{{ profileText(profile) }}</view>
+              <view v-else class="market-profile">
+                <label class="market-field"><text class="market-field-label">昵称</text><MarketInput v-model="profile.nick" aria-label="昵称" placeholder="1–16 个字符" /></label>
+                <label class="market-field"><text class="market-field-label">星空码</text><MarketInput v-model="profile.starCode" aria-label="星空码" placeholder="字母、数字、- 或 _" :maxlength="32" /></label>
+                <label class="market-field"><text class="market-field-label">UID</text><MarketInput v-model="profile.uid" aria-label="UID" placeholder="1–20 位数字" :maxlength="20" numeric /></label>
+              </view>
+              <view v-if="profileInvalid" class="market-hint">昵称 1–16 字，星空码 1–32 位（字母、数字、- 或 _），UID 1–20 位数字。</view>
+            </template>
+            <WikiButton type="button" class="journal-disclosure" :aria-pressed="exportCraftBag" :disabled="busy" @click="exportCraftBag = !exportCraftBag">{{ exportCraftBag ? '☑' : '☐' }} 包含制作清单（{{ bagSummary(state.craftBag) }}）</WikiButton>
             <view class="journal-controls backup-export-controls">
-              <WikiButton type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="exportJson">{{ exportLabel }}</WikiButton>
-              <WikiButton type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="exportLink">生成导入链接</WikiButton>
-              <WikiButton type="button" class="btn btn-primary btn-sm" :disabled="busy" @click="exportCode">生成分享码</WikiButton>
+              <WikiButton type="button" class="btn btn-secondary btn-sm" :disabled="busy || profileInvalid" @click="exportJson">{{ exportLabel }}</WikiButton>
+              <WikiButton type="button" class="btn btn-secondary btn-sm" :disabled="busy || profileInvalid" @click="exportLink">生成导入链接</WikiButton>
+              <WikiButton type="button" class="btn btn-primary btn-sm" :disabled="busy || profileInvalid" @click="exportCode">生成分享码</WikiButton>
             </view>
             <BackupInput ref="backupInput" v-model="code" :disabled="busy" @paste-backup="previewInput" @confirm="previewCode('replace')" />
             <view class="journal-controls backup-import-controls">

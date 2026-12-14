@@ -1,6 +1,7 @@
 import type { MarketChannel, Publisher } from "../../../../functions/_lib/types.ts";
 
-const key = "pp_wiki_market_profile";
+export const marketProfileKey = "pp_wiki_market_profile";
+const key = marketProfileKey;
 const empty: Publisher = { nick: "", starCode: "", uid: "" };
 
 export function readMarketProfile(): Publisher {

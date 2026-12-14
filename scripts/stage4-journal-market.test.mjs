@@ -59,7 +59,7 @@ const hooks = registerHooks({
     }
     if (file.pathname.endsWith("/JournalPanel.vue")) {
       source = source.match(/<script setup lang="ts">([\s\S]*?)<\/script>/)[1]
-        + "\nexport { pending, preview, mode, message, previewInput, cancelImport, confirmImport, readFile, chooseBackupFile };";
+        + "\nexport { pending, preview, mode, importProfile, importCraftBag, message, previewInput, cancelImport, confirmImport, readFile, chooseBackupFile };";
       source = 'const defineProps = <T>() => ({ metrics: [] }) as T;\n'
         + 'const defineEmits = <T>() => (...args: unknown[]) => {};\n' + source;
     }
@@ -106,7 +106,7 @@ const v3 = {
   version: 3, dataVersion: "脱敏旧档", collected: { creatures: ["1", "3", "夏夜"], cooking: ["9"] },
   wishlist: [wish], craftBag: { 1001: 2, 1002: 8 },
 };
-const migrated = { version: 5, dataVersion: v3.dataVersion, collected: v3.collected, creatureStars: {}, cookingStars: {} };
+const migrated = { version: 6, scope: Object.keys(v3.collected), dataVersion: v3.dataVersion, collected: v3.collected, creatureStars: {}, cookingStars: {} };
 const oldV4 = {
   version: 4, dataVersion: "脱敏四版", collected: { creatures: ["1", "2", "3"], furniture: ["1001"] },
   wishlist: [wish], craftBag: { 1001: 4 }, creatureStars: { 1: 1, 2: 2, 3: 3, 4: 0 },
@@ -114,14 +114,17 @@ const oldV4 = {
 const packedV4 = [4, oldV4.dataVersion, [["creatures", "BBB"], ["furniture", "pf"]],
   [[wish.kind, wish.id, wish.name, wish.sub, wish.href, wish.icon, wish.tags, wish.tagColors]], oldV4.craftBag, oldV4.creatureStars];
 const migratedV4 = {
-  version: 5, dataVersion: oldV4.dataVersion, collected: oldV4.collected,
+  version: 6, scope: Object.keys(oldV4.collected), dataVersion: oldV4.dataVersion, collected: oldV4.collected,
   creatureStars: oldV4.creatureStars, cookingStars: {},
 };
 const v5 = {
-  ...migratedV4, dataVersion: "1780800",
+  version: 5, creatureStars: oldV4.creatureStars, dataVersion: "1780800",
   collected: { ...migratedV4.collected, cooking: ["10"], "design-cards": ["1002"], actions: ["1003"], titles: ["1004"] },
   cookingStars: { 10: 4 },
 };
+const migratedV5 = { ...v5, version: 6, scope: Object.keys(v5.collected) };
+const v6 = { ...migratedV5, scope: Object.keys(webCodec.labels), creatureStars: { 1: 4, 2: 2, 3: 3 },
+  profile: { nick: "云朵", starCode: "DEMO_A-1", uid: "000123" }, craftBag: { 1001: 2 } };
 const packedV3 = [3, v3.dataVersion, [["creatures", ["BC", "夏夜"]], ["cooking", "J"]],
   [[wish.kind, wish.id, wish.name, wish.sub, wish.href, wish.icon, wish.tags, wish.tagColors]], v3.craftBag];
 const zlibToken = data => "z" + deflateSync(data).toString("base64url");
@@ -164,7 +167,7 @@ test("下线分组从旧本地记录和 V3/V4/V5 文件与链接中移除，保�
   for (const client of [h5, mp]) {
     client.reloadJournal();
     assert.deepEqual(plain(client.journalSnapshot().collected), v5.collected);
-    for (const [backup, packed, expected] of [[v3, packedV3, migrated], [oldV4, packedV4, migratedV4], [v5, webCodec.compactBackup(v5), v5]]) {
+    for (const [backup, packed, expected] of [[v3, packedV3, migrated], [oldV4, packedV4, migratedV4], [v5, webCodec.compactBackup(v5), migratedV5]]) {
       const raw = { ...backup, collected: { ...backup.collected, ...retired } };
       const groups = structuredClone(packed);
       groups[2].push(["codes", ["", "retired-item"]]);
@@ -177,11 +180,11 @@ test("下线分组从旧本地记录和 V3/V4/V5 文件与链接中移除，保�
   assert.throws(() => webCodec.parseBackup(JSON.stringify({ ...v5, collected: { unknown: [] } })), /备份格式有误/);
 });
 
-test('旧档合并只覆盖原版本支持的星级，文件与分享一致', async t => {
+test('旧档合并保留较高星级，文件与分享一致', async t => {
   localStores(t);
   const collected = { creatures: ['1'], cooking: ['9'] };
   const current = { collected, creatureStars: { 1: 3 }, cookingStars: { 9: 4 } };
-  for (const [version, fish, dish] of [[3, 3, 4], [4, 2, 4], [5, 2, 0]]) {
+  for (const [version, fish, dish] of [[3, 3, 4], [4, 3, 4], [5, 3, 4]]) {
     const raw = { version, collected, creatureStars: { 1: 2 }, cookingStars: { 9: 0 } };
     const packed = version === 5 ? webCodec.compactBackup(raw) : [version, null, [['creatures','B'],['cooking','J']], [], {}];
     if (version === 4) packed.push(raw.creatureStars);
@@ -196,7 +199,7 @@ test('旧档合并只覆盖原版本支持的星级，文件与分享一致', as
   }
 });
 
-test("V3/V4 JSON 与压缩档迁移到 V5，Web 与 fflate 双向互通", async t => {
+test("V3/V4/V5 JSON 与压缩档迁移到 V6，Web 与 fflate 双向互通", async t => {
   localStores(t);
   const oldToken = zlibToken(JSON.stringify(packedV3));
   assert.deepEqual(await h5.resolveShareInput(JSON.stringify(v3)), migrated);
@@ -209,12 +212,12 @@ test("V3/V4 JSON 与压缩档迁移到 V5，Web 与 fflate 双向互通", async 
   }
   const web = await webCodec.encodeBackup(v5);
   const mini = miniCodec.encodeMiniBackup(v5);
-  assert.deepEqual(miniCodec.decodeMiniBackup(web), v5);
-  assert.deepEqual(await webCodec.decodeBackup(mini), v5);
-  assert.deepEqual(await h5.resolveShareInput(webCodec.importLink(mini)), v5);
+  assert.deepEqual(miniCodec.decodeMiniBackup(web), migratedV5);
+  assert.deepEqual(await webCodec.decodeBackup(mini), migratedV5);
+  assert.deepEqual(await h5.resolveShareInput(webCodec.importLink(mini)), migratedV5);
   const fragmented = `${webCodec.IMPORT_ORIGIN}/?import=z#${web.slice(1)}`;
-  assert.deepEqual(await mp.resolveShareInput(fragmented), v5);
-  assert.deepEqual(await h5.resolveShareInput(fragmented), v5);
+  assert.deepEqual(await mp.resolveShareInput(fragmented), migratedV5);
+  assert.deepEqual(await h5.resolveShareInput(fragmented), migratedV5);
 });
 
 test("损坏内容、zlib 校验和、无效 UTF-8 和超过 16 MiB 解压上限", async t => {
@@ -272,7 +275,7 @@ test("双端直接标记星级、更新星级和取消标记，兼容没有星�
   }
 });
 
-test("生物焕彩双端保存，分享仍为三星，导入不覆盖本机焕彩", t => {
+test("生物焕彩双端保存，分享支持四星，导入不覆盖本机焕彩", t => {
   const { failOn } = localStores(t);
   for (const client of [h5, mp]) {
     client.restoreJournal(migrated);
@@ -286,10 +289,10 @@ test("生物焕彩双端保存，分享仍为三星，导入不覆盖本机焕�
     client.reloadJournal();
     assert.equal(client.creatureLevel(99), 4);
     const snapshot = client.journalSnapshot();
-    assert.equal(snapshot.creatureStars[99], 3);
+    assert.equal(snapshot.creatureStars[99], 4);
     assert.equal(snapshot.collected.creatures.filter(id => id === '99').length, 1);
     assert.ok(!('radiantCreatures' in snapshot));
-    assert.equal(webCodec.parseBackup(JSON.stringify(snapshot)).creatureStars[99], 3);
+    assert.equal(webCodec.parseBackup(JSON.stringify(snapshot)).creatureStars[99], 4);
     client.restoreJournal(migrated);
     assert.equal(client.creatureLevel(99), 4);
     client.toggleCreatureStar(99, 3);
@@ -297,6 +300,58 @@ test("生物焕彩双端保存，分享仍为三星，导入不覆盖本机焕�
     client.toggleCreatureStar(99, 3);
     assert.equal(client.creatureLevel(99), 0);
   }
+});
+
+test('v6 双端名片、清单、焕彩往返和限定范围恢复', async t => {
+  const { failOn } = localStores(t);
+  const future = { ...v6, scope: [...v6.scope, 'future'], collected: { ...v6.collected, future: ['42'] } };
+  assert.deepEqual(webCodec.parseBackup(JSON.stringify(future)), v6);
+  assert.deepEqual(await webCodec.decodeBackup(miniCodec.encodeMiniBackup(future)), v6);
+  const partial = { ...v6, scope: ['creatures', 'flowers'], mergeOnly: ['flowers'],
+    collected: { creatures: ['1', '2'], flowers: ['8'] }, creatureStars: { 1: 4, 2: 1 }, cookingStars: {} };
+  assert.deepEqual(await webCodec.decodeBackup(miniCodec.encodeMiniBackup(partial)), partial);
+  assert.deepEqual(miniCodec.decodeMiniBackup(await webCodec.encodeBackup(partial)), partial);
+  for (const [client, panel, market] of [[h5, h5Panel, h5Profile], [mp, mpPanel, mpProfile]]) {
+    client.reloadJournal();
+    assert.deepEqual(client.journalSnapshot('demo', { profile: v6.profile }).scope, []);
+    client.restoreJournal({ ...v6, profile: undefined, craftBag: undefined, collected: { creatures: ['1', '2'], cooking: ['10'], flowers: ['7'], items: ['9'] }, creatureStars: { 1: 2, 2: 3 } });
+    client.setCraftBagQty(1001, 8);
+    assert.ok(!('profile' in client.journalSnapshot()));
+    assert.ok(!('craftBag' in client.journalSnapshot()));
+    const snapshot = client.journalSnapshot('demo', { profile: { ...v6.profile, secret: 'ignored' }, includeCraftBag: true });
+    assert.deepEqual(snapshot.profile, v6.profile);
+    assert.deepEqual(snapshot.craftBag, { 1001: 8 });
+    await panel.previewInput(JSON.stringify(partial));
+    assert.deepEqual(plain(panel.preview.value.changes), { up: 1, down: 0, radiantBefore: 0, radiantAfter: 1 });
+    assert.equal(panel.importProfile.value, false);
+    assert.equal(panel.importCraftBag.value, false);
+    panel.importProfile.value = panel.importCraftBag.value = true;
+    assert.equal(client.prepareJournalImport(partial, 'merge', { includeCraftBag: true }).craftBag[1001], 8);
+    panel.mode.value = 'replace';
+    assert.equal(panel.preview.value.changes.down, 1);
+    failOn('pp_wiki_market_profile');
+    panel.confirmImport();
+    assert.match(panel.message.value, /无法写入手账/);
+    client.reloadJournal();
+    assert.equal(client.creatureLevel(1), 2);
+    assert.equal(client.getCraftBagQty(1001), 8);
+    panel.confirmImport();
+    client.reloadJournal();
+    assert.equal(client.creatureLevel(1), 4);
+    assert.equal(client.state.creatureStars[1], 3);
+    assert.equal(client.creatureLevel(2), 1);
+    assert.deepEqual(plain(client.state.collected.flowers), ['7', '8']);
+    assert.deepEqual(plain(client.state.collected.items), ['9']);
+    assert.equal(client.state.cookingStars[10], 4);
+    assert.deepEqual(market.readMarketProfile(), v6.profile);
+    assert.equal(client.getCraftBagQty(1001), 2);
+    client.toggleCreatureStar(1, 1);
+    client.restoreJournal({ ...migrated, scope: Object.keys(webCodec.labels) });
+    panel.mode.value = 'merge';
+  }
+  for (const bad of [{ profile: { ...v6.profile, uid: 123 } }, { profile: { ...v6.profile, token: 'x' } },
+    { scope: ['flowers'] }, { mergeOnly: ['missing'] }, { craftBag: { 1: -1 } }, { creatureStars: { 1: 5 } },
+    { version: 5, creatureStars: { 1: 4 } }]) assert.throws(() => webCodec.parseBackup(JSON.stringify({ ...v6, ...bad })));
 });
 
 test("双端文件和链接预览、取消、合并、覆盖与写入回滚", async t => {
@@ -314,14 +369,14 @@ test("双端文件和链接预览、取消、合并、覆盖与写入回滚", as
     client.setCraftBagQty(1001, 3);
     const before = [...storage];
     const snapshot = plain(client.journalSnapshot(dataVersion));
-    assert.equal(snapshot.version, 5);
+    assert.equal(snapshot.version, 6);
     assert.equal(snapshot.dataVersion, dataVersion);
     assert.ok(!("craftBag" in snapshot));
     if (panel.readFile) {
       panel.readFile({ target: { files: [{ size: 512, text: async () => JSON.stringify(v5) }] } });
       await new Promise(resolve => setImmediate(resolve));
     } else await panel.chooseBackupFile("merge");
-    assert.deepEqual(plain(panel.pending.value), v5);
+    assert.deepEqual(plain(panel.pending.value), migratedV5);
     assert.deepEqual(plain(panel.preview.value.collections.find(row => row.label === webCodec.labels.creatures)),
       { label: "动物", current: 3, incoming: 4, added: 1, removed: 0 });
     assert.deepEqual([...storage], before);
@@ -850,15 +905,15 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   await errorCode(request("/api/journal-share", { method: "POST", body: "zAbcd", headers: { Authorization: "Bearer " + forged } }),
     401, "INVALID_SESSION");
 
-  const code = await mp.createShareCode(v5);
+  const code = await mp.createShareCode(v6);
   assert.match(code, /^[\w-]{6}$/);
-  assert.deepEqual(await h5.resolveShareInput(code), v5);
+  assert.deepEqual(await h5.resolveShareInput(code), v6);
   await mpPanel.previewInput(code);
   mpPanel.confirmImport();
   assert.equal(mp.state.cookingStars[10], 4);
   links.set("OldV3X", webCodec.importLink(zlibToken(JSON.stringify(packedV3))));
   assert.deepEqual(await mp.resolveShareInput("OldV3X"), migrated);
-  const large = { ...v5, collected: { ...v5.collected, furniture: Array.from({ length: 350 }, (_, i) =>
+  const large = { ...v6, collected: { ...v5.collected, furniture: Array.from({ length: 350 }, (_, i) =>
     createHash("sha256").update(String(i)).digest("hex")) } };
   const largeCode = await h5.createShareCode(large);
   const ref = webCodec.importValue(new URL(links.get(largeCode)));
