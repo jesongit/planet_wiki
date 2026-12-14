@@ -43,6 +43,7 @@ export const stage3Routes: Route[] = [
   { web: "/cooking/", uni: "/pages/cooking/index" },
   { web: "/mutual/", uni: "/pages/mutual/index" },
   { web: "/guides/cooking-value/", uni: "/pages/guides/cooking-value" },
+  { web: "/guides/appraisal/", uni: "/pages/guides/appraisal" },
   { web: "/guides/decoration/", uni: "/pages/guides/decoration" },
   { web: starseaMapPath, uni: "/pages/starsea-travel/index" },
   { web: starseaListPath, uni: "/pages/starsea-travel/islands" },

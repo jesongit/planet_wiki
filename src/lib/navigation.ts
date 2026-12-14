@@ -24,6 +24,7 @@ export const sections = [
   ["络米购物", "/loomix-shopping/"],
   ["种植培育", "/gardening/cultivation/"],
   [cookingGuideTitle, "/guides/cooking-value/"],
+  ["梗力查询", "/guides/appraisal/"],
   ["家装设计", "/guides/decoration/"],
   ["格连商店", "/shop/"],
   ["创想卡", "/design-cards/"],
@@ -59,7 +60,7 @@ export const navigation = [
   { label: "友邻", links: linksFor("/neighbors/") },
   {
     label: "攻略",
-    links: [...linksFor("/starsea-travel/"), ...linksFor("/gardening/cultivation/", "/guides/cooking-value/", "/guides/decoration/")],
+    links: [...linksFor("/starsea-travel/"), ...linksFor("/gardening/cultivation/", "/guides/cooking-value/", "/guides/decoration/", "/guides/appraisal/")],
   },
   {
     label: "图鉴",

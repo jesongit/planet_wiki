@@ -15,7 +15,7 @@ export function webEntry(path: string) {
     case 'index': keys.push('home'); break;
     case 'catalog': keys.push(new URLSearchParams(query).get('view') as DataKey); break;
     case 'starsea-travel': keys.push('starseaTravel'); break;
-    case 'guides': keys.push(page === 'cooking-value' ? 'cookingCalculator' : 'decoration'); break;
+    case 'guides': if (page !== 'appraisal') keys.push(page === 'cooking-value' ? 'cookingCalculator' : 'decoration'); break;
     case 'gardening': if (page !== 'cultivation') keys.push('gardening'); break;
     case 'gathering': keys.push('gardening'); break;
     case 'creatures': case 'neighbors': keys.push(page === 'index' ? `${kind}Index` : kind); break;

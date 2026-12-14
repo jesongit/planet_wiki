@@ -13,6 +13,7 @@
 !/scripts/build-pwa.mjs
 !/scripts/pwa-worker.js
 !/scripts/pwa.test.mjs
+!/scripts/appraisal.test.mjs
 !/scripts/stage1-check.test.mjs
 !/scripts/build-wiki-data.mjs
 !/scripts/detail-projections.mjs

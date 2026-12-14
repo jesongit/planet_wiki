@@ -137,6 +137,10 @@
       "style": { "navigationBarTitleText": "烹饪菜肴" }
     },
     {
+      "path": "pages/guides/appraisal",
+      "style": { "navigationBarTitleText": "梗力查询" }
+    },
+    {
       "path": "pages/guides/decoration",
       "style": { "navigationBarTitleText": "家装设计" }
     },

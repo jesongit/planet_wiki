@@ -1,0 +1,15 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { tags, themes, candidateGroups } from '@/lib/appraisal';
+---
+<BaseLayout title="梗力查询" description="根据星布谷地今日收购主题和标签查询候选选品，查看最高已知品质和梗力加价评级。">
+  <p>按今日收购标签查看最高已知品质的候选选品。展开标签核对适用主题。暂无固定答句和单句分值。</p>
+  {tags.map(tag => {
+    const top = candidateGroups(tag)[0];
+    return <details>
+      <summary>{tag.name} · {top.grade} · {top.items.length} 件</summary>
+      <p>{top.items.map(i => i.name).join('、')}</p>
+      <p>适用主题含 {themes.filter(t => t.tagIds.includes(tag.id)).map(t => t.name).join('、')}</p>
+    </details>;
+  })}
+</BaseLayout>
