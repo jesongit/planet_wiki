@@ -2,6 +2,7 @@
 defineProps<{ name: string }>();
 defineOptions({ options: { virtualHost: true } });
 const paths: Record<string, string> = {
+  trash: "M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7",
   bell: "M6 10a6 6 0 0 1 12 0c0 3.2.6 4.6 1.4 5.6.4.5.1 1.4-.7 1.4H5.3c-.8 0-1.1-.9-.7-1.4C5.4 14.6 6 13.2 6 10ZM10 20a2.2 2.2 0 0 0 4 0",
   up: "M12 19V5m-6 6 6-6 6 6",
   check: "M20 6 9 17l-5-5",

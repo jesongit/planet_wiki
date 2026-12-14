@@ -15,6 +15,11 @@
 .market-listing .card-title { font-weight: 800; }
 .market-star { display: none; }
 
+.market-quote-cell .market-quote-button.market-listing-confirm {
+  display: inline-flex; align-items: center; justify-content: center; width: 32px; padding: 0;
+}
+.market-listing-confirm .control-icon { width: 16px; height: 16px; }
+
 /* #ifdef H5 */
 .market-list-row .market-quote-cell { max-width: 100%; }
 .market-list-row .market-cell-nick { width: 100%; }

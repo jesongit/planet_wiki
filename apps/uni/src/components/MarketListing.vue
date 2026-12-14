@@ -10,6 +10,7 @@ import { useMarketBatch } from "../shared/market-render";
 import { itemQuality, type IconTier } from "../../../../src/lib/catalog-quality";
 import { asset } from "../shared/assets";
 import WikiButton from "./WikiButton.vue";
+import WikiIcon from "./WikiIcon.vue";
 import WikiImage from "./WikiImage.vue";
 
 const props = defineProps<{
@@ -25,7 +26,7 @@ const columns = computed(() => [
   ...(props.kind !== "shop" ? [["price", "价格"]] : []),
   ["nick", "昵称"], ["starCode", "星空码"], ["uid", "UID"],
   ["time", "时间"],
-  ...(props.kind === "consignments" ? [["action", "售罄"]] : []),
+  ...(props.kind === "consignments" ? [["action", "互动"]] : []),
 ]);
 
 const emit = defineEmits<{
@@ -115,8 +116,12 @@ function confirmSale(id: string) {
               <view v-for="column in tracks" :key="column.key" class="market-quote-cell" :class="'market-cell-' + column.key"
                 :style="column.width ? { width: column.width + 'px' } : undefined">
                 <WikiButton v-if="column.key === 'action'" type="button" class="market-quote-button tag tag-xs tag-red market-copy market-identity market-listing-confirm"
-                  :data-listing-confirming="confirming === row.id ? '' : undefined" :disabled="busy" :title="(confirming === row.id ? '确认售罄：' : '标记售罄：') + name"
-                  @blur="confirming === row.id && emit('cancelConfirm')" @click="confirmSale(row.id)">{{ confirming === row.id ? '确认' : '售罄' }}</WikiButton>
+                  :data-listing-confirming="confirming === row.id ? '' : undefined" :disabled="busy" :aria-label="(confirming === row.id ? '确认售罄：' : '标记售罄：') + name + '，' + row.values.nick"
+                  :title="(confirming === row.id ? '确认售罄：' : '标记售罄：') + name"
+                  @blur="confirming === row.id && emit('cancelConfirm')" @click="confirmSale(row.id)">
+                  <text v-if="confirming === row.id">确认</text>
+                  <WikiIcon v-else name="trash" />
+                </WikiButton>
                 <MarketIdentity v-else-if="(column.key === 'starCode' || column.key === 'uid') && row.values[column.key]"
                   :value="row.values[column.key]" :label="column.label" :uid="column.key === 'uid'" />
                 <view v-else-if="column.key === 'price'" class="market-price-frag"><WikiImage mode="aspectFit" class="market-price-icon" :src="asset('standalone/58952.png')" alt="" />{{ row.values.price }}</view>

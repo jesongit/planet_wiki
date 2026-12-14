@@ -138,7 +138,10 @@ test("市场行独立渲染相对时间，保留复制、分享和售罄按钮",
   assert.match(listing, /<MarketIdentity[\s\S]*?market-list-time/);
   assert.match(listing, /@click="confirmSale\(row.id\)"/);
   assert.match(componentSource("MarketIdentity"), /copyMarketText\(value,[\s\S]*copyCode\(value\)[\s\S]*@click="copy"/);
-  assert.match(listing, /确认售罄/);
+  assert.match(listing, /\["action", "互动"\]/);
+  assert.match(listing, /<WikiIcon v-else name="trash"/);
+  assert.match(listing, /<text v-if="confirming === row.id">确认<\/text>/);
+  assert.match(listing, /:aria-label="[^"\n]*确认售罄[^"\n]*标记售罄/);
   assert.match(componentSource("ConsignmentBoard"), /confirming\.value !== listing\.id[\s\S]*@sold-out="soldOut"/);
 });
 
