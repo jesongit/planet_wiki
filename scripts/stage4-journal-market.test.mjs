@@ -272,6 +272,33 @@ test("双端直接标记星级、更新星级和取消标记，兼容没有星�
   }
 });
 
+test("生物焕彩双端保存，分享仍为三星，导入不覆盖本机焕彩", t => {
+  const { failOn } = localStores(t);
+  for (const client of [h5, mp]) {
+    client.restoreJournal(migrated);
+    failOn('pp_wiki_creature_stars');
+    assert.throws(() => client.toggleCreatureStar(99, 4));
+    client.reloadJournal();
+    assert.equal(client.creatureLevel(99), 0);
+    assert.equal(client.state.radiantCreatures[99], undefined);
+    client.toggleCreatureStar(99, 4);
+    client.toggleCreatureStar(99, 4);
+    client.reloadJournal();
+    assert.equal(client.creatureLevel(99), 4);
+    const snapshot = client.journalSnapshot();
+    assert.equal(snapshot.creatureStars[99], 3);
+    assert.equal(snapshot.collected.creatures.filter(id => id === '99').length, 1);
+    assert.ok(!('radiantCreatures' in snapshot));
+    assert.equal(webCodec.parseBackup(JSON.stringify(snapshot)).creatureStars[99], 3);
+    client.restoreJournal(migrated);
+    assert.equal(client.creatureLevel(99), 4);
+    client.toggleCreatureStar(99, 3);
+    assert.equal(client.creatureLevel(99), 3);
+    client.toggleCreatureStar(99, 3);
+    assert.equal(client.creatureLevel(99), 0);
+  }
+});
+
 test("双端文件和链接预览、取消、合并、覆盖与写入回滚", async t => {
   const dataVersion = "1799978";
   const { web, mini, failOn, uni } = localStores(t);

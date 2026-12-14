@@ -18,7 +18,7 @@ import { asset } from "../shared/assets";
 import { loadManifest, loadVersionedData } from "../shared/data";
 import { collectionProgress, type CollectionMetric } from "../shared/home";
 import {
-  clearCraftBag, createShareCode, journalSnapshot, resolveShareInput, restoreJournal, setCraftBagQty, state, summarizeBackup,
+  clearCraftBag, createShareCode, journalSnapshot, preserveRadiance, resolveShareInput, restoreJournal, setCraftBagQty, state, summarizeBackup,
 } from "../shared/journal";
 import { encodeBackup } from "../shared/journal-backup-codec";
 import type { CatalogItem } from "../shared/catalog";
@@ -54,7 +54,7 @@ const materials = computed(() => {
   }
   return [...totals.values()];
 });
-const importResult = computed(() => pending.value && (mode.value === "merge"
+const importResult = computed(() => pending.value && preserveRadiance(mode.value === "merge"
   ? mergeJournalBackup(state, pending.value) : pending.value));
 const preview = computed(() => importResult.value && summarizeBackup(state, importResult.value));
 const progress = computed(() => {
@@ -265,6 +265,7 @@ function chooseBackupFile(nextMode: typeof mode.value) {
       </view>
       <scroll-view :key="panel" scroll-y class="journal-scroll" :data-panel-content="panel">
         <view class="journal-content">
+          <view v-if="section === 'backup' && Object.keys(state.radiantCreatures).length" class="journal-panel-hint">生物焕彩仅保存在本机，导出与分享按三星记录，导入时保留本机焕彩。</view>
           <template v-if="preview">
             <view class="journal-panel-hint backup-compare-version">项目数据版本　{{ dataVersion || '未知' }} → {{ pending?.dataVersion || '旧备份未记录' }}</view>
             <view class="backup-compare-table" role="table" aria-label="手账导入前后对比">

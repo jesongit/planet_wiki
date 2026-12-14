@@ -41,6 +41,10 @@
   mask: var(--star-shape) center / contain no-repeat;
 }
 
+.creature-stars.is-radiant .creature-star.star-1::before { background: #ee5483; }
+.creature-stars.is-radiant .creature-star.star-2::before { background: #9969e6; }
+.creature-stars.is-radiant .creature-star.star-3::before { background: #0cabb2; }
+
 /* 微信原生按钮有默认宽度和行高，链接和按钮共用同一套尺寸。 */
 .wx-nav.catalog-pagination .page-btn {
   display: flex; align-items: center; justify-content: center; flex: none;

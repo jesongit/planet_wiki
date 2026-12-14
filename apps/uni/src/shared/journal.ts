@@ -7,15 +7,18 @@ import {
 import { decodeBackup, encodeBackup, importLinkValue } from "./journal-backup-codec.ts";
 import { journalShareValue, postJournalShare } from "./market-api.ts";
 
+// 与工具箱一致，焕彩仅保存在本机。普通星级仍为 3，沿用三星积分和 v5 分享格式。
+type LocalJournal = Journal & { radiantCreatures: Record<string, 4> };
 const keys = {
+  radiantCreatures: "pp_wiki_radiant_creatures",
   collected: "pp_wiki_collected",
   craftBag: "pp_wiki_craft_bag",
   creatureStars: "pp_wiki_creature_stars",
   cookingStars: "pp_wiki_cooking_stars",
-} satisfies Record<keyof Journal, string>;
-const fields = Object.keys(keys) as (keyof Journal)[];
+} satisfies Record<keyof LocalJournal, string>;
+const fields = Object.keys(keys) as (keyof LocalJournal)[];
 
-export const state = reactive<Journal>({ collected: {}, craftBag: {}, creatureStars: {}, cookingStars: {} });
+export const state = reactive<LocalJournal>({ radiantCreatures: {}, collected: {}, craftBag: {}, creatureStars: {}, cookingStars: {} });
 const membership = new Map<string, Set<string>>();
 
 function collection(kind: string) {
@@ -27,7 +30,7 @@ function collection(kind: string) {
   return ids;
 }
 
-function updateField<K extends keyof Journal>(field: K, value: Journal[K]) {
+function updateField<K extends keyof LocalJournal>(field: K, value: LocalJournal[K]) {
   const current = state[field];
   const next = toRaw(value);
   for (const key of Object.keys(current)) {
@@ -62,14 +65,17 @@ export function reloadJournal() {
       // #endif
       value ??= {};
       if (field === "collected") value = activeCollections(value);
-      if (validJournalField(field, value)) updateField(field, value);
+      if (field === "radiantCreatures") {
+        if (value && typeof value === "object" && !Array.isArray(value) && Object.entries(value).every(
+          ([id, level]) => /^[1-9]\d*$/.test(id) && level === 4)) updateField(field, value as LocalJournal["radiantCreatures"]);
+      } else if (validJournalField(field, value)) updateField(field, value);
     } catch {
       // 旧网页手账可能含有损坏的 JSON，或浏览器禁用了存储。
     }
   }
 }
 
-function save<K extends keyof Journal>(field: K, value: Journal[K]) {
+function save<K extends keyof LocalJournal>(field: K, value: LocalJournal[K]) {
   // #ifdef H5
   window.localStorage.setItem(keys[field], JSON.stringify(toRaw(value)));
   // #endif
@@ -78,7 +84,7 @@ function save<K extends keyof Journal>(field: K, value: Journal[K]) {
   // #endif
 }
 
-function storedValue(field: keyof Journal) {
+function storedValue(field: keyof LocalJournal) {
   // #ifdef H5
   return window.localStorage.getItem(keys[field]);
   // #endif
@@ -87,7 +93,7 @@ function storedValue(field: keyof Journal) {
   // #endif
 }
 
-function rollbackField(field: keyof Journal, previous: unknown) {
+function rollbackField(field: keyof LocalJournal, previous: unknown) {
   const key = keys[field];
   // #ifdef H5
   if (previous === null) window.localStorage.removeItem(key);
@@ -99,7 +105,7 @@ function rollbackField(field: keyof Journal, previous: unknown) {
   // #endif
 }
 
-function commitJournal(changes: Partial<Journal>) {
+function commitJournal(changes: Partial<LocalJournal>) {
   const changed = fields.filter(field => Object.prototype.hasOwnProperty.call(changes, field));
   const previous = changed.map(storedValue);
   let done = 0;
@@ -115,7 +121,17 @@ function commitJournal(changes: Partial<Journal>) {
   for (const field of changed) updateField(field, changes[field]!);
 }
 
-export function restoreJournal({ collected, creatureStars, cookingStars }: JournalBackup) {
+export function preserveRadiance(backup: JournalBackup): JournalBackup {
+  const ids = Object.keys(state.radiantCreatures).filter(id => creatureLevel(id) === 4);
+  if (!ids.length) return backup;
+  const collected = { ...backup.collected, creatures: [...new Set([...(backup.collected.creatures ?? []), ...ids])] };
+  const creatureStars = { ...backup.creatureStars };
+  for (const id of ids) creatureStars[id] = 3;
+  return { ...backup, collected, creatureStars };
+}
+
+export function restoreJournal(backup: JournalBackup) {
+  const { collected, creatureStars, cookingStars } = preserveRadiance(backup);
   try {
     commitJournal({ collected, creatureStars, cookingStars });
   } catch {
@@ -250,7 +266,23 @@ function toggleEntryStar<K extends "creatureStars" | "cookingStars">(
   });
 }
 
-export const toggleCreatureStar = (id: string | number, level: CreatureStar) => toggleEntryStar("creatures", "creatureStars", id, level);
+export function creatureLevel(id: string | number) {
+  const ordinary = effectiveCreatureStar(isCollected("creatures", id), state.creatureStars[id]);
+  return ordinary === 3 && state.radiantCreatures[id] === 4 ? 4 : ordinary;
+}
+
+export function toggleCreatureStar(id: string | number, level: CreatureStar | 4) {
+  if (level !== 4 && !state.radiantCreatures[id]) return toggleEntryStar("creatures", "creatureStars", id, level);
+  const radiantCreatures = { ...toRaw(state.radiantCreatures) };
+  if (level === 4) radiantCreatures[id] = 4;
+  else delete radiantCreatures[id];
+  const collected = toRaw(state.collected);
+  commitJournal({
+    radiantCreatures,
+    creatureStars: { ...toRaw(state.creatureStars), [id]: level === 4 ? 3 : level },
+    ...(!isCollected("creatures", id) ? { collected: { ...collected, creatures: [...(collected.creatures ?? []), String(id)] } } : {}),
+  });
+}
 export const toggleCookingStar = (id: string | number, level: CookingStar) => toggleEntryStar("cooking", "cookingStars", id, level);
 
 export const getCraftBagQty = (id: string | number) => state.craftBag[String(id)] ?? 0;

@@ -8,6 +8,7 @@ import { buildFilterRows } from "../../../../../src/lib/filter-options";
 import SearchField from "../../components/SearchField.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiLink from "../../components/WikiLink.vue";
+import CreaturePortrait from "./CreaturePortrait.vue";
 import CreatureActions from "./CreatureActions.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import {
@@ -126,6 +127,7 @@ onLoad(options => {
         top @change="page = $event" />
     </view>
 
+    <view v-if="creatures.length" class="radiant-hint"><text class="radiant-spark">✦</text> 长按生物图标 3 秒标记焕彩，收藏积分按三星计算</view>
     <view v-if="loading" class="status">正在读取动物图鉴…</view>
     <view v-else-if="error" class="status">
       <text>{{ error }}</text>
@@ -135,10 +137,11 @@ onLoad(options => {
     <view class="grid compact-grid">
       <CatalogCard v-for="animal in rendered" :key="animal.id" :name="animal.name" :icon="animal.icon"
         :tier="creatureQuality(animal.codexStarScores)?.tier" :tier-label="animal.cat" :href="creatureDetailUrl(animal.id)">
+        <template #portrait><CreaturePortrait :tier="creatureQuality(animal.codexStarScores)?.tier" :id="animal.id" :name="animal.name" :icon="animal.icon" /></template>
         <template #sub>
           <text v-for="tag in creatureListTags(animal)" :key="tag" class="tag tag-xs tag-blue">{{ tag }}</text>
         </template>
-        <template #head-right><CreatureActions inline :id="animal.id" :scores="animal.codexStarScores?.totals" :outside-codex="!animal.inHomepageCodex" /></template>
+        <template #head-right><CreatureActions :name="animal.name" inline :id="animal.id" :scores="animal.codexStarScores?.totals" :outside-codex="!animal.inHomepageCodex" /></template>
         <p v-if="animal.desc" class="card-desc">{{ animal.desc }}</p>
       </CatalogCard>
     </view>
@@ -151,6 +154,8 @@ onLoad(options => {
 </template>
 
 <style scoped>
+.radiant-hint { color: var(--ink-2); font-size: 12px; margin: 8px 2px; }
+.radiant-spark { color: #a469ce; }
 .status { margin: 12px 0; color: var(--ink-muted); }
 .status-retry { margin-left: 8px; }
 .catalog-all-link { margin-top: 8px; }

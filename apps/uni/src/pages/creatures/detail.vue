@@ -4,6 +4,7 @@ import WikiImage from "../../components/WikiImage.vue";
 import ZoomPhoto from "../../components/ZoomPhoto.vue";
 import { computed, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
+import CreaturePortrait from "./CreaturePortrait.vue";
 import CreatureActions from "./CreatureActions.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -53,16 +54,14 @@ onLoad(options => {
       <article class="detail-sheet detail-hero-sheet">
         <view class="detail-hero-grid">
           <view class="detail-hero-media">
-            <view class="thumb-box thumb-xl">
-              <WikiImage loading="lazy" v-if="animal.iconBig || animal.icon" class="wiki-hero-image" :src="asset(animal.iconBig || animal.icon)" :alt="animal.name" mode="aspectFit" />
-            </view>
+            <CreaturePortrait large :id="animal.id" :name="animal.name" :icon="animal.iconBig || animal.icon" />
           </view>
           <view class="detail-hero-info">
             <view class="detail-title-bar">
               <h1 class="detail-entry-title">{{ animal.name }}</h1>
               <text v-if="animal.en" class="detail-entry-en">{{ animal.en }}</text>
               <view class="detail-action-bar">
-                <CreatureActions :id="animal.id" :scores="animal.codexStarScores?.totals" :outside-codex="!animal.inHomepageCodex" />
+                <CreatureActions :name="animal.name" :id="animal.id" :scores="animal.codexStarScores?.totals" :outside-codex="!animal.inHomepageCodex" />
               </view>
             </view>
             <view class="card-meta">
