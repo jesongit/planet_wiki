@@ -109,13 +109,23 @@ test("H5 和微信小程序的烹饪和杂交入口共用筛选栏样式且没�
   assert.match(guide, /<h1\b[^>]*>烹饪菜肴<\/h1>/);
   assert.doesNotMatch(guide, /菜价计算/);
   const filters = await read("dist-mp-weixin/components/CatalogFilters.wxml");
-  assert.match(filters, /<view class="[^"]*filter-search-row[^"]*"><search-field[^>]*\/><view class="[^"]*filter-quick-tools[^"]*"><slot name="tools"\/>/);
+  assert.match(filters, /<view class="[^"]*filter-search-row[^"]*"><search-field[^>]*\/><view wx:if="[^"]+" class="[^"]*filter-quick-tools[^"]*"><slot name="tools"\/>/);
   for (const [template, label] of [[miniCooking, "烹饪菜肴"], [miniFlowers, "杂交路线"]]) {
     const tools = template.match(/<catalog-filters\b[^>]*>([\s\S]*?)<\/catalog-filters>/)?.[1] ?? "";
     const link = new RegExp(`<wiki-link\\b(?=[^>]*\\bslot="tools")(?=[^>]*\\bclass="filter-quick-link guide-quick-link(?: [^"]*)?")[^>]*>${label}</wiki-link>`);
     assert.match(tools, link);
   }
   assert.equal(JSON.parse(miniGuide).navigationBarTitleText, "烹饪菜肴");
+});
+
+test("礼包图鉴只提供搜索，保留礼包内物品列表", async () => {
+  const html = await read("dist-h5/gift-boxes/index.html");
+  assert.match(html, /搜索礼包、编号或物品名称/);
+  assert.doesNotMatch(html, /class="filter-(?:quick-tools|group-row|sort-row|reset-btn)/);
+  assert.match(html, /data-reward-id=/);
+  const mini = await read("dist-mp-weixin/components/SupplementalCatalog.wxml");
+  assert.match(mini, /reward-choice/);
+  assert.match(mini, /reward-selected/);
 });
 
 test("H5 站点地图继承 Astro 并排除 noindex 和规范地址别名", async () => {

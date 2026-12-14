@@ -18,7 +18,7 @@ import CollectButton from "./CollectButton.vue";
 import WikiLink from "./WikiLink.vue";
 import WikiPager from "./WikiPager.vue";
 import WikiShell from "./WikiShell.vue";
-import { isCollected } from "../shared/journal";
+import { itemMark, marked, toggleMark, type ItemMark } from "../shared/item-collection";
 
 interface Entry extends SupplementalCatalogEntry {
   anchor: string;
@@ -35,14 +35,21 @@ interface Entry extends SupplementalCatalogEntry {
 type CatalogKind = SupplementalCatalogKind | "actions" | "bazaar-shop" | "design-cards" | "loomix-shopping";
 const props = defineProps<{ kind: CatalogKind; query?: string; anchor?: string }>();
 const owner = getCurrentInstance()?.proxy;
-const rows = shallowRef<Entry[]>([]);
+function withMark(kind: CatalogKind, row: Entry) {
+  // 路面与印花按解锁物品关联，同一套印花共用一个标记。
+  const mark: ItemMark = kind === "ground-designs" && row.itemId ? itemMark(row.itemId)
+    : kind === "bazaar-shop" || kind === "loomix-shopping" ? itemMark(Number(row.id))
+    : { kind, id: row.id };
+  return { ...row, mark, rewards: row.rewards?.map(reward => ({ ...reward, mark: itemMark(reward.id) })) };
+}
+const rows = shallowRef<ReturnType<typeof withMark>[]>([]);
 const keyword = ref("");
 const filters = ref<Record<string, string>>({});
 const page = ref(1);
 const status = ref("");
-const open = ref(new Set<string>());
+const collapsed = ref(new Set<string>());
 function toggleRewards(anchor: string) {
-  if (!open.value.delete(anchor)) open.value.add(anchor);
+  if (!collapsed.value.delete(anchor)) collapsed.value.add(anchor);
 }
 const size = computed(() => {
   // #ifdef H5
@@ -65,7 +72,6 @@ function cardId(anchor: string) {
   return encodeURIComponent(anchor).replace(/%/g, "_");
   // #endif
 }
-const tracksCollection = computed(() => ["actions", "design-cards", "titles"].includes(props.kind));
 const results = computed(() => {
   const terms = searchTerms(keyword.value);
   const [field, dir] = (filters.value.sort ?? "").split(":");
@@ -74,14 +80,14 @@ const results = computed(() => {
     && facetMatches(filters.value.planting, row.planting)
     && facetMatches(filters.value.quality, row.quality?.label)
     && facetMatches(filters.value.set, printSet(row))
-    && (!filters.value.collect || facetMatches(filters.value.collect, isCollected(props.kind, row.id) ? "done" : "missing"))
+    && (!filters.value.collect || facetMatches(filters.value.collect, marked(row.mark) ? "done" : "missing"))
     && (!terms.length || matchesTerms(terms, row.id, row.itemId, row.offerId, row.name, row.en, row.tag, row.category, row.desc, row.source, row.group, row.relatedLabel,
       ...row.sources?.map(source => source.text) ?? [], ...row.rewards?.map(reward => reward.name) ?? [])));
   if (field === "name") matched.sort((a, b) => direction * a.name.localeCompare(b.name, "zh-CN"));
   if (field === "quality") matched.sort((a, b) => -direction * compareFilterOptions(filterKind.value, "quality",
     a.quality?.label ?? noQualityLabel, b.quality?.label ?? noQualityLabel));
   if (field === "price") matched.sort((a, b) => direction * ((a.price ?? 0) - (b.price ?? 0)));
-  if (field === "missing") matched.sort((a, b) => direction * (Number(isCollected(props.kind, a.id)) - Number(isCollected(props.kind, b.id))));
+  if (field === "missing") matched.sort((a, b) => direction * (Number(marked(a.mark)) - Number(marked(b.mark))));
   return matched;
 });
 const pages = computed(() => Math.max(1, Math.ceil(results.value.length / size.value)));
@@ -93,11 +99,13 @@ watch(() => props.kind, async kind => {
   if (!kind) return;
   status.value = "正在读取图鉴…";
   keyword.value = props.query ?? "";
-  open.value.clear();
-  rows.value = await loadVersionedData<Entry[]>(kind).catch(() => {
+  filters.value = {};
+  collapsed.value.clear();
+  const data = await loadVersionedData<Entry[]>(kind).catch(() => {
     status.value = "图鉴加载失败";
     return [];
   });
+  rows.value = data.map(row => withMark(kind, row));
   // 旧版的头像图鉴缓存带有已下线的领取说明。
   if (kind === "avatars") rows.value = rows.value.map(row => row.source?.startsWith("国服平台专属头像")
     ? { ...row, source: "国服平台专属头像" } : row);
@@ -106,7 +114,6 @@ watch(() => props.kind, async kind => {
   if (index >= 0) {
     const row = results.value[index];
     locate(index);
-    open.value.add(row.anchor);
     afterRender(() => scrollToAnchor(cardId(row.anchor), owner));
   }
 }, { immediate: true });
@@ -143,18 +150,23 @@ function go(next: number) {
               :class="{ 'tag-link': source.href }">{{ source.text }}</WikiLink>
             <span v-if="kind === 'actions' && !item.sources?.length" class="tag tag-xs">获取方式待确认</span>
           </template>
-          <template v-if="tracksCollection" #head-right><div class="entry-actions is-inline"><CollectButton :kind="kind" :id="item.id" /></div></template>
+          <template v-if="kind !== 'gift-boxes'" #head-right>
+            <view class="entry-actions is-inline"><CollectButton :kind="item.mark.kind" :id="item.mark.id" :alias="item.mark.alias" /></view>
+          </template>
           <p v-if="item.desc" class="catalog-description">{{ item.desc }}</p>
           <template v-if="item.rewards">
             <view v-if="item.rewards.length" class="catalog-rewards">
-              <WikiButton type="button" class="catalog-reward-toggle" :aria-expanded="open.has(item.anchor)" @click="toggleRewards(item.anchor)">
-                {{ open.has(item.anchor) ? '▾' : '▸' }} {{ item.choiceCount ? `可自选 ${item.choiceCount} 项` : '可能开出的物品' }}（{{ item.rewards.length }} 个选项）
+              <WikiButton type="button" class="catalog-reward-toggle" :aria-expanded="!collapsed.has(item.anchor)" @click="toggleRewards(item.anchor)">
+                {{ !collapsed.has(item.anchor) ? '▾' : '▸' }} {{ item.choiceCount ? `可自选 ${item.choiceCount} 项` : '可能开出的物品' }}（{{ item.rewards.length }} 个选项）
               </WikiButton>
-              <view v-if="open.has(item.anchor)" class="mat-list">
-                <view v-for="reward in item.rewards" :key="reward.id" class="mat-pill mat-pill-sm">
+              <view v-if="!collapsed.has(item.anchor)" class="mat-list">
+                <button v-for="(reward, index) in item.rewards" :key="index" type="button" class="mat-pill mat-pill-sm reward-choice"
+                  :class="{ 'reward-selected': marked(reward.mark) }" :aria-pressed="marked(reward.mark)"
+                  :aria-label="(marked(reward.mark) ? '取消标记' : '标记') + reward.name" @click.stop="toggleMark(reward.mark)">
+                  <text class="reward-check" aria-hidden="true">{{ marked(reward.mark) ? '✓' : '' }}</text>
                   <WikiImage loading="lazy" v-if="reward.icon" class="pill-icon" :src="asset(reward.icon)" alt="" mode="aspectFit" />
-                  {{ reward.name }} <strong>×{{ reward.qty }}</strong>
-                </view>
+                  <text>{{ reward.name }}</text> <strong>×{{ reward.qty }}</strong>
+                </button>
               </view>
             </view>
             <p v-else class="catalog-source">奖池内容待确认</p>
@@ -174,4 +186,9 @@ function go(next: number) {
 .catalog-source { color: var(--ink-3); }
 .catalog-rewards { margin-top: 8px; color: var(--ink-2); font-size: 12px; }
 .catalog-reward-toggle { margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.catalog-rewards .reward-choice { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 5px 8px; min-height: 34px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; font-size: 12px; color: var(--ink-2); cursor: pointer; border: 1px solid transparent; }
+.reward-choice::after { border: 0; }
+.reward-check { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--ink-3); line-height: 14px; text-align: center; }
+.catalog-rewards .reward-selected { background: #def4e7; border-color: #63af88; color: #185d40; }
+.reward-selected .reward-check { background: #267851; border-color: #267851; color: white; }
 </style>

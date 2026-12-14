@@ -30,6 +30,8 @@ export const labels: Record<string, string> = {
   "crop-variants": "作物变体", flowers: "花株", "achievement-tiers": "成就档位",
   affinity: "亲密度任务", codex: "拾光收藏", gathering: "野外采集",
   "design-cards": "创想卡", actions: "动作", titles: "称号",
+  "gift-boxes": "礼包", "planet-decorations": "星球装饰", avatars: "头像",
+  "building-blueprints": "建筑图纸", "ground-designs": "路面与印花", items: "其他商品与奖励",
 };
 
 export type Journal = {

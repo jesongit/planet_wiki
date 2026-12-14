@@ -25,6 +25,7 @@
 !/scripts/image-cache.test.mjs
 !/scripts/weixin-config.test.mjs
 !/scripts/catalog-batch.test.mjs
+!/scripts/collection-index.test.mjs
 !/scripts/unified-ui.test.mjs
 !/scripts/preload.test.mjs
 !/scripts/thumbnails.test.mjs

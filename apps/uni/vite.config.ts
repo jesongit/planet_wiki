@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { collectionIndex } from "./scripts/collection-index.mjs";
 import sirv from "sirv";
 import { weixinElementClasses, weixinStyle } from "./scripts/weixin-style.mjs";
 import { defineConfig, type Plugin } from "vite";
@@ -54,9 +55,12 @@ function fixH5ChunkNames(): Plugin {
 
 const weixin = process.env.UNI_PLATFORM === "mp-weixin";
 export default defineConfig({
-  define: weixin && process.env.WIKI_STARTER_FILE ? {
-    __WIKI_STARTER__: readFileSync(process.env.WIKI_STARTER_FILE, 'utf8'),
-  } : {},
+  define: {
+    __ITEM_COLLECTIONS__: JSON.stringify(collectionIndex(root)),
+    ...(weixin && process.env.WIKI_STARTER_FILE ? {
+      __WIKI_STARTER__: readFileSync(process.env.WIKI_STARTER_FILE, 'utf8'),
+    } : {}),
+  },
   plugins: [weixin && weixinElementClasses() as Plugin, uni(), wikiPublicData(), !weixin && fixH5ChunkNames()],
   css: weixin ? { postcss: { plugins: [weixinStyle()] } } : undefined,
   publicDir: false,

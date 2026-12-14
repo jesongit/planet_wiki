@@ -48,13 +48,12 @@ const filterRows = buildFilterRows("shop", shopProducts.map(({ shelf, quality })
   </FilterBarSkeleton>
 
   <div class="grid compact-grid" data-catalog-cards>
-    {visibleProducts.map(({ itemId, name, icon, href, quality, rowIds, shelf, price }) => (
+    {visibleProducts.map(({ itemId, name, icon, quality, rowIds, shelf, price }) => (
       <Card
         class="shop-card"
         id={String(rowIds[0])}
         title={name}
         path={icon}
-        href={href}
         thumbSize="md"
         tier={quality?.tier}
         tierLabel={quality?.label ?? noQualityLabel}

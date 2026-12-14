@@ -6,6 +6,8 @@ import { onLoad } from "@dcloudio/uni-app";
 import { catalogPageHref, catalogPageSize, type CatalogPage } from "../../../../../src/lib/catalog-page";
 import { compareFilterOptions, noQualityLabel } from "../../../../../src/lib/filter-config";
 import CatalogFilters from "../../components/CatalogFilters.vue";
+import CollectButton from "../../components/CollectButton.vue";
+import { itemMark, marked } from "../../shared/item-collection";
 import CatalogPrice from "../../components/CatalogPrice.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
 import WikiPager from "../../components/WikiPager.vue";
@@ -40,17 +42,21 @@ const results = computed(() => {
   const rows = shop.value?.products.flatMap(product => {
     if (!facetMatches(filters.value.shelf, product.shelf)) return [];
     if (!facetMatches(filters.value.quality, product.quality?.label ?? noQualityLabel)) return [];
+    const mark = itemMark(product.itemId);
+    if (filters.value.collect && !facetMatches(filters.value.collect, marked(mark) ? "done" : "missing")) return [];
     const offers = product.offers;
     return offers.length && (!terms.length || matchesTerms(terms, product.name, product.shelf, product.itemId,
       ...offers.map(offer => offer.groupId), ...offers.map(offer => offer.rowId)))
-      ? [{ ...product, key: product.itemId + ':' + product.shelfId }] : [];
+      ? [{ ...product, mark, key: product.itemId + ':' + product.shelfId }] : [];
   }) ?? [];
+  if (field === "missing") rows.sort((a, b) => direction * (Number(marked(a.mark)) - Number(marked(b.mark))));
   if (field === "name") rows.sort((a, b) => direction * a.name.localeCompare(b.name, "zh-CN"));
   if (field === "price") rows.sort((a, b) => direction * (a.price - b.price));
   if (field === "quality") rows.sort((a, b) => -direction * compareFilterOptions("shop", "quality", a.quality?.label ?? noQualityLabel, b.quality?.label ?? noQualityLabel));
   return rows;
 });
 const pages = computed(() => Math.ceil(results.value.length / catalogPageSize));
+watch(pages, total => { if (page.value !== "all" && page.value > total) page.value = Math.max(1, total); });
 const { rendered, afterRender, mobile, locate } = useCatalogFeed("shop", results, page, catalogPageSize, [keyword, filters]);
 watch([keyword, filters], () => { if (page.value !== "all") page.value = 1; open.value = ""; }, { flush: "sync" });
 
@@ -87,16 +93,19 @@ onLoad(options => {
       <text v-if="!shop" id="shop-products" class="wiki-muted" role="status">{{ failed ? "商店数据加载失败" : "正在读取格连商店…" }}</text>
       <view class="grid compact-grid catalog-list">
         <CatalogCard v-for="product in rendered" :id="String(product.rowIds[0])" :key="product.key"
-          :name="product.name" :href="product.href" :icon="product.icon" :tier="product.quality?.tier"
+          :name="product.name" :icon="product.icon" :tier="product.quality?.tier"
           :tier-label="product.quality?.label ?? noQualityLabel">
           <template #sub>
             <text class="tag tag-xs">{{ product.shelf }}</text>
             <CatalogPrice :value="product.price" />
           </template>
-          <template v-if="showConditions" #head-right>
-            <WikiButton class="filter-quick-link catalog-mobile" :aria-label="'解锁与' + conditionsLabel" :aria-expanded="open === product.key"
-              @click="open = open === product.key ? '' : product.key">{{ open === product.key ? '收起' : conditionsLabel }}</WikiButton>
+          <template #head-right>
+            <view class="entry-actions is-inline">
+              <CollectButton :kind="product.mark.kind" :id="product.mark.id" :alias="product.mark.alias" />
+            </view>
           </template>
+          <WikiButton v-if="showConditions" class="filter-quick-link catalog-mobile" :aria-label="'解锁与' + conditionsLabel" :aria-expanded="open === product.key"
+              @click="open = open === product.key ? '' : product.key">{{ open === product.key ? '收起' : conditionsLabel }}</WikiButton>
           <view v-if="showConditions && open === product.key" class="wiki-stack">
             <view v-for="offer in product.offers" :key="offer.rowId">
               <text class="wiki-bold">分组 {{ offer.groupId }} · {{ offer.daily ? "每日刷新" : "固定售卖" }} · {{ offer.price }} 碎钱</text>

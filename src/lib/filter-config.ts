@@ -30,8 +30,10 @@ export const limitDimensions: Record<string, readonly string[]> = {
   furniture: ["collect", "craftable"],
 };
 
+export const searchOnlyKinds: ReadonlySet<string> = new Set(["gift-boxes"]);
+
 /** 不提供排序的图鉴：筛选条不渲染「排序」行，客户端也不创建排序 UI，始终保持页面默认顺序。 */
-export const noSortKinds: ReadonlySet<string> = new Set(["neighbors", "achievements", "starsea-travel"]);
+export const noSortKinds: ReadonlySet<string> = new Set(["neighbors", "achievements", "starsea-travel", ...searchOnlyKinds]);
 
 export const cookingCategoryOrder = [
   "炒菜", "炖菜", "烧烤", "汤羹", "甜点", "饮品", "炸物", "主食", "奇迹盛宴", "暖冬沐雪",
@@ -120,6 +122,7 @@ export const placeholders: Record<string, string> = {
   furniture: "搜索家具名称、图纸名、材料或套组...",
   appearance: "搜索外观名称、标签、来源或套组...",
   shop: "搜索商品名称或编号...",
+  "gift-boxes": "搜索礼包、编号或物品名称...",
   "tv-shopping": "搜索商品、编号或标签...",
   "design-cards": "搜索创想卡、家具、编号或来源...",
   "bazaar-shop": "搜索街市商品、编号或类别...",
@@ -144,7 +147,9 @@ export const collectLabels: Record<string, { label: string; missing: string; don
   flowers: { label: "标记", missing: "未标记", done: "已标记" },
   "design-cards": { label: "标记", missing: "未标记", done: "已标记" },
   actions: { label: "标记", missing: "未标记", done: "已标记" },
-  titles: { label: "标记", missing: "未标记", done: "已标记" },
+  ...Object.fromEntries(["shop", "tv-shopping", "bazaar-shop", ...supplementalCatalogs.map(row => row.kind)]
+    .filter(kind => !searchOnlyKinds.has(kind))
+    .map(kind => [kind, { label: "标记", missing: "未标记", done: "已标记" }])),
   gathering: { label: "标记", missing: "未标记", done: "已标记" },
   achievements: { label: "标记", missing: "未标记", done: "已标记" },
 };

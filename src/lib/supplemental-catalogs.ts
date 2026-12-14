@@ -1,5 +1,5 @@
 export const supplementalCatalogs = [
-  { kind: "gift-boxes", title: "礼包", description: "查询礼包的可能掉落与配置数量，也可按奖励名称反查礼包。", filters: ["category"] },
+  { kind: "gift-boxes", title: "礼包", description: "查询礼包的可能掉落与配置数量，也可按奖励名称反查礼包。", filters: [] },
   { kind: "planet-decorations", title: "星球装饰", description: "查询露卡果实的装饰效果与获取方式，包含草地纹路、草地颜色、河流、云朵和星座等分类。", filters: ["category"] },
   { kind: "avatars", title: "头像", description: "按名称、编号或类别查找友邻、创作者和平台头像。", filters: ["category"] },
   { kind: "titles", title: "称号", description: "按名称、编号或获取方式查找游戏称号，可筛选友邻称号和星球居民称号。", filters: ["category"] },

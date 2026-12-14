@@ -2,7 +2,7 @@
 import WikiButton from "./WikiButton.vue";
 import { computed, ref, watch } from "vue";
 import { buildFilterRows, type OptionCard } from "../../../../src/lib/filter-options";
-import { placeholders } from "../../../../src/lib/filter-config";
+import { placeholders, searchOnlyKinds } from "../../../../src/lib/filter-config";
 import FilterPills from "./FilterPills.vue";
 import SearchField from "./SearchField.vue";
 
@@ -61,7 +61,7 @@ function reset() {
     <div class="filter-search-row" :class="{ 'has-query': draft.trim() || query }">
       <SearchField v-model="draft" class="filter-search-box" :clear-icon="kind === 'cooking-value'" label="按关键词、ID 或拼音首字母筛选"
         :placeholder="placeholders[kind] ?? '输入关键词筛选...'" clearable :active="Boolean(query)" @submit="query = $event" />
-      <div class="filter-quick-tools">
+      <div v-if="!searchOnlyKinds.has(kind)" class="filter-quick-tools">
         <slot name="tools" />
         <WikiButton v-if="canCollapse" type="button" class="filter-collapse-btn" :class="{ 'has-active': !expanded && activeCount }"
           :aria-expanded="expanded" @click="expanded = !expanded">
