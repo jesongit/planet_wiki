@@ -31,6 +31,7 @@
 !/scripts/preload.test.mjs
 !/scripts/thumbnails.test.mjs
 !/scripts/cooking-calculator.test.mjs
+!/scripts/cooking-sort.test.mjs
 !/scripts/wiki-data-model.mjs
 !/scripts/wiki-search-index.mjs
 !/scripts/verify-pages-output.mjs

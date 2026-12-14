@@ -14,13 +14,28 @@ export interface CookingCalculator {
   optionGroups: number[][];
 }
 
-function sortedOptions({ options, qty, defaultId }: IngredientSlot, { ingredientPrices, ingredientBuyback = ingredientPrices }: CookingPrices) {
-  return options.filter(({ itemId }) => itemId !== 48004 && itemId !== 48005).map(({ itemId, name, icon }) => {
-    const price = ingredientPrices[itemId];
-    const buyback = ingredientBuyback[itemId];
-    return { itemId, name, icon, price, cost: price === undefined ? undefined : price * qty,
+export function ingredientChoices({ options, qty }: IngredientSlot, prices?: CookingPrices) {
+  return options.filter(({ itemId }) => itemId !== 48004 && itemId !== 48005).map(item => {
+    const price = prices?.ingredientPrices[item.itemId];
+    const buyback = (prices?.ingredientBuyback ?? prices?.ingredientPrices)?.[item.itemId];
+    return { ...item, price, cost: price === undefined ? undefined : price * qty,
       baseValue: buyback === undefined ? undefined : buyback * qty };
-  }).sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity) ||
+  });
+}
+
+export function recipeIngredients(recipe: Recipe, prices?: CookingPrices, selected?: Record<number, number>) {
+  return recipe.ingredients.map(slot => {
+    const options = ingredientChoices(slot, prices);
+    const index = selected?.[slot.slot] ?? Math.max(0, options.findIndex(item => item.itemId === slot.defaultId));
+    return { slot: slot.slot, rule: slot.rule, fixed: slot.fixed, options, index, current: options[index] };
+  });
+}
+
+function sortedOptions(slot: IngredientSlot, prices: CookingPrices) {
+  const { defaultId } = slot;
+  return ingredientChoices(slot, prices)
+    .map(({ itemId, name, icon, price, cost, baseValue }) => ({ itemId, name, icon, price, cost, baseValue }))
+    .sort((a, b) => (a.cost ?? Infinity) - (b.cost ?? Infinity) ||
     Number(b.itemId === defaultId) - Number(a.itemId === defaultId) || a.itemId - b.itemId);
 }
 

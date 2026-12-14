@@ -108,9 +108,8 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
   if (collect) {
     sortOptions.push({ field: "missing", label: "标记", dir: "asc", toggleable: true });
   }
-  if (kind === "cooking") sortOptions.push(cookingProficiencySort);
-  const options = kind === "shop" ? shopSortOptions : kind === "tv-shopping" ? tvShoppingSortOptions
-    : kind === "cooking-value" ? cookingValueSortOptions : sortOptions;
+  if (kind === "cooking") sortOptions.push(cookingProficiencySort, ...cookingValueSortOptions);
+  const options = kind === "shop" ? shopSortOptions : kind === "tv-shopping" ? tvShoppingSortOptions : sortOptions;
   rows.push({
     dim: "sort",
     label: "排序",

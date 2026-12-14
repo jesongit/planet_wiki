@@ -14,14 +14,13 @@ const rendered = "apps/uni/dist/static-astro/";
 
 test('网页并行加载当前页脚本和数据，静态图片仅在禁用脚本时出现', async () => {
   const manifest = JSON.parse(await read('dist-h5/data/manifest.json'));
-  for (const [path, key] of [['', 'home'], ['appearance/sets/', 'appearanceSets'], ['furniture/', 'furnitureIndex'],
-    ['creatures/', 'creaturesIndex'], ['cooking/', 'cookingIndex'], ['guides/cooking-value/', 'cookingCalculator'],
-    ['gardening/cultivation/', null], ['mutual/', null]]) {
+  for (const [path, ...keys] of [['', 'home'], ['appearance/sets/', 'appearanceSets'], ['furniture/', 'furnitureIndex'],
+    ['creatures/', 'creaturesIndex'], ['cooking/', 'cookingIndex', 'cookingValue'], ['gardening/cultivation/'], ['mutual/']]) {
     const html = await read(`dist-h5/${path}index.html`);
     const [head, body] = html.split('<body>');
     assert.match(head, /rel="modulepreload" href="\/assets\/pages-/);
     const hints = [...head.matchAll(/as="fetch" href="(\/data\/v\/[^" ]+)"/g)].map(m => m[1]);
-    assert.deepEqual(hints, key ? [`${manifest.basePath}/${manifest.files[key]}`] : [], path);
+    assert.deepEqual(hints, keys.map(key => `${manifest.basePath}/${manifest.files[key]}`), path);
     assert.equal(body.match(/<\/noscript>/gi)?.length, 1, path);
     assert.doesNotMatch(body.replace(/<noscript>[\s\S]*?<\/noscript>/, ''), /<img\b/i);
     assert.doesNotMatch(body, /data-(collection-scores|choices)=/);
@@ -71,7 +70,7 @@ test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async 
     ["index.html", "更多导航"], ["creatures/41001/index.html", "三色锦鲤"],
     ["cooking/index.html", "和煦花果茶"], ["neighbors/1005/index.html", "幻雪"],
     ["furniture/sets/3/index.html", "麦田拾穗"], ["appearance/sets/401/index.html", "越桃花开"],
-    ["guides/cooking-value/index.html", "熟练度"], ["guides/decoration/index.html", "小栖地"],
+    ["guides/decoration/index.html", "小栖地"],
     ["starsea-travel/index.html", "沐雪季·禾夏H84"], ["starsea-travel/islands/index.html", "丰饶宝箱"],
     ["gardening/cultivation/index.html", "杂交路线"],
     ["mutual/index.html", "物品寄售"], ["titles/index.html", "称号"], ["404.html", "手账"],
@@ -80,8 +79,7 @@ test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async 
   for (const [file, content] of samples) {
     const [astro, html] = await Promise.all([read(rendered + file), read("dist-h5/" + file)]);
     const head = value => value.match(/<head>[\s\S]*?<\/head>/)[0];
-    const expectedHead = file === "guides/cooking-value/index.html" ? head(astro).replaceAll("菜价计算", "烹饪菜肴") : head(astro);
-    assert.deepEqual(head(html).match(tags), expectedHead.match(tags), file);
+    assert.deepEqual(head(html).match(tags), head(astro).match(tags), file);
     assert.ok(head(html).match(/<script[^>]*src="\/assets\/[^"]+\.js"/), file);
     assert.ok(head(html).match(/<link[^>]*href="\/assets\/[^"]+\.css"/), file);
     const main = html.match(/<main\b[\s\S]*?<\/main>/)[0];
@@ -97,25 +95,36 @@ test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async 
   }
 });
 
-test("H5 和微信小程序的烹饪和杂交入口共用筛选栏样式且没有尾部箭头", async () => {
-  const [cooking, flowers, guide, miniCooking, miniFlowers, miniGuide] = await Promise.all([
-    "dist-h5/cooking/index.html", "dist-h5/gardening/flowers/index.html", "dist-h5/guides/cooking-value/index.html",
-    "dist-mp-weixin/pages/cooking/index.wxml", "dist-mp-weixin/pages/gardening/flowers.wxml", "dist-mp-weixin/pages/guides/cooking-value.json",
+test("旧烹饪页只保留 Web 永久跳转，不生成独立页面", async () => {
+  assert.ok(!h5Files.includes("guides/cooking-value/index.html"));
+  const redirects = (await read("dist-h5/_redirects")).split(/\r?\n/).map(line => line.trim().split(/\s+/));
+  for (const url of ["/guides/cooking-value", "/guides/cooking-value/"]) {
+    assert.deepEqual(redirects.find(([from]) => from === url), [url, "/cooking/", "301"]);
+  }
+  const { pages } = JSON.parse(await read("dist-mp-weixin/app.json"));
+  assert.ok(pages.includes("pages/cooking/index"));
+  assert.ok(!pages.includes("pages/guides/cooking-value"));
+});
+
+test("菜肴图鉴内置收益排序，H5 和微信保留杂交路线筛选栏入口且没有尾部箭头", async () => {
+  const [cooking, flowers, miniCooking, miniFlowers] = await Promise.all([
+    "dist-h5/cooking/index.html", "dist-h5/gardening/flowers/index.html",
+    "dist-mp-weixin/pages/cooking/index.wxml", "dist-mp-weixin/pages/gardening/flowers.wxml",
   ].map(read));
-  assert.match(cooking, /<a class="filter-quick-link guide-quick-link" href="\/guides\/cooking-value\/"[^>]*>烹饪菜肴<\/a>/);
   assert.match(flowers, /<a class="filter-quick-link guide-quick-link" href="\/gardening\/cultivation\/#flower-routes"[^>]*>杂交路线<\/a>/);
-  assert.doesNotMatch(cooking + miniCooking, /材料来源速查|cooking-staples|菜价计算/);
+  assert.doesNotMatch(cooking + miniCooking, /材料来源速查|cooking-staples|菜价计算|烹饪菜肴|(?:href|url)="\/(?:pages\/)?guides\/cooking-value/);
   assert.match(cooking, /id="other-food-stamina"/);
-  assert.match(guide, /<h1\b[^>]*>烹饪菜肴<\/h1>/);
-  assert.doesNotMatch(guide, /菜价计算/);
+  const sortButtons = cooking.match(/<[^>]+\bdata-field="[^"]+"[^>]*>/g) ?? [];
+  for (const field of ["price", "profit", "value"]) {
+    const button = sortButtons.find(tag => tag.includes('data-field="' + field + '"'));
+    assert.ok(button, field);
+    assert.match(button, /data-dir="desc"/);
+    assert.match(button, /data-toggleable="true"/);
+  }
   const filters = await read("dist-mp-weixin/components/CatalogFilters.wxml");
   assert.match(filters, /<view class="[^"]*filter-search-row[^"]*"><search-field[^>]*\/><view wx:if="[^"]+" class="[^"]*filter-quick-tools[^"]*"><slot name="tools"\/>/);
-  for (const [template, label] of [[miniCooking, "烹饪菜肴"], [miniFlowers, "杂交路线"]]) {
-    const tools = template.match(/<catalog-filters\b[^>]*>([\s\S]*?)<\/catalog-filters>/)?.[1] ?? "";
-    const link = new RegExp(`<wiki-link\\b(?=[^>]*\\bslot="tools")(?=[^>]*\\bclass="filter-quick-link guide-quick-link(?: [^"]*)?")[^>]*>${label}</wiki-link>`);
-    assert.match(tools, link);
-  }
-  assert.equal(JSON.parse(miniGuide).navigationBarTitleText, "烹饪菜肴");
+  const tools = miniFlowers.match(/<catalog-filters\b[^>]*>([\s\S]*?)<\/catalog-filters>/)?.[1] ?? "";
+  assert.match(tools, /<wiki-link\b(?=[^>]*\bslot="tools")(?=[^>]*\bclass="filter-quick-link guide-quick-link(?: [^"]*)?")[^>]*>杂交路线<\/wiki-link>/);
 });
 
 test("礼包图鉴只提供搜索，保留礼包内物品列表", async () => {
@@ -134,7 +143,7 @@ test("H5 站点地图继承 Astro 并排除 noindex 和规范地址别名", asyn
   }
   const urls = value => [...value.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
   const omitted = ["/creatures/page/all/", "/shop/page/all/", "/furniture/page/all/", "/appearance/page/all/",
-    "/creatures/weather/", "/gardening/flowers/crossbreeding/", "/mutual/crops/", "/mutual/shop/", "/gathering/all/", "/404.html"];
+    "/guides/cooking-value/", "/creatures/weather/", "/gardening/flowers/crossbreeding/", "/mutual/crops/", "/mutual/shop/", "/gathering/all/", "/404.html"];
   const expected = urls(await read(rendered + "sitemap-0.xml")).filter(url => !omitted.includes(new URL(url).pathname));
   assert.deepEqual(urls(await read("dist-h5/sitemap-0.xml")), expected);
   for (const path of omitted.filter(path => path.includes("/page/"))) {

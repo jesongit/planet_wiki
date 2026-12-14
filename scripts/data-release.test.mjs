@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { calculatorRows } from '../apps/uni/src/shared/cooking-calculator.ts';
@@ -34,17 +34,7 @@ const expired = root + '?expired=' + a.hash;
 const split = root + '?cookingSplitPrices=1';
 const missing = path => { throw new Error('HTTP 404 · ' + path); };
 
-// 执行真实页面加载回调，省去与价格无关的模板和筛选器。
-async function openDish(api) {
-  const page = readFileSync(new URL('../apps/uni/src/pages/guides/cooking-value.vue', import.meta.url), 'utf8');
-  const source = page.slice(page.indexOf('async function loadDishes'), page.indexOf('</script>'));
-  const rows = {}, bonuses = {}, status = {};
-  await runInNewContext(stripTypeScriptTypes(source), { ...api, calculatorRows, rows, bonuses, status,
-    keyword: {}, onLoad: callback => callback({}), pageOptions: () => ({}), isCollected: () => false });
-  return { rows: rows.value, bonuses: bonuses.value, status: status.value };
-}
-
-test('无计算表旧清单只更新一次，肉饼蒸蛋一星按成本 20、售价 4、利润 -16 展示', async () => {
+test('无计算表旧清单只更新一次，肉饼蒸蛋一星按成本 20、售价 4、利润 -16 计算', async () => {
   const old = { ...a, files: { ...a.files } };
   delete old.cookingSplitPrices;
   delete old.files.cookingCalculator;
@@ -58,16 +48,15 @@ test('无计算表旧清单只更新一次，肉饼蒸蛋一星按成本 20、�
       return missing(path);
     });
     await api.loadCookingCalculator({ prefetch: true });
-    const [page] = await Promise.all([openDish(api), openDish(api)]);
+    const [data, concurrent] = await Promise.all([api.loadCookingCalculator(), api.loadCookingCalculator()]);
+    assert.deepEqual(data, concurrent);
     if (next === b) {
-      assert.equal(page.status, '');
-      const dish = page.rows.find(row => row.name === '肉饼蒸蛋');
-      const { cost, price, profit } = estimateCookingValue(10, dish.slots.map(slot => slot.options[0]), page.bonuses[0]);
+      const dish = calculatorRows(data).find(row => row.name === '肉饼蒸蛋');
+      const { cost, price, profit } = estimateCookingValue(10, dish.slots.map(slot => slot.options[0]), data.proficiencyBonuses[0]);
       assert.deepEqual([cost, price, profit], [20, 4, -16]);
       assert.deepEqual(calls, [root, split, b.basePath + '/dish.json']);
     } else {
-      assert.match(page.status, /无法计算利润/);
-      assert.equal(page.rows, undefined);
+      assert.equal(data, undefined);
       assert.deepEqual(calls, [root, split]);
     }
   }

@@ -105,7 +105,7 @@ export function buildSearchIndex({ creatures, cooking, furniture, appearance, ga
     add("starsea-island", id, name, starseaIslandHref(id), undefined, { en: nameEn, sub });
   }
   titles.set(starseaListPath, "岛屿列表");
-  for (const href of ["/guides/appraisal/", "/guides/cooking-value/", "/guides/decoration/", "/gardening/cultivation/", starseaMapPath, starseaListPath,
+  for (const href of ["/guides/appraisal/", "/guides/decoration/", "/gardening/cultivation/", starseaMapPath, starseaListPath,
     "/mutual/", ...Object.keys(supplemental).map(kind => "/" + kind + "/")]) {
     add("page", href, titles.get(href), href);
   }

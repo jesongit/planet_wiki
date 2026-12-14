@@ -37,7 +37,7 @@ export async function buildStarter() {
     const compatible = [0, 1, 2].map(revision => previousHash(source, revision));
     const encode = text => deflateRawSync(text, { level: 9 }).toString('base64');
     const compressed = { 'market/catalog.json': encode(market) };
-    const keys = ['furnitureSets', 'appearanceSets', 'cookingIndex', 'starseaTravel', 'cultivation', 'consignmentCatalog', 'home', 'cookingCalculator', 'creaturesIndex', 'neighborsIndex', 'shop', 'gardening',
+    const keys = ['furnitureSets', 'appearanceSets', 'cookingIndex', 'starseaTravel', 'cultivation', 'consignmentCatalog', 'home', 'cookingValue', 'creaturesIndex', 'neighborsIndex', 'shop', 'gardening',
       'furnitureIndex', 'appearanceIndex', 'loomix-shopping', 'achievements', 'actions', 'bazaar-shop',
       'gift-boxes', 'design-cards', 'planet-decorations', 'avatars', 'titles', 'building-blueprints', 'ground-designs'];
     for (const key of keys) {

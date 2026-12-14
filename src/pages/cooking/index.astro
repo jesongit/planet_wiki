@@ -62,11 +62,7 @@ for (const [id, material] of Object.entries(materialsById)) {
     clientPager={allRecipes.length}
     kind="cooking"
     rows={buildFilterRows("cooking", recipeCards.map(({ facets }) => facets))}
-  >
-    <a slot="quick-tools" class="filter-quick-link cooking-price-link" href="/guides/cooking-value/">
-      菜价计算 <span aria-hidden="true">→</span>
-    </a>
-  </FilterBarSkeleton>
+  />
 
   <details class="staples-drawer cooking-staples" aria-label="材料来源速查">
     <summary class="staples-head">
@@ -131,6 +127,7 @@ for (const [id, material] of Object.entries(materialsById)) {
         path={recipe.icon}
         thumbSize="md"
         tier={quality?.tier}
+        tierLabel={[recipe.clientTierCn, dishStyles || ""]}
         data-outside-codex={progressIds.has(recipe.id) ? undefined : ""}
         {...attributes}
       >
@@ -138,8 +135,6 @@ for (const [id, material] of Object.entries(materialsById)) {
           {stamina !== undefined && <span class:list={["tag", "tag-xs", tagTone("stamina")]}>{stamina} 力气</span>}
           {effects.map((effect) => <span class="tag tag-xs tag-green">{effect}</span>)}
           {recipe.appliance && <span class:list={["tag", "tag-xs", tagTone("appliance")]}>{formatOptionLabel("appliance", recipe.appliance)}</span>}
-          {recipe.clientTierCn && <span class:list={["tag", "tag-xs", tagTone("tier")]}>{recipe.clientTierCn}</span>}
-          {dishStyles && <span class="tag tag-xs tag-green">{dishStyles}</span>}
           {recipe.dishTagsMeatVeg.length > 0 && <span class="tag tag-xs">{recipe.dishTagsMeatVeg.join("、")}</span>}
           {quality && <span class="tag tag-xs"><i class:list={["tier-dot", `is-${quality.tier}`]} aria-hidden="true"></i>{quality.label}</span>}
           {recipe.taste && <span class="tag tag-xs">{recipe.taste}</span>}
@@ -166,23 +161,6 @@ for (const [id, material] of Object.entries(materialsById)) {
 
   .cooking-grid :global(.card:target) {
     outline: 2px solid var(--yellow-hover);
-    outline-offset: 2px;
-  }
-
-  .filter-quick-link.cooking-price-link {
-    border-color: var(--yellow-hover);
-    background: var(--yellow);
-    color: #352813;
-    box-shadow: 0 2px 5px rgb(85 57 14 / 20%);
-    text-decoration: none;
-  }
-
-  .filter-quick-link.cooking-price-link:hover {
-    background: var(--yellow-hover);
-  }
-
-  .cooking-price-link:focus-visible {
-    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
 

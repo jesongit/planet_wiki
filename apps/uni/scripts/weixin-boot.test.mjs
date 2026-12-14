@@ -47,8 +47,9 @@ test('微信小程序编译产物可启动并注册全部页面，首次进入�
   for (const page of pages) load(resolve(root, page + '.js'));
   assert.equal(registered, pages.length);
   const data = load(resolve(root, 'shared/data.js'));
-  const dishes = await data.loadCookingCalculator();
-  assert.ok(dishes.recipes.length && dishes.optionGroups.length);
+  const prices = await data.loadVersionedData('cookingValue');
+  assert.ok(Object.keys(prices.ingredientBuyback).length && Object.keys(prices.ingredientPrices).length);
+  assert.equal(prices.proficiencyBonuses.length, 4);
   assert.ok((await data.loadListData('creatures')).length);
   assert.ok((await data.loadVersionedData('home')).season.chapters.length);
   assert.ok((await data.loadVersionedData('shop')).products.length);
@@ -76,5 +77,5 @@ test('微信小程序编译产物可启动并注册全部页面，首次进入�
   const details = await data.loadVersionedData('creatures');
   assert.equal(details[0].id, 42);
   assert.equal(new URL(requests[1]).pathname, `/data/v/${hash}/${files.creatures}`);
-  assert.equal(await data.loadCookingCalculator(), dishes);
+  assert.equal(await data.loadVersionedData('cookingValue'), prices);
 });

@@ -51,7 +51,8 @@ test('微信分页、搜索框、市场表格与套装封面采用可渲染的�
   assert.equal(table.match(/wx:for-item="column"/g)?.length, 2);
   assert.match(component('WikiScroll.wxml'), /<scroll-view\b[^>]*scroll-x=[^>]*scroll-y=/);
   assert.match(read('dist-mp-weixin/pages/guides/decoration.wxml'), /design-item-icon/);
-  assert.match(read('dist-mp-weixin/pages/guides/cooking-value.wxml'), /<index-picker\b/);
+  assert.match(read('dist-mp-weixin/pages/cooking/index.wxml'), /<recipe-slots\b/);
+  assert.match(component('RecipeSlots.wxml'), /<index-picker\b/);
 });
 
 test('微信插槽中的图标与实景图有明确尺寸，移动导航保留抽屉主题开关', () => {

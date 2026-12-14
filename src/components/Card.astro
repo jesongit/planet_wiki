@@ -12,7 +12,7 @@ interface Props {
   cover?: string | null;
   coverVariant?: "wide" | "suit";
   tier?: IconTier;
-  tierLabel?: string;
+  tierLabel?: string | string[];
   /** 是否渲染标题旁的 tierLabel 胶囊；默认渲染，传 false 可只保留图标配色及筛选数据。 */
   showTier?: boolean;
   /** 无图标（无 cover、无 path）时是否显示文字占位块；默认显示，传 false 可关闭，标题行占满整行。 */
@@ -70,7 +70,7 @@ const placeholderText = title.trim().slice(0, thumbSize === "sm" ? 1 : 2);
         {/* 标题行：flex-wrap，物品名与主标签胶囊间距 7px（桌面与手机一致），放不下时胶囊整体换行、不错位 */}
         <span class="card-title-line">
           <strong class="card-title">{title}</strong>
-          {showTier && tierLabel && <span class="card-tier-pill">{tierLabel}</span>}
+          {showTier && [tierLabel].flat().filter(Boolean).map(label => <span class="card-tier-pill">{label}</span>)}
         </span>
         {/* 副标签行：占据原小字标题的位置；传入插槽时不再渲染 subtitle。 */}
         {Astro.slots.has("sub") ? (

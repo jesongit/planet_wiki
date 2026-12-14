@@ -284,8 +284,14 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
     assert.ok(id && name && typeof py === "string");
     assert.ok(href.startsWith("/") && uniPath.startsWith("/pages/"));
   }
-  assert.ok(index.filter(entry => entry.kind === "recipe").every(entry => /^\/cooking\/#recipe-\d+$/.test(entry.href)));
-  assert.equal(index.find(({ href }) => href === "/guides/cooking-value/")?.name, "烹饪菜肴");
+  for (const { id, href, uniPath } of index.filter(entry => entry.kind === "recipe")) {
+    assert.match(String(id), /^\d+$/);
+    assert.equal(href, `/cooking/#recipe-${id}`);
+    assert.equal(uniPath, `/pages/cooking/index#recipe-${id}`);
+  }
+  assert.equal(home.codexHubEntries.find(entry => entry.category === "cooking")?.href, "/cooking/");
+  assert.ok(!index.some(entry => entry.href.startsWith("/guides/cooking-value") || entry.uniPath.startsWith("/pages/guides/cooking-value")));
+  assert.doesNotMatch(JSON.stringify(home.navigation), /guides\/cooking-value|烹饪菜肴/);
   const islands = index.filter(entry => entry.kind === "starsea-island");
   assert.equal(islands.length, 85);
   for (const { id, href, uniPath } of islands) {

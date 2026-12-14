@@ -133,10 +133,6 @@
       "style": { "navigationBarTitleText": "市场" }
     },
     {
-      "path": "pages/guides/cooking-value",
-      "style": { "navigationBarTitleText": "烹饪菜肴" }
-    },
-    {
       "path": "pages/guides/appraisal",
       "style": { "navigationBarTitleText": "梗力查询" }
     },

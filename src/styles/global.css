@@ -7060,7 +7060,6 @@ body {
   font: 20px/1 sans-serif;
 }
 @media (max-width: 760px) {
-  [data-filters="cooking-value"] .filter-search-row { flex-wrap: wrap; }
   .filter-search-box.with-clear-icon { flex-basis: 100%; min-width: 0; }
 }
 

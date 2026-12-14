@@ -6,7 +6,7 @@ import "./styles/h5.css";
 import './shared/pwa';
 import { notFoundPage, onWebNavigate, stage3Routes, toLegacyUrl, webLocation } from "./shared/routes";
 import { webEntry } from './shared/web-entry';
-import { loadCookingCalculator, loadListData, loadVersionedData } from './shared/data';
+import { loadListData, loadVersionedData } from './shared/data';
 import { warmMarketCatalog } from './shared/market-warmup';
 import { consignmentIndex, fetchShopPage, marketList, shopFiltersFromOptions } from './shared/market-api';
 
@@ -26,8 +26,7 @@ onWebNavigate(href => {
     return;
   }
   for (const key of webEntry(path)?.keys ?? []) {
-    const request = key === 'cookingCalculator' ? loadCookingCalculator({ prefetch: true })
-      : key === 'creaturesIndex' ? loadListData('creatures', { prefetch: true })
+    const request = key === 'creaturesIndex' ? loadListData('creatures', { prefetch: true })
       : key === 'neighborsIndex' ? loadListData('neighbors', { prefetch: true })
       : loadVersionedData(key, { prefetch: true });
     // 页面会复用进行中的请求，并负责重试及显示错误。

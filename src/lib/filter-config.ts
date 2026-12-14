@@ -7,7 +7,6 @@ const cookingCollection = { label: "标记", missing: "未标记", done: "已标
 export const pillDimensions: Record<string, string[]> = {
   creatures: ["category", "quality", "region"],
   cooking: cookingDimensions,
-  "cooking-value": cookingDimensions,
   furniture: ["category", "subcategory", "quality", "color", "material", "group"],
   appearance: ["category", "quality"],
   shop: ["shelf", "quality"],
@@ -55,7 +54,7 @@ const categoryOrders: Record<string, readonly string[]> = {
 export function compareFilterOptions(kind: string, key: string, a: string, b: string) {
   if (key === "quality") return (qualityOrder[a] ?? 99) - (qualityOrder[b] ?? 99);
   if (key === "subcategory") return a.localeCompare(b, "zh-CN");
-  const cooking = kind === "cooking" || kind === "cooking-value";
+  const cooking = kind === "cooking";
   if (cooking && key === "stamina") return Number(a) - Number(b);
   const order = key === "category" ? categoryOrders[kind]
     : key === "dishTags" && cooking ? cookingCategoryOrder
@@ -74,7 +73,6 @@ export const shopSortOptions = [
 ] as const;
 export const tvShoppingSortOptions = shopSortOptions.filter(({ field }) => field !== "quality");
 export const cookingValueSortOptions = [
-  { field: "id", label: "默认", dir: "asc", toggleable: false },
   { field: "price", label: "价格", dir: "desc", toggleable: true },
   { field: "profit", label: "利润", dir: "desc", toggleable: true },
   { field: "value", label: "性价比", dir: "desc", toggleable: true },
@@ -118,7 +116,6 @@ export const names: Record<string, string> = {
 export const placeholders: Record<string, string> = {
   creatures: "搜索生物名称、图鉴编号、生境或捕捉方式...",
   cooking: "搜索菜谱名、英文名、厨具或食材...",
-  "cooking-value": "搜索菜谱名、英文名、厨具或食材...",
   furniture: "搜索家具名称、图纸名、材料或套组...",
   appearance: "搜索外观名称、标签、来源或套组...",
   shop: "搜索商品名称或编号...",
@@ -140,7 +137,6 @@ export const placeholders: Record<string, string> = {
 export const collectLabels: Record<string, { label: string; missing: string; done: string }> = {
   creatures: { label: "标记", missing: "未标记", done: "已标记" },
   cooking: cookingCollection,
-  "cooking-value": cookingCollection,
   furniture: { label: "标记", missing: "未标记", done: "已标记" },
   appearance: { label: "标记", missing: "未标记", done: "已标记" },
   crops: { label: "标记", missing: "未标记", done: "已标记" },

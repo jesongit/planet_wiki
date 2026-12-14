@@ -21,6 +21,11 @@ export function estimateCookingValue(
   };
 }
 
+export function compareCookingValues(left: number | undefined, right: number | undefined, direction: number) {
+  if (left === undefined || right === undefined) return Number(left === undefined) - Number(right === undefined);
+  return (left - right) * direction;
+}
+
 function cookingFormatter(signed: boolean) {
   if (typeof Intl !== "undefined" && typeof Intl.NumberFormat === "function") {
     return new Intl.NumberFormat("zh-CN", {

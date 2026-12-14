@@ -1,7 +1,6 @@
 import { supplementalCatalogs } from "./supplemental-catalogs.ts";
 
 const supplementalLinks = supplementalCatalogs.map(({ kind, title }) => [title, `/${kind}/`] as const);
-export const cookingGuideTitle = "烹饪菜肴";
 
 // sections：全站路径表，供 BaseLayout 面包屑（父级）与下方 navigation 取链接使用。
 // 菜单上已移除的父级条目仍需保留在此，以便子页生成正确的面包屑。
@@ -23,7 +22,6 @@ export const sections = [
   ["星海奇季", "/world/"],
   ["络米购物", "/loomix-shopping/"],
   ["种植培育", "/gardening/cultivation/"],
-  [cookingGuideTitle, "/guides/cooking-value/"],
   ["梗力查询", "/guides/appraisal/"],
   ["家装设计", "/guides/decoration/"],
   ["格连商店", "/shop/"],
@@ -60,7 +58,7 @@ export const navigation = [
   { label: "友邻", links: linksFor("/neighbors/") },
   {
     label: "攻略",
-    links: [...linksFor("/starsea-travel/"), ...linksFor("/gardening/cultivation/", "/guides/cooking-value/", "/guides/decoration/", "/guides/appraisal/")],
+    links: [...linksFor("/starsea-travel/"), ...linksFor("/gardening/cultivation/", "/guides/decoration/", "/guides/appraisal/")],
   },
   {
     label: "图鉴",
@@ -79,7 +77,7 @@ export const marketHref = (channel: string) => `/mutual/#${channel}`;
 const marketLinks = marketTabs.map(([channel, label]) => [label, marketHref(channel)] as const);
 export const homeNavigation = [
   { label: "交易市场", tone: "yellow", icon: "standalone/58952.png", links: marketLinks },
-  { label: "种植烹饪", tone: "green", icon: "standalone/22263.png", links: linksFor("/gardening/chains/", "/gardening/cultivation/", "/guides/cooking-value/") },
+  { label: "种植烹饪", tone: "green", icon: "standalone/22263.png", links: linksFor("/gardening/chains/", "/gardening/cultivation/") },
   { label: "家园搭配", tone: "purple", icon: "standalone/19788.png", links: linksFor("/furniture/sets/", "/appearance/sets/", "/guides/decoration/") },
   { label: "星海探索", tone: "blue", icon: "official/mascot-smile.png", links: linksFor("/neighbors/", "/starsea-travel/", "/world/") },
 ];

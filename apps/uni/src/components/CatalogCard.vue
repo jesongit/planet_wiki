@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import WikiImage from "./WikiImage.vue";
 import { asset } from "../shared/assets";
 import WikiLink from "./WikiLink.vue";
 
-defineProps<{
+const props = defineProps<{
   name: string; icon?: string; sub?: string; tags?: string[]; tagTones?: string[]; href?: string;
-  inlineLink?: boolean; tier?: string; tierLabel?: string; cover?: string; suit?: boolean; tagsInHeader?: boolean; hidePlaceholder?: boolean;
+  inlineLink?: boolean; tier?: string; tierLabel?: string | string[]; cover?: string; suit?: boolean; tagsInHeader?: boolean; hidePlaceholder?: boolean;
   thumbSize?: "sm" | "md" | "lg";
 }>();
+const primaryLabels = computed(() => [props.tierLabel].flat().filter(Boolean));
 defineEmits<{ follow: [] }>();
 const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag-coral"];
 </script>
@@ -27,7 +29,7 @@ const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag
         <view class="card-title-text">
           <view class="card-title-line">
             <strong class="card-title">{{ name }}</strong>
-            <text v-if="tierLabel" class="card-tier-pill">{{ tierLabel }}</text>
+            <text v-for="label in primaryLabels" :key="label" class="card-tier-pill">{{ label }}</text>
           </view>
           <view v-if="$slots.sub" class="card-sub-tags"><slot name="sub" /></view>
           <view v-else-if="tagsInHeader && tags?.length" class="card-sub-tags">

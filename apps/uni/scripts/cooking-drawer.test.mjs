@@ -11,12 +11,18 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const cooking = read('../src/pages/cooking/index.vue');
 const dimensions = ['stamina', 'effects', 'appliance', 'tier', 'dishTags', 'dishTagsMeatVeg', 'quality', 'taste'];
 
-test('菜肴的八类标签按字段配色，展开效果与其他食物沿用同类颜色', () => {
+test('档位和菜式作为菜名旁的主标签，其余六类副标签按字段配色', () => {
   const sub = cooking.match(/<template #sub>([\s\S]*?)<\/template>/)[1];
   const keys = [...sub.matchAll(/tagTone\('([^']+)'\)/g)].map(match => match[1]);
-  assert.deepEqual(keys.sort(), [...dimensions].sort());
+  assert.match(cooking, /:tier-label="\[recipe\.clientTierCn, dishStyles\(recipe\)/);
+  assert.deepEqual(keys.sort(), dimensions.filter(key => !['tier', 'dishTags'].includes(key)).sort());
   assert.doesNotMatch(sub, /tier-dot/);
-  for (const key of ['stamina', 'effects']) assert.equal(cooking.split(`tagTone('${key}')`).length - 1, 2);
+  assert.equal(cooking.split("tagTone('stamina')").length - 1, 2);
+  assert.equal(cooking.split("tagTone('effects')").length - 1, 1);
+  assert.doesNotMatch(cooking, /recipe-toggle|CodexFacts|RecipeDetails/);
+  const slots = read('../src/components/RecipeSlots.vue');
+  assert.match(slots, /recipe\.summary/);
+  assert.doesNotMatch(slots, /current\.source|slot-source/);
   assert.match(read('../src/components/CatalogFilters.vue'), /'cooking-filters': kind === 'cooking'/);
 });
 
