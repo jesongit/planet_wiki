@@ -1,0 +1,49 @@
+import { ASSET_BASE } from "../config/env.ts";
+
+const brand = "星布谷星笺";
+const cover = `${ASSET_BASE}/assets/pwa/site-logo-512.png`;
+
+interface SharePage {
+  path: string;
+  title: string;
+  query?: Record<string, string | number | undefined>;
+  imageUrl?: string;
+}
+
+// 不透传页面启动参数，避免分享导入码、个人资料、搜索历史或外部网址。
+function publicQuery({ path, query = {} }: SharePage) {
+  const pairs: string[] = [];
+  function add(key: string, pattern: RegExp) {
+    const value = String(query[key] ?? "");
+    if (pattern.test(value)) pairs.push(`${key}=${encodeURIComponent(value)}`);
+  }
+  if (path.startsWith("/pages/mutual/")) add("market-tab", /^(crops|shop|consignments)$/);
+  if (path.endsWith("/detail") || path.endsWith("/set-detail")) add("id", /^[1-9]\d{0,14}$/);
+  if (path === "/pages/catalog/supplemental") add("view", /^(gift-boxes|planet-decorations|avatars|titles|building-blueprints|ground-designs)$/);
+  if (path === "/pages/gathering/index") add("view", /^all$/);
+  if (/^\/pages\/(creatures|shop|appearance|furniture)\/index$/.test(path)) add("page", /^(all|[1-9]\d{0,4})$/);
+  if (path === "/pages/creatures/index") add("now", /^1$/);
+  if (path === "/pages/appearance/index" || path === "/pages/furniture/index") add("focus", /^[1-9]\d{0,14}$/);
+  if (path === "/pages/starsea-travel/index") add("anchor", /^island-\d+$/);
+  if (path === "/pages/gardening/cultivation") add("anchor", /^flowers$/);
+  if (path === "/pages/world/index") add("anchor", /^tv$/);
+  return pairs.join("&");
+}
+
+function presentation({ title, imageUrl }: SharePage) {
+  // 显式提供封面，避免微信截取当前打开的手账或个人市场面板。
+  return {
+    title: title && title !== brand ? `${title} · ${brand}` : brand,
+    imageUrl: imageUrl?.startsWith(`${ASSET_BASE}/assets/`) && !/[?#]/.test(imageUrl) ? imageUrl : cover,
+  };
+}
+
+export function shareCard(page: SharePage) {
+  const query = publicQuery(page);
+  return { ...presentation(page), path: page.path + (query ? `?${query}` : "") };
+}
+
+// 微信朋友圈固定打开当前页，只接受 query，不能指定其他 path。
+export function shareTimeline(page: SharePage) {
+  return { ...presentation(page), query: publicQuery(page) };
+}

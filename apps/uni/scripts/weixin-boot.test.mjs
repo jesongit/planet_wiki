@@ -14,7 +14,13 @@ test('微信小程序编译产物可启动并注册全部页面，首次进入�
   const modules = new Map();
   let app;
   let registered = 0;
-  const register = () => { registered++; };
+  const register = options => {
+    const page = pages[registered++];
+    const methods = options.methods ?? options;
+    assert.equal(typeof methods.onShareAppMessage, 'function', page);
+    const redirect = ['pages/web/index', 'pages/errors/not-found'].includes(page);
+    assert.equal(typeof methods.onShareTimeline, redirect ? 'undefined' : 'function', page);
+  };
   const context = createContext({
     console, setTimeout, clearTimeout, setInterval, clearInterval,
     wx: {

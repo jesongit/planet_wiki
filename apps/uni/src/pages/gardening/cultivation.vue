@@ -109,6 +109,20 @@ onLoad(options => {
   flowerAnchor = anchor;
   void loadFlowers();
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+function shareOptions() {
+  return {
+    path: "/pages/gardening/cultivation", title: "种植培育",
+    query: { anchor: tab.value === "flowers" ? "flowers" : undefined },
+  };
+}
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
+// #endif
 </script>
 
 <template>

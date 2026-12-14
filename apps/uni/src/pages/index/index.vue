@@ -84,6 +84,15 @@ function finishImport() {
   window.history.replaceState(window.history.state, "", url);
   // #endif
 }
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+const shareOptions = { path: "/pages/index/index", title: "星布谷星笺" };
+onShareAppMessage(() => shareCard(shareOptions));
+onShareTimeline(() => shareTimeline(shareOptions));
+// #endif
 </script>
 
 <template>

@@ -18,6 +18,19 @@ onLoad(options => {
   uni.redirectTo({ url: "/pages/mutual/index?anchor=shop" + query, fail: () => { filters.value = initial; } });
   // #endif
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+const marketShare = () => ({
+  path: "/pages/mutual/index",
+  title: "格连商店",
+  query: { "market-tab": "shop" },
+});
+onShareAppMessage(() => shareCard(marketShare()));
+onShareTimeline(() => shareTimeline(marketShare()));
+// #endif
 </script>
 
 <template>

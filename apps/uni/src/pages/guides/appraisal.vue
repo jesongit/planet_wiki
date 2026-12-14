@@ -26,6 +26,15 @@ function lookup(text: string) {
   select(match.theme?.id, match.tag?.id, text);
 }
 watch(tagId, () => { base.value = real.value = ''; });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+const shareOptions = { path: "/pages/guides/appraisal", title: "梗力查询" };
+onShareAppMessage(() => shareCard(shareOptions));
+onShareTimeline(() => shareTimeline(shareOptions));
+// #endif
 </script>
 
 <template>

@@ -36,6 +36,24 @@ onLoad(options => {
   id.value = Number(pageOptions(options).id);
   load();
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+function shareOptions() {
+  const entry = animal.value;
+  const shareId = entry?.id ?? id.value;
+  if (!Number.isSafeInteger(shareId) || shareId <= 0) return { path: "/pages/creatures/index", title: "动物图鉴" };
+  const image = entry?.iconBig || entry?.icon;
+  return {
+    path: "/pages/creatures/detail", title: entry ? entry.name + "捕捉攻略" : "动物详情",
+    query: { id: shareId }, imageUrl: image ? asset(image) : undefined,
+  };
+}
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
+// #endif
 </script>
 
 <template>

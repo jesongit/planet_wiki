@@ -31,6 +31,19 @@ const syncHash = () => syncChannel();
 onMounted(() => window.addEventListener("hashchange", syncHash));
 onUnmounted(() => window.removeEventListener("hashchange", syncHash));
 // #endif
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+const marketShare = () => ({
+  path: "/pages/mutual/index",
+  title: tabs.find(([id]) => id === channel.value)?.[1] ?? "市场",
+  query: { "market-tab": channel.value },
+});
+onShareAppMessage(() => shareCard(marketShare()));
+onShareTimeline(() => shareTimeline(marketShare()));
+// #endif
 </script>
 
 <template>

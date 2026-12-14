@@ -18,6 +18,7 @@ import { isCollected, toggleCatalogSet } from "../shared/journal";
 import { matchesTerms, searchTerms } from "../shared/search";
 
 const props = defineProps<{ kind: "furniture" | "appearance"; setId?: number }>();
+const emit = defineEmits<{ resolved: [entry: CatalogSet] }>();
 const { kind, setId } = props;
 const title = kind === "furniture" ? "家具套组" : "服装套组";
 const catalogHref = `/${kind}/`;
@@ -98,6 +99,9 @@ async function load() {
   }
   status.value = "ready";
   if (detail && set.value) {
+    // #ifdef MP-WEIXIN
+    emit("resolved", set.value);
+    // #endif
     members.value = catalogSetMembers(kind, set.value.members, []);
     uni.setNavigationBarTitle({ title: set.value.name + " · " + title });
     void loadIndex();

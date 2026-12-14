@@ -113,6 +113,20 @@ onLoad(options => {
     afterRender(() => scrollToAnchor(target, owner));
   }, () => { failed.value = true; });
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+function shareOptions() {
+  return {
+    path: "/pages/world/index", title: "星海奇季",
+    query: { anchor: showShopping.value ? "tv" : undefined },
+  };
+}
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
+// #endif
 </script>
 
 <template>

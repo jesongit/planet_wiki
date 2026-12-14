@@ -3,6 +3,13 @@ import WikiImage from "../../components/WikiImage.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage } from "@dcloudio/uni-app";
+import { shareCard } from "../../shared/weixin-share";
+
+onShareAppMessage(() => shareCard({ path: "/pages/index/index", title: "星布谷星笺" }));
+// #endif
 </script>
 
 <template>

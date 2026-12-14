@@ -65,6 +65,23 @@ onLoad(async options => {
     error.value = true;
   }
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+function shareOptions() {
+  const island = selected.value;
+  const pin = map.value?.points.find(point => point.id === island?.id);
+  return {
+    path: "/pages/starsea-travel/index", title: island ? island.name + " · 星海旅行" : "星海旅行",
+    query: { anchor: island ? "island-" + island.id : undefined },
+    imageUrl: pin?.icon ? asset(pin.icon) : undefined,
+  };
+}
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
+// #endif
 </script>
 
 <template>

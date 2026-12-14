@@ -129,10 +129,15 @@ test("成就页按完整分组统计，定位第二页末尾，收藏减少时�
     id, categoryKnown: true, major: id < 60 ? "A" : "B", minor: "a", tiers: [{ tier: 1 }],
   }));
   const marked = vue.reactive(new Set(list.slice(0, 49).map(({ id }) => `${id}-1`)));
-  let load, target;
+  let load, target, share, timeline;
   const modules = {
     vue,
-    "@dcloudio/uni-app": { onLoad: fn => { load = fn; } },
+    "@dcloudio/uni-app": {
+      onLoad: fn => { load = fn; },
+      onShareAppMessage: fn => { share = fn; },
+      onShareTimeline: fn => { timeline = fn; },
+    },
+    "../../shared/weixin-share": await import("../apps/uni/src/shared/weixin-share.ts"),
     "../../shared/catalog-batch": api,
     "../../../../../src/lib/catalog-page": { catalogPageSize: 48 },
     "../../shared/assets": { asset: path => path },
@@ -150,6 +155,8 @@ test("成就页按完整分组统计，定位第二页末尾，收藏减少时�
   const page = {};
   scope.run(() => new Function("require", "exports", outputText)(key => modules[key], page));
   load({ anchor: "achievement-69" });
+  assert.equal(share().path, "/pages/achievements/index");
+  assert.equal(timeline().query, "");
   await Promise.resolve();
   await vue.nextTick();
   assert.equal(page.page.value, 2);

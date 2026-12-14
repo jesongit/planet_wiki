@@ -75,6 +75,22 @@ onLoad(options => {
     afterRender(() => scrollToAnchor(String(product.rowIds[0]), owner));
   }, () => { failed.value = true; });
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+function shareOptions() {
+  const current = page.value;
+  const includePage = current === "all" || (!filtered.value && Number.isSafeInteger(current) && current > 1);
+  return {
+    path: "/pages/shop/index", title: "格连商店图鉴",
+    query: { page: includePage ? current : undefined },
+  };
+}
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
+// #endif
 </script>
 
 <template>

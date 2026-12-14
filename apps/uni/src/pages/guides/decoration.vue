@@ -97,6 +97,15 @@ onLoad(async options => {
   }, () => { status.value = "装修数据加载失败"; });
   if (anchor) afterRender(() => scrollToAnchor(anchor));
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+const shareOptions = { path: "/pages/guides/decoration", title: "家装设计" };
+onShareAppMessage(() => shareCard(shareOptions));
+onShareTimeline(() => shareTimeline(shareOptions));
+// #endif
 </script>
 
 <template>

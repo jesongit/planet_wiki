@@ -62,6 +62,24 @@ onLoad(options => {
   npcId = Number(params.id ?? params.npcId);
   load();
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+function shareOptions() {
+  const entry = neighbor.value;
+  const shareId = entry?.npcId ?? npcId;
+  if (!Number.isSafeInteger(shareId) || shareId <= 0) return { path: "/pages/neighbors/index", title: "友邻档案" };
+  const image = entry?.avatar;
+  return {
+    path: "/pages/neighbors/detail", title: entry ? entry.name + " · 友邻档案" : "友邻详情",
+    query: { id: shareId }, imageUrl: image ? asset(image) : undefined,
+  };
+}
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
+// #endif
 </script>
 
 <template>

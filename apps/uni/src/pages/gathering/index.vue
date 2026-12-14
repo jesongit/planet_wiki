@@ -83,6 +83,20 @@ onLoad(options => {
     }
   }, () => { failed.value = true; });
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+function shareOptions() {
+  return {
+    path: "/pages/gathering/index", title: title.value,
+    query: { view: all.value ? "all" : undefined },
+  };
+}
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
+// #endif
 </script>
 
 <template>

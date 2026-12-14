@@ -11,6 +11,15 @@ onLoad(options => {
   uni.redirectTo({ url });
   // #endif
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+const shareOptions = { path: "/pages/gardening/crossbreeding", title: "花卉杂交路线" };
+onShareAppMessage(() => shareCard(shareOptions));
+onShareTimeline(() => shareTimeline(shareOptions));
+// #endif
 </script>
 
 <template>

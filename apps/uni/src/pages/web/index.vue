@@ -12,6 +12,13 @@ onLoad(options => {
   window.location.replace(url.value);
   // #endif
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage } from "@dcloudio/uni-app";
+import { shareCard } from "../../shared/weixin-share";
+
+onShareAppMessage(() => shareCard({ path: "/pages/index/index", title: "星布谷星笺" }));
+// #endif
 </script>
 
 <template>

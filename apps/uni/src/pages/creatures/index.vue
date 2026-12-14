@@ -91,6 +91,22 @@ onLoad(options => {
   page.value = query.page === "all" ? "all" : Number(query.page) || 1;
   load();
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+function shareOptions() {
+  const current = page.value;
+  const includePage = current === "all" || (!filtered.value && Number.isSafeInteger(current) && current > 1);
+  return {
+    path: "/pages/creatures/index", title: "动物图鉴",
+    query: { now: nowOnly.value ? 1 : undefined, page: includePage ? current : undefined },
+  };
+}
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
+// #endif
 </script>
 
 <template>

@@ -125,6 +125,15 @@ onLoad(options => {
   anchor = params.anchor ?? "";
   load();
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+const shareOptions = { path: "/pages/cooking/index", title: "烹饪图鉴" };
+onShareAppMessage(() => shareCard(shareOptions));
+onShareTimeline(() => shareTimeline(shareOptions));
+// #endif
 </script>
 
 <template>

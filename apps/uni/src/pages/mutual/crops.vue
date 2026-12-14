@@ -8,6 +8,19 @@ const fallback = ref(true);
 fallback.value = false;
 onLoad(() => uni.redirectTo({ url: "/pages/mutual/index?anchor=crops", fail: () => { fallback.value = true; } }));
 // #endif
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+const marketShare = () => ({
+  path: "/pages/mutual/index",
+  title: "今日菜价",
+  query: { "market-tab": "crops" },
+});
+onShareAppMessage(() => shareCard(marketShare()));
+onShareTimeline(() => shareTimeline(marketShare()));
+// #endif
 </script>
 
 <template>

@@ -11,6 +11,15 @@ onLoad(options => {
   query.value = params.q ?? "";
   anchor.value = params.anchor ?? "";
 });
+
+// #ifdef MP-WEIXIN
+import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
+import { shareCard, shareTimeline } from "../../shared/weixin-share";
+
+const shareOptions = { path: "/pages/bazaar-shop/index", title: "街市商店" };
+onShareAppMessage(() => shareCard(shareOptions));
+onShareTimeline(() => shareTimeline(shareOptions));
+// #endif
 </script>
 
 <template><SupplementalCatalog kind="bazaar-shop" :query="query" :anchor="anchor" /></template>
