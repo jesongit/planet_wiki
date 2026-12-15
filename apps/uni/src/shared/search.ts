@@ -86,6 +86,6 @@ export const searchKindLabels: Record<string, string> = {
   event: "活动", milestone: "时间线", "world-season": "星海奇季", "world-chapter": "星海章节", "world-island": "星屿",
   "world-activity": "星海活动", "world-tv": "电视购", shop: "商店", page: "页面", "starsea-island": "星海旅行",
   actions: "动作", "design-cards": "创想卡", "bazaar-shop": "街市商店", "loomix-shopping": "络米购物",
-  "gift-boxes": "礼包", "planet-decorations": "星球装饰", avatars: "头像", titles: "称号",
+  "gift-boxes": "礼包", entertainment: "娱乐用具", "planet-decorations": "星球装饰", avatars: "头像", titles: "称号",
   "building-blueprints": "建筑图纸", "ground-designs": "路面与印花",
 };

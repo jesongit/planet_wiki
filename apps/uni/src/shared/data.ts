@@ -360,14 +360,21 @@ async function loadGroup<T>(group: string, select: (m: Manifest) => string, opti
   // 无专题的旧站没有星屿手账映射。地图、列表和星屿详情整份复用内置旅行表。
   if (starter && group === 'starseaTravel' && !versions.has(group) && !source.files.fieldSeason && !latest?.files.fieldSeason
     && starter.compressed[select(starter.manifest)]) source = starter.manifest;
-  // 旧版生产清单没有专题。微信只回退该独立专题，不把分包文件挂到旧哈希下。
+  // 微信仅对旧清单缺少的独立图鉴回退，不把包内数据挂到旧哈希下。
   // H5 刷新被旧 worker 缓存的清单，网络失败允许在页面中重试。
-  if (group.startsWith('field') && !select(source) && !versions.has(group)) {
+  if ((group.startsWith('field') || group === 'entertainment') && !select(source) && !versions.has(group)) {
     if (latest && select(latest)) source = latest;
     else if (starter && starter.compressed[select(starter.manifest)]) source = starter.manifest;
     else source = await refresh(current, `?expired=${source.hash}`);
     if (!select(source)) throw new CatalogUpdated();
   }
+  // 旧 worker 有搜索文件但缺新分类。首次搜索尽量切到新索引，离线保留可用的旧索引。
+  // #ifdef H5
+  if (!starter && group === 'searchIndex' && !source.files.entertainment && !versions.has(group)) {
+    const next = latest?.files.entertainment ? latest : await refresh(current, `?expired=${source.hash}`).catch(() => undefined);
+    if (next?.files.entertainment && next.files.searchIndex) source = next;
+  }
+  // #endif
   const name = select(source);
   let data: T;
   if (restore) data = await restore();
@@ -402,10 +409,34 @@ async function loadGroup<T>(group: string, select: (m: Manifest) => string, opti
   return data;
 }
 
+// #ifdef MP-WEIXIN
+// 旧站仍提供完整的原有索引。新分类仅追加到内存副本，不回写原索引的磁盘摘要。
+type SearchRow = { kind: string; href: string };
+const supplemented = new WeakMap<SearchRow[], SearchRow[]>();
+function supplementSearch(index: SearchRow[]) {
+  if (!starter) return index;
+  const hit = supplemented.get(index);
+  if (hit) return hit;
+  if (index.some(row => row.kind === 'entertainment')) return index;
+  const extra: SearchRow[] | undefined = bundled(starter.manifest, 'entertainment-search.json');
+  if (!extra) return index;
+  const hasPage = index.some(row => row.kind === 'page' && row.href === '/entertainment/');
+  const result = index.concat(extra.filter(row => row.kind !== 'page' || !hasPage));
+  supplemented.set(index, result);
+  return result;
+}
+// #endif
+
 // 同一文件只还原一次。预取的旧版索引不能遮住切版后选中的新文件。
 const restored = new WeakMap<object, ReturnType<typeof restoreRecipes>>();
 export async function loadVersionedData<T>(key: DataKey, options?: { prefetch?: boolean }) {
   if (!options?.prefetch) recordPerf("data:open", { key });
+  // #ifdef MP-WEIXIN
+  if (starter && key === 'searchIndex') {
+    const index = await loadGroup<SearchRow[]>(key, m => m.files.searchIndex, options);
+    return supplementSearch(index) as T;
+  }
+  // #endif
   if (key === 'cooking') {
     const data = await loadGroup<Parameters<typeof restoreRecipes>[0]>(key, m => m.files.cookingIndex ?? m.files.cooking, options);
     if (!restored.has(data)) restored.set(data, restoreRecipes(data));

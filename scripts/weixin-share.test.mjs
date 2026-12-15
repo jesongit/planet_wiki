@@ -99,6 +99,9 @@ test('按路由保留频道、分页与定位参数，拒绝跨页参数和外�
     ['field/uses', { id: '4&q=5' }, ''],
     ['furniture/index', { page: 3, focus: 42 }, 'page=3&focus=42'],
     ['catalog/supplemental', { view: 'gift-boxes' }, 'view=gift-boxes'],
+    ['catalog/supplemental', { view: 'entertainment', anchor: 'catalog-90053', q: '私密搜索' }, 'view=entertainment'],
+    ['catalog/supplemental', { view: 'entertainment&uid=1' }, ''],
+    ['index/index', { view: 'entertainment' }, ''],
     ['starsea-travel/index', { anchor: 'island-7' }, 'anchor=island-7'],
     ['world/index', { anchor: 'tv' }, 'anchor=tv'],
   ]) {

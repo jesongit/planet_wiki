@@ -120,6 +120,7 @@ export const placeholders: Record<string, string> = {
   appearance: "搜索外观名称、标签、来源或套组...",
   shop: "搜索商品名称或编号...",
   "gift-boxes": "搜索礼包、编号或物品名称...",
+  entertainment: "搜索娱乐用具名称、编号或来源...",
   "tv-shopping": "搜索商品、编号或标签...",
   "design-cards": "搜索创想卡、家具、编号或来源...",
   "bazaar-shop": "搜索街市商品、编号或类别...",

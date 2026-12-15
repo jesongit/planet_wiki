@@ -197,6 +197,62 @@ test('友邻分包按需注册来信，旧清单、磁盘启动、断网及新�
   }
 });
 
+test('微信娱乐用具在旧站和断网旧缓存中首开，保留远端搜索结果并仅在内存补全缺失类别', async t => {
+  const { entertainmentSearch } = await import('../apps/uni/scripts/starter-data.mjs');
+  const file = 'entertainment.json', search = 'search-index.json';
+  const local = manifest('c');
+  Object.assign(local.files, { entertainment: file, searchIndex: search });
+  const rows = [{ id: 90053, name: '优美比波' }];
+  const page = { kind: 'page', href: '/entertainment/', name: '娱乐用具' };
+  const item = { ...rows[0], kind: 'entertainment', aliases: '优美波比', href: '/entertainment/#catalog-90053' };
+  const existing = { kind: 'recipe', id: 1001, name: '旧索引' };
+  const compressed = { [file]: deflateRawSync(JSON.stringify(rows)).toString('base64'),
+    'entertainment-search.json': entertainmentSearch(JSON.stringify([existing, item, page])) };
+  globalThis.__WIKI_STARTER__ = { manifest: local, compatible: [], compressed };
+  t.after(() => { delete globalThis.__WIKI_STARTER__; delete globalThis.wx; delete globalThis.uni; });
+  for (const mode of ['old', 'cached', 'same', 'changed']) {
+    const live = manifest('a');
+    live.files.searchIndex = search;
+    const changed = mode === 'changed', cached = mode === 'cached';
+    const remote = [{ id: 90053, name: '新版物品' }];
+    const index = Object.freeze(changed ? [existing, { ...item, ...remote[0] }, page] : cached ? [existing, page] : [existing]);
+    const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    local.fileHashes[file] = digest(rows);
+    local.fileHashes[search] = digest([existing, item, page]);
+    live.fileHashes[search] = digest(index);
+    if (changed || mode === 'same') {
+      live.files.entertainment = file;
+      live.fileHashes[file] = changed ? digest(remote) : digest(rows);
+    }
+    const writes = [];
+    if (cached) globalThis.wx = { env: { USER_DATA_PATH: '/mock' } };
+    else delete globalThis.wx;
+    globalThis.uni = {
+      base64ToArrayBuffer: value => Uint8Array.from(Buffer.from(value, 'base64')).buffer,
+      getFileSystemManager: () => ({ mkdirSync() {},
+        stat: ({ success }) => success({ stats: ['/manifest.json', `/${digest(index)}.json`].map(path => ({ path, stats: { size: 1, lastAccessedTime: 1 } })) }),
+        readFile: ({ filePath, success }) => success({ data: JSON.stringify(filePath.endsWith('/manifest.json') ? { current: live } : index) }),
+        writeFile: ({ data, success }) => { writes.push(data); success({}); }, renameSync() {},
+      }),
+    };
+    const { api, calls } = await start(path => {
+      if (cached) throw new Error('offline');
+      if (path === root) return live;
+      if (path === `${live.basePath}/${search}`) return index;
+      if (changed && path === `${live.basePath}/${file}`) return remote;
+      return missing(path);
+    });
+    await api.loadManifest();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(await api.loadVersionedData('entertainment'), changed ? remote : rows);
+    const result = await api.loadVersionedData('searchIndex');
+    assert.equal(result, await api.loadVersionedData('searchIndex'));
+    assert.deepEqual(result, changed ? index : cached ? [existing, page, item] : [existing, item, page]);
+    assert.deepEqual(calls, [root, ...changed ? [`${live.basePath}/${file}`] : [], ...cached ? [] : [`${live.basePath}/${search}`]]);
+    assert.deepEqual(writes, []);
+  }
+});
+
 test('微信旧清单仅存元数据或冷启动，换季预览、动物索引与专题共用内置版本，拒绝混用旧详情', async t => {
   const encode = value => deflateRawSync(JSON.stringify(value)).toString('base64');
   const local = manifest('c');
@@ -338,25 +394,50 @@ test('旧磁盘清单回退首页之后，迟到的新清单不会替换同次�
   assert.deepEqual(calls, [root]);
 });
 
-test('旧清单缺专题时并发首屏只刷新一次，不请求不存在的专题文件', async () => {
+for (const [key, file] of [['fieldSeason', 'field/season.json'], ['entertainment', 'entertainment.json']]) test(`旧清单缺 ${key} 时并发首屏只刷新一次，不请求不存在的文件`, async () => {
   for (const upgraded of [true, false]) {
     const next = manifest('b');
-    next.files.fieldSeason = 'field/season.json';
-    next.fileHashes['field/season.json'] = 'c'.repeat(64);
+    next.files[key] = file;
+    next.fileHashes[file] = 'c'.repeat(64);
+    const pathName = `${next.basePath}/${file}`;
+    const data = key === 'fieldSeason' ? { calendar: [] } : [{ id: 90053 }];
     const { api, calls } = await start(path => {
       if (path === root) return a;
       if (path === expired) return upgraded ? next : a;
-      if (path === next.basePath + '/field/season.json') return { calendar: [] };
+      if (path === pathName) return data;
       return missing(path);
     });
-    const task = Promise.all([api.loadVersionedData('fieldSeason', { prefetch: true }), api.loadVersionedData('fieldSeason')]);
+    const task = Promise.all([api.loadVersionedData(key, { prefetch: true }), api.loadVersionedData(key)]);
     if (upgraded) {
-      assert.deepEqual(await task, [{ calendar: [] }, { calendar: [] }]);
-      assert.deepEqual(calls, [root, expired, next.basePath + '/field/season.json']);
+      assert.deepEqual(await task, [data, data]);
+      assert.deepEqual(calls, [root, expired, pathName]);
     } else {
       await assert.rejects(task, /重新打开/);
       assert.deepEqual(calls, [root, expired]);
     }
+  }
+});
+
+test('H5 首次搜索遇到不含娱乐用具的旧 PWA 清单，更新后用新索引，断网保留旧索引', async () => {
+  for (const online of [true, false]) {
+    const old = manifest('a'), current = manifest('b');
+    for (const m of [old, current]) {
+      m.files.searchIndex = 'search-index.json';
+      m.fileHashes[m.files.searchIndex] = m.dataVersion.repeat(64);
+    }
+    current.files.entertainment = 'entertainment.json';
+    current.fileHashes[current.files.entertainment] = 'c'.repeat(64);
+    const target = online ? current : old;
+    const index = `${target.basePath}/${target.files.searchIndex}`;
+    const { api, calls } = await start(path => {
+      if (path === root) return old;
+      if (path === expired && online) return current;
+      if (path === index) return [{ id: target.hash }];
+      return missing(path);
+    });
+    assert.deepEqual(await api.loadVersionedData('searchIndex'), [{ id: target.hash }]);
+    await api.loadVersionedData('searchIndex');
+    assert.deepEqual(calls, [root, expired, index]);
   }
 });
 

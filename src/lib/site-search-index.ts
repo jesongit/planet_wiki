@@ -3,7 +3,7 @@ import { catalogSearchHref } from "./catalog-search";
 import { neighborGiftTags } from "./neighbor-gift-tags";
 import { neighborEncounters } from "./neighbor-encounters";
 import { starseaIslandHref } from "./starsea-travel";
-import { supplementalCatalogs, supplementalEntryId } from "./supplemental-catalogs";
+import { supplementalAlias, supplementalCatalogs, supplementalEntryId } from "./supplemental-catalogs";
 import { load } from "./wiki";
 import { lookupItem } from "../pages/shop/_items";
 
@@ -37,8 +37,10 @@ export function buildSiteSearchIndex(): SiteSearchIndex {
     if (slug !== 'codes') add('攻略', title, entryHref, [title, group, summary, aliases]);
   }
   for (const { kind, title } of supplementalCatalogs) {
+    if (kind === 'entertainment') add('图鉴', title, `/${kind}/`, title);
     for (const entry of load(kind)) {
-      add(title, entry.name, `/${kind}/#${supplementalEntryId(entry.id)}`, entry, entry.id, entry.itemId);
+      add(title, entry.name, `/${kind}/#${supplementalEntryId(entry.id)}`,
+        [entry, supplementalAlias(kind, entry.id, entry.name)], entry.id, entry.itemId);
     }
   }
   const creatureDisplayNumbers = new Map(load("codex").flatMap(({ id, creatureDisplayNumber }) =>

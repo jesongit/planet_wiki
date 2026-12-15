@@ -3,7 +3,7 @@ import { useCatalogFeed } from "../shared/catalog-batch";
 import { computed, getCurrentInstance, shallowRef, ref, watch } from "vue";
 import { compareFilterOptions, noQualityLabel } from "../../../../src/lib/filter-config";
 import { sections } from "../../../../src/lib/navigation";
-import type { CatalogSource, SupplementalCatalogEntry, SupplementalCatalogKind } from "../../../../src/lib/supplemental-catalogs";
+import { supplementalAlias, type CatalogSource, type SupplementalCatalogEntry, type SupplementalCatalogKind } from "../../../../src/lib/supplemental-catalogs";
 import { asset } from "../shared/assets";
 import { loadVersionedData } from "../shared/data";
 import { scrollToAnchor } from "../shared/links";
@@ -38,7 +38,7 @@ const owner = getCurrentInstance()?.proxy;
 function withMark(kind: CatalogKind, row: Entry) {
   // 路面与印花按解锁物品关联，同一套印花共用一个标记。
   const mark: ItemMark = kind === "ground-designs" && row.itemId ? itemMark(row.itemId)
-    : kind === "bazaar-shop" || kind === "loomix-shopping" ? itemMark(Number(row.id))
+    : kind === "bazaar-shop" || kind === "loomix-shopping" || kind === "entertainment" ? itemMark(Number(row.id))
     : { kind, id: row.id };
   return { ...row, mark, rewards: row.rewards?.map(reward => ({ ...reward, mark: itemMark(reward.id) })) };
 }
@@ -82,7 +82,7 @@ const results = computed(() => {
     && facetMatches(filters.value.set, printSet(row))
     && (!filters.value.collect || facetMatches(filters.value.collect, marked(row.mark) ? "done" : "missing"))
     && (!terms.length || matchesTerms(terms, row.id, row.itemId, row.offerId, row.name, row.en, row.tag, row.category, row.desc, row.source, row.group, row.relatedLabel,
-      ...row.sources?.map(source => source.text) ?? [], ...row.rewards?.map(reward => reward.name) ?? [])));
+      supplementalAlias(props.kind, row.id, row.name), ...row.sources?.map(source => source.text) ?? [], ...row.rewards?.map(reward => reward.name) ?? [])));
   if (field === "name") matched.sort((a, b) => direction * a.name.localeCompare(b.name, "zh-CN"));
   if (field === "quality") matched.sort((a, b) => -direction * compareFilterOptions(filterKind.value, "quality",
     a.quality?.label ?? noQualityLabel, b.quality?.label ?? noQualityLabel));
@@ -94,6 +94,53 @@ const pages = computed(() => Math.max(1, Math.ceil(results.value.length / size.v
 watch(pages, total => { if (page.value > total) page.value = total; }, { flush: "sync" });
 const { rendered, afterRender, mobile, locate } = useCatalogFeed(props.kind, results, page, size, [keyword, filters, () => props.kind]);
 watch([keyword, filters], () => { page.value = 1; }, { flush: "sync" });
+
+function locateAnchor(anchor?: string, alreadyRendered = false) {
+  if (!anchor) return;
+  const index = results.value.findIndex(row => row.anchor === anchor || row.anchors?.includes(anchor));
+  if (index < 0) return;
+  const row = results.value[index];
+  if (!alreadyRendered) locate(index);
+  const scroll = () => scrollToAnchor(cardId(row.anchor), owner);
+  // #ifdef H5
+  // 历史导航可能恢复到短列表底部，先让触底追加的批次完成布局，再定位一次。
+  if (typeof window !== "undefined" && window.requestAnimationFrame) {
+    cancelAnchor();
+    anchorFrame = window.requestAnimationFrame(() => {
+      anchorFrame = window.requestAnimationFrame(scroll);
+    });
+    return;
+  }
+  // #endif
+  afterRender(scroll);
+}
+
+let pendingAnchor = props.anchor;
+// #ifdef H5
+import { onActivated, onDeactivated, onMounted, onUnmounted } from "vue";
+import { pageOptions } from "../shared/routes";
+let anchorFrame = 0;
+function cancelAnchor() {
+  if (anchorFrame) window.cancelAnimationFrame(anchorFrame);
+  anchorFrame = 0;
+}
+// 同页修改片段可能复用缓存组件。已渲染的卡片只定位，保留已追加的批次。
+function syncHash() {
+  cancelAnchor();
+  if (location.pathname.replace(/\/$/, "") + "/" !== href.value) return;
+  pendingAnchor = pageOptions().anchor;
+  if (pendingAnchor) locateAnchor(pendingAnchor, !!document.getElementById(pendingAnchor));
+}
+function listenHash() { window.addEventListener("hashchange", syncHash); }
+function stopHash() {
+  cancelAnchor();
+  window.removeEventListener("hashchange", syncHash);
+}
+onMounted(listenHash);
+onActivated(listenHash);
+onDeactivated(stopHash);
+onUnmounted(stopHash);
+// #endif
 
 watch(() => props.kind, async kind => {
   if (!kind) return;
@@ -110,12 +157,7 @@ watch(() => props.kind, async kind => {
   if (kind === "avatars") rows.value = rows.value.map(row => row.source?.startsWith("国服平台专属头像")
     ? { ...row, source: "国服平台专属头像" } : row);
   if (rows.value.length) status.value = "";
-  const index = results.value.findIndex(row => row.anchor === props.anchor || Boolean(props.anchor && row.anchors?.includes(props.anchor)));
-  if (index >= 0) {
-    const row = results.value[index];
-    locate(index);
-    afterRender(() => scrollToAnchor(cardId(row.anchor), owner));
-  }
+  locateAnchor(pendingAnchor);
 }, { immediate: true });
 
 function go(next: number) {
@@ -145,7 +187,8 @@ function go(next: number) {
             <span v-if="kind === 'design-cards' && item.relatedLabel" class="tag tag-xs tag-blue">{{ item.relatedLabel }}</span>
             <span v-if="item.source" class="tag tag-xs tag-green catalog-source-tag">{{ item.source }}</span>
             <WikiLink v-if="item.relatedLabel && item.relatedHref && !['design-cards', 'bazaar-shop'].includes(kind)"
-              :href="item.relatedHref" class="tag tag-xs tag-green tag-link catalog-source-tag">{{ item.relatedLabel }}</WikiLink>
+              :href="item.relatedHref" class="tag tag-xs tag-green tag-link catalog-source-tag"
+              :class="{ 'entertainment-gift': kind === 'entertainment' }">{{ item.relatedLabel }}</WikiLink>
             <WikiLink v-for="source in item.sources" :key="source.text" :href="source.href" class="tag tag-xs tag-green catalog-source-tag"
               :class="{ 'tag-link': source.href }">{{ source.text }}</WikiLink>
             <span v-if="kind === 'actions' && !item.sources?.length" class="tag tag-xs">获取方式待确认</span>
@@ -180,8 +223,13 @@ function go(next: number) {
 
 <style scoped>
 .supplemental-grid :deep(.card-sub-tags .catalog-source-tag.tag) { white-space: normal; overflow-wrap: anywhere; }
+.supplemental-grid :deep(.card-sub-tags .entertainment-gift.tag) { box-sizing: border-box; min-height: 26px; text-decoration: underline; text-underline-offset: 2px; }
 .supplemental-grid :deep(.card) { position: relative; }
 .supplemental-anchor { position: absolute; top: 0; }
+/* #ifdef H5 */
+/* 站内搜索使用 pushState，定位时卡片不一定匹配 :target。 */
+.supplemental-grid :deep(.catalog-card), .supplemental-anchor { scroll-margin-top: 90px; }
+/* #endif */
 .catalog-description, .catalog-source { margin: 6px 0 0; color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; white-space: pre-line; }
 .catalog-rewards { margin-top: 8px; color: var(--ink-2); font-size: 12px; }
 .catalog-reward-toggle { margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }

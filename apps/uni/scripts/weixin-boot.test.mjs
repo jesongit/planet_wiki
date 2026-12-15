@@ -183,6 +183,10 @@ test('微信小程序编译产物可启动并注册全部页面，首次进入�
   const market = await data.loadMarketCatalog();
   assert.ok(market.shop.items.length && market.crops.crops.length);
   assert.ok((await data.loadVersionedData('consignmentCatalog')).items.length);
+  const entertainment = await data.loadVersionedData('entertainment');
+  assert.equal(entertainment.length, 44);
+  const rows = JSON.parse(readFileSync('public/data/entertainment.json', 'utf8'));
+  assert.deepEqual(JSON.parse(JSON.stringify(entertainment)), rows.map(row => ({ ...row, anchor: `catalog-${row.id}` })));
   assert.equal(requests.length, 1, '静态目录不应等待网络');
   assert.doesNotMatch(readFileSync(resolve(root, 'pages/shop/index.wxml'), 'utf8'), /售卖条件/);
   const starter = JSON.parse(readFileSync('apps/uni/dist/starter/starter.json', 'utf8'));
@@ -228,4 +232,16 @@ test('微信小程序编译产物可启动并注册全部页面，首次进入�
   assert.equal(details[0].id, 42);
   assert.equal(new URL(requests[1]).pathname, `/data/v/${hash}/${files.creatures}`);
   assert.equal(await data.loadVersionedData('cookingValue'), prices);
+  const results = await data.loadVersionedData('searchIndex');
+  assert.equal(results[0].id, 42);
+  assert.equal(results.length, 46);
+  const items = results.filter(row => row.kind === 'entertainment');
+  assert.deepEqual(Array.from(items, row => row.id), rows.map(row => row.id));
+  assert.equal(results.filter(row => row.kind === 'page' && row.href === '/entertainment/').length, 1);
+  for (const row of items) {
+    assert.ok(row.py && row.icon);
+    assert.equal(row.href, `/entertainment/#catalog-${row.id}`);
+    assert.equal(row.uniPath, `/pages/catalog/supplemental?view=entertainment#catalog-${row.id}`);
+  }
+  assert.equal(items.find(row => row.id === 90053).aliases, '优美波比');
 });

@@ -20,7 +20,7 @@ test("阶段 3A 旧地址与 uni 页面双向匹配，保留查询参数和锚�
     ["/starsea-travel/", "/pages/starsea-travel/index"],
     ["/starsea-travel/islands/", "/pages/starsea-travel/islands"],
     ["/gardening/cultivation/", "/pages/gardening/cultivation"],
-    ...["gift-boxes", "planet-decorations", "avatars", "titles", "building-blueprints", "ground-designs"]
+    ...["gift-boxes", "entertainment", "planet-decorations", "avatars", "titles", "building-blueprints", "ground-designs"]
       .map(kind => [`/${kind}/`, `/pages/catalog/supplemental?view=${kind}`]),
     ...["creatures", "shop"].flatMap(kind => ["2", "all"].map(page =>
       [`/${kind}/page/${page}/`, `/pages/${kind}/index?page=${page}`])),
@@ -72,6 +72,21 @@ test("阶段 3A 页面注册齐全，后续专题支持旧地址直达", () => {
     const path = resolveLegacyPath(href);
     assert.ok(path && pages.some(page => "/" + page.path === path.split("?")[0]), href);
   }
+});
+
+test('娱乐用具紧跟礼包，仅出现于图鉴二级菜单', () => {
+  for (const menu of [navigation, mobileNavigation]) {
+    const group = menu.find(row => row.label === '图鉴');
+    const gift = group.links.findIndex(([, href]) => href === '/gift-boxes/');
+    assert.notEqual(gift, -1);
+    assert.deepEqual(group.links[gift + 1], ['娱乐用具', '/entertainment/']);
+    assert.equal(menu.flatMap(row => row.links).filter(([, href]) => href === '/entertainment/').length, 1);
+  }
+  assert.ok(!homeNavigation.flatMap(row => row.links).some(([, href]) => href === '/entertainment/'));
+  const web = '/entertainment/#catalog-90053';
+  const uni = '/pages/catalog/supplemental?view=entertainment#catalog-90053';
+  assert.equal(resolveLegacyPath(web), uni);
+  assert.equal(toLegacyUrl(uni), web);
 });
 
 test("旧索引只保留仍开放的日程，开服标题不再显示下线信息", () => {

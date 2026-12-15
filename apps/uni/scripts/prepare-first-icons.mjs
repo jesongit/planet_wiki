@@ -46,6 +46,11 @@ for (let i = 0; i < 24; i++) {
 for (const key of ['furnitureSets', 'appearanceSets']) {
   for (const entry of data(key).slice(0, 12)) add(entry.icon || entry.iconBig, 216);
 }
+// 旧站没有这批娱乐用具图。固定追加在常规批次之后，使用已核验的发布 PNG。
+const entertainment = new Set([
+  37450, 72552, 39221, 25967, 22943, 29436, 67531, 13717, 65360, 85855,
+  38492, 11075, 17867, 89688, 931,
+].map(id => assetPath(`standalone/${id}.png`)));
 const source = join(archive, 'public/assets/first-icons', hash);
 const published = join(pack, 'public/assets');
 mkdirSync(source, { recursive: true });
@@ -54,10 +59,11 @@ const paths = [];
 const names = [];
 let total = 0;
 let regular = 0;
-for (const [url, edge] of icons) {
-  if (edge < 216 && regular >= 127) continue;
-  if (edge < 216) regular++;
-  const bytes = readFileSync(join(h5, url));
+const batch = [...icons].filter(([, edge]) => edge >= 216 || regular++ < 127);
+const selected = new Set(batch.map(([url]) => url));
+for (const url of entertainment) if (!selected.has(url)) batch.push([url, 64]);
+for (const [url, edge] of batch) {
+  const bytes = readFileSync(join(entertainment.has(url) ? join(root, 'public') : h5, url));
   const original = join(source, `original-${paths.length}.${url.split('.').pop()}`);
   writeFileSync(original, bytes);
   const webp = await sharp(original).resize(edge, edge, { fit: 'inside', withoutEnlargement: true })

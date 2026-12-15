@@ -56,6 +56,21 @@ test('原页和兼容页共用轻量模块，问号按实际物品发事件并�
   assert.deepEqual(events, ['stop', 'prevent', ['open', 41001]]);
 });
 
+test('用途入口只显示一个次要色问号，沿用卡片触控范围，微信按下时不绘制按钮框', () => {
+  const node = Vue.compile(button.template.content)({ id: 41001, hasItemUses }, []);
+  assert.equal(node.children, '?');
+  assert.match(node.props.class, /\bentry-icon-btn\b/);
+  assert.equal(node.props['hover-class'], 'none');
+  const css = button.styles[0].content;
+  assert.match(css, /color:\s*var\(--ink-2\)/);
+  assert.match(css, /background:\s*transparent/);
+  assert.match(css, /border:\s*0/);
+  assert.match(css, /box-shadow:\s*none/);
+  assert.match(css, /\.item-uses-button::after\s*\{[^}]*display:\s*none/);
+  assert.match(css, /:focus-visible/);
+  assert.doesNotMatch(css, /[{;]\s*(?:(?:min-|max-)?(?:width|height)|padding|margin|position)\s*:|--yellow/);
+});
+
 async function mount(id, loadVersionedData = async () => uses) {
   const props = Vue.reactive({ id });
   const api = run(dialog, { ...pickVue(), defineProps: () => props, defineEmits: () => () => {},

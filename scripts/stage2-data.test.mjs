@@ -81,7 +81,7 @@ test("manifest 清单与分块完整，目录 ID 唯一", () => {
     "fieldHomes", "fieldHair", "fieldCooking", "fieldVoyage", "fieldIslets", "fieldCodes",
     "home", "searchIndex", "creatures", "creaturesIndex", "cooking", "cookingIndex", "cookingCalculator", "neighbors", "neighborsIndex", "gardening", "achievements", "events", "world", "shop",
     "furnitureSets", "furnitureIndex", "furnitureChunks", "appearanceSets", "appearanceIndex", "appearanceChunks",
-    "actions", "bazaar-shop", "design-cards", "loomix-shopping", "gift-boxes", "planet-decorations", "avatars",
+    "actions", "bazaar-shop", "design-cards", "loomix-shopping", "gift-boxes", "entertainment", "planet-decorations", "avatars",
     "titles", "building-blueprints", "ground-designs", "starseaTravel", "cultivation", "decoration", "cookingValue", "consignmentCatalog",
   ].sort());
 
@@ -287,7 +287,7 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
   for (const kind of ["creature", "recipe", "other-food", "furniture", "furniture-set", "appearance", "appearance-set",
     "crop", "crop-variant", "flower", "growth-chain", "gathering", "neighbor", "achievement", "event", "milestone",
     "world-activity", "world-island", "shop", "starsea-island", "page", "actions", "design-cards", "titles",
-    "avatars", "bazaar-shop", "loomix-shopping", "gift-boxes", "ground-designs", "planet-decorations", "building-blueprints"]) assert.ok(kinds.has(kind), kind);
+    "avatars", "bazaar-shop", "loomix-shopping", "gift-boxes", "entertainment", "ground-designs", "planet-decorations", "building-blueprints"]) assert.ok(kinds.has(kind), kind);
   assert.ok(!kinds.has("redeem-code"));
   const home = read(versionDir(current), current.files.home);
   assert.ok(!("codes" in home) && !("redeemGuide" in home));
@@ -350,6 +350,33 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
   for (const query of ["sj", "jinli", "ssjl", "sansejinli"]) {
     assert.ok(index.filter(({ py }) => py.includes(query)).includes(koi), query);
   }
+});
+
+test('娱乐用具两份索引均能从误记名找到正式条目，跳转保留物品锚点', () => {
+  const current = manifest();
+  const entries = read(versionDir(current), current.files.entertainment);
+  const index = read(versionDir(current), current.files.searchIndex);
+  const site = read(data, 'search-index.json');
+  const tools = index.filter(entry => entry.kind === 'entertainment');
+  assert.equal(tools.length, 44);
+  assert.deepEqual(tools.map(row => row.id), entries.map(row => row.id));
+  assert.deepEqual(tools.filter(row => row.aliases).map(row => row.id), [90053]);
+  assert.ok(searchWiki(index, '娱乐用具').some(row => row.kind === 'page' && row.href === '/entertainment/'));
+  assert.ok(site.rows.some(row => row[2] === '/entertainment/' && row[3].includes('娱乐用具')));
+  const href = '/entertainment/#catalog-90053';
+  for (const query of ['优美比波', '优美波比', '90053', '#90053', 'ymbb']) {
+    const hit = searchWiki(index, query).find(row => row.kind === 'entertainment' && row.id === 90053);
+    assert.equal(hit?.name, '优美比波', query);
+    assert.equal(hit.href, href);
+    assert.equal(hit.uniPath, '/pages/catalog/supplemental?view=entertainment#catalog-90053');
+  }
+  const rows = site.rows.filter(row => site.groups[row[0]] === '娱乐用具');
+  assert.equal(rows.length, tools.length);
+  assert.deepEqual(rows.filter(row => row[3].includes('优美波比')).map(row => row[2]), [href]);
+  const hit = rows.find(row => row[2] === href);
+  assert.equal(hit[1], '优美比波');
+  assert.ok(hit[3].includes('优美比波'));
+  assert.ok(hit[4].split(' ').includes('90053'));
 });
 
 test("独立构建支持自定义输出、稳定哈希和旧版本保留窗口", t => {

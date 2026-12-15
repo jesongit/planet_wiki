@@ -41,7 +41,7 @@ const rendered = "apps/uni/dist/static-astro/";
 
 test('网页并行加载当前页脚本和数据，静态图片仅在禁用脚本时出现', async () => {
   const manifest = JSON.parse(await read('dist-h5/data/manifest.json'));
-  for (const [path, ...keys] of [['', 'home'], ['guides/'], ['guides/season/'], ['guides/uses/'], ['guides/friends/'], ['appearance/sets/', 'appearanceSets'], ['furniture/', 'furnitureIndex'],
+  for (const [path, ...keys] of [['', 'home'], ['guides/'], ['guides/season/'], ['guides/uses/'], ['guides/friends/'], ['entertainment/', 'entertainment'], ['appearance/sets/', 'appearanceSets'], ['furniture/', 'furnitureIndex'],
     ['creatures/', 'creaturesIndex'], ['cooking/', 'cookingIndex', 'cookingValue'], ['gardening/cultivation/'], ['mutual/']]) {
     const html = await read(`dist-h5/${path}index.html`);
     const [head, body] = html.split('<body>');
@@ -176,6 +176,35 @@ test("礼包图鉴只提供搜索，保留礼包内物品列表", async () => {
   const mini = await read("dist-mp-weixin/components/SupplementalCatalog.wxml");
   assert.match(mini, /reward-choice/);
   assert.match(mini, /reward-selected/);
+});
+
+test('娱乐用具静态页完整呈现分类、标记筛选、正式名称与礼包来源', async () => {
+  const entries = JSON.parse(await read('public/data/entertainment.json'));
+  assert.equal(new Set(entries.map(row => row.category)).size, 9);
+  for (const base of [rendered, 'dist-h5/']) {
+    const html = await read(base + 'entertainment/index.html');
+    const head = html.match(/<head>[\s\S]*?<\/head>/)[0];
+    const canonical = head.match(/<link rel="canonical" href="([^"]+)"/)[1];
+    assert.equal(new URL(canonical).pathname, '/entertainment/');
+    assert.match(head, /<title>[^<]*娱乐用具/);
+    assert.match(head, /name="description" content="[^"]*娱乐用具/);
+    assert.doesNotMatch(head, /noindex/);
+    assert.ok((await read(base + 'sitemap-0.xml')).includes(`<loc>${canonical}</loc>`));
+    const main = html.match(/<main\b[\s\S]*?<\/main>/)[0];
+    assert.match(main, /data-dim="category"/);
+    assert.match(main, /data-dim="collect"/);
+    assert.match(main, />已标记</);
+    assert.doesNotMatch(main, /优美波比/);
+    const cards = [...main.matchAll(/<article\b[^>]*\bid="catalog-(\d+)"[\s\S]*?<\/article>/g)];
+    assert.equal(cards.length, entries.length);
+    const byId = new Map(cards.map(([html, id]) => [Number(id), html]));
+    for (const { id, name, category, relatedHref } of entries) {
+      const card = byId.get(id);
+      assert.ok(card?.includes(name) && card.includes(`data-category="${category}"`), name);
+      if (relatedHref) assert.ok(card.includes(`href="${relatedHref}"`), name);
+    }
+    assert.ok(byId.get(90053).includes('href="/gift-boxes/#catalog-22017"'));
+  }
 });
 
 const catalogAliases = [

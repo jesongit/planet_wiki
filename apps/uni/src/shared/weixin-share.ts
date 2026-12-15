@@ -27,7 +27,7 @@ function publicQuery({ path, query = {} }: SharePage) {
   if (path === '/pages/cooking/index') add('tool', /^cooking$/);
   if (path === '/pages/gardening/flowers') add('tool', /^hair$/);
   if (path === '/pages/guides/decoration') add('tool', /^homes$/);
-  if (path === "/pages/catalog/supplemental") add("view", /^(gift-boxes|planet-decorations|avatars|titles|building-blueprints|ground-designs)$/);
+  if (path === "/pages/catalog/supplemental") add("view", /^(gift-boxes|entertainment|planet-decorations|avatars|titles|building-blueprints|ground-designs)$/);
   if (path === "/pages/gathering/index") {
     add("view", /^all$/);
     if (query.tool === 'uses') {

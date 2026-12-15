@@ -1,0 +1,422 @@
+[
+  {
+    "id": 11015,
+    "name": "生日比波",
+    "en": "Birthday Beepo",
+    "category": "比波兔",
+    "desc": "特别定制的生日比波玩偶。\n祝你生日快乐，祝你永远快乐。",
+    "icon": "assets/standalone/37450.png",
+    "source": "系统生日邮件「种星人，生日快乐！」"
+  },
+  {
+    "id": 20110,
+    "name": "喷喷烟花",
+    "en": "Fountain Firework",
+    "category": "放置烟花",
+    "desc": "受人喜爱的声光罐子，\n新春佳节开启，\n福气满满，好运连连！",
+    "icon": "assets/standalone/72552.png"
+  },
+  {
+    "id": 20111,
+    "name": "千斤彩豪华烟花",
+    "en": "Deluxe Rainbow Cascade Firework",
+    "category": "放置烟花",
+    "desc": "万千色彩蕴藏其中，\n点燃一场视觉盛宴。",
+    "icon": "assets/standalone/39221.png"
+  },
+  {
+    "id": 20112,
+    "name": "靛彩烟花",
+    "en": "Indigo Firework",
+    "category": "放置烟花",
+    "desc": "受人喜爱的声光罐子，\n涌出烟花，\n化作新年喜气。",
+    "icon": "assets/standalone/25967.png"
+  },
+  {
+    "id": 20113,
+    "name": "朱彩烟花",
+    "en": "Vermilion Firework",
+    "category": "放置烟花",
+    "desc": "受人喜爱的声光罐子，\n装满对新岁的期待与祝愿，\n烟花绽放，是在回应吗？",
+    "icon": "assets/standalone/22943.png"
+  },
+  {
+    "id": 20114,
+    "name": "万担光豪华烟花",
+    "en": "Deluxe Radiant Burst Firework",
+    "category": "放置烟花",
+    "desc": "火树千灯艳，\n琪花万担光。",
+    "icon": "assets/standalone/29436.png"
+  },
+  {
+    "id": 90009,
+    "name": "游园会烟花",
+    "en": "Garden Party Firework",
+    "category": "烟花筒",
+    "desc": "适合在游园会上放的烟花。\n传说，在烟花见证下的约定都能实现。",
+    "icon": "assets/standalone/4984.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90010,
+    "name": "星红烟花",
+    "en": "Red Star Firework",
+    "category": "烟花筒",
+    "desc": "一种烟花，喷发出的火花如红色星光闪烁。",
+    "icon": "assets/standalone/52871.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90011,
+    "name": "星绿烟花",
+    "en": "Green Star Firework",
+    "category": "烟花筒",
+    "desc": "一种烟花，喷发出的火花如绿色星光闪烁。",
+    "icon": "assets/standalone/52871.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90012,
+    "name": "星蓝烟花",
+    "en": "Blue Star Firework",
+    "category": "烟花筒",
+    "desc": "一种烟花，喷发出的火花如蓝色星光闪烁。",
+    "icon": "assets/standalone/52871.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90024,
+    "name": "怪味糖豆",
+    "en": "Wacky Jelly Beans",
+    "category": "怪味豆",
+    "desc": "生活就像这盒糖豆，你永远不知道下一颗会是什么味道。但，它永远适合与朋友分享。",
+    "icon": "assets/standalone/58357.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90025,
+    "name": "蓝色烟火棒",
+    "en": "Blue Sparkler",
+    "category": "烟火棒",
+    "desc": "能发出蓝色火花的烟火棒，点亮它，点亮笑容。",
+    "icon": "assets/standalone/46117.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90026,
+    "name": "红色烟火棒",
+    "en": "Red Sparkler",
+    "category": "烟火棒",
+    "desc": "能发出红色火花的烟火棒，点亮它，点亮笑容。",
+    "icon": "assets/standalone/53258.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90027,
+    "name": "绿色烟火棒",
+    "en": "Green Sparkler",
+    "category": "烟火棒",
+    "desc": "能发出绿色火花的烟火棒，点亮它，点亮笑容。",
+    "icon": "assets/standalone/56730.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90028,
+    "name": "黄色烟火棒",
+    "en": "Yellow Sparkler",
+    "category": "烟火棒",
+    "desc": "能发出黄色火花的烟火棒，点亮它，点亮笑容。",
+    "icon": "assets/standalone/48941.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90029,
+    "name": "童趣泡泡瓶",
+    "en": "Playful Bubble Bottle",
+    "category": "泡泡瓶",
+    "desc": "吹呀吹呀吹泡泡，呼——呼——啵儿！",
+    "icon": "assets/standalone/81506.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90030,
+    "name": "田园风筝",
+    "en": "Rustic Kite",
+    "category": "风筝",
+    "desc": "普通的布料和普通的小木棍，组成一个普通的风筝。再飞高一些吧，替人们多看看这片田园。",
+    "icon": "assets/standalone/67531.png"
+  },
+  {
+    "id": 90046,
+    "name": "街市互助牌",
+    "en": "Bazaar Help Sign",
+    "category": "广告牌",
+    "desc": "人人都可以在街市互助牌上留言并寻求帮助。\n当然，并不是人人都能获得帮助。",
+    "icon": "assets/standalone/65061.png",
+    "relatedLabel": "街市礼盒可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22051"
+  },
+  {
+    "id": 90049,
+    "name": "宁静比波",
+    "en": "Tranquillo Beepo",
+    "category": "比波兔",
+    "desc": "哔啵乐队系列玩偶之宁静比波。\n和“嘘”声一样，可以让人安静下来。",
+    "icon": "assets/standalone/651.png",
+    "relatedLabel": "礼帽魔术金礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22017"
+  },
+  {
+    "id": 90050,
+    "name": "戏剧比波",
+    "en": "Drammatico Beepo",
+    "category": "比波兔",
+    "desc": "哔啵乐队系列玩偶之戏剧比波。\n足够浮夸，定有人驻足欣赏。",
+    "icon": "assets/standalone/5842.png",
+    "relatedLabel": "礼帽魔术金礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22017"
+  },
+  {
+    "id": 90051,
+    "name": "悲伤比波",
+    "en": "Dolente Beepo",
+    "category": "比波兔",
+    "desc": "哔啵乐队系列玩偶之悲伤比波。\n情绪是演出的一部分，包括眼泪。",
+    "icon": "assets/standalone/6726.png",
+    "relatedLabel": "礼帽魔术金礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22017"
+  },
+  {
+    "id": 90052,
+    "name": "诙谐比波",
+    "en": "Scherzando Beepo",
+    "category": "比波兔",
+    "desc": "哔啵乐队系列玩偶之诙谐比波。\n幽默的把戏，可不是谁都可以。",
+    "icon": "assets/standalone/26936.png",
+    "relatedLabel": "礼帽魔术金礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22017"
+  },
+  {
+    "id": 90053,
+    "name": "优美比波",
+    "en": "Cantabile Beepo",
+    "category": "比波兔",
+    "desc": "哔啵乐队系列玩偶之优美比波。\n任何时间，任何地点，保持微笑，保持优雅。",
+    "icon": "assets/standalone/1652.png",
+    "relatedLabel": "礼帽魔术金礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22017"
+  },
+  {
+    "id": 90062,
+    "name": "阳光菠菠蛋糕",
+    "en": "Sunny Pineapple Cake",
+    "category": "演出道具",
+    "desc": "用菠萝和奶酪制作而成的蛋糕，\n金灿灿的烤菠萝光看着就——超美味。\n只需一口，一整天都会有阳光灿烂的好心情哦！",
+    "icon": "assets/standalone/13717.png",
+    "group": "限时道具"
+  },
+  {
+    "id": 90063,
+    "name": "鲜莓慕雪蛋糕",
+    "en": "Strawberry Mousse Cake",
+    "category": "演出道具",
+    "desc": "用鲜草莓和淡奶油制作而成的蛋糕，\n好像被草莓铺满的雪地，不过……是只能融化在舌尖上的雪。\n酸酸甜甜的，让人忍不住想来一口、再来一口。",
+    "icon": "assets/standalone/65360.png",
+    "group": "限时道具"
+  },
+  {
+    "id": 90064,
+    "name": "原香醇麦蛋糕",
+    "en": "Golden Wheat Cake",
+    "category": "演出道具",
+    "desc": "用小麦制作而成的蛋糕，\n闻起来有醇厚的麦香。\n小时候，第一次在蛋糕店里闻到的就是这个味道。",
+    "icon": "assets/standalone/85855.png",
+    "group": "限时道具"
+  },
+  {
+    "id": 90067,
+    "name": "新春红包",
+    "en": "Spring Revel Red Envelope",
+    "category": "演出道具",
+    "desc": "拿着拿着……祝福多多！\n新春节期间限定的红包，拜年时可以送给他人，\n拆开可以获得数额不等的碎钱。",
+    "icon": "assets/standalone/38492.png",
+    "group": "限时道具"
+  },
+  {
+    "id": 90068,
+    "name": "瑞彩摇摇龙虾首",
+    "en": "Auspicious Wobble Lobster Head",
+    "category": "演出道具",
+    "desc": "瑞彩装点的龙虾首，长须看起来相当威风。\n无论走到哪里，都自带节日的风采。",
+    "icon": "assets/standalone/95854.png",
+    "relatedLabel": "瑞彩龙虾礼盒可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22059"
+  },
+  {
+    "id": 90069,
+    "name": "瑞彩晃晃龙虾身",
+    "en": "Auspicious Wiggle Lobster Body",
+    "category": "演出道具",
+    "desc": "瑞彩装点的龙虾身，究竟可以连到多长？\n摇一摇，晃一晃，热闹的节奏可不能掉队。",
+    "icon": "assets/standalone/5973.png",
+    "relatedLabel": "瑞彩龙虾礼盒可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22059"
+  },
+  {
+    "id": 90070,
+    "name": "瑞彩摆摆龙虾尾",
+    "en": "Auspicious Waggle Lobster Tail",
+    "category": "演出道具",
+    "desc": "瑞彩装点的龙虾尾，摆起来十分神气。\n跟它一起摆摆尾，将好运送到每一处。",
+    "icon": "assets/standalone/83214.png",
+    "relatedLabel": "瑞彩龙虾礼盒可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22059"
+  },
+  {
+    "id": 90071,
+    "name": "贺贺彩贝壳服",
+    "en": "Cheery Shell Costume",
+    "category": "演出道具",
+    "desc": "华丽的贝壳服，据说能带来喝彩与欢笑。\n合起来拢住财运，打开来鼓壳庆贺。",
+    "icon": "assets/standalone/17614.png",
+    "relatedLabel": "瑞彩龙虾礼盒可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22059"
+  },
+  {
+    "id": 90072,
+    "name": "好运噼啪",
+    "en": "Lucky Snap Pop",
+    "category": "演出道具",
+    "desc": "收纳声光的新春口袋，\n投掷口袋，\n好运噼啪炸响！",
+    "icon": "assets/standalone/41777.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90073,
+    "name": "转转陀螺烟花",
+    "en": "Spinning Top Firework",
+    "category": "演出道具",
+    "desc": "外表像陀螺的烟花，\n在地面高速旋转，\n也许有一天能飞上天空？",
+    "icon": "assets/standalone/11075.png"
+  },
+  {
+    "id": 90074,
+    "name": "飞天陀螺烟花",
+    "en": "Flying Spinner Firework",
+    "category": "演出道具",
+    "desc": "外表像陀螺的烟花，\n似乎进化出了火焰翅膀，\n能够旋转升空。",
+    "icon": "assets/standalone/17867.png"
+  },
+  {
+    "id": 90075,
+    "name": "喜乐烟花棒",
+    "en": "Joyful Sparkler",
+    "category": "演出道具",
+    "desc": "新岁喜乐，顺遂平安——\n用烟花画个笑脸，\n感染快乐！",
+    "icon": "assets/standalone/22018.png",
+    "relatedLabel": "礼帽魔术铜礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22019"
+  },
+  {
+    "id": 90080,
+    "name": "吉利烟花棒",
+    "en": "Lucky Sparkler",
+    "category": "演出道具",
+    "desc": "吉利吉利，大吉大利——\n挥动烟花棒，\n将好运播撒到全世界！",
+    "icon": "assets/standalone/89688.png"
+  },
+  {
+    "id": 90081,
+    "name": "如意烟花棒",
+    "en": "Blessing Sparkler",
+    "category": "演出道具",
+    "desc": "如意如意，随新春意——\n对着烟花许愿，\n新春万事如意！",
+    "icon": "assets/standalone/931.png"
+  },
+  {
+    "id": 90088,
+    "name": "新春红火比波",
+    "en": "Spring Revel Festive Beepo",
+    "category": "比波兔",
+    "desc": "新春节系列玩偶。",
+    "icon": "assets/standalone/24185.png",
+    "relatedLabel": "礼帽魔术金礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22017"
+  },
+  {
+    "id": 90091,
+    "name": "新春迎财比波",
+    "en": "Spring Revel Fortune Beepo",
+    "category": "比波兔",
+    "desc": "新春节系列玩偶。",
+    "icon": "assets/standalone/61406.png",
+    "relatedLabel": "礼帽魔术金礼包可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22017"
+  },
+  {
+    "id": 160000,
+    "name": "吉祥小绣球",
+    "en": "Lucky Xiuqiu",
+    "category": "演出道具",
+    "desc": "绣有祥云纹饰的红白色小绣球，吉祥相伴，福运绵长。",
+    "icon": "assets/standalone/12160.png",
+    "relatedLabel": "惊喜绣球礼盒可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22052",
+    "group": "限时道具"
+  },
+  {
+    "id": 160001,
+    "name": "招财小绣球",
+    "en": "Fortune Xiuqiu",
+    "category": "演出道具",
+    "desc": "绣有元宝纹饰的橙黄色小绣球，招财纳福，岁岁兴隆。",
+    "icon": "assets/standalone/24580.png",
+    "relatedLabel": "惊喜绣球礼盒可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22052",
+    "group": "限时道具"
+  },
+  {
+    "id": 160002,
+    "name": "如意小绣球",
+    "en": "Blessing Xiuqiu",
+    "category": "演出道具",
+    "desc": "绣有葫芦纹饰的绿色小绣球，如意常伴，新春大吉。",
+    "icon": "assets/standalone/36455.png",
+    "relatedLabel": "惊喜绣球礼盒可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22052",
+    "group": "限时道具"
+  },
+  {
+    "id": 160003,
+    "name": "同心小绣球",
+    "en": "Harmony Xiuqiu",
+    "category": "演出道具",
+    "desc": "绣有卷草纹饰的紫色小绣球，同心携力，共赴佳节。",
+    "icon": "assets/standalone/48035.png",
+    "relatedLabel": "惊喜绣球礼盒可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22052",
+    "group": "限时道具"
+  },
+  {
+    "id": 160004,
+    "name": "平安小绣球",
+    "en": "Peace Xiuqiu",
+    "category": "演出道具",
+    "desc": "绣有如意纹饰的蓝色小绣球，平安顺遂，喜乐长在。",
+    "icon": "assets/standalone/2093.png",
+    "relatedLabel": "惊喜绣球礼盒可能开出",
+    "relatedHref": "/gift-boxes/#catalog-22052",
+    "group": "限时道具"
+  }
+]

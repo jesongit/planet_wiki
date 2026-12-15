@@ -25,8 +25,8 @@ function mount(kind, loadVersionedData = async key => data[key]) {
   const collectionProgress = Function('state', strip(read('../src/shared/home.ts')).replace(/^export /gm, '') + '\nreturn collectionProgress;')(state);
   let mounted;
   const deps = { defineOptions() {}, defineProps: () => ({ kind }), ref, shallowRef, computed, loadVersionedData,
-    catalogError: (_, fallback) => fallback, collectionProgress, rewardGroups, nextReward, rewardProgress, onMounted(fn) { mounted = fn; } };
-  const tool = Function(...Object.keys(deps), strip(script) + '\nreturn { load, step, open, selected, error, pending, progress, current };')(...Object.values(deps));
+    asset: path => path, catalogError: (_, fallback) => fallback, collectionProgress, rewardGroups, rewardProgress, onMounted(fn) { mounted = fn; } };
+  const tool = Function(...Object.keys(deps), strip(script) + '\nreturn { load, step, toggle, inspect, open, picked, visible, multiple, error, pending, progress, current };')(...Object.values(deps));
   assert.equal(mounted, tool.load);
   return { state, ...tool };
 }
@@ -42,14 +42,17 @@ test('图鉴奖励只依赖主包，旧专题复用相同格式与积分计算�
     assert.deepEqual(result.errors, [], id);
   }
   const template = component('components/CatalogRewards').template.content;
-  assert.doesNotMatch(template, /WikiDialog|aria-haspopup/);
-  assert.match(template, /class="reward-toggle" :aria-expanded="open"[^]*?@click="open = !open"/);
-  assert.match(template, /v-if="open" class="rewards-panel"[^]*?@click="open = false"[^]*?v-for="group in progress"[^]*?v-for="row in group.rows"/);
-  assert.equal(template.match(/v-if="progress.length > 1" class="reward-arrow"/g)?.length, 2);
-  assert.match(template, /v-for="row in current.rows"[^]*?v-if="row.reached"/);
-  assert.match(template, /{{ current.marked }}\/{{ current.target }}/);
-  assert.match(template, /{{ group.marked }}\/{{ group.counter.total }}/);
-  assert.match(component('components/CatalogRewards').styles[0].content, /repeating-linear-gradient/);
+  assert.doesNotMatch(template, /WikiDialog|aria-haspopup|rewards-panel|reward-row|<table/);
+  assert.match(template, /v-for="group in visible"[^]*?class="reward-toggle" :aria-expanded=[^]*?@click="toggle\(group.index\)"/);
+  assert.equal(template.match(/v-if="multiple && !open" class="reward-arrow"/g)?.length, 2);
+  assert.equal(template.match(/class="reward-track flat-bar"/g)?.length, 1);
+  assert.match(template, /v-for="row in group.rows"[^]*?class="reward-fill flat-bar-fill"[^]*?@click="inspect\(group.name, row.threshold\)"[^]*?v-if="row.reached"/);
+  assert.match(template, /{{ group.marked }}\/{{ group.target }}/);
+  assert.match(template, /v-if="group.detail" class="reward-detail"[^]*?{{ group.detail.label }}[^]*?{{ group.marked }}\/{{ group.counter.total }}/);
+  const css = component('components/CatalogRewards').styles[0].content;
+  assert.match(css, /background: var\(--paper-card\)/);
+  assert.match(css, /\.reward-label, .reward-value \{ white-space: nowrap/);
+  assert.doesNotMatch(css, /repeating-linear-gradient|#504a41|#302e2a/);
   assert.match(template, /实际收集度与领奖以游戏为准/);
   assert.doesNotMatch(template, /已领取|可领取|积分|分数/);
 });
@@ -86,8 +89,8 @@ test('生物只按手账物种去重，星级不叠加，沐雪季万象独立�
   assert.equal(tool.current.value.name, '沐雪季万象');
   tool.step(1);
   assert.equal(tool.current.value.name, '鱼');
-  tool.open.value = true;
   tool.step(-1);
+  tool.toggle(tool.current.value.index);
   assert.equal(tool.open.value, true);
   assert.equal(tool.current.value.next.threshold, 5);
   tool.state.collected.creatures.push('41097');
@@ -96,11 +99,64 @@ test('生物只按手账物种去重，星级不叠加，沐雪季万象独立�
   tool.state.collected = { creatures: fieldSeason.creatures.filter(c => c.s1).map(c => String(c.id)) };
   assert.deepEqual(tool.progress.value.map(g => g.marked), [24, 12, 12, 48]);
   assert.equal(tool.current.value.next, undefined);
-  tool.open.value = false;
+  tool.toggle(tool.current.value.index);
   tool.state.collected = {};
   await tool.load();
   assert.equal(tool.current.value.marked, 0);
   assert.equal(calls.length, 3);
+});
+
+test('任一分类展开均固定顺序展示四条独立完整进度，点击任一条收起并保留该组', async () => {
+  const tool = mount('creatures');
+  await tool.load();
+  const titles = () => tool.visible.value.map(g => g.title);
+  const ordered = ['水生生物', '昆虫', '赶海生物', '沐雪季万象'];
+  assert.equal(tool.multiple.value, true);
+  for (const index of [2, 3, 1, 0]) {
+    assert.deepEqual(titles(), [tool.current.value.title]);
+    tool.toggle(tool.current.value.index);
+    assert.deepEqual(titles(), ordered);
+    assert.deepEqual(tool.visible.value.map(g => g.rows.length), [4, 3, 4, 5]);
+    tool.inspect('鱼', 45);
+    assert.equal(tool.visible.value[0].detail.label, '万象礼券 · 数量待核实');
+    tool.inspect('沐雪季万象', 48);
+    assert.equal(tool.visible.value.filter(g => g.detail).length, 1);
+    assert.match(tool.visible.value[3].detail.label, /万象之书 ×1 · 称号：风雪无阻的 · 称号：探索者/);
+    assert.deepEqual(titles(), ordered);
+    tool.toggle(index);
+    assert.deepEqual(titles(), [ordered[index]]);
+    assert.equal(tool.picked.value, null);
+  }
+  tool.inspect('鱼', 20);
+  tool.step(-1);
+  assert.equal(tool.picked.value, null);
+  assert.deepEqual(titles(), ['沐雪季万象']);
+});
+
+test('单组点击只切换一项奖励，支持全部档位和已集齐时的末档，明细跟随手账', async () => {
+  for (const kind of ['flowers', 'crop-variants', 'furniture', 'appearance', 'cooking']) {
+    const tool = mount(kind);
+    await tool.load();
+    assert.equal(tool.multiple.value, false);
+    tool.toggle(0);
+    assert.equal(tool.visible.value.length, 1);
+    assert.equal(tool.open.value, false);
+    assert.equal(tool.current.value.detail.threshold, tool.current.value.next.threshold);
+    tool.toggle(0);
+    assert.equal(tool.current.value.detail, undefined);
+    for (const row of tool.current.value.rows) {
+      tool.inspect(tool.current.value.name, row.threshold);
+      assert.equal(tool.current.value.detail.label, row.label);
+      tool.inspect(tool.current.value.name, row.threshold);
+      assert.equal(tool.current.value.detail, undefined);
+    }
+    tool.toggle(0);
+    tool.state.collected[kind] = tool.current.value.counter.ids.split(',');
+    assert.equal(tool.current.value.detail.reached, true);
+    tool.toggle(0);
+    tool.toggle(0);
+    assert.equal(tool.current.value.detail.threshold, tool.current.value.rows.at(-1).threshold);
+  }
 });
 
 test('作物和花材按别名去重，菜品按配方 ID，家具服饰按物品 ID，非生物不请求奇季', async () => {

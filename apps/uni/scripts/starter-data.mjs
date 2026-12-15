@@ -54,6 +54,13 @@ export function splitFieldStarter({ files }, contents) {
   return { main, field, neighbors };
 }
 
+// 旧站搜索索引没有新图鉴。沿用发布索引中的拼音、别名和两端锚点，不内置整份索引。
+export function entertainmentSearch(body) {
+  const entries = JSON.parse(body).filter(row => row.kind === 'entertainment' ||
+    (row.kind === 'page' && row.href === '/entertainment/'));
+  return encode(JSON.stringify(entries));
+}
+
 export async function buildStarter() {
   const dir = fileURLToPath(new URL('../dist/starter/', import.meta.url));
   mkdirSync(dir, { recursive: true });
@@ -63,10 +70,11 @@ export async function buildStarter() {
     const { manifest, contents } = source;
     const compatible = [0, 1, 2].map(revision => previousHash(source, revision));
     const { main, field, neighbors } = splitFieldStarter(manifest, contents);
-    const compressed = { 'market/catalog.json': encode(market), ...main };
+    const compressed = { 'market/catalog.json': encode(market), ...main,
+      'entertainment-search.json': entertainmentSearch(contents.get(manifest.files.searchIndex)) };
     const keys = ['furnitureSets', 'appearanceSets', 'cookingIndex', 'starseaTravel', 'cultivation', 'consignmentCatalog', 'home', 'cookingValue', 'creaturesIndex', 'neighborsIndex', 'shop', 'gardening',
       'furnitureIndex', 'appearanceIndex', 'loomix-shopping', 'achievements', 'actions', 'bazaar-shop',
-      'gift-boxes', 'design-cards', 'planet-decorations', 'avatars', 'titles', 'building-blueprints', 'ground-designs'];
+      'gift-boxes', 'design-cards', 'planet-decorations', 'avatars', 'titles', 'building-blueprints', 'ground-designs', 'entertainment'];
     for (const key of keys) {
       const file = manifest.files[key];
       compressed[file] = encode(contents.get(file));

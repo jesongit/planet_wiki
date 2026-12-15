@@ -1,5 +1,6 @@
 import { fieldGuides } from "../src/lib/field-guides.ts";
 import { sections } from "../src/lib/navigation.ts";
+import { supplementalAlias } from "../src/lib/supplemental-catalogs.ts";
 import Pinyin from "tiny-pinyin";
 import { catalogSearchHref } from "../src/lib/catalog-search.ts";
 import { catalogPageHref, catalogPageSize } from "../src/lib/catalog-page.ts";
@@ -98,7 +99,8 @@ export function buildSearchIndex({ creatures, cooking, furniture, appearance, ga
     const href = "/" + kind + "/";
     for (const { id, name, en, icon, anchor, category, channel } of entries) {
       add(kind, kind === "loomix-shopping" ? anchor : id, name, href + "#" + anchor, undefined,
-        { en, icon, itemId: typeof id === "number" ? id : undefined, sub: channel || category || titles.get(href) });
+        { en, icon, itemId: typeof id === "number" ? id : undefined, sub: channel || category || titles.get(href),
+          aliases: supplementalAlias(kind, id, name) });
     }
   }
   for (const { id, name, nameEn, region, zone, islandType, themeRaw } of starseaTravel.islands) {

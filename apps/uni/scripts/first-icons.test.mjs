@@ -41,6 +41,23 @@ test('首屏图标直接使用包内路径，解码失败仅回退一次，停�
   }
 });
 
+test('旧站缺少的娱乐用具在图鉴与搜索中直接使用包内图标', () => {
+  const ids = [37450, 72552, 39221, 25967, 22943, 29436, 67531, 13717, 65360, 85855,
+    38492, 11075, 17867, 89688, 931];
+  for (const id of ids) {
+    const src = asset(`standalone/${id}.png`);
+    const local = firstIconFor(src);
+    assert.ok(local, src);
+    assert.ok(existsSync(new URL(`../../../public/assets/standalone/${id}.png`, import.meta.url)));
+    for (const ahc of ['catalog-icon', 'search-entry-icon']) {
+      const shown = [];
+      const binding = bindImage({ properties: { ahc } }, { src, loading: 'lazy' }, value => shown.push(value));
+      assert.deepEqual(shown, [local]);
+      binding.stop();
+    }
+  }
+});
+
 test('远程懒加载图标提前观察上方 80px 和下方 240px，销毁时取消观察', () => {
   let margins, disconnected = false;
   const scope = { properties: { ahc: 'catalog-icon' }, createIntersectionObserver() {
