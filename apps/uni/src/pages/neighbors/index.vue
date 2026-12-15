@@ -11,7 +11,7 @@ import WikiImage from "../../components/WikiImage.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
-import { catalogError, loadListData } from "../../shared/data";
+import { catalogError, loadListData } from "./data";
 import type { Neighbor as BaseNeighbor } from "../../shared/neighbors";
 import { senderId } from '../../shared/neighbor-letters';
 import { hasLetters, type Correspondent } from './letters';

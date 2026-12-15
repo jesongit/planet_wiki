@@ -78,6 +78,14 @@ export function registerFieldData(files: Record<string, string>) {
     if (name.startsWith('field/')) starter.compressed[name] ??= files[name];
   }
 }
+// 按分包入口注册，不改清单或磁盘缓存，也不覆盖先加载的同名数据。
+export function registerCatalogData(files: Record<string, string>) {
+  if (!starter) return;
+  const { cultivation, shop, cookingIndex, cookingValue } = starter.manifest.files;
+  for (const name of [cultivation, shop, cookingIndex, cookingValue, 'gift-recipes.json']) {
+    if (name && files[name]) starter.compressed[name] ??= files[name];
+  }
+}
 // #endif
 
 function compatible(m: Manifest) {
@@ -362,7 +370,9 @@ async function loadGroup<T>(group: string, select: (m: Manifest) => string, opti
     && starter.compressed[select(starter.manifest)]) source = starter.manifest;
   // 微信仅对旧清单缺少的独立图鉴回退，不把包内数据挂到旧哈希下。
   // H5 刷新被旧 worker 缓存的清单，网络失败允许在页面中重试。
-  if ((group.startsWith('field') || group === 'entertainment') && !select(source) && !versions.has(group)) {
+  const packageCatalog = starter && (group === 'cultivation' || group === 'shop' || group === 'cooking')
+    && starter.compressed[select(starter.manifest)];
+  if ((group.startsWith('field') || group === 'entertainment' || packageCatalog) && !select(source) && !versions.has(group)) {
     if (latest && select(latest)) source = latest;
     else if (starter && starter.compressed[select(starter.manifest)]) source = starter.manifest;
     else source = await refresh(current, `?expired=${source.hash}`);
@@ -381,9 +391,11 @@ async function loadGroup<T>(group: string, select: (m: Manifest) => string, opti
   else try {
     data = await loadFile<T>(source, name);
   } catch (error) {
-    const next = await recoverManifest(group, source, error);
-    if (!next || next.hash === source.hash) throw error;
+    let next = await recoverManifest(group, source, error);
     const locked = versions.get(group);
+    // 磁盘旧清单可能指向已失效的远端文件。仅在整组尚未展示时回退包内版本。
+    if ((!next || next.hash === source.hash || !select(next)) && starter && packageCatalog && !locked) next = starter.manifest;
+    if (!next || next.hash === source.hash) throw error;
     if (locked === source || (options?.chunk && !locked)) {
       // The old request may have failed before the new manifest arrived.
       if (!source.fileHashes?.[name] || source.fileHashes[name] !== next.fileHashes?.[name]) {
@@ -438,11 +450,36 @@ export async function loadVersionedData<T>(key: DataKey, options?: { prefetch?: 
   }
   // #endif
   if (key === 'cooking') {
-    const data = await loadGroup<Parameters<typeof restoreRecipes>[0]>(key, m => m.files.cookingIndex ?? m.files.cooking, options);
+    const data = await loadGroup<Parameters<typeof restoreRecipes>[0]>(key, m => {
+      const index = m.files.cookingIndex;
+      // 旧版兼容清单的精简索引只存在于烹饪分包。友邻未命中时只能下载旧站实际提供的整表。
+      const live = m === starter?.manifest ? latest ?? m : m;
+      if (starter && index && !starter.compressed[index] && starter.compatible.includes(live.hash)) return m.files.cooking;
+      return index ?? m.files.cooking;
+    }, options);
     if (!restored.has(data)) restored.set(data, restoreRecipes(data));
     return restored.get(data) as T;
   }
   return loadGroup<T>(groups[key] ?? key, m => m.files[key], options);
+}
+
+// 友邻页可独立冷启动。只在菜谱版本一致时使用礼物子集，不能将子集放进全量菜谱缓存。
+type RecipeData = ReturnType<typeof restoreRecipes>;
+export async function loadGiftRecipe(id: number) {
+  // #ifdef MP-WEIXIN
+  const name = starter?.manifest.files.cookingIndex;
+  if (starter && name && !starter.compressed[name]) {
+    const current = await loadManifest();
+    const source = versions.get('cooking') ?? (current === starter.manifest ? latest ?? current : current);
+    const file = source.files.cookingIndex ?? source.files.cooking;
+    if (!file || compatible(source) || (source.fileHashes?.[file] && source.fileHashes[file] === starter.manifest.fileHashes?.[file])) {
+      const gifts: RecipeData['recipes'] | undefined = bundled(starter.manifest, 'gift-recipes.json');
+      const gift = gifts?.find(recipe => recipe.productId === id);
+      if (gift) return gift;
+    }
+  }
+  // #endif
+  return (await loadVersionedData<RecipeData>('cooking')).recipes.find(recipe => recipe.productId === id);
 }
 
 export async function loadListData<T>(key: "creatures" | "neighbors", options?: { prefetch?: boolean }) {

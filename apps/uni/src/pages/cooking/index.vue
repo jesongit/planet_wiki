@@ -24,7 +24,7 @@ import GuideTools from "../../components/GuideTools.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
 import { type CookingData, type CookingPrices, type Recipe } from "../../shared/cooking";
-import { catalogError, loadVersionedData } from "../../shared/data";
+import { catalogError, loadVersionedData } from "./data";
 import { isCollected, state } from "../../shared/journal";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";

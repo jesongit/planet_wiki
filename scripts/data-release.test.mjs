@@ -197,6 +197,74 @@ test('友邻分包按需注册来信，旧清单、磁盘启动、断网及新�
   }
 });
 
+test('微信商店、培育、烹饪和友邻分享可独立注册，缺字段与离线使用包内表，新版走真实摘要和地址', async t => {
+  const { splitCatalogStarter } = await import('../apps/uni/scripts/starter-data.mjs');
+  const local = manifest('c');
+  const dishes = [11, 12].map(productId => ({ productId, ingredients: [{ group: 0 }] }));
+  const prefs = { like: [{ href: '/cooking/#recipe-1', id: 11 }], dislike: [] };
+  const rows = { shop: { products: [1] }, cultivation: [2], cookingValue: { price: 3 },
+    cookingIndex: { recipes: dishes, groups: [[{ name: '苹果' }]] }, neighbors: [{ prefs }], neighborsIndex: [{ prefs }] };
+  const contents = new Map();
+  for (const [key, data] of Object.entries(rows)) {
+    const name = local.files[key] = `${key}.json`;
+    contents.set(name, JSON.stringify(data));
+    local.fileHashes[name] = createHash('sha256').update(contents.get(name)).digest('hex');
+  }
+  const packages = splitCatalogStarter(local, contents);
+  const redirect = registerHooks({ resolve(name, context, next) {
+    if (context.parentURL?.includes('/pages/') && name === '../../shared/data') return next(`../../shared/data.ts?release=${session}`, context);
+    return next(name, context);
+  } });
+  const enter = pkg => import(`../apps/uni/src/pages/${pkg}/data.ts?release=${session}`);
+  globalThis.uni = { base64ToArrayBuffer: value => Uint8Array.from(Buffer.from(value, 'base64')).buffer };
+  for (const [pkg, data] of Object.entries(packages)) globalThis[`__${pkg.toUpperCase()}_STARTER__`] = data;
+  t.after(() => {
+    redirect.deregister(); delete globalThis.uni; delete globalThis.__WIKI_STARTER__;
+    for (const pkg of Object.keys(packages)) delete globalThis[`__${pkg.toUpperCase()}_STARTER__`];
+  });
+  const legacy = manifest('a');
+  legacy.files.cooking = local.files.cooking = 'cooking.json';
+  legacy.fileHashes['cooking.json'] = local.fileHashes['cooking.json'] = 'e'.repeat(64);
+  globalThis.__WIKI_STARTER__ = { manifest: local, compatible: [legacy.hash], compressed: {} };
+  const legacySession = await start(path => {
+    if (path === root) return legacy;
+    if (path === `${legacy.basePath}/cooking.json`) return { recipes: [{ productId: 12, name: '旧版' }] };
+    return missing(path);
+  });
+  await enter('neighbors');
+  assert.equal((await legacySession.api.loadGiftRecipe(12)).name, '旧版');
+  assert.deepEqual(legacySession.calls, [root, `${legacy.basePath}/cooking.json`]);
+  for (const mode of ['offline', 'old', 'same', 'updated']) {
+    const live = mode === 'old' ? manifest('a') : structuredClone(local);
+    live.hash = 'b'.repeat(10); live.basePath = `/data/v/${live.hash}`;
+    if (mode === 'updated') for (const name of contents.keys()) live.fileHashes[name] = createHash('sha256').update(name).digest('hex');
+    const compressed = {};
+    globalThis.__WIKI_STARTER__ = { manifest: local, compatible: [], compressed };
+    const { api, calls } = await start(path => {
+      if (mode === 'offline') throw new Error('offline');
+      if (path === root) return live;
+      if (mode === 'updated' && path.startsWith(`${live.basePath}/`)) return path.endsWith('cookingIndex.json')
+        ? { recipes: [{ productId: 11, name: '新版' }, { productId: 12 }] } : { updated: true };
+      return missing(path);
+    });
+    await api.loadManifest(); await new Promise(resolve => setImmediate(resolve));
+    await enter('neighbors');
+    assert.deepEqual(Object.keys(compressed), ['gift-recipes.json']);
+    const gift = await api.loadGiftRecipe(11);
+    if (mode === 'updated') assert.equal(gift.name, '新版');
+    else assert.equal(gift.ingredients[0].options[0].name, '苹果');
+    for (const [pkg, key] of [['gardening', 'cultivation'], ['shop', 'shop'], ['cooking', 'cookingValue']]) {
+      assert.ok(!compressed[local.files[key]]);
+      const entry = await enter(pkg);
+      assert.equal(entry.loadVersionedData, api.loadVersionedData);
+      assert.deepEqual(await entry.loadVersionedData(key), mode === 'updated' ? { updated: true } : rows[key]);
+    }
+    assert.equal((await api.loadVersionedData('cooking')).recipes.length, 2);
+    assert.equal((await api.loadGiftRecipe(12)).productId, 12);
+    assert.deepEqual(calls, mode === 'updated' ? [root, ...['cookingIndex', 'cultivation', 'shop', 'cookingValue'].map(k => `${live.basePath}/${k}.json`)] : [root]);
+  }
+});
+
 test('微信娱乐用具在旧站和断网旧缓存中首开，保留远端搜索结果并仅在内存补全缺失类别', async t => {
   const { entertainmentSearch } = await import('../apps/uni/scripts/starter-data.mjs');
   const file = 'entertainment.json', search = 'search-index.json';

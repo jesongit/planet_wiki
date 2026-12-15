@@ -8,7 +8,7 @@ import CatalogCard from "../../components/CatalogCard.vue";
 import CropLayouts from "../../components/CropLayouts.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
-import { loadVersionedData } from "../../shared/data";
+import { loadVersionedData } from "./data";
 import { flowerGrowingGuide, flowerName, type Flower } from "../../shared/gardening";
 import { pageOptions } from "../../shared/routes";
 import { scrollToAnchor } from "../../shared/links";

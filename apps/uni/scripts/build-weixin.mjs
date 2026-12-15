@@ -19,7 +19,7 @@ const result = spawnSync(process.execPath, [cli, 'build', '-p', 'mp-weixin', '--
 if (result.error) throw result.error;
 if (result.status !== 0) process.exit(result.status ?? 1);
 const { copyFirstIcons } = await import('./copy-first-icons.mjs');
-copyFirstIcons(new URL('dist-mp-weixin/', root));
+copyFirstIcons(new URL('dist-mp-weixin/', root), 'mp-weixin');
 if (appid) {
   const file = new URL('dist-mp-weixin/project.config.json', root);
   const project = JSON.parse(readFileSync(file, 'utf8'));

@@ -37,6 +37,7 @@
 !/scripts/wiki-data-model.mjs
 !/scripts/wiki-search-index.mjs
 !/scripts/verify-pages-output.mjs
+!/scripts/verify-pages-output.test.mjs
 !/scripts/stage2-data.test.mjs
 !/scripts/stage3a-routes.test.mjs
 !/scripts/stage3-routes.test.mjs

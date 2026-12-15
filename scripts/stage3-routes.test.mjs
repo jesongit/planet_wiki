@@ -82,7 +82,7 @@ test("微信页尾与移动 Web 保持相同入口，弹窗保留搜索分组、
   assert.doesNotMatch(announcement, /<native-button/);
   assert.match(await component("SearchBar"), /全站极速搜索[\s\S]+search-group-title[\s\S]+显示更多结果/);
   assert.match(await component("JournalPanel"), /journal-panel-header[\s\S]+<scroll-view/);
-  assert.match(await component("MarketDialog"), /<wiki-dialog\b[\s\S]+data-market-close[\s\S]+market-dialog-body/);
+  assert.match(await read("dist-mp-weixin/pages/mutual/MarketDialog.wxml"), /<wiki-dialog\b[\s\S]+data-market-close[\s\S]+market-dialog-body/);
   assert.match(await component("WikiDialog"), /wiki-shade[^>]+catchtouchmove[\s\S]+aria-modal="true"[\s\S]+<slot/);
 });
 

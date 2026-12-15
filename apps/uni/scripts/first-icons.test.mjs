@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { remoteSetCovers } from '../src/shared/first-icon-covers.ts';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
-import { asset } from '../src/shared/assets.ts';
+import { asset, assetPath } from '../src/shared/assets.ts';
 import { firstIconFor } from '../src/shared/first-icons.ts';
 import { bindImage } from '../src/shared/image-source.ts';
 import { fullCalculatorRows } from '../src/shared/cooking-calculator.ts';
@@ -14,14 +15,27 @@ import paths from '../first-icons/paths.json' with { type: 'json' };
 test('部署按清单复制预制图标，逐张核对运行时路径和内容', t => {
   const out = mkdtempSync(join(tmpdir(), 'weixin-first-icons-'));
   t.after(() => rmSync(out, { recursive: true, force: true }));
-  copyFirstIcons(pathToFileURL(out));
-  assert.equal(readdirSync(join(out, 'first-icons')).length, paths.length);
-  for (const path of paths) {
+  const web = join(out, 'web');
+  copyFirstIcons(web);
+  copyFirstIcons(pathToFileURL(out), 'mp-weixin');
+  assert.equal(readdirSync(join(web, 'first-icons')).length, paths.length);
+  assert.equal(readdirSync(join(out, 'first-icons')).length, paths.length - remoteSetCovers.size);
+  let saved = 0;
+  for (const [index, path] of paths.entries()) {
+    const name = `${index}${path.endsWith('.png') ? '.png' : ''}.webp`;
+    const input = readFileSync(new URL(`../first-icons/public/assets/${name}`, import.meta.url));
+    assert.deepEqual(readFileSync(join(web, 'first-icons', name)), input);
     const local = firstIconFor(asset(path));
-    assert.match(local, /^\/first-icons\/\d+(?:\.png)?\.webp$/);
-    const input = new URL(`../first-icons/public/assets/${local.split('/').pop()}`, import.meta.url);
-    assert.deepEqual(readFileSync(join(out, local)), readFileSync(input));
+    if (remoteSetCovers.has(path)) {
+      assert.equal(local, undefined);
+      assert.equal(existsSync(join(out, 'first-icons', name)), false);
+      saved += input.length;
+    } else {
+      assert.equal(local, `/first-icons/${name}`);
+      assert.deepEqual(readFileSync(join(out, local)), input);
+    }
   }
+  assert.ok(saved >= 150 * 1024, `微信仅节省 ${saved} 字节`);
 });
 
 test('首屏图标直接使用包内路径，解码失败仅回退一次，停止后忽略错误', () => {
@@ -80,13 +94,35 @@ test('同源大图、外部同路径图片和带查询参数的地址不替换',
   assert.equal(binding.handleError(), false);
 });
 
+test('家具和服饰套装各前三张离线占位，后续封面进入视口才请求原图', () => {
+  const furniture = ['84416d7bf8ee662cb036c0e6', 'c30fa8531c8bd827607dafd4', '22ed2ca98ffc9a4e75a022b3'];
+  for (const hash of furniture) assert.ok(firstIconFor(asset(`wiki/optimized/${hash}.webp`)));
+  for (const id of [30582, 52639, 13963]) assert.ok(firstIconFor(asset(`standalone/${id}.png`)));
+  for (const path of remoteSetCovers) {
+    const src = asset(path);
+    const seen = [];
+    let enter;
+    const scope = { properties: { ahc: 'set-cover-img' }, createIntersectionObserver() {
+      return { relativeToViewport() { return this; }, observe(_, cb) { enter = cb; }, disconnect() {} };
+    } };
+    const binding = bindImage(scope, { src, loading: 'lazy' }, value => seen.push(value));
+    assert.deepEqual(seen, [undefined]);
+    enter({ intersectionRatio: 1 });
+    assert.deepEqual(seen, [undefined, src]);
+    assert.equal(binding.handleError(), false);
+    binding.stop();
+  }
+});
+
 const h5 = new URL('../../../dist-h5/data/', import.meta.url);
 const manifest = new URL('manifest.json', h5);
 test('本地 H5 数据首批 12 道菜、默认食材与常用图鉴均命中', { skip: !existsSync(manifest) }, () => {
   const { hash, files } = JSON.parse(readFileSync(manifest, 'utf8'));
   const data = key => JSON.parse(readFileSync(new URL(`v/${hash}/${files[key]}`, h5), 'utf8'));
   const check = path => assert.ok(firstIconFor(asset(path)), path);
-  for (const set of ['appearanceSets', 'furnitureSets'].flatMap(key => data(key).slice(0, 12))) {
+  const sets = ['appearanceSets', 'furnitureSets'].map(key => data(key).slice(0, 12));
+  assert.deepEqual(remoteSetCovers, new Set(sets.flatMap(rows => rows.slice(3).map(set => assetPath(set.icon || set.iconBig)))));
+  for (const set of sets.flatMap(rows => rows.slice(0, 3))) {
     const src = asset(set.icon || set.iconBig);
     const seen = [];
     let enter;

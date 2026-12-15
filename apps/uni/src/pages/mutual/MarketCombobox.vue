@@ -1,15 +1,15 @@
 <script setup lang="ts">
 defineOptions({ options: { virtualHost: true } });
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
-import type { ComboOption } from "../../../../src/scripts/market-shared";
+import type { ComboOption } from "../../../../../src/scripts/market-shared";
 // #ifndef H5
 import { computed } from "vue";
-import { matchesTerms, searchTerms } from "../shared/search";
-import IndexPicker from "./IndexPicker.vue";
-import MarketInput from "./MarketInput.vue";
+import { matchesTerms, searchTerms } from "../../shared/search";
+import IndexPicker from "../../components/IndexPicker.vue";
+import MarketInput from "../../components/MarketInput.vue";
 // #endif
 // #ifdef H5
-import { createCombobox } from "../../../../src/scripts/market-shared";
+import { createCombobox } from "../../../../../src/scripts/market-shared";
 // #endif
 
 const props = defineProps<{ items: ComboOption[]; label: string; placeholder: string; nameOnly?: boolean; describedBy?: string; maxResults?: number }>();

@@ -57,26 +57,10 @@
       "style": { "navigationBarTitleText": "成就" }
     },
     {
-      "path": "pages/shop/index",
-      "style": { "navigationBarTitleText": "格连商店图鉴" }
-    },
-    {
-      "path": "pages/mutual/crops",
-      "style": { "navigationBarTitleText": "今日菜价" }
-    },
-    {
-      "path": "pages/mutual/shop",
-      "style": { "navigationBarTitleText": "格连商店互助" }
-    },
-    {
       "path": "pages/web/index",
       "style": {
         "navigationBarTitleText": "星布谷星笺"
       }
-    },
-    {
-      "path": "pages/mutual/index",
-      "style": { "navigationBarTitleText": "市场" }
     },
     {
       "path": "pages/catalog/supplemental",
@@ -160,6 +144,18 @@
     "root": "pages/cooking",
     "pages": [
       { "path": "index", "style": { "navigationBarTitleText": "烹饪图鉴" } }
+    ]
+  }, {
+    "root": "pages/shop",
+    "pages": [
+      { "path": "index", "style": { "navigationBarTitleText": "格连商店图鉴" } }
+    ]
+  }, {
+    "root": "pages/mutual",
+    "pages": [
+      { "path": "index", "style": { "navigationBarTitleText": "市场" } },
+      { "path": "crops", "style": { "navigationBarTitleText": "今日菜价" } },
+      { "path": "shop", "style": { "navigationBarTitleText": "格连商店互助" } }
     ]
   }],
   "globalStyle": {

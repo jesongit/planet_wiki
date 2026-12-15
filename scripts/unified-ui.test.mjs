@@ -9,8 +9,10 @@ const list = dir => readdirSync(new URL('../' + dir, import.meta.url), { recursi
 const src = 'apps/uni/src/';
 const adapters = new Set([
   'WikiImage', 'WikiScroll', 'WikiDialog', 'WikiButton', 'WikiLink', 'WikiIcon', 'WikiDisclosure', 'CommunityLink',
-  'SearchField', 'IndexPicker', 'DecorationChoice', 'MarketRange', 'MarketInput', 'MarketCombobox', 'BackupInput',
+  'SearchField', 'IndexPicker', 'DecorationChoice', 'MarketInput', 'BackupInput',
 ].map(name => `components/${name}.vue`));
+adapters.add('pages/mutual/MarketRange.vue');
+adapters.add('pages/mutual/MarketCombobox.vue');
 adapters.add('pages/web/index.vue');
 
 test('业务页面和弹窗只维护一份模板，原生控件由适配组件提供', () => {
@@ -28,9 +30,10 @@ test('微信样式保留元素含义，避免将语义标签全部映射为 view
   const wxss = read('dist-mp-weixin/app.wxss');
   assert.match(wxss, /\.mobile-drawer-panel\s*>\s*\.wx-nav/);
   assert.doesNotMatch(wxss, /:(?:is|where|has)\(|@container\b|@media[^{}]*(?:[<>])/);
-  for (const name of ['SearchBar', 'AnnouncementPanel', 'JournalPanel', 'MarketDialog', 'WikiShell']) {
+  for (const name of ['SearchBar', 'AnnouncementPanel', 'JournalPanel', 'WikiShell']) {
     assert.match(read(`dist-mp-weixin/components/${name}.wxml`), /<wiki-dialog\b/, name);
   }
+  assert.match(read('dist-mp-weixin/pages/mutual/MarketDialog.wxml'), /<wiki-dialog\b/, 'MarketDialog');
   for (const file of list('dist-mp-weixin').filter(f => f.endsWith('.wxml'))) {
     for (const [tag] of read('dist-mp-weixin/' + file).matchAll(/<[\w-]+\s+[^>]+>/g)) {
       const events = [...tag.matchAll(/\s((?:bind|catch):?[\w-]+)=/g)].map(m => m[1]);

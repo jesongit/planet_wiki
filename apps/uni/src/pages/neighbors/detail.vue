@@ -15,7 +15,7 @@ import type { GiftSelection } from "../../shared/neighbors";
 import NeighborGifts from "../../components/NeighborGifts.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
-import { catalogError, loadVersionedData } from "../../shared/data";
+import { catalogError, loadVersionedData } from "./data";
 import { type Neighbor } from "../../shared/neighbors";
 import { pageOptions } from "../../shared/routes";
 

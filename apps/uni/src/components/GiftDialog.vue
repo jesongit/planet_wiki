@@ -3,11 +3,11 @@ import { onMounted, ref, shallowRef } from 'vue';
 import { asset } from '../shared/assets';
 import type { GiftSelection } from '../shared/neighbors';
 import type { CatalogItem } from '../shared/catalog';
-import type { CookingData, Recipe } from '../shared/cooking';
+import type { Recipe } from '../shared/cooking';
 import type { Creature } from '../shared/creatures';
 import type { GardeningData } from '../shared/gardening';
 import type { MarketCatalog, ShopPage } from '../../../../functions/_lib/types';
-import { loadMarketCatalog, loadVersionedData } from '../shared/data';
+import { loadGiftRecipe, loadMarketCatalog, loadVersionedData } from '../shared/data';
 import { fetchShopPage } from '../shared/market-api';
 import WikiButton from './WikiButton.vue';
 import WikiImage from './WikiImage.vue';
@@ -37,7 +37,7 @@ async function load() {
   try {
     const { href = '', id, name } = gift;
     if (href.startsWith('/cooking/')) {
-      recipe.value = (await loadVersionedData<CookingData>('cooking')).recipes.find(r => r.productId === id);
+      recipe.value = await loadGiftRecipe(id);
     } else if (href.startsWith('/creatures/')) {
       const c = (await loadVersionedData<Creature[]>('creatures')).find(c => c.id === id);
       if (c) info.value = [c.method, c.region, c.habitat, c.season, c.time, c.weather].filter(Boolean).join(' · ');

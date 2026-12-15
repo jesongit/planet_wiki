@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import WikiShell from "../../components/WikiShell.vue";
-import MarketBoard from "../../components/MarketBoard.vue";
+import MarketBoard from "./MarketBoard.vue";
 import { ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 const fallback = ref(true);

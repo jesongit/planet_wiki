@@ -42,11 +42,13 @@ const expectedPackages = {
   world: ['index'],
   neighbors: ['index', 'detail'],
   cooking: ['index'],
+  mutual: ['index', 'crops', 'shop'],
+  shop: ['index'],
 };
 
 function checkPackages(main, packages) {
   assert.equal(main[0], 'pages/index/index');
-  assert.equal(main.length, 20);
+  assert.equal(main.length, 16);
   assert.equal(packages.length, Object.keys(expectedPackages).length);
   for (const [dir, expected] of Object.entries(expectedPackages)) {
     const pkg = packages.find(pkg => pkg.root === `pages/${dir}`);
@@ -162,24 +164,17 @@ test('微信小程序编译产物可启动并注册全部页面，首次进入�
   for (const page of config.pages) load(resolve(root, page + '.js'));
   assert.equal(registered, config.pages.length);
   const data = load(resolve(root, 'shared/data.js'));
-  const prices = await data.loadVersionedData('cookingValue');
-  assert.ok(Object.keys(prices.ingredientBuyback).length && Object.keys(prices.ingredientPrices).length);
-  assert.equal(prices.proficiencyBonuses.length, 4);
   assert.ok((await data.loadListData('creatures')).length);
   assert.ok((await data.loadVersionedData('home')).season.chapters.length);
-  assert.ok((await data.loadVersionedData('shop')).products.length);
   assert.deepEqual(requests.map(url => new URL(url).pathname), ['/data/manifest.json']);
-  assert.equal(app.globalData.wikiPerformance().filter(event => event.name === 'data:bundled').length, 4);
+  assert.equal(app.globalData.wikiPerformance().filter(event => event.name === 'data:bundled').length, 2);
   const sets = await data.loadVersionedData('furnitureSets');
   const index = new Set((await data.loadVersionedData('furnitureIndex')).map(item => item.id));
   assert.ok(sets.length && sets.every(set => set.members.every(member => index.has(member.id))));
   const clothes = await data.loadVersionedData('appearanceSets');
   const garments = new Set((await data.loadVersionedData('appearanceIndex')).map(item => item.id));
   assert.ok(clothes.length && clothes.every(set => set.members.every(member => garments.has(member.id))));
-  const recipes = await data.loadVersionedData('cooking');
-  assert.ok(recipes.recipes.some(recipe => recipe.ingredients.some(slot => slot.options.length > 1)));
   assert.ok((await data.loadVersionedData('starseaTravel')).islands.length);
-  assert.ok((await data.loadVersionedData('cultivation')).length);
   const market = await data.loadMarketCatalog();
   assert.ok(market.shop.items.length && market.crops.crops.length);
   assert.ok((await data.loadVersionedData('consignmentCatalog')).items.length);
@@ -211,10 +206,24 @@ test('微信小程序编译产物可启动并注册全部页面，首次进入�
   assert.equal(requests.length, 1, '主包六份专题应在分包加载前可用');
   for (const page of pages.slice(config.pages.length)) load(resolve(root, page + '.js'));
   assert.equal(registered, pages.length);
-  // 微信另外加载页面声明的弹窗组件，只有该分包能携带来信压缩串。
-  const owners = readdirSync(root, { recursive: true }).filter(name => name.endsWith('.js'))
-    .flatMap(name => readFileSync(resolve(root, name), 'utf8').split(neighbors[friendFile]).slice(1).map(() => owner(resolve(root, name))));
-  assert.deepEqual(owners, ['pages/neighbors']);
+  const prices = await data.loadVersionedData('cookingValue');
+  assert.ok(Object.keys(prices.ingredientBuyback).length && Object.keys(prices.ingredientPrices).length);
+  assert.equal(prices.proficiencyBonuses.length, 4);
+  const recipes = await data.loadVersionedData('cooking');
+  assert.ok(recipes.recipes.some(recipe => recipe.ingredients.some(slot => slot.options.length > 1)));
+  assert.ok((await data.loadVersionedData('cultivation')).length);
+  assert.ok((await data.loadVersionedData('shop')).products.length);
+  // 页面可直接从分享进入，内置数据必须由所属分包独立提供，且不能复制到公共模块。
+  const scripts = readdirSync(root, { recursive: true }).filter(name => name.endsWith('.js'))
+    .map(name => [owner(resolve(root, name)), readFileSync(resolve(root, name), 'utf8')]);
+  for (const dir of ['neighbors', 'gifts', 'gardening', 'shop', 'cooking']) {
+    const files = JSON.parse(readFileSync(`apps/uni/dist/starter/${dir}.json`, 'utf8'));
+    for (const [name, body] of Object.entries(files)) {
+      assert.ok(!starter.compressed[name], name);
+      const owners = scripts.flatMap(([pkg, code]) => code.split(body).slice(1).map(() => pkg));
+      assert.deepEqual(owners, [dir === 'gifts' ? 'pages/neighbors' : `pages/${dir}`], name);
+    }
+  }
   context.Component = () => {};
   for (const page of ['index', 'detail']) {
     const config = JSON.parse(readFileSync(resolve(root, `pages/neighbors/${page}.json`), 'utf8'));

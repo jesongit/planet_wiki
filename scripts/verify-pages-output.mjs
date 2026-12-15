@@ -94,21 +94,31 @@ export async function verifyH5(output = h5, baseline = astro) {
   console.log(`H5 当前版本数据图片：检查 ${checked} 个路径，0 新增断图，${missing.length} 个沿用 Astro 基线；另有 ${clientPaths.size} 个游戏原包纹理标识。`);
 }
 
-async function verifyMiniProgram(output) {
+export async function verifyMiniProgram(output) {
   const app = JSON.parse(await readFile(join(output, "app.json"), "utf8"));
   const packages = (app.subPackages ?? app.subpackages ?? []).map(({ root }) => ({
     root: root.replace(/\/$/, ""), files: 0, bytes: 0,
   }));
   const main = { root: "主包", files: 0, bytes: 0 };
+  const mainFiles = [];
   for (const file of await outputFiles(output)) {
     const target = packages.find(({ root }) => file.startsWith(root + "/")) ?? main;
+    const { size } = await stat(join(output, file));
     target.files++;
-    target.bytes += (await stat(join(output, file))).size;
+    target.bytes += size;
+    if (target === main) mainFiles.push({ file, size });
   }
   for (const { root, files, bytes } of [main, ...packages]) {
     console.log(`微信小程序 ${root}：${files} 个文件，${bytes} 字节（${(bytes / mib).toFixed(3)} MiB）`);
   }
-  if (main.bytes > 2 * mib) throw new Error("微信小程序主包超过 2 MiB");
+  const limit = 2 * mib;
+  console.log(`微信小程序主包使用率 ${(100 * main.bytes / limit).toFixed(2)}%，剩余 ${((limit - main.bytes) / 1024).toFixed(1)} KiB`);
+  if (main.bytes > 1.6 * mib) console.warn("微信小程序主包超过 1.6 MiB，请关注新增资源和分包情况。");
+  if (main.bytes > 1.8 * mib) {
+    const largest = mainFiles.sort((a, b) => b.size - a.size || a.file.localeCompare(b.file)).slice(0, 5);
+    console.warn("主包超过 1.8 MiB，体积最大的文件：\n" + largest.map(({ file, size }) => `${file}  ${(size / 1024).toFixed(1)} KiB`).join("\n"));
+  }
+  if (main.bytes > limit) throw new Error("微信小程序主包超过 2 MiB");
   for (const pkg of packages) {
     if (pkg.bytes > 2 * mib) throw new Error(`微信小程序分包 ${pkg.root} 超过 2 MiB`);
   }

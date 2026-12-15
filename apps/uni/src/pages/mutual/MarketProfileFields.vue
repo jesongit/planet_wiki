@@ -1,12 +1,12 @@
 <script setup lang="ts">
 defineOptions({ options: { virtualHost: true } });
 import { computed, onMounted, ref, watch } from "vue";
-import { identityKey } from "../../../../functions/_lib/merge";
-import { LIMITS, normalizeProfile } from "../../../../functions/_lib/validate";
-import type { Publisher } from "../../../../functions/_lib/types";
-import { readMarketProfile, saveMarketProfile } from "../shared/market-profile";
-import WikiButton from "./WikiButton.vue";
-import MarketInput from "./MarketInput.vue";
+import { identityKey } from "../../../../../functions/_lib/merge";
+import { LIMITS, normalizeProfile } from "../../../../../functions/_lib/validate";
+import type { Publisher } from "../../../../../functions/_lib/types";
+import { readMarketProfile, saveMarketProfile } from "../../shared/market-profile";
+import WikiButton from "../../components/WikiButton.vue";
+import MarketInput from "../../components/MarketInput.vue";
 
 const emit = defineEmits<{ change: [profile: Publisher] }>();
 const profile = ref(readMarketProfile());

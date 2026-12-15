@@ -12,15 +12,16 @@ const mp = createRequire(require.resolve('@dcloudio/uni-mp-weixin/package.json')
 const { preJs, initPreContext } = mp('@dcloudio/uni-cli-shared');
 const src = new URL('../src/', import.meta.url);
 const read = file => readFileSync(new URL(file, src), 'utf8');
+const marketFile = name => `${name === 'MarketListing' ? 'components' : 'pages/mutual'}/${name}.vue`;
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 test('寄售报价和我的寄售隐藏数量，发布仍提交可售数量', () => {
   for (const name of ['MarketListing', 'ConsignmentBoard']) {
-    const source = read(`components/${name}.vue`);
+    const source = read(marketFile(name));
     assert.doesNotMatch(source, /数量|quantityMin|quantityMax/);
     assert.match(source, /价格/);
   }
-  assert.match(read('components/ConsignmentPublish.vue'), /quantityMin: row.quantity, quantityMax: row.quantity/);
+  assert.match(read(marketFile('ConsignmentPublish')), /quantityMin: row.quantity, quantityMax: row.quantity/);
 });
 const period = { period: '2026-06-01', now: '2026-06-01T00:00:00Z', resetAt: '2026-06-01T01:00:00Z' };
 const items = Array.from({ length: 16 }, (_, i) => ({ itemId: i + 1, id: i + 1, cropId: i + 1, name: '菜' + (i + 1), category: '作物果实', tabs: [] }));
@@ -49,7 +50,7 @@ function mount(t, name, props, overrides, platform = 'mp-weixin') {
     return exports;
   }
   Object.assign(modules, evaluate(preJs(read('shared/market-render.ts'))));
-  const filename = `components/${name}.vue`;
+  const filename = marketFile(name);
   const { descriptor } = parse(preJs(read(filename)), { filename });
   const script = compileScript(descriptor, { id: name });
   const component = evaluate(script.content).default;
@@ -62,7 +63,7 @@ function mount(t, name, props, overrides, platform = 'mp-weixin') {
 test('三个市场组件的微信及 H5 模板都能独立编译', () => {
   process.env.UNI_INPUT_DIR = fileURLToPath(src);
   for (const id of ['MarketBoard', 'ConsignmentBoard', 'MarketListing']) {
-    const filename = `components/${id}.vue`;
+    const filename = marketFile(id);
     const source = parse(read(filename), { filename }).descriptor.template.content;
     const result = mp('@dcloudio/uni-mp-compiler').compile(source, { filename, prefixIdentifiers: true, mode: 'module', isNativeTag: tag => ['view', 'text'].includes(tag) });
     assert.ok(result.code.length);

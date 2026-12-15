@@ -15,7 +15,7 @@ import CatalogCard from "../../components/CatalogCard.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
-import { loadVersionedData } from "../../shared/data";
+import { loadVersionedData } from "./data";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";
 import { facetMatches } from "../../shared/filters";

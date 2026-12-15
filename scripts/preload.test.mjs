@@ -29,6 +29,13 @@ test('按网络限制预加载，忽略搜索和市场记录', () => {
   assert.deepEqual(preloadPlan('wifi', recent), ['shop', 'actions']);
 });
 
+test('微信首页跳过自带索引的商店、烹饪分包，保留其他最近频道和预热额度', t => {
+  globalThis.wx = {};
+  t.after(() => { delete globalThis.wx; });
+  assert.deepEqual(preloadPlan('wifi', ['shop', 'cooking', 'gardening']), ['gardening', 'creatures']);
+  assert.deepEqual(preloadPlan('wifi', ['cooking', 'shop']), ['creatures', 'furnitureIndex']);
+});
+
 test('离开首页停止排队，Wi-Fi 预取轻量动物索引和不超过 8 个图标', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   let network = 'wifi';

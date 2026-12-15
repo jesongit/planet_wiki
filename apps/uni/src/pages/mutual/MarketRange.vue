@@ -1,7 +1,7 @@
 <script setup lang="ts">
 defineOptions({ options: { virtualHost: true } });
 // #ifdef H5
-import { NativeInput } from "./NativeControls";
+import { NativeInput } from "../../components/NativeControls";
 // #endif
 defineProps<{ min: number; max: number; modelValue: number; name: string; label: string; unit: string }>();
 const emit = defineEmits<{ 'update:modelValue': [value: number] }>();

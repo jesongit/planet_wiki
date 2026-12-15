@@ -2,7 +2,7 @@
 import { onLoad } from "@dcloudio/uni-app";
 import { ref } from "vue";
 import WikiShell from "../../components/WikiShell.vue";
-import MarketBoard from "../../components/MarketBoard.vue";
+import MarketBoard from "./MarketBoard.vue";
 import { shopFiltersFromOptions, type ShopFilters } from "../../shared/market-api";
 import { pageOptions } from "../../shared/routes";
 

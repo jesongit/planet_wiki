@@ -29,8 +29,13 @@ export function trackCatalogs() {
   });
 }
 
+declare const wx: unknown;
 export function preloadPlan(network: string, recent: DataKey[]): DataKey[] {
   if (network === 'wifi') {
+    // #ifdef MP-WEIXIN
+    // 这些页面在微信分包内自带索引，首页不抢先下载整表。
+    if (typeof wx !== 'undefined') recent = recent.filter(key => key !== 'shop' && key !== 'cooking');
+    // #endif
     return [...new Set<DataKey>([...recent.filter(key => catalogs.has(key)), 'creatures', 'furnitureIndex'])].slice(0, 2);
   }
   if (network === '4g' || network === '5g') return [recent.find(key => light.includes(key)) ?? light[0]];

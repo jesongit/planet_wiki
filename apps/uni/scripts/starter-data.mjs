@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildWikiData, marketCatalog } from '../../../scripts/build-wiki-data.mjs';
+import { restoreRecipes } from '../src/shared/recipe-index.ts';
 
 // Recreate earlier release hashes from the very same inputs. Never assume that
 // the game's revision number alone implies identical prices, indexes or chunks.
@@ -61,6 +62,26 @@ export function entertainmentSearch(body) {
   return encode(JSON.stringify(entries));
 }
 
+// 商店和培育只由各自页面读取。友邻分享可直接打开赠礼，不依赖烹饪分包先加载。
+export function splitCatalogStarter({ files }, contents) {
+  const read = key => JSON.parse(contents.get(files[key]));
+  const pack = (...keys) => Object.fromEntries(keys.map(key => [files[key], encode(contents.get(files[key]))]));
+  const ids = new Set();
+  for (const key of ['neighborsIndex', 'neighbors']) {
+    for (const { prefs } of read(key)) {
+      for (const gift of [...prefs.like, ...prefs.dislike]) {
+        if (gift.href?.startsWith('/cooking/')) ids.add(gift.id);
+      }
+    }
+  }
+  const gifts = restoreRecipes(read('cookingIndex')).recipes.filter(r => ids.has(r.productId));
+  if (ids.size !== new Set(gifts.map(r => r.productId)).size) throw new Error('友邻菜谱投影不完整');
+  return {
+    gardening: pack('cultivation'), shop: pack('shop'), cooking: pack('cookingIndex', 'cookingValue'),
+    gifts: { 'gift-recipes.json': encode(JSON.stringify(gifts)) },
+  };
+}
+
 export async function buildStarter() {
   const dir = fileURLToPath(new URL('../dist/starter/', import.meta.url));
   mkdirSync(dir, { recursive: true });
@@ -72,7 +93,10 @@ export async function buildStarter() {
     const { main, field, neighbors } = splitFieldStarter(manifest, contents);
     const compressed = { 'market/catalog.json': encode(market), ...main,
       'entertainment-search.json': entertainmentSearch(contents.get(manifest.files.searchIndex)) };
-    const keys = ['furnitureSets', 'appearanceSets', 'cookingIndex', 'starseaTravel', 'cultivation', 'consignmentCatalog', 'home', 'cookingValue', 'creaturesIndex', 'neighborsIndex', 'shop', 'gardening',
+    for (const [pkg, files] of Object.entries(splitCatalogStarter(manifest, contents))) {
+      writeFileSync(join(dir, `${pkg}.json`), JSON.stringify(files));
+    }
+    const keys = ['furnitureSets', 'appearanceSets', 'starseaTravel', 'consignmentCatalog', 'home', 'creaturesIndex', 'neighborsIndex', 'gardening',
       'furnitureIndex', 'appearanceIndex', 'loomix-shopping', 'achievements', 'actions', 'bazaar-shop',
       'gift-boxes', 'design-cards', 'planet-decorations', 'avatars', 'titles', 'building-blueprints', 'ground-designs', 'entertainment'];
     for (const key of keys) {

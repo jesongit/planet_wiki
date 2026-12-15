@@ -8,7 +8,10 @@ import { filterCreatures } from "../apps/uni/src/shared/creatures.ts";
 import { islandSearch, matchesTerms, searchTerms, searchWiki } from "../apps/uni/src/shared/search.ts";
 
 const { parse } = createRequire(new URL("../apps/uni/package.json", import.meta.url))("vue/compiler-sfc");
-const componentSource = name => readFileSync(new URL("../apps/uni/src/components/" + name + ".vue", import.meta.url), "utf8");
+const componentSource = name => {
+  const dir = ["MarketBoard", "ConsignmentBoard"].includes(name) ? "pages/mutual" : "components";
+  return readFileSync(new URL(`../apps/uni/src/${dir}/${name}.vue`, import.meta.url), "utf8");
+};
 const readJSON = path => JSON.parse(readFileSync(new URL("../dist-h5/data/" + path, import.meta.url), "utf8"));
 
 test("阶段 3A 旧地址与 uni 页面双向匹配，保留查询参数和锚点", () => {

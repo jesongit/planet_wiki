@@ -1,32 +1,32 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, toRaw, watch } from "vue";
-import type { ConsignmentItem } from "../../../../src/lib/consignment";
-import { shareListingText } from "../../../../src/lib/market-share-text.ts";
-import { copyShare } from "../shared/copy-share";
-import { asset } from "../shared/assets";
-import { loadVersionedData } from "../shared/data";
-import { loadMarketFirst, useMarketBatch } from "../shared/market-render";
-import { useMobileFeed } from '../shared/mobile-feed';
-import { peekConsignments, peekQuotes } from "../shared/market-api";
+import type { ConsignmentItem } from "../../../../../src/lib/consignment";
+import { shareListingText } from "../../../../../src/lib/market-share-text.ts";
+import { copyShare } from "../../shared/copy-share";
+import { asset } from "../../shared/assets";
+import { loadVersionedData } from "../../shared/data";
+import { loadMarketFirst, useMarketBatch } from "../../shared/market-render";
+import { useMobileFeed } from '../../shared/mobile-feed';
+import { peekConsignments, peekQuotes } from "../../shared/market-api";
 import { consignmentGroupKey, consignmentIndex, consignmentQuotes, markConsignmentSoldOut,
-  MarketApiError, type ConsignmentGroup, type ConsignmentListing } from "../shared/market-api";
-import { quoteTime } from "../shared/market-time";
-import { matchesTerms, searchTerms } from "../shared/search";
+  MarketApiError, type ConsignmentGroup, type ConsignmentListing } from "../../shared/market-api";
+import { quoteTime } from "../../shared/market-time";
+import { matchesTerms, searchTerms } from "../../shared/search";
 import MarketDialog from "./MarketDialog.vue";
-import MarketListing from "./MarketListing.vue";
-import SearchField from "./SearchField.vue";
-import IndexPicker from "./IndexPicker.vue";
-import WikiPager from "./WikiPager.vue";
-import { identityKey } from "../../../../functions/_lib/merge";
+import MarketListing from "../../components/MarketListing.vue";
+import SearchField from "../../components/SearchField.vue";
+import IndexPicker from "../../components/IndexPicker.vue";
+import WikiPager from "../../components/WikiPager.vue";
+import { identityKey } from "../../../../../functions/_lib/merge";
 // #ifdef H5
-import { removeConsignment } from "../shared/market-api";
+import { removeConsignment } from "../../shared/market-api";
 // #endif
-import type { OwnedConsignment } from "../shared/market-api";
+import type { OwnedConsignment } from "../../shared/market-api";
 import ConsignmentPublish from "./ConsignmentPublish.vue";
 
 defineOptions({ options: { styleIsolation: "apply-shared" } });
-import WikiButton from "./WikiButton.vue";
-import WikiImage from "./WikiImage.vue";
+import WikiButton from "../../components/WikiButton.vue";
+import WikiImage from "../../components/WikiImage.vue";
 
 const items = ref<readonly ConsignmentItem[]>([]);
 const groups = ref<ConsignmentGroup[]>([]);

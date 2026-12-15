@@ -1,17 +1,17 @@
 <script setup lang="ts">
 defineOptions({ options: { virtualHost: true } });
 import { computed, nextTick, ref } from "vue";
-import type { CropConflict } from "../../../../functions/_lib/merge";
-import { identityKey } from "../../../../functions/_lib/merge";
-import type { CropPost, MarketCatalog, Publisher, ShopPost } from "../../../../functions/_lib/types";
-import { LIMITS } from "../../../../functions/_lib/validate";
-import { itemQuality } from "../../../../src/lib/catalog-quality";
-import { asset } from "../shared/assets";
-import WikiImage from "./WikiImage.vue";
-import WikiButton from "./WikiButton.vue";
-import IndexPicker from "./IndexPicker.vue";
-import MarketInput from "./MarketInput.vue";
-import { MarketApiError, publishCrops, publishShop } from "../shared/market-api";
+import type { CropConflict } from "../../../../../functions/_lib/merge";
+import { identityKey } from "../../../../../functions/_lib/merge";
+import type { CropPost, MarketCatalog, Publisher, ShopPost } from "../../../../../functions/_lib/types";
+import { LIMITS } from "../../../../../functions/_lib/validate";
+import { itemQuality } from "../../../../../src/lib/catalog-quality";
+import { asset } from "../../shared/assets";
+import WikiImage from "../../components/WikiImage.vue";
+import WikiButton from "../../components/WikiButton.vue";
+import IndexPicker from "../../components/IndexPicker.vue";
+import MarketInput from "../../components/MarketInput.vue";
+import { MarketApiError, publishCrops, publishShop } from "../../shared/market-api";
 import MarketCombobox from "./MarketCombobox.vue";
 import MarketDialog from "./MarketDialog.vue";
 import MarketProfileFields from "./MarketProfileFields.vue";

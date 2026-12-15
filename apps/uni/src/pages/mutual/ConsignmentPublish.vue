@@ -1,19 +1,19 @@
 <script setup lang="ts">
 defineOptions({ options: { virtualHost: true } });
 import { computed, onMounted, ref } from "vue";
-import type { ConsignmentItem, ConsignmentInput, ConsignmentStars } from "../../../../src/lib/consignment";
-import { itemQuality } from "../../../../src/lib/catalog-quality";
-import { asset } from "../shared/assets";
+import type { ConsignmentItem, ConsignmentInput, ConsignmentStars } from "../../../../../src/lib/consignment";
+import { itemQuality } from "../../../../../src/lib/catalog-quality";
+import { asset } from "../../shared/assets";
 // #ifdef H5
-import { updateConsignment } from "../shared/market-api";
+import { updateConsignment } from "../../shared/market-api";
 // #endif
-import { MarketApiError, publishConsignments, type OwnedConsignment } from "../shared/market-api";
+import { MarketApiError, publishConsignments, type OwnedConsignment } from "../../shared/market-api";
 import MarketCombobox from "./MarketCombobox.vue";
 import MarketDialog from "./MarketDialog.vue";
 import MarketProfileFields from "./MarketProfileFields.vue";
-import WikiButton from "./WikiButton.vue";
-import WikiImage from "./WikiImage.vue";
-import MarketInput from "./MarketInput.vue";
+import WikiButton from "../../components/WikiButton.vue";
+import WikiImage from "../../components/WikiImage.vue";
+import MarketInput from "../../components/MarketInput.vue";
 import MarketRange from "./MarketRange.vue";
 
 const props = defineProps<{ items: readonly ConsignmentItem[]; period: string; editing?: OwnedConsignment }>();

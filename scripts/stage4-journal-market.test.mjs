@@ -94,7 +94,7 @@ const [h5, mp, miniCodec, h5Market, mpMarket, h5Panel, mpPanel, h5Profile, mpPro
   appImport("components/JournalPanel.vue", "h5"), appImport("components/JournalPanel.vue", "mp"),
   appImport("shared/market-profile.ts", "h5"), appImport("shared/market-profile.ts", "mp"),
 ]);
-const { createBoard } = await appImport("components/MarketBoard.vue", "h5");
+const { createBoard } = await appImport("pages/mutual/MarketBoard.vue", "h5");
 const webWarmup = await appImport('shared/market-warmup.ts', 'h5');
 hooks.deregister();
 

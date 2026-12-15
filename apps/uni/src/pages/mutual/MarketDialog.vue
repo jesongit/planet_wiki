@@ -1,9 +1,9 @@
 <script setup lang="ts">
 defineOptions({ options: { virtualHost: true } });
-import { asset } from "../shared/assets";
-import WikiButton from "./WikiButton.vue";
-import WikiImage from "./WikiImage.vue";
-import WikiDialog from "./WikiDialog.vue";
+import { asset } from "../../shared/assets";
+import WikiButton from "../../components/WikiButton.vue";
+import WikiImage from "../../components/WikiImage.vue";
+import WikiDialog from "../../components/WikiDialog.vue";
 
 const props = defineProps<{ panel: string; title: string; hint: string; busy?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
