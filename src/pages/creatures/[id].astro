@@ -77,6 +77,7 @@ const specs = [
           {a.time && <span class="tag tag-gold">{a.time}</span>}
           {a.weather && <span class="tag tag-green">{shortWeather(a.weather)}</span>}
           {a.season && <span class="tag tag-purple">{a.season}</span>}
+          {a.id === 41001 && <a class="tag tag-link" href="/gathering/?tool=uses&id=41001#item-uses">查看食材用途</a>}
           <a class="tag tag-link" href="/creatures/">← 返回动物图鉴</a>
         </div>
 

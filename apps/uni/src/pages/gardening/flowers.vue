@@ -8,8 +8,13 @@ import { tagTone } from "../../../../../src/lib/tag-tones";
 import CatalogFilters from "../../components/CatalogFilters.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
 import CollectButton from "../../components/CollectButton.vue";
+import CatalogRewards from "../../components/CatalogRewards.vue";
+import ItemUsesButton from "../../components/ItemUsesButton.vue";
+import ItemUsesDialog from "../../components/ItemUsesDialog.vue";
+import WikiButton from "../../components/WikiButton.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiPager from "../../components/WikiPager.vue";
+import GuideTools from "../../components/GuideTools.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { loadVersionedData } from "../../shared/data";
 import { comparePlantSuites, flowerGrowingGuide, flowerName, type Flower, type GardeningData } from "../../shared/gardening";
@@ -23,6 +28,7 @@ const owner = getCurrentInstance()?.proxy ?? undefined;
 const flowers = shallowRef<Flower[]>();
 const failed = ref(false);
 const keyword = ref("");
+const useId = ref(0);
 const filters = ref<Record<string, string>>({});
 const page = ref(1);
 const marked = (flower: Flower) => isCollected("flowers", flower.plantId) || isCollected("codex", flower.materialId);
@@ -30,8 +36,6 @@ const parseSources = (flower: Flower) => [...new Set(flower.source?.split(/[；;
 const sourceMap = computed(() => new Map(flowers.value?.map(flower => [flower, parseSources(flower)])));
 const sources = (flower: Flower) => sourceMap.value.get(flower) ?? [];
 const cards = computed(() => flowers.value?.map(flower => ({ flower: flower.species, color: flower.color, quality: flower.quality?.label, source: sources(flower).join("、") })) ?? []);
-const scoped = computed(() => flowers.value?.filter(flower => flower.flowerInHomepageCodex) ?? []);
-const markedCount = computed(() => scoped.value.filter(marked).length);
 const results = computed(() => {
   const terms = searchTerms(keyword.value);
   const [field, dir] = (filters.value.sort ?? "").split(":");
@@ -54,8 +58,24 @@ const pages = computed(() => Math.ceil(results.value.length / catalogPageSize));
 watch([keyword, filters], () => { page.value = 1; }, { flush: "sync" });
 watch(pages, total => { page.value = Math.min(page.value, Math.max(1, total)); });
 
+// 首次展开后保留输入和分页，收起时不再重新请求。
+const toolOpen = ref<boolean>();
+function showFlower(id: number) {
+  if (!flowers.value) return;
+  toolOpen.value = false;
+  if (!results.value.some(row => row.materialId === id)) {
+    keyword.value = "";
+    filters.value = {};
+  }
+  const index = results.value.findIndex(row => row.materialId === id);
+  if (index < 0) return;
+  locate(index);
+  afterRender(() => scrollToAnchor("flower-" + results.value[index].plantId, owner));
+}
+
 onLoad(options => {
-  const { q, anchor } = pageOptions(options);
+  const { q, anchor, tool } = pageOptions(options);
+  if (tool === "hair") toolOpen.value = true;
   keyword.value = q ?? "";
   loadVersionedData<GardeningData>("gardening").then(data => {
     flowers.value = [...data.flowers].sort((a, b) => Number(b.flowerInHomepageCodex) - Number(a.flowerInHomepageCodex)
@@ -72,9 +92,9 @@ onLoad(options => {
 import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
 import { shareCard, shareTimeline } from "../../shared/weixin-share";
 
-const shareOptions = { path: "/pages/gardening/flowers", title: "花卉图鉴" };
-onShareAppMessage(() => shareCard(shareOptions));
-onShareTimeline(() => shareTimeline(shareOptions));
+const shareOptions = () => ({ path: "/pages/gardening/flowers", title: "花卉图鉴", query: { tool: toolOpen.value ? "hair" : undefined } });
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
 // #endif
 </script>
 
@@ -82,19 +102,30 @@ onShareTimeline(() => shareTimeline(shareOptions));
   <WikiShell active="/gardening/flowers/" codex>
       <h1 class="sr-only">花卉图鉴</h1>
       <CatalogFilters v-model:query="keyword" v-model:values="filters" kind="flowers" :cards="cards" :total="cards.length" :shown="results.length">
-        <template #tools><WikiLink href="/gardening/cultivation/#flower-routes" class="filter-quick-link guide-quick-link">杂交路线</WikiLink></template>
+        <template #tools>
+          <WikiLink href="/gardening/cultivation/#flower-routes" class="filter-quick-link guide-quick-link">杂交路线</WikiLink>
+          <WikiButton class="filter-quick-link" :aria-expanded="!!toolOpen" @click="toolOpen = !toolOpen">染发花材 {{ toolOpen ? '▴' : '▾' }}</WikiButton>
+        </template>
         <template #extra>
           <WikiLink href="/gardening/" class="filter-quick-link">← 种植总览</WikiLink>
-          <text v-if="flowers" class="wiki-muted">图鉴进度 {{ markedCount }} / {{ scoped.length }}</text>
         </template>
         <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="results.length" top @change="page = $event" />
       </CatalogFilters>
+      <CatalogRewards kind="flowers" />
+      <view v-if="toolOpen !== undefined" v-show="toolOpen">
+        <GuideTools kind="hair" embedded @select="showFlower" />
+      </view>
       <text v-if="!flowers" role="status">{{ failed ? '花卉数据加载失败' : '正在读取花卉图鉴…' }}</text>
       <view class="grid compact-grid catalog-list">
         <CatalogCard v-for="flower in rendered" :id="'flower-' + flower.plantId" :key="flower.plantId"
           :name="flowerName(flower)" :icon="flower.materialIcon || flower.icon" :tier="flower.quality?.code ?? flower.quality?.tier">
-          <template v-if="flower.source" #sub><span class="tag tag-xs" :class="tagTone('source')">来源 {{ sources(flower).join('；') }}</span></template>
-          <template #actions><CollectButton kind="flowers" :id="flower.plantId" :alias="{ kind: 'codex', id: flower.materialId }" /></template>
+          <template #sub>
+            <span v-if="flower.source" class="tag tag-xs" :class="tagTone('source')">来源 {{ sources(flower).join('；') }}</span>
+          </template>
+          <template #actions>
+            <ItemUsesButton :id="flower.materialId" @open="useId = $event" />
+            <CollectButton kind="flowers" :id="flower.plantId" :alias="{ kind: 'codex', id: flower.materialId }" />
+          </template>
         </CatalogCard>
       </view>
       <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="results.length" @change="page = $event" />
@@ -102,5 +133,6 @@ onShareTimeline(() => shareTimeline(shareOptions));
         <text class="wiki-heading" role="heading" aria-level="2">花卉种植技巧</text>
         <text class="wiki-muted">{{ flowerGrowingGuide[0] }}{{ flowerGrowingGuide[2] }}</text>
       </view>
+      <ItemUsesDialog v-if="useId" :id="useId" @close="useId = 0" />
   </WikiShell>
 </template>

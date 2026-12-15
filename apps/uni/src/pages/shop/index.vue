@@ -7,6 +7,8 @@ import { catalogPageHref, catalogPageSize, type CatalogPage } from "../../../../
 import { compareFilterOptions, noQualityLabel } from "../../../../../src/lib/filter-config";
 import CatalogFilters from "../../components/CatalogFilters.vue";
 import CollectButton from "../../components/CollectButton.vue";
+import ItemUsesButton from "../../components/ItemUsesButton.vue";
+import ItemUsesDialog from "../../components/ItemUsesDialog.vue";
 import { itemMark, marked } from "../../shared/item-collection";
 import CatalogPrice from "../../components/CatalogPrice.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
@@ -24,6 +26,7 @@ const owner = getCurrentInstance()?.proxy;
 const shop = shallowRef<ShopData>();
 const failed = ref(false);
 const keyword = ref("");
+const useId = ref(0);
 const filters = ref<Record<string, string>>({});
 const open = ref("");
 let showConditions = false;
@@ -117,6 +120,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
           </template>
           <template #head-right>
             <view class="entry-actions is-inline">
+              <ItemUsesButton :id="product.itemId" @open="useId = $event" />
               <CollectButton :kind="product.mark.kind" :id="product.mark.id" :alias="product.mark.alias" />
             </view>
           </template>
@@ -134,5 +138,6 @@ onShareTimeline(() => shareTimeline(shareOptions()));
         :href="filtered ? undefined : pageHref" @change="page = $event; open = ''" />
       <WikiLink v-if="!mobile && pages > 1" :href="catalogPageHref('shop', page === 'all' ? 1 : 'all')"
         class="filter-quick-link catalog-all-link catalog-mobile">{{ page === 'all' ? '返回分页' : '查看全部' }}</WikiLink>
+      <ItemUsesDialog v-if="useId" :id="useId" @close="useId = 0" />
   </WikiShell>
 </template>

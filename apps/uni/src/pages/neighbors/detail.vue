@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import ZoomPhoto from "../../components/ZoomPhoto.vue";
-import { computed, ref } from "vue";
+import { computed, getCurrentInstance, ref } from "vue";
+import { scrollToAnchor } from "../../shared/links";
 import { onLoad } from "@dcloudio/uni-app";
 import { starseaIslandHref } from "../../../../../src/lib/starsea-travel";
 import WikiButton from "../../components/WikiButton.vue";
 import WikiImage from "../../components/WikiImage.vue";
+import NeighborLetters from './NeighborLetters.vue';
+import { hasLetters, type Correspondent } from './letters';
 import WikiLink from "../../components/WikiLink.vue";
 import CollectButton from "../../components/CollectButton.vue";
 import GiftDialog from "../../components/GiftDialog.vue";
@@ -16,7 +19,22 @@ import { catalogError, loadVersionedData } from "../../shared/data";
 import { type Neighbor } from "../../shared/neighbors";
 import { pageOptions } from "../../shared/routes";
 
-const neighbor = ref<Neighbor>();
+type Profile = Neighbor & Correspondent & { giftSource?: string };
+const neighbor = ref<Profile>();
+const owner = getCurrentInstance()?.proxy ?? undefined;
+let anchor = '';
+const lettersOpen = ref(false);
+let letterQuery = '';
+function jump(id: string) {
+  anchor = id;
+  if (id === 'letters') lettersOpen.value = true;
+  else scrollToAnchor(id, owner);
+}
+function closeLetters() {
+  lettersOpen.value = false;
+  anchor = '';
+  letterQuery = '';
+}
 const selection = ref<GiftSelection>();
 const failed = ref("");
 const status = ref<"loading" | "error" | "ready">("loading");
@@ -43,6 +61,15 @@ const tasks = computed(() => neighbor.value?.affinity.map(task => ({
   tier: task.tier, title: task.title || "亲密度升级",
   description: [...new Set([task.cond, task.hint, task.done].filter(Boolean))].join(" · "),
 })) ?? []);
+const directory = computed(() => [
+  { id: 'gifts', name: '送礼偏好', visible: true },
+  { id: 'letters', name: '来信', visible: neighbor.value && hasLetters(neighbor.value) },
+  { id: 'rewards', name: '可获得', visible: rewardGroups.value.length },
+  { id: 'life', name: '玩法与评论', visible: abilities.value.length || comments.value.length },
+  { id: 'affinity', name: '亲密度', visible: tasks.value.length },
+  { id: 'decor', name: '家装委托', visible: neighbor.value?.decor.length },
+  { id: 'stories', name: '故事与插画', visible: neighbor.value?.stories.length || neighbor.value?.storyImages?.length },
+].filter(section => section.visible));
 const taskLabels: { label?: string; checkedLabel?: string } = {};
 // #ifdef MP-WEIXIN
 taskLabels.label = "完成";
@@ -54,11 +81,16 @@ function load() {
   loadVersionedData<Neighbor[]>("neighbors").then(entries => {
     neighbor.value = entries.find(entry => entry.npcId === npcId);
     status.value = "ready";
-    if (neighbor.value) uni.setNavigationBarTitle({ title: neighbor.value.name + " · 友邻档案" });
+    if (neighbor.value) {
+      uni.setNavigationBarTitle({ title: neighbor.value.name + " · 友邻档案" });
+      if (anchor && directory.value.some(section => section.id === anchor)) jump(anchor);
+    }
   }, reason => { failed.value = catalogError(reason, "友邻档案加载失败"); status.value = "error"; });
 }
 onLoad(options => {
   const params = pageOptions(options);
+  anchor = params.anchor ?? '';
+  letterQuery = anchor === 'letters' ? params.q ?? '' : '';
   npcId = Number(params.id ?? params.npcId);
   load();
 });
@@ -74,7 +106,7 @@ function shareOptions() {
   const image = entry?.avatar;
   return {
     path: "/pages/neighbors/detail", title: entry ? entry.name + " · 友邻档案" : "友邻详情",
-    query: { id: shareId }, imageUrl: image ? asset(image) : undefined,
+    query: { id: shareId, anchor: lettersOpen.value ? 'letters' : undefined }, imageUrl: image ? asset(image) : undefined,
   };
 }
 onShareAppMessage(() => shareCard(shareOptions()));
@@ -128,12 +160,17 @@ onShareTimeline(() => shareTimeline(shareOptions()));
             </view>
           </view>
 
-          <section class="detail-section">
+          <nav class="events-anchor-pills" aria-label="友邻档案目录">
+            <WikiLink v-for="section in directory" :key="section.id" inline class="events-anchor-pill" :href="'#' + section.id"
+              :aria-haspopup="section.id === 'letters' ? 'dialog' : undefined" @follow="jump(section.id)">{{ section.name }}</WikiLink>
+          </nav>
+          <section id="gifts" class="detail-section">
             <h3>送礼偏好速查</h3>
             <NeighborGifts @select="selection = $event" :neighbor="neighbor" />
-            <p v-if="neighbor.hasGiftPreference ?? neighbor.clientDetails?.gift_preference?.length" class="detail-text">偏爱礼物的亲密度点数参考小铭同学qaQ233整理的《三测友邻礼物偏好》。</p>
+            <p v-if="neighbor.giftSource" class="detail-text">{{ neighbor.giftSource }}</p>
+            <p v-else-if="neighbor.hasGiftPreference ?? neighbor.clientDetails?.gift_preference?.length" class="detail-text">偏爱礼物的亲密度点数参考小铭同学qaQ233整理的《三测友邻礼物偏好》。</p>
           </section>
-          <section v-if="rewardGroups.length" class="detail-section">
+          <section v-if="rewardGroups.length" id="rewards" class="detail-section">
             <h3>可获得</h3>
             <div class="grid grid-3 reward-groups">
               <section v-for="group in rewardGroups" :key="group.kind" class="pref-panel">
@@ -145,7 +182,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
               </section>
             </div>
           </section>
-          <section v-if="abilities.length || comments.length" class="detail-section">
+          <section v-if="abilities.length || comments.length" id="life" class="detail-section">
             <h3>友邻玩法与生活评论</h3>
             <p v-for="(ability, index) in abilities" :key="index" class="detail-text">{{ ability.text }}</p>
             <view v-if="comments.length" class="event-rules-details">
@@ -157,7 +194,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
               </view>
             </view>
           </section>
-          <section class="detail-section">
+          <section id="affinity" class="detail-section">
             <h3>亲密度升级任务（{{ neighbor.affinity.length }}）</h3>
             <p v-if="!neighbor.affinity.length" class="detail-text">暂无收录任务。</p>
             <div v-else class="affinity-list">
@@ -169,7 +206,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
               </div>
             </div>
           </section>
-          <section class="detail-section">
+          <section id="decor" class="detail-section">
             <h3>家装委托（{{ neighbor.decor.length }}）</h3>
             <p v-if="!neighbor.decor.length" class="detail-text">暂无收录委托。</p>
             <div v-else class="decor-showcase">
@@ -184,7 +221,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
               </div>
             </div>
           </section>
-          <section class="detail-section">
+          <section id="stories" class="detail-section">
             <h3>友邻故事与插画（{{ neighbor.stories.length }}）</h3>
             <p v-if="!neighbor.stories.length" class="detail-text">暂无收录故事。</p>
             <view v-else class="accordion">
@@ -208,5 +245,10 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       </template>
     </view>
     <GiftDialog v-if="selection" :selection="selection" @close="selection = undefined" />
+    <NeighborLetters v-if="neighbor && lettersOpen" :person="neighbor" :initial-query="letterQuery" @close="closeLetters" />
   </WikiShell>
 </template>
+
+<style scoped>
+.detail-section { scroll-margin-top: 90px; }
+</style>

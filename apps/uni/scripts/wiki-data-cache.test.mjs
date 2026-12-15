@@ -292,7 +292,7 @@ test("独立版本数据构建覆盖每个文件的 SHA-256、轻量列表和首
     for (const name of names) assert.equal(manifest.fileHashes[name], sha(read(name)), name);
     for (const [key, fields] of Object.entries({
       creatures: "id name en cat icon desc region habitat time weather season creatureDisplayNumber inHomepageCodex codexStarScores",
-      neighbors: "npcId name en avatar birthday encounterArea encounterIsland prefs",
+      neighbors: "npcId name en avatar birthday encounterArea encounterIsland prefs giftSource letterCount",
     })) {
       const full = read(manifest.files[key]), index = read(manifest.files[`${key}Index`]);
       const included = new Set(fields.split(" "));
@@ -301,6 +301,21 @@ test("独立版本数据构建覆盖每个文件的 SHA-256、轻量列表和首
       assert.ok(index.length < full.length / 2);
       console.log(`${key} ${full.length} → ${index.length} 字节`);
     }
+    const neighbors = JSON.parse(read(manifest.files.neighborsIndex));
+    assert.ok(neighbors.every(row => !('letters' in row)));
+    assert.ok(JSON.parse(read(manifest.files.creaturesIndex)).every(row =>
+      !['fishPrice', 'hasUses', 'hasAppraisal', 'seasonPreview'].some(key => key in row)));
+    const { residents } = JSON.parse(read(manifest.files.fieldFriends));
+    for (const row of neighbors) {
+      const friend = residents.find(entry => entry.npcId === row.npcId);
+      assert.equal(row.letterCount, friend?.letters.length);
+      assert.equal(row.giftSource, friend?.giftSource);
+    }
+    assert.equal(neighbors.reduce((sum, row) => sum + (row.letterCount ?? 0), 0), 144);
+    const snow = neighbors.find(row => row.npcId === 1005);
+    assert.equal(snow.letterCount, 7);
+    assert.equal(snow.prefs.like.length, 4);
+    assert.match(snow.giftSource, /幻雪.*推导/);
     const home = JSON.parse(read(manifest.files.home)), { season } = JSON.parse(read(manifest.files.world));
     assert.equal(manifest.homeSeason, true);
     assert.deepEqual(home.season.chapters.map(c => c.id), season.chapters.map(c => c.id));

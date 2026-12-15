@@ -6,6 +6,7 @@ export interface SearchEntry {
   name: string;
   en?: string;
   py: string;
+  aliases?: string;
   sub?: string;
   displayNumber?: number;
   itemId?: number;
@@ -68,7 +69,7 @@ export function searchWiki(entries: SearchEntry[], keyword: string, limit = 40) 
     const matchId = (term: string) => ids.includes(/^\d+$/.test(term) ? term.replace(/^0+(?=\d)/, "") : term);
     const matches = terms.every(term => explicit || /^\d+$/.test(term)
       ? matchId(term)
-      : matchesTerms([term], name, en, py, id, sub));
+      : matchesTerms([term], name, en, py, id, sub, entry.aliases));
     const compact = terms.join("");
     if (!matches && (explicit || !initialsQuery.test(compact) || !matchesTerms([compact], name, py))) continue;
     const rank = terms.every(matchId) ? 3 : name.toLowerCase() === terms.join(" ") ? 2

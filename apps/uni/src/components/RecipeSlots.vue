@@ -8,12 +8,16 @@ import IndexPicker from './IndexPicker.vue';
 import WikiImage from './WikiImage.vue';
 
 const props = defineProps<{
-  recipe: Recipe; star: number;
+  recipe: Recipe & { feastCategory?: string }; star: number;
   groups: ReturnType<typeof recipeIngredients>; estimate?: ReturnType<typeof estimateCookingValue>;
 }>();
 defineEmits<{ choose: [slot: number, index: number] }>();
 const coin = asset('standalone/58952.png');
-const requirements = computed(() => (props.recipe.summary || '自定义食材探索').replace(/ ×/g, '×').split('；'));
+const requirements = computed(() => {
+  const { summary, feastCategory } = props.recipe;
+  if (summary) return summary.replace(/ ×/g, '×').split('；');
+  return [feastCategory ? `${feastCategory}类盛宴 · 暂无固定配方资料` : '自定义食材探索'];
+});
 const ingredients = computed(() => props.groups.map(group => ({
   ...group,
   labels: group.options.map(item => {

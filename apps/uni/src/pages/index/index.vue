@@ -5,6 +5,7 @@ import { homeNavigation } from "../../../../../src/lib/navigation";
 import { IMPORT_ORIGIN } from "../../../../../src/lib/journal-backup";
 import { SITE_NAME } from "../../../../../src/lib/site";
 import HomeTimeline from "../../components/HomeTimeline.vue";
+import WikiButton from "../../components/WikiButton.vue";
 import WikiIcon from "../../components/WikiIcon.vue";
 import WikiImage from "../../components/WikiImage.vue";
 import WikiLink from "../../components/WikiLink.vue";
@@ -17,12 +18,17 @@ import { warmHome } from "../../shared/preload";
 import { collectionProgress, collectionScore, type HomeData } from "../../shared/home";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";
+import { isCollected } from "../../shared/journal";
+import { remainingSeasonCreatures, type SeasonPreview } from "./season-preview";
 
-const shell = ref<{ openJournal(section: "backup"): void }>();
+const leavingHref = "/creatures/?leaving=1&missing=1";
+const shell = ref<{ openJournal(section: "backup"): void; openSearch(): void }>();
+function search() { shell.value?.openSearch(); }
 function exportJournal() { shell.value?.openJournal("backup"); }
-const home = ref<HomeData>();
+const home = ref<HomeData & { seasonPreview?: SeasonPreview }>();
 const failed = ref(false);
 const now = ref(Date.now());
+const remaining = computed(() => remainingSeasonCreatures(home.value?.seasonPreview, now.value, id => isCollected("creatures", id)));
 const journalImport = ref<string>();
 const star = asset("official/star-brown.png");
 let anchor = "";
@@ -98,12 +104,15 @@ onShareTimeline(() => shareTimeline(shareOptions));
 <template>
   <WikiShell ref="shell" active="/" :journal-import="journalImport" @import-finished="finishImport">
     <h1 class="sr-only">{{ SITE_NAME }}</h1>
+    <WikiButton class="home-quick-search" type="button" aria-haspopup="dialog" @click="search">
+      <WikiIcon name="search" />全站搜索<text class="home-search-hint">中英文名称、拼音或 ID</text>
+    </WikiButton>
     <nav class="home-directory" aria-labelledby="home-directory-title">
       <h2 id="home-directory-title" class="home-directory-title">
-        <WikiImage alt="" class="official-star-bullet" :src="star" mode="aspectFit" />更多导航
+        <WikiImage alt="" class="official-star-bullet" :src="star" mode="aspectFit" />快捷菜单
       </h2>
       <view class="home-directory-groups">
-        <view v-for="group in homeNavigation" :key="group.label" class="home-directory-group" :class="'home-directory-' + group.tone">
+        <view v-for="group in homeNavigation" :key="group.label" class="home-directory-group" :class="['home-directory-' + group.tone, { 'home-directory-wide': group.links.length > 4 }]">
           <h3 class="home-directory-heading">
             <WikiImage class="home-directory-icon" :src="asset(group.icon)" mode="aspectFit" alt="" />{{ group.label }}
           </h3>
@@ -114,7 +123,7 @@ onShareTimeline(() => shareTimeline(shareOptions));
       </view>
     </nav>
 
-    <view v-if="failed" class="wiki-row"><text>首页数据加载失败</text><button class="wiki-button" @click="load">重试</button></view>
+    <view v-if="failed" class="wiki-row"><text>首页数据加载失败</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
     <template v-else-if="home">
       <view id="homeCalendar"><HomeTimeline :home="home" :now="now" /></view>
       <section id="collection" class="wiki-section">
@@ -125,11 +134,15 @@ onShareTimeline(() => shareTimeline(shareOptions));
               <h2 class="section-title">我的小星球标记进度</h2>
               <text class="progress-total-pill">{{ totals.done }} / {{ totals.total }} 项可追踪条目</text>
             </view>
-            <button class="btn btn-secondary btn-sm" aria-label="导出手账进度" type="button" @click="exportJournal">
+            <WikiButton class="btn btn-secondary btn-sm" aria-label="导出手账进度" type="button" @click="exportJournal">
               <WikiIcon name="backup" class="progress-export-icon" />
               <span class="progress-export-label">导出<span class="progress-export-extra">手账进度</span></span>
-            </button>
+            </WikiButton>
           </view>
+          <WikiLink v-if="remaining !== undefined" class="home-leaving" :href="leavingHref">
+            <text>换季将离开的常规生物</text>
+            <text>{{ remaining ? remaining + ' 种未标记' : '已全部标记' }} ›</text>
+          </WikiLink>
           <view class="progress-grid progress-grid-compact">
             <WikiLink v-for="entry in dashboard" :key="entry.category" :href="entry.href" class="progress-item-card">
               <view class="progress-ring" :style="{ '--p': entry.percent + '%' }"><span class="progress-ring-label">{{ entry.percent }}%</span></view>

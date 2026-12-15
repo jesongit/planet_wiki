@@ -84,12 +84,3 @@ export function isCurrent({ startTime, endTime }: Activity, now: number) {
 export function gameDate(time: string) {
   return time.slice(0, 16).replace("T", " ");
 }
-
-export function gameClock(date: Date) {
-  const hour = date.getHours();
-  return {
-    time: [hour, date.getMinutes()].map(value => String(value).padStart(2, "0")).join(":"),
-    period: hour >= 6 && hour < 18 ? "白天" : "夜晚",
-    season: ["冬季", "春季", "夏季", "秋季"][Math.floor(((date.getMonth() + 1) % 12) / 3)],
-  };
-}

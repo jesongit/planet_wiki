@@ -1,3 +1,4 @@
+import { fieldGuides } from '../../../../src/lib/field-guides.ts';
 import type { DataKey } from './data';
 import { resolveLegacyPath } from './routes.ts';
 
@@ -13,6 +14,11 @@ export function webEntry(path: string) {
   const keys: EntryKey[] = [];
   switch (kind) {
     case 'index': keys.push('home'); break;
+    case 'field': {
+      const guide = fieldGuides.find(({ slug }) => slug === page);
+      if (guide && !['season', 'uses', 'friends'].includes(page)) keys.push(guide.key);
+      break;
+    }
     case 'catalog': keys.push(new URLSearchParams(query).get('view') as DataKey); break;
     case 'starsea-travel': keys.push('starseaTravel'); break;
     case 'cooking': keys.push('cooking', 'cookingValue'); break;

@@ -3,6 +3,7 @@ import test from 'node:test';
 import { deflateSync } from 'node:zlib';
 import './build-wiki-data.mjs';
 import map from '../public/data/starsea-map.json' with { type: 'json' };
+import friends from '../public/data/field/friends.json' with { type: 'json' };
 import { compactCreatures, compactNeighbors } from './detail-projections.mjs';
 import {
   creatureDetail, creatureDisplayNumber, creatureListTags, creatureSpecs, filterCreatures, sortCreatures,
@@ -38,6 +39,7 @@ test('动物投影保留每条详情、关联顺序、收藏积分、图鉴和�
     const full = creatures[i];
     compareFields(row, full, ['id', 'name', 'en', 'cat', 'icon', 'iconBig', 'desc', 'region', 'habitat', 'time',
       'weather', 'season', 'gallery', 'galleryReferencedItemId', 'exhibitionReused', 'inHomepageCodex', 'codexFacts']);
+    compareFields(row, full, ['fishPrice', 'hasUses', 'hasAppraisal']);
     assert.deepEqual(row.codexStarScores?.totals, full.codexStarScores?.totals);
     assert.equal(row.codexStarScores?.rank, full.codexStarScores?.rank);
     assert.equal(creatureDisplayNumber(row), creatureDisplayNumber(full));
@@ -61,7 +63,18 @@ test('友邻投影保留搜索、礼物和奖励链接、任务索引、故事�
     assert.equal(row.birthday?.month, full.birthday?.month);
     assert.equal(row.birthday?.day, full.birthday?.day);
     assert.ok(!('clientDetails' in row));
-    assert.equal(row.hasGiftPreference, Boolean(full.clientDetails?.gift_preference?.length));
+    const friend = friends.residents.find(entry => entry.npcId === row.npcId);
+    assert.equal(row.letterCount, friend?.letters.length);
+    assert.deepEqual(row.letters, friend?.letters ?? []);
+    assert.equal(row.giftSource, friend?.giftSource);
+    assert.equal(row.hasGiftPreference, Boolean(full.clientDetails?.gift_preference?.length || friend?.gifts?.length));
+    if (row.npcId === 1005) {
+      assert.equal(row.letterCount, 7);
+      assert.equal(row.hasGiftPreference, true);
+      assert.match(row.giftSource, /幻雪.*推导.*交叉核对/);
+      assert.deepEqual(row.prefs.like.map(({ id, name }) => ({ id, name })), friend.gifts);
+      assert.deepEqual(row.prefs.like.map(gift => gift.id).sort((a, b) => a - b), [1165, 1510, 60342, 2010060]);
+    }
     for (const key of ['like', 'dislike']) {
       assert.equal(row.prefs[key].length, full.prefs[key].length);
       row.prefs[key].forEach((item, j) => compareFields(item, full.prefs[key][j], ['id', 'name', 'href', 'icon']));

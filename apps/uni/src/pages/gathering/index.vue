@@ -9,12 +9,15 @@ import { compareFilterOptions } from "../../../../../src/lib/filter-config";
 import CodexFacts from "../../components/CodexFacts.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
 import CollectButton from "../../components/CollectButton.vue";
+import ItemUsesButton from "../../components/ItemUsesButton.vue";
+import ItemUsesDialog from "../../components/ItemUsesDialog.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { loadVersionedData } from "../../shared/data";
 import type { GardeningData, GatheringItem } from "../../shared/gardening";
 import { isCollected } from "../../shared/journal";
+import { hasItemUses, useItemId } from "../../shared/item-uses";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";
 import { facetMatches } from "../../shared/filters";
@@ -27,6 +30,9 @@ const items = shallowRef<(GatheringItem & { major: string; regions: string[] })[
 const all = ref(false);
 const failed = ref(false);
 const keyword = ref("");
+const useId = ref(0);
+const shareUseId = ref(0);
+watch(useId, id => { shareUseId.value = hasItemUses(id) ? id : 0; }, { flush: "sync" });
 const filters = ref<Record<string, string>>({});
 const page = ref(1);
 const openFacts = ref<number>();
@@ -62,7 +68,8 @@ const { rendered, afterRender, mobile, locate } = useCatalogFeed("gathering", re
 watch([keyword, filters], () => { page.value = 1; }, { flush: "sync" });
 
 onLoad(options => {
-  const { q, view, anchor } = pageOptions(options);
+  const { q, view, anchor, tool, id } = pageOptions(options);
+  if (tool === "uses") useId.value = useItemId(id);
   keyword.value = q ?? "";
   all.value = view === "all";
   uni.setNavigationBarTitle({ title: title.value });
@@ -91,7 +98,11 @@ import { shareCard, shareTimeline } from "../../shared/weixin-share";
 function shareOptions() {
   return {
     path: "/pages/gathering/index", title: title.value,
-    query: { view: all.value ? "all" : undefined },
+    query: {
+      view: all.value ? "all" : undefined,
+      tool: useId.value ? "uses" : undefined,
+      id: useId.value && shareUseId.value > 0 ? shareUseId.value : undefined,
+    },
   };
 }
 onShareAppMessage(() => shareCard(shareOptions()));
@@ -103,6 +114,9 @@ onShareTimeline(() => shareTimeline(shareOptions()));
   <WikiShell active="/gathering/" codex>
       <h1 class="sr-only">{{ title }}</h1>
       <CatalogFilters v-model:query="keyword" v-model:values="filters" kind="gathering" :cards="cards" :total="cards.length" :shown="results.length">
+        <template #tools>
+          <WikiButton class="filter-quick-link" aria-haspopup="dialog" @click="useId = -1">物品用途</WikiButton>
+        </template>
         <template #extra>
           <WikiLink :href="all ? '/gathering/' : '/gathering/all/'" class="filter-quick-link">{{ all ? "其他图鉴" : "野外采集大全" }} →</WikiLink>
           <text v-if="items" class="wiki-muted">图鉴进度 {{ markedCount }} / {{ scope.length }}</text>
@@ -113,10 +127,13 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       <view class="grid compact-grid catalog-list">
         <CatalogCard v-for="item in rendered" :id="'gather-' + item.id" :key="item.id"
           :name="item.name" :icon="item.icon" :tier="iconTier(item)" :tier-label="item.major">
-          <template #sub><text class="tag tag-xs tag-green">{{ item.category }}</text></template>
+          <template #sub>
+            <text class="tag tag-xs tag-green">{{ item.category }}</text>
+          </template>
           <template #head-right><view class="entry-actions is-inline">
             <WikiButton v-if="item.codexFacts" class="filter-quick-link catalog-mobile" :aria-expanded="openFacts === item.id"
               @click="openFacts = openFacts === item.id ? undefined : item.id">拾光收藏</WikiButton>
+            <ItemUsesButton :id="item.id" @open="useId = $event" />
             <CollectButton :kind="kind(item)" :id="item.id" :alias="alias(item)" /></view></template>
           <p v-if="item.source || item.desc" class="card-source-line">{{ item.source || item.desc }}</p>
           <div v-if="item.codexFacts && openFacts !== item.id && (item.codexFacts.suite || item.codexFacts.activity || (item.major !== '采摘材料' && item.codexFacts.points !== undefined))" class="gathering-facts">
@@ -130,6 +147,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
         </CatalogCard>
       </view>
       <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="results.length" @change="page = $event" />
+      <ItemUsesDialog v-if="useId" :id="useId" @result="shareUseId = $event" @close="useId = 0" />
   </WikiShell>
 </template>
 

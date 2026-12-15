@@ -24,7 +24,8 @@ const title = kind === "furniture" ? "家具套组" : "服装套组";
 const catalogHref = `/${kind}/`;
 const baseHref = catalogHref + "sets/";
 const detail = setId !== undefined;
-const sets = shallowRef<CatalogSet[]>();
+type ExchangeSet = CatalogSet & { exchangePoolId?: number };
+const sets = shallowRef<ExchangeSet[]>();
 const members = shallowRef<ReturnType<typeof catalogSetMembers>>([]);
 const indexFailed = ref("");
 const setsError = ref("");
@@ -127,6 +128,7 @@ load();
             :tier="itemQuality(entry.decorQualityRank)?.tier"
             :class="{ 'suit-set-card': kind === 'appearance' }" :href="baseHref + entry.id + '/'" :sub="entry.en">
             <template #head-right><text class="tag tag-gold">{{ entry.members.length }} 件</text></template>
+            <WikiLink v-if="entry.exchangePoolId" class="today-block-link" :href="'/guides/voyage/?pool=' + entry.exchangePoolId">星海唤舟 · 算补齐花费</WikiLink>
             <p v-if="entry.desc" class="card-desc">{{ entry.desc }}</p>
             <view class="card-actions set-collect">
               <text class="kv-label" data-set-progress>{{ entry.state.progress }}</text>
@@ -158,6 +160,7 @@ load();
               <view class="set-hero-actions">
                 <text class="kv-label" data-set-progress>{{ selectedState.progress }}</text>
                 <WikiLink :href="baseHref" class="btn btn-secondary btn-sm">← 返回全部{{ title }}</WikiLink>
+                <WikiLink v-if="set.exchangePoolId" class="btn btn-secondary btn-sm" :href="'/guides/voyage/?pool=' + set.exchangePoolId">星海唤舟 · 算补齐花费</WikiLink>
                 <WikiButton type="button" class="btn btn-sm set-collect-btn" :class="selectedState.all ? 'btn-primary' : 'btn-secondary'"
                   :aria-pressed="selectedState.all" :aria-label="selectedState.label" :title="selectedState.label" @click="markSet(set)">
                   {{ selectedState.text }}

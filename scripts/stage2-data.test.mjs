@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { decorationChoices } from "../apps/uni/src/shared/decoration.ts";
+import { searchWiki } from '../apps/uni/src/shared/search.ts';
 import { outputFiles, publishedDataFiles, sourceOnlyFiles } from "./pages-assets.mjs";
 import consignmentCatalog from "../src/data/consignment-catalog.ts";
 import { auditDataImages, compareDataImages, privateOutputFiles } from "./verify-pages-output.mjs";
@@ -72,10 +73,12 @@ test("manifest 清单与分块完整，目录 ID 唯一", () => {
   assert.deepEqual(read(starterData, "manifest.json"), shared, "微信启动数据与 H5 应使用同版清单");
   const { schemaVersion, dataVersion, hash, basePath, files } = current;
   assert.equal(schemaVersion, 1);
-  assert.equal(dataVersion, "1799978");
+  assert.equal(dataVersion, "1807739");
   assert.match(hash, /^[a-f0-9]{10}$/);
   assert.equal(basePath, `/data/v/${hash}`);
   assert.deepEqual(Object.keys(files).sort(), [
+    "fieldSeason", "fieldUses", "fieldLuca", "fieldRecorder", "fieldEconomy", "fieldFriends", "fieldSouvenirs",
+    "fieldHomes", "fieldHair", "fieldCooking", "fieldVoyage", "fieldIslets", "fieldCodes",
     "home", "searchIndex", "creatures", "creaturesIndex", "cooking", "cookingIndex", "cookingCalculator", "neighbors", "neighborsIndex", "gardening", "achievements", "events", "world", "shop",
     "furnitureSets", "furnitureIndex", "furnitureChunks", "appearanceSets", "appearanceIndex", "appearanceChunks",
     "actions", "bazaar-shop", "design-cards", "loomix-shopping", "gift-boxes", "planet-decorations", "avatars",
@@ -104,6 +107,16 @@ test("manifest 清单与分块完整，目录 ID 唯一", () => {
     assert.deepEqual(list.map(row => row[id]), full.map(row => row[id]));
     assert.ok(JSON.stringify(list).length < JSON.stringify(full).length, `${kind} 列表必须比详情小`);
   }
+  for (const [key, name] of Object.entries(files).filter(([key]) => key.startsWith('field'))) {
+    assert.equal(name, `field/${key.slice(5).toLowerCase()}.json`);
+    assert.deepEqual(contents.get(name), read(staticData, name));
+  }
+  const { calendar, leaving, creatures } = contents.get(files.fieldSeason);
+  const preview = contents.get(files.home).seasonPreview;
+  assert.deepEqual(preview.calendar, calendar);
+  const seasonal = new Set(creatures.filter(row => row.s1).map(row => row.id));
+  for (const [season, ids] of Object.entries(leaving)) assert.deepEqual(preview.leaving[season], ids.filter(id => !seasonal.has(id)));
+  assert.ok(!preview.leaving['夏季'].includes(44155));
   assert.equal(current.homeSeason, true);
   assert.deepEqual(contents.get(files.home).season.chapters.map(chapter => chapter.id), contents.get(files.world).season.chapters.map(chapter => chapter.id));
   uniqueIds(contents.get(files.creatures), "creatures");
@@ -278,7 +291,38 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
   assert.ok(!kinds.has("redeem-code"));
   const home = read(versionDir(current), current.files.home);
   assert.ok(!("codes" in home) && !("redeemGuide" in home));
-  assert.doesNotMatch(JSON.stringify([home, index]), /兑换码|homeCodesDesk|home-code-|ms-code-end/);
+  assert.doesNotMatch(JSON.stringify([home, index]), /兑换码|福利|\/guides\/codes\/|homeCodesDesk|home-code-|ms-code-end/);
+  const site = read(data, 'search-index.json');
+  const embedded = {
+    fieldSeason: '/creatures/?season=current',
+    fieldUses: '/gathering/?tool=uses',
+    fieldFriends: '/neighbors/',
+    fieldCooking: '/cooking/?tool=cooking',
+    fieldHair: '/gardening/flowers/?tool=hair',
+    fieldHomes: '/guides/decoration/?tool=homes',
+  };
+  for (const [keyword, href, uniPath] of [
+    ['换季清单', embedded.fieldSeason, '/pages/creatures/index?season=current'],
+    ['物品用途', embedded.fieldUses, '/pages/gathering/index?tool=uses'],
+    ...['友邻来信', '全部来信', '搜索全部来信'].map(name => [name, embedded.fieldFriends, '/pages/neighbors/index']),
+    ...['记录员奖励', '记录员等级与奖励', '记录员登记奖励'].map(name => [name, '/guides/recorder/', '/pages/field/recorder']),
+  ]) {
+    const entry = searchWiki(index, keyword).find(item => item.href === href);
+    assert.equal(entry?.uniPath, uniPath, keyword);
+    assert.ok(site.rows.some(row => row[2] === href && row[3].includes(keyword)), keyword);
+    if (keyword.startsWith('记录员')) assert.equal(entry.name, '记录员登记奖励');
+  }
+  const topics = Object.keys(current.files).filter(key => key.startsWith('field'));
+  assert.equal(topics.length, 13);
+  for (const links of [index.map(entry => entry.href), site.rows.map(row => row[2])]) {
+    assert.ok(!links.some(href => href.startsWith('/guides/codes/')));
+    for (const key of topics) {
+      const legacy = `/guides/${key.slice(5).toLowerCase()}/`;
+      const href = embedded[key] ?? legacy;
+      assert.equal(links.includes(href), key !== 'fieldCodes', href);
+      if (embedded[key]) assert.ok(!links.includes(legacy), legacy);
+    }
+  }
   assert.equal(new Set(index.map(({ id, kind }) => `${kind}/${id}`)).size, index.length);
   for (const { id, name, py, href, uniPath } of index) {
     assert.ok(id && name && typeof py === "string");

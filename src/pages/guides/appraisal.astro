@@ -1,15 +1,27 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { tags, themes, candidateGroups } from '@/lib/appraisal';
+import { candidateHref } from '@/components/appraisal/candidate';
 ---
 <BaseLayout title="梗力查询" description="根据星布谷地今日收购主题和标签查询候选选品，查看最高已知品质和梗力加价评级。">
-  <p>按今日收购标签查看最高已知品质的候选选品。展开标签核对适用主题。暂无固定答句和单句分值。</p>
+  <div class="section-head"><h2 class="section-title">今日收购标签</h2></div>
+  <p class="wiki-muted">展开标签核对适用主题和候选选品。命中当场标签时主题契合度为 S。同品质成交价可能不同，暂无固定答句和单句分值。</p>
   {tags.map(tag => {
-    const top = candidateGroups(tag)[0];
-    return <details>
-      <summary>{tag.name} · {top.grade} · {top.items.length} 件</summary>
-      <p>{top.items.map(i => i.name).join('、')}</p>
-      <p>适用主题含 {themes.filter(t => t.tagIds.includes(tag.id)).map(t => t.name).join('、')}</p>
+    const groups = candidateGroups(tag);
+    return <details class="card">
+      <summary class="card-title">{tag.name} · 最高已知{groups[0].grade} · {groups[0].items.length} 件</summary>
+      <p class="card-sub">适用主题含 {themes.filter(t => t.tagIds.includes(tag.id)).map(t => t.name).join('、')}</p>
+      {groups.map(group => <section>
+        <h3 class="section-title">{group.grade}</h3>
+        <div class="filter-group-pills">
+          {group.items.map(i => {
+            const href = candidateHref(i.id);
+            return href ? <a class="filter-quick-link" href={href}>{i.name}</a> : <span class="tag">{i.name}</span>;
+          })}
+        </div>
+      </section>)}
     </details>;
   })}
+  <div class="section-head"><h2 class="section-title">成交后查梗力加价</h2></div>
+  <p class="card">低于基准价为 B，持平至加价不足 50% 为 A，加价 50% 至不足 1000% 为 S。</p>
 </BaseLayout>

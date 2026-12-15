@@ -3,10 +3,11 @@ import { openDataCache } from "./data-cache";
 import { fetchJson } from "./http";
 import { recordPerf } from "./performance";
 import { initThumbnails } from "./thumbnails.ts";
+import type { FieldKey } from '../../../../src/lib/field-guides';
 import type { SupplementalCatalogKind } from "../../../../src/lib/supplemental-catalogs";
 
 type ChunkKind = "furniture" | "appearance";
-export type DataKey = "home" | "searchIndex" | "creatures" | "cooking" | "neighbors" | "gardening"
+export type DataKey = FieldKey | "home" | "searchIndex" | "creatures" | "cooking" | "neighbors" | "gardening"
   | "achievements" | "events" | "world" | "shop" | "furnitureSets" | "furnitureIndex"
   | "appearanceSets" | "appearanceIndex" | "starseaTravel" | "cultivation" | "cookingValue" | "decoration"
   | "consignmentCatalog" | "actions" | "bazaar-shop" | "design-cards" | "loomix-shopping" | SupplementalCatalogKind;
@@ -24,13 +25,59 @@ interface Manifest {
 }
 
 // #ifdef MP-WEIXIN
-import { inflateSync, strFromU8 } from 'fflate';
+import { inflateSync, strFromU8, strToU8 } from 'fflate';
+
+// 微信没有通用 Web Crypto。仅在内存还原旧动物详情时使用，输入长度小于 2^32 位。
+function digestRows(rows: unknown) {
+  const input = strToU8(JSON.stringify(rows));
+  const bytes = new Uint8Array(Math.ceil((input.length + 9) / 64) * 64);
+  bytes.set(input);
+  bytes[input.length] = 128;
+  const view = new DataView(bytes.buffer);
+  view.setUint32(bytes.length - 4, input.length * 8);
+  const hash = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+  const k = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2,
+  ];
+  const w = new Uint32Array(64);
+  const rot = (x: number, n: number) => (x >>> n) | (x << (32 - n));
+  for (let p = 0; p < bytes.length; p += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(p + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15], y = w[i - 2];
+      w[i] = w[i - 16] + (rot(x, 7) ^ rot(x, 18) ^ (x >>> 3)) + w[i - 7] + (rot(y, 17) ^ rot(y, 19) ^ (y >>> 10));
+    }
+    let [a,b,c,d,e,f,g,h] = hash;
+    for (let i = 0; i < 64; i++) {
+      const t = h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + k[i] + w[i];
+      const u = (rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
+      h = g; g = f; f = e; e = (d + t) | 0; d = c; c = b; b = a; a = (t + u) | 0;
+    }
+    hash[0] += a; hash[1] += b; hash[2] += c; hash[3] += d;
+    hash[4] += e; hash[5] += f; hash[6] += g; hash[7] += h;
+  }
+  return Array.from(hash, word => word.toString(16).padStart(8, '0')).join('');
+}
 // #endif
-interface Starter { manifest: Manifest; compatible: string[]; compressed: Record<string, string> }
+interface Starter { manifest: Manifest; compatible: string[]; compressed: Record<string, string>; creaturePatch?: { baseHash: string; delta: string } }
 declare const __WIKI_STARTER__: Starter;
 let starter: Starter | undefined;
 // #ifdef MP-WEIXIN
 if (typeof __WIKI_STARTER__ !== 'undefined') starter = __WIKI_STARTER__;
+// 只补充分包提供的专题，原页工具在主包冷启动时已可读取，不能被分包覆盖。
+export function registerFieldData(files: Record<string, string>) {
+  if (!starter) return;
+  for (const name of Object.keys(files)) {
+    if (name.startsWith('field/')) starter.compressed[name] ??= files[name];
+  }
+}
 // #endif
 
 function compatible(m: Manifest) {
@@ -239,12 +286,57 @@ export function catalogError(error: unknown, fallback: string) {
   return error instanceof CatalogUpdated ? error.message : fallback;
 }
 
+// #ifdef MP-WEIXIN
+function restoreCreatureDetails<T>(live: Manifest, local: Starter, patch: NonNullable<Starter['creaturePatch']>) {
+  const target = local.manifest;
+  const name = target.files.creatures;
+  return once<T>(filename(target, name), async () => {
+    const rows = await loadFile<Record<string, unknown>[]>(live, name);
+    if (!Array.isArray(rows) || digestRows(rows) !== patch.baseHash) throw new CatalogUpdated();
+    const delta = JSON.parse(strFromU8(inflateSync(new Uint8Array(uni.base64ToArrayBuffer(patch.delta)))));
+    if (!Array.isArray(delta) || delta.length !== rows.length) throw new CatalogUpdated();
+    const ids = new Set<number>();
+    const restored = rows.map((row, i) => {
+      const [id, price, flags] = delta[i];
+      if (id !== row.id || ids.has(id) || !Number.isInteger(flags) || flags < 0 || flags > 3) throw new CatalogUpdated();
+      ids.add(id);
+      // 与 compactCreatures 保持同一字段顺序，且不修改旧缓存中的对象。
+      const { creatureDisplayNumber, codexSizeRange, codexHabitat, codexStarScores, codex, ...head } = row;
+      return { ...head, fishPrice: price ?? undefined, hasUses: !!(flags & 1), hasAppraisal: (flags & 2) ? true : undefined,
+        creatureDisplayNumber, codexSizeRange, codexHabitat, codexStarScores, codex };
+    });
+    if (digestRows(restored) !== target.fileHashes?.[name]) throw new CatalogUpdated();
+    return restored as T;
+  });
+}
+// #endif
+
 // A group can advance only before a caller has seen any of its data. Concurrent
 // requests for e.g. sets and index must both honor the first successful result.
 async function loadGroup<T>(group: string, select: (m: Manifest) => string, options?: { chunk?: boolean; prefetch?: boolean }): Promise<T> {
   const current = await loadManifest();
   let source = versions.get(group) ?? current;
-  if (starter && source === starter.manifest) {
+  let restore: (() => Promise<T>) | undefined;
+  // #ifdef MP-WEIXIN
+  if (starter && source === starter.manifest && group === 'neighbors' && !versions.has(group) && checking) {
+    // 旧版友邻原字段有变。复用启动清单请求，成功后整组使用同一版本，离线仍可用内置列表。
+    await checking.catch(() => undefined);
+    source = versions.get(group) ?? current;
+  }
+  if (starter?.creaturePatch && group === 'creatures' && select(starter.manifest) === starter.manifest.files.creatures &&
+      (!versions.has(group) || source === starter.manifest)) {
+    const local = starter, patch = starter.creaturePatch;
+    const live = source === local.manifest ? latest ?? (current !== local.manifest ? current : await refresh(current)) : source;
+    const name = local.manifest.files.creatures;
+    if (live.files.creatures === name && live.fileHashes?.[name] === patch.baseHash && patch.baseHash !== local.manifest.fileHashes?.[name]) {
+      source = local.manifest;
+      restore = () => restoreCreatureDetails<T>(live, local, patch);
+    } else if (!live.files.fieldSeason && !compatible(live) && live.fileHashes?.[name] !== local.manifest.fileHashes?.[name]) {
+      throw new CatalogUpdated();
+    }
+  }
+  // #endif
+  if (!restore && starter && source === starter.manifest) {
     // Never send a request to a build-only hash. Once a group has been shown,
     // only an equivalent snapshot or an identical file may supply its details.
     const name = select(source);
@@ -256,9 +348,30 @@ async function loadGroup<T>(group: string, select: (m: Manifest) => string, opti
       }
     }
   }
+  // 换季预览和鱼名与专题同版。旧清单不能给新版首页提供摘要，也不能用旧哈希请求内置文件。
+  // 动物列表仍锁定 creatures 组，详情须与已展示的版本相符。
+  if (starter && !versions.has(group) && (group === 'home' || group === 'fieldSeason' ||
+      (group === 'creatures' && select(starter.manifest) === starter.manifest.files.creaturesIndex))) {
+    if (versions.get('seasonPreview') === starter.manifest || (!source.files.fieldSeason && !latest?.files.fieldSeason)) {
+      source = starter.manifest;
+      if (!options?.prefetch) versions.set('seasonPreview', source);
+    } else if (!source.files.fieldSeason && latest) source = latest;
+  }
+  // 无专题的旧站没有星屿手账映射。地图、列表和星屿详情整份复用内置旅行表。
+  if (starter && group === 'starseaTravel' && !versions.has(group) && !source.files.fieldSeason && !latest?.files.fieldSeason
+    && starter.compressed[select(starter.manifest)]) source = starter.manifest;
+  // 旧版生产清单没有专题。微信只回退该独立专题，不把分包文件挂到旧哈希下。
+  // H5 刷新被旧 worker 缓存的清单，网络失败允许在页面中重试。
+  if (group.startsWith('field') && !select(source) && !versions.has(group)) {
+    if (latest && select(latest)) source = latest;
+    else if (starter && starter.compressed[select(starter.manifest)]) source = starter.manifest;
+    else source = await refresh(current, `?expired=${source.hash}`);
+    if (!select(source)) throw new CatalogUpdated();
+  }
   const name = select(source);
   let data: T;
-  try {
+  if (restore) data = await restore();
+  else try {
     data = await loadFile<T>(source, name);
   } catch (error) {
     const next = await recoverManifest(group, source, error);

@@ -1,3 +1,4 @@
+import { fieldGuides } from "../src/lib/field-guides.ts";
 import { sections } from "../src/lib/navigation.ts";
 import Pinyin from "tiny-pinyin";
 import { catalogSearchHref } from "../src/lib/catalog-search.ts";
@@ -8,14 +9,14 @@ import { creatureDetailUrl, creaturePage, resolveLegacyPath } from "../apps/uni/
 export function buildSearchIndex({ creatures, cooking, furniture, appearance, gardening, neighbors, events, world, achievements, shop, avatar, supplemental, starseaTravel }) {
   const index = [];
   const page = (section, id, view = "detail") => `/pages/${section}/${view}?id=${encodeURIComponent(id)}`;
-  function add(kind, id, name, href, uniPath, { en, sub, displayNumber, itemId, icon } = {}) {
+  function add(kind, id, name, href, uniPath, { en, sub, displayNumber, itemId, icon, aliases } = {}) {
     const parts = Pinyin.parse(name);
     const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, "");
     const initials = normalize(parts.map(({ type, target }) => type === 2 ? target[0] : target).join(""));
     const full = normalize(parts.map(({ target }) => target).join(""));
     index.push({
       id, kind, name, en: en || undefined, py: initials === full ? full : `${initials} ${full}`,
-      sub: sub || undefined, displayNumber, itemId, icon: icon || undefined, href, uniPath: resolveLegacyPath(href) ?? uniPath,
+      sub: sub || undefined, aliases, displayNumber, itemId, icon: icon || undefined, href, uniPath: resolveLegacyPath(href) ?? uniPath,
     });
   }
 
@@ -103,6 +104,10 @@ export function buildSearchIndex({ creatures, cooking, furniture, appearance, ga
   for (const { id, name, nameEn, region, zone, islandType, themeRaw } of starseaTravel.islands) {
     const sub = [...new Set([region, zone, islandType, themeRaw].filter(Boolean))].join(" · ");
     add("starsea-island", id, name, starseaIslandHref(id), undefined, { en: nameEn, sub });
+  }
+  add("page", "/guides/", titles.get("/guides/"), "/guides/");
+  for (const { slug, title, entryHref, group, aliases } of fieldGuides) {
+    if (slug !== "codes") add("page", entryHref, title, entryHref, undefined, { sub: group, aliases });
   }
   titles.set(starseaListPath, "岛屿列表");
   for (const href of ["/guides/appraisal/", "/guides/decoration/", "/gardening/cultivation/", starseaMapPath, starseaListPath,

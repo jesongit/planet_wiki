@@ -75,29 +75,6 @@ uni-textarea .uni-textarea-placeholder {
   inset: -7.5px 0;
 }
 
-/* 避免下拉菜单的透明悬停桥挡住同排入口的底边。 */
-.wiki-shell .main-nav > a,
-.wiki-shell .nav-drop-trigger::before {
-  z-index: 81;
-}
-
-/* 清除 uni-button 的默认描边，让选中下划线按导航的 bottom 定位。 */
-.wiki-shell .nav-drop-trigger::after {
-  border: 0;
-  top: auto;
-  pointer-events: none;
-}
-
-.wiki-shell .nav-drop-wrap.is-open .nav-drop-menu {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(-50%);
-}
-
-.wiki-shell .nav-drop-wrap.is-open .nav-caret {
-  transform: rotate(180deg);
-}
-
 .mobile-nav-brand > uni-image {
   width: 18px;
   height: 18px;
@@ -122,6 +99,14 @@ uni-textarea .uni-textarea-placeholder {
 
 .bottom-brand-copy {
   align-items: flex-start;
+}
+
+/* 页脚最宽 1280px。两边各留 36px 按钮及空隙，扣除滚动条后再靠右。 */
+@media (min-width: 1400px) {
+  .wiki-shell .header-announce, .wiki-shell .float-top-label { display: none; }
+  .float-actions.page-tools { position: fixed; right: clamp(12px, 50% - 686px, 26px); padding: 0; }
+  .float-btn.float-announce { display: inline-grid; }
+  .float-btn.float-top { width: 36px; padding: 0; }
 }
 
 .catalog-pagination .catalog-pagination-controls {

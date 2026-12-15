@@ -344,67 +344,40 @@ textarea {
   background: var(--yellow-hover);
 }
 
-/* 简洁的单列二级菜单 */
-.nav-drop-wrap {
-  position: relative;
+/* 桌面下拉与抽屉共用磁贴，悬停桥仅覆盖触发按钮下方的间距。 */
+.nav-drop-wrap { position: relative; }
+.nav-drop-wrap.is-open::before,
+.nav-drop-wrap[open]::before {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 10px;
 }
-
-.nav-drop-menu {
+.nav-drop-menu.drawer-nav-grid {
   position: absolute;
   top: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
-  width: max-content;
-  min-width: 88px;
-  padding: 4px;
-  border-radius: 8px;
+  width: 364px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border-radius: 16px;
   background: var(--paper-card);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 8%);
+  box-shadow: var(--shadow-lg);
   border: 1px solid var(--line-soft);
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1px;
-  opacity: 0;
   visibility: hidden;
-  transition: opacity 0.12s ease, visibility 0.12s;
   z-index: 80;
 }
-
-.nav-drop-menu::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -12px;
-  height: 12px;
-}
-
-.nav-drop-wrap:hover .nav-drop-menu,
-.nav-drop-wrap:focus-within .nav-drop-menu {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(-50%) translateY(0);
-}
-
-.nav-drop-item {
-  display: block;
-  padding: 6px 10px;
-  border-radius: 4px;
-  color: var(--ink);
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.45;
-  white-space: nowrap;
-}
-
-.nav-drop-item:hover,
-.nav-drop-item:focus-visible,
-.nav-drop-item.active {
-  background: var(--paper-warm);
-}
-
-.nav-drop-item.active {
-  font-weight: 700;
+.nav-drop-wrap.is-open .nav-drop-menu,
+.nav-drop-wrap[open] .nav-drop-menu { visibility: visible; }
+.nav-drop-wrap.is-open .nav-caret,
+.nav-drop-wrap[open] .nav-caret { transform: rotate(180deg); }
+.nav-drop-trigger:focus-visible,
+.drawer-nav-chip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
 }
 
 .nav-badge-pill {
@@ -4006,16 +3979,6 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   transition: transform 0.16s ease;
 }
 
-.nav-drop-wrap[open] .nav-caret {
-  transform: rotate(180deg);
-}
-
-.nav-drop-wrap[open] > .nav-drop-menu {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(-50%) translateY(0);
-}
-
 /* 移动端导航抽屉 */
 .mobile-journal {
   display: none;
@@ -4153,6 +4116,11 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
 }
 
 .drawer-nav-chip {
+  min-width: 0;
+  min-height: 42px;
+  white-space: normal;
+  text-wrap: balance;
+  line-height: 1.4;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4196,6 +4164,13 @@ body:has([data-catalog-client-pager]) .compact-grid > .card {
   .header-actions #themeToggle {
     display: none;
   }
+}
+
+/* 窄桌面为四字分组和手账角标留出空间。 */
+@media (min-width: 901px) and (max-width: 1024px) {
+  .header-inner { padding-inline: 16px; gap: 10px; }
+  .header-search-pill { width: 36px; justify-content: center; padding: 0; }
+  .header-search-text { display: none; }
 }
 
 /* 通用辅助 */
@@ -4918,6 +4893,21 @@ a.card-title-row:hover .card-title {
   position: absolute;
   inset: 0;
 }
+
+/* 禁用脚本时只加载外链静态样式。信封须高于覆盖整卡的档案链接。 */
+#neighbor-list .neighbor-card > .letter-link {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+#neighbor-list .letter-link + .neighbor-card-head { padding-right: 40px; }
+.neighbor-profile-sheet .reward-groups { align-items: start; }
+.neighbor-profile-sheet .reward-list { display: grid; gap: 1rem; list-style: none; padding: 0; }
 
 .neighbor-card .neighbor-gift-link { position: relative; }
 .neighbor-gift-link:hover { text-decoration: underline; }

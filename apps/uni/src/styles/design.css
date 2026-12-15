@@ -6,3 +6,20 @@
 @import "../../../../src/styles/market-controls.css";
 @import "../../../../src/styles/market-dialog.css";
 @import "../../../../src/styles/market-listings.css";
+
+/* 默认使用顶栏公告和页脚前的回顶按钮，不占用正文的点击区域。 */
+.float-actions.page-tools { position: static; align-items: center; padding: 0 0 16px; }
+.tools-obscured { visibility: hidden; }
+.float-btn.float-announce { display: none; }
+.float-btn.float-top {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1;
+}

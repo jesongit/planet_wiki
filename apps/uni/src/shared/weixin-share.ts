@@ -18,11 +18,29 @@ function publicQuery({ path, query = {} }: SharePage) {
     if (pattern.test(value)) pairs.push(`${key}=${encodeURIComponent(value)}`);
   }
   if (path.startsWith("/pages/mutual/")) add("market-tab", /^(crops|shop|consignments)$/);
-  if (path.endsWith("/detail") || path.endsWith("/set-detail")) add("id", /^[1-9]\d{0,14}$/);
+  const positiveId = /^[1-9]\d{0,14}$/;
+  if (path.endsWith("/detail") || path.endsWith("/set-detail") || /^\/pages\/field\/(uses|economy|friends|souvenirs|islets)$/.test(path)) add("id", positiveId);
+  if (path === '/pages/field/voyage') add('pool', positiveId);
+  if (path === '/pages/guides/appraisal') add('item', positiveId);
+  if (path === '/pages/neighbors/detail') add('anchor', /^letters$/);
+  if (path === '/pages/neighbors/index') add('letters', positiveId);
+  if (path === '/pages/cooking/index') add('tool', /^cooking$/);
+  if (path === '/pages/gardening/flowers') add('tool', /^hair$/);
+  if (path === '/pages/guides/decoration') add('tool', /^homes$/);
   if (path === "/pages/catalog/supplemental") add("view", /^(gift-boxes|planet-decorations|avatars|titles|building-blueprints|ground-designs)$/);
-  if (path === "/pages/gathering/index") add("view", /^all$/);
+  if (path === "/pages/gathering/index") {
+    add("view", /^all$/);
+    if (query.tool === 'uses') {
+      pairs.push('tool=uses');
+      add('id', positiveId);
+    }
+  }
   if (/^\/pages\/(creatures|shop|appearance|furniture)\/index$/.test(path)) add("page", /^(all|[1-9]\d{0,4})$/);
-  if (path === "/pages/creatures/index") add("now", /^1$/);
+  if (path === '/pages/creatures/index') add('now', /^1$/);
+  if (path === '/pages/creatures/index' || path === '/pages/field/season') {
+    add('season', /^(current|spring|summer|autumn|winter)$/);
+    for (const key of ['leaving', 'missing', 's1']) add(key, /^[01]$/);
+  }
   if (path === "/pages/appearance/index" || path === "/pages/furniture/index") add("focus", /^[1-9]\d{0,14}$/);
   if (path === "/pages/starsea-travel/index") add("anchor", /^island-\d+$/);
   if (path === "/pages/gardening/cultivation") add("anchor", /^flowers$/);

@@ -5,6 +5,9 @@ export interface IslandResource {
   href?: string;
   detail?: string;
   quantity?: number;
+  referenceOnly?: boolean;
+  markKind?: 'creatures' | 'flowers' | 'crop-variants' | 'codex' | 'gathering' | 'design-cards';
+  plantId?: number;
 }
 
 export const islandResourceGroups = [

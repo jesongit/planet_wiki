@@ -165,7 +165,7 @@ function go(next: number) {
                   :aria-label="(marked(reward.mark) ? '取消标记' : '标记') + reward.name" @click.stop="toggleMark(reward.mark)">
                   <text class="reward-check" aria-hidden="true">{{ marked(reward.mark) ? '✓' : '' }}</text>
                   <WikiImage loading="lazy" v-if="reward.icon" class="pill-icon" :src="asset(reward.icon)" alt="" mode="aspectFit" />
-                  <text>{{ reward.name }}</text> <strong>×{{ reward.qty }}</strong>
+                  <text>{{ reward.name }}</text> <strong class="reward-quantity">×{{ reward.qty }}</strong>
                 </button>
               </view>
             </view>
@@ -183,12 +183,12 @@ function go(next: number) {
 .supplemental-grid :deep(.card) { position: relative; }
 .supplemental-anchor { position: absolute; top: 0; }
 .catalog-description, .catalog-source { margin: 6px 0 0; color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; white-space: pre-line; }
-.catalog-source { color: var(--ink-3); }
 .catalog-rewards { margin-top: 8px; color: var(--ink-2); font-size: 12px; }
 .catalog-reward-toggle { margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .catalog-rewards .reward-choice { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 5px 8px; min-height: 34px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; font-size: 12px; color: var(--ink-2); cursor: pointer; border: 1px solid transparent; }
 .reward-choice::after { border: 0; }
-.reward-check { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--ink-3); line-height: 14px; text-align: center; }
+.reward-check { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid currentColor; line-height: 14px; text-align: center; }
 .catalog-rewards .reward-selected { background: #def4e7; border-color: #63af88; color: #185d40; }
 .reward-selected .reward-check { background: #267851; border-color: #267851; color: white; }
+.catalog-rewards .reward-selected .reward-quantity { color: inherit; }
 </style>

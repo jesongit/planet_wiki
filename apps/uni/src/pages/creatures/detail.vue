@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import WikiButton from "../../components/WikiButton.vue";
+import ItemUsesButton from "../../components/ItemUsesButton.vue";
+import ItemUsesDialog from "../../components/ItemUsesDialog.vue";
 import WikiImage from "../../components/WikiImage.vue";
 import ZoomPhoto from "../../components/ZoomPhoto.vue";
 import { computed, ref } from "vue";
@@ -16,7 +18,8 @@ import { catalogError, loadVersionedData } from "../../shared/data";
 import { creatureDetailUrl, creatureIndexUrl, pageOptions } from "../../shared/routes";
 
 const id = ref(0);
-const creatures = ref<Creature[]>([]);
+const useId = ref(0);
+const creatures = ref<(Creature & { fishPrice?: number; hasAppraisal?: true })[]>([]);
 const loading = ref(true);
 const error = ref("");
 const animal = computed(() => creatures.value.find(item => item.id === id.value));
@@ -79,12 +82,17 @@ onShareTimeline(() => shareTimeline(shareOptions()));
               <h1 class="detail-entry-title">{{ animal.name }}</h1>
               <text v-if="animal.en" class="detail-entry-en">{{ animal.en }}</text>
               <view class="detail-action-bar">
-                <CreatureActions :name="animal.name" :id="animal.id" :scores="animal.codexStarScores?.totals" :outside-codex="!animal.inHomepageCodex" />
+                <CreatureActions :name="animal.name" :id="animal.id" :scores="animal.codexStarScores?.totals" :outside-codex="!animal.inHomepageCodex">
+                  <ItemUsesButton :id="animal.id" @open="useId = $event" />
+                </CreatureActions>
               </view>
             </view>
             <view class="card-meta">
               <text v-for="(tag, index) in detail.tags" :key="tag" class="tag"
                 :class="['tag-blue', 'tag-gold', 'tag-green', 'tag-purple'][index % 4]">{{ tag }}</text>
+              <text v-if="animal.fishPrice != null" class="tag tag-gold">基础售价 {{ animal.fishPrice }} 碎钱</text>
+              <WikiLink v-else-if="animal.cat === '海鱼' || animal.cat === '河鱼'" class="tag tag-link" :href="`/guides/economy/?id=${animal.id}`">查基础售价</WikiLink>
+              <WikiLink v-if="animal.hasAppraisal" class="tag tag-link" :href="`/guides/appraisal/?item=${animal.id}`">查梗力</WikiLink>
               <WikiLink class="tag tag-link" :href="creatureIndexUrl">← 返回动物图鉴</WikiLink>
             </view>
             <blockquote v-if="animal.desc" class="storybook-quote">{{ animal.desc }}</blockquote>
@@ -154,6 +162,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       </section>
     </template>
   </view>
+  <ItemUsesDialog v-if="useId" :id="useId" @close="useId = 0" />
   </WikiShell>
 </template>
 

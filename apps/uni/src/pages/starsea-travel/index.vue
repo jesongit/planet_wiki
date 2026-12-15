@@ -10,7 +10,7 @@ import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
 import { loadVersionedData } from "../../shared/data";
 import { navigateToLegacy, pageOptions } from "../../shared/routes";
-import type { TravelData } from "../../shared/starsea";
+import { islandStarHint, type TravelData } from "../../shared/starsea";
 
 const data = ref<TravelData>();
 const selectedId = ref<number>();
@@ -129,6 +129,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
               <text v-if="selected.islandType" class="tag tag-xs tag-purple">{{ selected.islandType }}</text>
               <text v-if="selected.themeRaw && selected.themeRaw !== selected.islandType" class="tag tag-xs tag-blue">{{ selected.themeRaw }}</text>
             </view>
+            <p v-if="selected.resources?.creatures?.length" class="travel-region-name">{{ islandStarHint }}</p>
             <dl v-if="groups.length" class="travel-resource-groups">
               <view v-for="[group, label] in groups" :key="group" class="travel-resource-group">
                 <dt class="travel-group-name">{{ label }}</dt>

@@ -1,0 +1,36 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { fieldGroups } from '@/lib/field-guides';
+import '../../../apps/uni/src/pages/field/field-guide.css';
+
+// 无脚本时保留可独立阅读的专题地址，工具页不能响应展开参数。
+const description = '星布谷地玩法指南，查询烹饪熟练度、染发花材、房屋升级、友邻来信及星海旅行兑换。';
+---
+<BaseLayout title="玩法指南" description={description}>
+  <div class="field-guide">
+    <h2 class="fg-title">玩法指南</h2>
+    {fieldGroups.map(({ title, guides, links }) => <section class="fg-card fg-directory">
+      <header class="fg-row">
+        <h3 class="fg-heading">{title}</h3>
+        <nav class="fg-pills" aria-label={`${title}相关图鉴`}>
+          {links.map(([label, href]) => <a class="fg-pill" href={href}>{label}</a>)}
+        </nav>
+      </header>
+      <div class="fg-grid">
+        {guides.map(({ href, title, summary }) => <a class="guide-card" href={href}>
+          <div class="fg-row"><span>{title}</span><span aria-hidden="true">›</span></div>
+          <p class="fg-muted">{summary}</p>
+        </a>)}
+      </div>
+    </section>)}
+  </div>
+</BaseLayout>
+<style>
+  .fg-directory { padding: 0; gap: 0; }
+  .fg-directory > .fg-row { padding: 6px 12px; background: var(--paper-warm); border-radius: 11px 11px 0 0; }
+  .fg-directory .fg-grid { display: flex; flex-wrap: wrap; gap: 0; }
+  .fg-directory .guide-card { flex: 1 1 260px; min-width: 0; padding: 9px 12px; border-top: 1px solid var(--line-soft); color: var(--ink); text-decoration: none; }
+  .guide-card .fg-row { font-weight: 800; margin-bottom: 2px; }
+  .guide-card:focus-visible { outline: 2px solid var(--ink-2); outline-offset: -3px; }
+  @media (hover: hover) { .fg-directory .guide-card:hover { background: var(--paper-soft); } }
+</style>

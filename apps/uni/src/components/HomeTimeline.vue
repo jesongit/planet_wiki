@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { birthdayOnTimeline, currentCalendarMonth, timelineDate, timelineRange, timelineRatio } from "../../../../src/lib/timeline-calendar";
+import { birthdayOnTimeline, currentCalendarMonth, nextMonthBirthdays, timelineDate, timelineRange, timelineRatio } from "../../../../src/lib/timeline-calendar";
 import { asset } from "../shared/assets";
 import type { HomeData } from "../shared/home";
 import WikiImage from "./WikiImage.vue";
@@ -8,6 +8,7 @@ import WikiLink from "./WikiLink.vue";
 
 defineOptions({ options: { styleIsolation: "apply-shared" } });
 const props = defineProps<{ home: HomeData; now: number }>();
+const preview = computed(() => nextMonthBirthdays(props.home.birthdays, props.now));
 const shortDate = (value: string) => value.slice(5, 10).replace("-", ".");
 const month = computed(() => currentCalendarMonth(props.now));
 const birthdays = computed(() => props.home.birthdays.flatMap(birthday => {
@@ -47,6 +48,11 @@ const position = (value: number) => ({ left: value + "%" });
         <text v-if="!birthdays.length" class="timeline-birthdays-empty">本月暂无友邻生日</text>
       </view>
     </header>
+    <view v-if="preview" class="timeline-birthdays home-next-birthday birthday-upcoming">
+      <text>下次生日 · {{ timelineDate(preview.startMs) }}</text>
+      <WikiLink v-for="friend in preview.next" :key="friend.npcId" class="timeline-birthday-name" :href="'/neighbors/' + friend.npcId + '/'">{{ friend.name }} ›</WikiLink>
+      <text class="timeline-birthday-status">还有 {{ preview.days }} 天</text>
+    </view>
     <view class="timeline-board timeline-board-full">
       <view class="timeline-axis-row timeline-axis-full">
         <view class="timeline-track-col">

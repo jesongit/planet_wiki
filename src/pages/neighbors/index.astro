@@ -8,6 +8,9 @@ import { neighborEncounters } from "@/lib/neighbor-encounters";
 import { buildFilterRows } from "@/lib/filter-options";
 import { load, asset, avatar } from "@/lib/wiki";
 
+import { neighborLetters } from '@/components/field/guide-content';
+
+const mail = neighborLetters();
 const neighbors = load("neighbors").toSorted((a, b) =>
   Number(b.prefs.like.length > 0) - Number(a.prefs.like.length > 0) || a.npcId - b.npcId,
 ).map((neighbor) => ({ ...neighbor, encounterArea: neighborEncounters[neighbor.npcId]?.area ?? "其他" }));
@@ -21,11 +24,18 @@ const rows = buildFilterRows("neighbors", neighbors.map(({ encounterArea }) => (
 >
   <FilterBarSkeleton kind="neighbors" count={neighbors.length} rows={rows} />
 
-  <div class="grid grid-3">
+  <div class="grid grid-3" id="neighbor-list">
     {neighbors.map((n) => {
       const av = asset(n.avatar || avatar(n.npcId));
       return (
         <article class="card card-hover neighbor-card" data-name={n.name} data-id={n.npcId} data-encounter-area={n.encounterArea}>
+          {(mail.get(n.npcId)?.length ?? 0) > 0 && (
+            <a class="letter-link tag tag-link" href={`/neighbors/${n.npcId}/#letters`} aria-label={`查看${n.name}的来信`}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="3" /><path d="m3 6 9 7 9-7" />
+              </svg>
+            </a>
+          )}
           <a class="neighbor-card-head" href={"/neighbors/" + n.npcId + "/"}>
             <span class="neighbor-avatar-frame">
               {av ? (

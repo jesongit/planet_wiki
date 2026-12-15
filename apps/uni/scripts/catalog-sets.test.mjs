@@ -55,8 +55,10 @@ async function setup(t, { weixin = true, kind = 'furniture', setId, index } = {}
     },
     '../shared/journal': { isCollected(_, id) { hooks.checks++; return marked.has(id); } },
   }).default;
-  const vm = scope.run(() => page.setup({ kind, setId }, { expose() {} }));
+  const events = [];
+  const vm = scope.run(() => page.setup({ kind, setId }, { expose() {}, emit: (...args) => events.push(args) }));
   await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(events, setId === undefined ? [] : [['resolved', sets.find(set => set.id === setId)]]);
   return { vm, calls, hooks, marked };
 }
 

@@ -4,10 +4,10 @@
 import { placeholders, searchOnlyKinds } from "@/lib/filter-config";
 import type { FilterRowData } from "@/lib/filter-options";
 import { catalogPageNumbers, catalogPageSize } from "@/lib/catalog-page";
+import { catalogRewards, guideContent } from "@/components/field/guide-content";
 
 interface Props {
   kind: string;
-  now?: boolean;
   rows?: FilterRowData[];
   /** 卡片总数，用于预渲染计数徽章，避免 JS 填充时闪烁 */
   count?: number;
@@ -26,9 +26,11 @@ interface Props {
   clientPager?: number;
   unpaginated?: boolean;
 }
-const { kind, now = false, rows = [], count, catalogFullHref, catalogPage, catalogItemIds, catalogItemNames, catalogLookupIds, catalogItemAliases, catalogShelfTabs, clientPager, unpaginated } = Astro.props;
+const { kind, rows = [], count, catalogFullHref, catalogPage, catalogItemIds, catalogItemNames, catalogLookupIds, catalogItemAliases, catalogShelfTabs, clientPager, unpaginated } = Astro.props;
 const clientPagerPages = clientPager && clientPager > catalogPageSize ? Math.ceil(clientPager / catalogPageSize) : 0;
 const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerPages) : [];
+const rewards = catalogRewards(kind);
+const uses = kind === 'gathering' ? guideContent('uses') : undefined;
 ---
 
 <div
@@ -51,7 +53,6 @@ const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerP
       <button class="btn btn-primary btn-sm search-submit" type="submit">搜索</button>
     </form>
     {!searchOnlyKinds.has(kind) && <div class="filter-quick-tools">
-      {now && <button class="filter-now-btn" type="button" title="当前时段出没且未标记" aria-pressed="false">⚡ 此刻可抓</button>}
       <slot name="quick-tools" />
       <button class="filter-collapse-btn" type="button" aria-expanded="true">收起筛选 ▴</button>
       <button class="filter-reset-btn" type="button" hidden>重置筛选</button>
@@ -115,3 +116,28 @@ const clientPagerNumbers = clientPagerPages ? catalogPageNumbers(1, clientPagerP
     <slot name="pagination" />
   )}
 </div>
+{uses && (
+  <details id="item-uses" class="toolbar">
+    <summary>物品用途示例</summary>
+    <p>{uses.note} 启用脚本后可在卡片上点问号查询其他物品。</p>
+    {uses.cards.map(card => (
+      <details>
+        <summary>{card.title}</summary>
+        <ul>{card.lines.map(line => <li>{line}</li>)}</ul>
+      </details>
+    ))}
+    {uses.links.map(([name, href]) => <a class="filter-quick-link" href={href}>{name}</a>)}
+  </details>
+)}
+{rewards.length > 0 && (
+  <details id="catalog-rewards" class="toolbar">
+    <summary>图鉴奖励</summary>
+    <p>仅列已核实的奖励档位。启用脚本后可对照手账标记进度，实际收集度和领奖状态以游戏为准。</p>
+    {rewards.map(card => (
+      <section>
+        <h3>{card.title}</h3>
+        <ul>{card.lines.map(line => <li>{line}</li>)}</ul>
+      </section>
+    ))}
+  </details>
+)}

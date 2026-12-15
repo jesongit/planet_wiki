@@ -13,14 +13,14 @@ const desktopNavigation = navigation.filter(({ label }) => label !== CODEX_NAV_L
       {label}
     </a>
   ) : (
-    <details class="nav-drop-wrap" data-active={isActive ? "true" : undefined}>
+    <details class="nav-drop-wrap" name="desktop-navigation" data-label={label} data-active={isActive ? "true" : undefined}>
       <summary class:list={["nav-drop-trigger", { active: isActive }]}>
         {label} <span class="nav-caret" aria-hidden="true">▾</span>
       </summary>
-      <div class="nav-drop-menu">
+      <div class="nav-drop-menu drawer-nav-grid">
         {links.map(([name, href]) => (
           <a
-            class:list={["nav-drop-item", { active: isNavLinkCurrent(href, activeNav) }]}
+            class:list={["nav-drop-item", "drawer-nav-chip", { active: isNavLinkCurrent(href, activeNav) }]}
             href={href}
             aria-current={isNavLinkCurrent(href, activeNav) ? "page" : undefined}
           >
@@ -31,3 +31,9 @@ const desktopNavigation = navigation.filter(({ label }) => label !== CODEX_NAV_L
     </details>
   );
 })}
+
+<script>
+  import { bindDesktopMenus } from './nav-disclosure';
+  const nav = document.querySelector<HTMLElement>('.main-nav');
+  if (nav) bindDesktopMenus(nav);
+</script>

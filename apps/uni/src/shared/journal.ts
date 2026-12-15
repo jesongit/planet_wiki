@@ -322,6 +322,17 @@ export function creatureLevel(id: string | number) {
   return ordinary === 3 && state.radiantCreatures[id] === 4 ? 4 : ordinary;
 }
 
+// 从单个收藏开关取消时，原子清除普通星级和独立保存的焕彩记录。
+export function clearCreatureStar(id: string | number) {
+  const collected = toRaw(state.collected);
+  const creatureStars = { ...toRaw(state.creatureStars) };
+  const radiantCreatures = { ...toRaw(state.radiantCreatures) };
+  delete creatureStars[id];
+  delete radiantCreatures[id];
+  commitJournal({ creatureStars, radiantCreatures,
+    collected: { ...collected, creatures: (collected.creatures ?? []).filter(key => key !== String(id)) } });
+}
+
 export function toggleCreatureStar(id: string | number, level: CreatureStar) {
   if (level !== 4 && !state.radiantCreatures[id]) return toggleEntryStar("creatures", "creatureStars", id, level);
   const radiantCreatures = { ...toRaw(state.radiantCreatures) };

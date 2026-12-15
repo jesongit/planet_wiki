@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { pngRenames, publishedDataFiles, rewritePngUrls, sourceOnlyFiles } from "./pages-assets.mjs";
 
+import { fieldGuides } from '../src/lib/field-guides.ts';
 import { compactCreatures, compactNeighbors } from './detail-projections.mjs';
 import { buildRecipeIndex } from '../apps/uni/src/shared/recipe-index.ts';
 import { buildCookingCalculator } from "../apps/uni/src/shared/cooking-calculator.ts";
@@ -43,7 +44,7 @@ const { load } = await import("../src/lib/wiki.ts");
 hooks.deregister();
 export { readCreatures, marketCatalog };
 
-function emitVersioned(model) {
+function emitVersioned(model, inputs) {
   const { furniture, appearance, ...datasets } = model;
   const { name, subtitle, chapters } = datasets.world.season;
   datasets.home = { ...datasets.home, season: {
@@ -55,8 +56,8 @@ function emitVersioned(model) {
     weather, season, creatureDisplayNumber, inHomepageCodex, codexStarScores }) => ({
     id, name, en, cat, icon, desc, region, habitat, time, weather, season, creatureDisplayNumber, inHomepageCodex, codexStarScores,
   }));
-  datasets.neighborsIndex = datasets.neighbors.map(({ npcId, name, en, avatar, birthday, encounterArea, encounterIsland, prefs }) =>
-    ({ npcId, name, en, avatar, birthday, encounterArea, encounterIsland, prefs }));
+  datasets.neighborsIndex = datasets.neighbors.map(({ npcId, name, en, avatar, birthday, encounterArea, encounterIsland, prefs, giftSource, letterCount }) =>
+    ({ npcId, name, en, avatar, birthday, encounterArea, encounterIsland, prefs, giftSource, letterCount }));
   datasets.cookingCalculator = buildCookingCalculator(datasets.cooking, datasets.cookingValue);
   const files = {};
   const contents = new Map();
@@ -64,6 +65,19 @@ function emitVersioned(model) {
     contents.set(name, JSON.stringify(value));
     return name;
   };
+  for (const { slug, key } of fieldGuides) {
+    const filename = `field/${slug}.json`;
+    const guide = JSON.parse(inputs.get(filename));
+    files[key] = emit(filename, guide);
+    if (slug === 'season') {
+      const { calendar, creatures, leaving } = guide;
+      const regular = new Set(creatures.filter(row => !row.s1).map(row => row.id));
+      datasets.home.seasonPreview = {
+        calendar, leaving: Object.fromEntries(Object.entries(leaving).map(([season, ids]) =>
+          [season, ids.filter(id => regular.has(id))])),
+      };
+    }
+  }
   for (const [key, data] of Object.entries(datasets)) {
     const filename = `${({ cultivation: "gardening/cultivation", cookingValue: "guides/cooking-value", decoration: "guides/decoration" })[key] ?? key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase())}.json`;
     files[key] = emit(filename, data);
@@ -118,15 +132,22 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versio
     .map(({ parentPath, name }) => join(parentPath, name)).sort();
   const inputs = new Map(inputFiles.map(path => [relative(source, path).split(sep).join("/"), readFileSync(path)]));
   const model = buildVersionedModel(JSON.parse(inputs.get("starsea-map.json")));
-  const { files, contents } = emitVersioned(model);
+  const { files, contents } = emitVersioned(model, inputs);
   // Reconstruct previously published hashes only for the offline mini-program build.
   const priorContents = onVersion ? new Map(contents) : undefined;
+  const { pools } = JSON.parse(inputs.get('field/voyage.json'));
   for (const kind of ['furniture', 'appearance']) {
+    const exchange = new Map();
+    for (const pool of pools.filter(pool => pool.kind === kind)) {
+      if (exchange.has(pool.setId)) throw new Error(`重复的套装兑换池 ${kind}/${pool.setId}`);
+      exchange.set(pool.setId, pool.poolId);
+    }
     const name = files[kind + 'Sets'];
     const sets = JSON.parse(contents.get(name));
     contents.set(name, JSON.stringify(sets.map(({ id, name, en, icon, iconBig, desc, source,
       frames, outsideCount, decorQualityRank, members }) => ({
       id, name, en, icon, iconBig, desc, source, frames, outsideCount, decorQualityRank,
+      exchangePoolId: exchange.get(id),
       members: members.map(({ id, name, en, icon, source }) => ({ id, name, en, icon, source })),
     }))));
   }

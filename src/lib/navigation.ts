@@ -22,8 +22,11 @@ export const sections = [
   ["星海奇季", "/world/"],
   ["络米购物", "/loomix-shopping/"],
   ["种植培育", "/gardening/cultivation/"],
+  ["玩法指南", "/guides/"],
   ["梗力查询", "/guides/appraisal/"],
   ["家装设计", "/guides/decoration/"],
+  ["露卡树成长", "/guides/luca/"],
+  ["记录员登记奖励", "/guides/recorder/"],
   ["格连商店", "/shop/"],
   ["创想卡", "/design-cards/"],
   ["街市商店", "/bazaar-shop/"],
@@ -58,15 +61,15 @@ export const navigation = [
   { label: "友邻", links: linksFor("/neighbors/") },
   {
     label: "攻略",
-    links: [...linksFor("/starsea-travel/"), ...linksFor("/gardening/cultivation/", "/guides/decoration/", "/guides/appraisal/")],
+    links: [...linksFor("/guides/", "/starsea-travel/"), ...linksFor("/gardening/cultivation/", "/guides/decoration/", "/guides/appraisal/")],
   },
   {
     label: "图鉴",
     links: [...linksFor("/loomix-shopping/", "/shop/", "/design-cards/", "/bazaar-shop/", "/actions/"), ...supplementalLinks],
   },
   {
-    label: "更多",
-    links: linksFor("/gardening/chains/", "/world/", "/furniture/sets/", "/appearance/sets/"),
+    label: "快捷菜单",
+    links: linksFor("/gardening/chains/", "/world/", "/furniture/sets/", "/appearance/sets/", "/guides/luca/", "/guides/recorder/"),
   },
 ];
 
@@ -79,7 +82,7 @@ export const homeNavigation = [
   { label: "交易市场", tone: "yellow", icon: "standalone/58952.png", links: marketLinks },
   { label: "种植烹饪", tone: "green", icon: "standalone/22263.png", links: linksFor("/gardening/chains/", "/gardening/cultivation/") },
   { label: "家园搭配", tone: "purple", icon: "standalone/19788.png", links: linksFor("/furniture/sets/", "/appearance/sets/", "/guides/decoration/") },
-  { label: "星海探索", tone: "blue", icon: "official/mascot-smile.png", links: linksFor("/neighbors/", "/starsea-travel/", "/world/") },
+  { label: "探索成长", tone: "blue", icon: "official/mascot-smile.png", links: linksFor("/neighbors/", "/starsea-travel/", "/world/", "/guides/luca/", "/guides/recorder/") },
 ];
 
 // 桌面保留市场入口，抽屉直接进入各个页签。

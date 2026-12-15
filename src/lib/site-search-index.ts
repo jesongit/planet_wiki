@@ -1,3 +1,4 @@
+import { fieldGuides } from './field-guides';
 import { catalogSearchHref } from "./catalog-search";
 import { neighborGiftTags } from "./neighbor-gift-tags";
 import { neighborEncounters } from "./neighbor-encounters";
@@ -30,6 +31,10 @@ export function buildSiteSearchIndex(): SiteSearchIndex {
       groups.set(group, groupIndex);
     }
     rows.push([groupIndex, name, href, words(data).toLowerCase(), ids.join(" ")]);
+  }
+  add('攻略', '玩法指南', '/guides/', '玩法指南');
+  for (const { slug, title, entryHref, group, summary, aliases } of fieldGuides) {
+    if (slug !== 'codes') add('攻略', title, entryHref, [title, group, summary, aliases]);
   }
   for (const { kind, title } of supplementalCatalogs) {
     for (const entry of load(kind)) {

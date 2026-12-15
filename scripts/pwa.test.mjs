@@ -42,6 +42,15 @@ test('PWA 版本匹配最终缩略图清单、首页和所有代码分片', () =
   assert.ok(manifest.thumbnails);
   assert.ok(config.data.every(path => path.startsWith(`${manifest.basePath}/`)));
   assert.ok(!config.data.includes(`${manifest.basePath}/${manifest.files.consignmentCatalog}`));
+  const guides = config.data.filter(path => path.startsWith(`${manifest.basePath}/field/`));
+  assert.equal(guides.length, 13);
+  for (const path of guides) {
+    const href = `/guides/${path.split('/').pop().slice(0, -5)}/`;
+    assert.ok(!config.hashes[path]);
+    const redirect = ['/guides/season/', '/guides/uses/', '/guides/friends/'].includes(href);
+    assert.deepEqual(Array.from(config.dependencies[config.routes[href]]).filter(url => url.includes('/field/')), redirect ? [] : [path], href);
+    assert.ok(!config.dependencies[config.routes['/guides/']].includes(path));
+  }
   const icons = JSON.parse(read('/app.webmanifest')).icons;
   assert.deepEqual(icons.map(icon => icon.sizes), ['192x192', '512x512']);
   const apple = read('/index.html').toString().match(/rel="apple-touch-icon" href="([^"]+)"/)?.[1];
@@ -144,6 +153,26 @@ test('只预缓存首页，访问或首次直达图鉴后才能离线重开，�
     assert.equal(saved.has(page), false);
     offline = true;
     assert.equal((await navigate(route)).status, 503);
+  }
+  // 旧分享只加载跳转壳。首次查看目标图鉴及其工具后，断网仍能重放完整访问链。
+  for (const [key, from, target] of [
+    ['season', '/guides/season/?missing=1', '/creatures/?season=current&missing=1'],
+    ['uses', '/guides/uses/?id=30104', '/gathering/?tool=uses&id=30104'],
+    ['friends', '/guides/friends/?id=1005&q=背包满了', '/neighbors/1005/?q=背包满了#letters'],
+  ]) {
+    offline = false;
+    const tool = config.data.find(path => path.endsWith(`/field/${key}.json`));
+    assert.ok(tool && !saved.has(tool), key);
+    for (const href of [from, target]) {
+      const files = config.dependencies[config.routes[pathOf(href)]];
+      assert.ok(files.some(file => file.includes('/pages-')), href);
+      assert.ok(!files.includes(tool), href);
+      for (const file of files) await request(file);
+    }
+    await request(tool);
+    offline = true;
+    for (const href of [from, target]) assert.equal((await navigate(href)).status, 200, href);
+    assert.equal((await request(tool)).status, 200, tool);
   }
   assert.equal(updates, 0);
   await lifecycle('message', 'apply-update');

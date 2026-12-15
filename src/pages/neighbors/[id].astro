@@ -8,14 +8,17 @@ import { giftPreferences } from "@/lib/neighbor-gifts";
 import { neighborEncounters } from "@/lib/neighbor-encounters";
 import { starseaIslandHref } from "@/lib/starsea-travel";
 
+import { neighborLetters } from '@/components/field/guide-content';
+
 export function getStaticPaths() {
+  const mail = neighborLetters();
   return load("neighbors").map((neighbor) => ({
     params: { id: String(neighbor.npcId) },
-    props: { neighbor },
+    props: { neighbor, letters: mail.get(neighbor.npcId) ?? [] },
   }));
 }
 
-const { neighbor: n } = Astro.props;
+const { neighbor: n, letters } = Astro.props;
 const av = avatar(n.npcId);
 const encounter = neighborEncounters[n.npcId];
 const encounterIsland = encounter?.islandId ? load("world").islands.find(({ id }) => id === encounter.islandId) : undefined;
@@ -68,6 +71,7 @@ const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
           <span class="tag tag-blue">家装委托 {n.decor.length} 项</span>
           <span class="tag tag-purple">友邻故事 {n.stories.length} 篇</span>
           <span class="tag tag-green">经典台词 {n.quotes.length} 句</span>
+          {letters.length > 0 && <a class="tag tag-link" href="#letters">来信 {letters.length} 封</a>}
         </div>
         {n.quotes.length > 0 && (
           <div class="neighbor-quotes-strip">
@@ -242,6 +246,20 @@ const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
       </section>
     )}
 
+    {letters.length > 0 && (
+      <section class="detail-section" id="letters">
+        <h3>{n.name}的来信（{letters.length}）</h3>
+        <div class="accordion">
+          {letters.map(letter => (
+            <details class="accordion-item">
+              <summary class="accordion-head"><span>{letter.label}</span><span class="accordion-caret">▾</span></summary>
+              <div class="accordion-body"><p class="wiki-prose" style="white-space: pre-line">{letter.body}</p></div>
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+
     <!-- 友邻故事 -->
     <section class="detail-section">
       <h3>友邻故事与插画（{n.stories.length}）</h3>
@@ -274,8 +292,3 @@ const ratings = [...(n.clientDetails?.decor_rating ?? [])].sort((a, b) =>
     </section>
   </article>
 </BaseLayout>
-
-<style>
-  .reward-groups { align-items: start; }
-  .reward-list { display: grid; gap: 1rem; list-style: none; padding: 0; }
-</style>

@@ -6,6 +6,7 @@ import { catalogPageHref, catalogPageSize, type CatalogPage } from "../../../../
 import { itemQuality } from "../../../../src/lib/catalog-quality";
 import { pillDimensions } from "../../../../src/lib/filter-config";
 import CatalogFilters from "./CatalogFilters.vue";
+import CatalogRewards from "./CatalogRewards.vue";
 import WikiIcon from "./WikiIcon.vue";
 import CatalogCard from "./CatalogCard.vue";
 import CatalogItemSummary from "./CatalogItemSummary.vue";
@@ -46,10 +47,6 @@ const selection = ref<Record<string, string>>(Object.fromEntries([...facetKeys, 
   .map(key => [key, options[`filter-${key}`] ?? legacy[key] ?? ""]).filter(([, value]) => value)));
 
 const cards = computed(() => items.value?.map(catalogFacets) ?? []);
-const scoped = computed(() => items.value?.filter(item => item.inHomepageCodex) ?? []);
-const progress = computed(() => ({
-  done: scoped.value.filter(item => isCollected(kind, item.id)).length, total: scoped.value.length,
-}));
 const matching = computed(() => {
   const terms = searchTerms(keyword.value);
   const activeFacets = facetKeys.filter(key => selection.value[key]);
@@ -120,12 +117,12 @@ load();
           <WikiLink v-else class="filter-quick-link catalog-mobile" :href="setsHref">{{ title }}套装 →</WikiLink>
           <WikiLink v-if="!mobile && currentPage === 'all'" class="filter-quick-link" :href="pageHref(1)">返回分页</WikiLink>
         </template>
-        <template #extra>
-          <WikiLink v-if="kind === 'furniture'" class="filter-quick-link" :href="setsHref">家具套装 →</WikiLink>
-          <text v-if="items" class="wiki-muted">拾光收藏 {{ progress.done }} / {{ progress.total }}</text>
+        <template v-if="kind === 'furniture'" #extra>
+          <WikiLink class="filter-quick-link" :href="setsHref">家具套装 →</WikiLink>
         </template>
         <WikiPager v-if="!mobile && currentPage !== 'all'" :page="currentPage" :pages="pageCount" :total="matching.length" :href="pageHref" top />
       </CatalogFilters>
+      <CatalogRewards :kind="kind" />
       <view v-if="failed" class="wiki-row"><text>{{ failed }}</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
       <text v-else-if="!items" class="wiki-muted">正在读取图鉴…</text>
       <template v-else>

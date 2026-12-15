@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import { announcement } from '../../../../src/lib/announcement';
 import { asset } from '../shared/assets';
 import WikiIcon from './WikiIcon.vue';
@@ -9,7 +8,7 @@ import WikiDialog from './WikiDialog.vue';
 import CommunityLink from './CommunityLink.vue';
 
 defineProps<{ version: string; obscured?: boolean }>();
-const open = ref(false);
+const open = defineModel<boolean>({ required: true });
 const toTop = () => uni.pageScrollTo({ scrollTop: 0, duration: 250 });
 </script>
 
@@ -38,8 +37,8 @@ const toTop = () => uni.pageScrollTo({ scrollTop: 0, duration: 250 });
       </div>
     </div>
   </WikiDialog>
-  <div v-if="!open && !obscured" class="float-actions" aria-label="页面工具">
-    <WikiButton class="icon-btn float-btn" data-float-announce title="查看公告" aria-label="查看公告" aria-haspopup="dialog" aria-controls="announceDialog" @click="open = true"><WikiIcon name="bell" /></WikiButton>
-    <WikiButton class="icon-btn float-btn" title="回到顶部" aria-label="回到顶部" @click="toTop"><WikiIcon name="up" /></WikiButton>
+  <div class="float-actions page-tools" :class="{ 'tools-obscured': open || obscured }" aria-label="页面工具">
+    <WikiButton class="icon-btn float-btn float-announce" data-float-announce title="查看公告" aria-label="查看公告" aria-haspopup="dialog" aria-controls="announceDialog" @click="open = true"><WikiIcon name="bell" /></WikiButton>
+    <WikiButton class="icon-btn float-btn float-top" title="回到顶部" aria-label="回到顶部" @click="toTop"><WikiIcon name="up" /><text class="float-top-label">回到顶部</text></WikiButton>
   </div>
 </template>

@@ -27,6 +27,33 @@ function previousHash({ manifest, inputs, priorContents }, revision) {
   return digest.digest('hex').slice(0, 10);
 }
 
+// 仅为已复核的线上详情生成差量。基底中任一原字段变化，便停止生成兼容补丁。
+export function creaturePatch(body) {
+  const rows = JSON.parse(body);
+  const base = rows.map(({ fishPrice, hasUses, hasAppraisal, ...rest }) => rest);
+  const baseHash = createHash('sha256').update(JSON.stringify(base)).digest('hex');
+  if (baseHash !== 'fbc61510639ec4d3b76fc9c549aecd7264cc3b00df19ed1edb5460a15f3c4e8f') return;
+  const delta = rows.map(({ id, fishPrice, hasUses, hasAppraisal }) => [id, fishPrice, Number(hasUses) + (hasAppraisal ? 2 : 0)]);
+  return { baseHash, delta: deflateRawSync(JSON.stringify(delta), { level: 9 }).toString('base64') };
+}
+
+// 来信在友邻弹窗内打开，旧专题页只负责转跳。分包之间不互相加载数据。
+const inline = new Set(['fieldCooking', 'fieldHomes', 'fieldHair', 'fieldUses', 'fieldSeason', 'fieldRecorder']);
+const encode = text => deflateRawSync(text, { level: 9 }).toString('base64');
+export function splitFieldStarter({ files }, contents) {
+  const main = {}, field = {}, neighbors = {};
+  const seen = new Set();
+  for (const [key, name] of Object.entries(files)) {
+    if (typeof name !== 'string' || !name.startsWith('field/')) continue;
+    if (seen.has(name)) throw new Error(`重复内置专题 ${name}`);
+    seen.add(name);
+    const target = key === 'fieldFriends' ? neighbors : inline.has(key) ? main : field;
+    target[name] = encode(contents.get(name));
+  }
+  if (!neighbors['field/friends.json']) throw new Error('缺少友邻来信专题');
+  return { main, field, neighbors };
+}
+
 export async function buildStarter() {
   const dir = fileURLToPath(new URL('../dist/starter/', import.meta.url));
   mkdirSync(dir, { recursive: true });
@@ -35,8 +62,8 @@ export async function buildStarter() {
   await buildWikiData(join(dir, 'data'), 0, { versionOnly: true, onVersion(source) {
     const { manifest, contents } = source;
     const compatible = [0, 1, 2].map(revision => previousHash(source, revision));
-    const encode = text => deflateRawSync(text, { level: 9 }).toString('base64');
-    const compressed = { 'market/catalog.json': encode(market) };
+    const { main, field, neighbors } = splitFieldStarter(manifest, contents);
+    const compressed = { 'market/catalog.json': encode(market), ...main };
     const keys = ['furnitureSets', 'appearanceSets', 'cookingIndex', 'starseaTravel', 'cultivation', 'consignmentCatalog', 'home', 'cookingValue', 'creaturesIndex', 'neighborsIndex', 'shop', 'gardening',
       'furnitureIndex', 'appearanceIndex', 'loomix-shopping', 'achievements', 'actions', 'bazaar-shop',
       'gift-boxes', 'design-cards', 'planet-decorations', 'avatars', 'titles', 'building-blueprints', 'ground-designs'];
@@ -44,9 +71,11 @@ export async function buildStarter() {
       const file = manifest.files[key];
       compressed[file] = encode(contents.get(file));
     }
-    const text = JSON.stringify({ manifest, compatible, compressed });
+    writeFileSync(join(dir, 'field.json'), JSON.stringify(field));
+    writeFileSync(join(dir, 'neighbors.json'), JSON.stringify(neighbors));
+    const text = JSON.stringify({ manifest, compatible, compressed, creaturePatch: creaturePatch(contents.get(manifest.files.creatures)) });
     writeFileSync(output, text);
-    console.log(`内置 ${keys.length} 份图鉴数据，${Buffer.byteLength(text)} 字节，兼容 ${compatible.join(' / ')}`);
+    console.log(`主包内置 ${keys.length} 份图鉴及 ${inline.size} 份专题，${Buffer.byteLength(text)} 字节，专题分包 ${Object.keys(field).length} 份、友邻分包 ${Object.keys(neighbors).length} 份，兼容 ${compatible.join(' / ')}`);
   } });
   return output;
 }

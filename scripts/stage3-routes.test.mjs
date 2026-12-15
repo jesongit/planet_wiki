@@ -4,6 +4,33 @@ import test from "node:test";
 import { legacyOrigin, resolveLegacyPath, stage3Routes, splitHref, toLegacyUrl } from "../apps/uni/src/shared/routes.ts";
 import { wateringRows } from "../apps/uni/src/shared/gardening.ts";
 
+import { fieldGuides, fieldGroups } from '../src/lib/field-guides.ts';
+
+test('目录工具直达内嵌页，13 个旧专题链接仍可独立往返', () => {
+  const tools = {
+    season: ['/creatures/?season=current', '/pages/creatures/index?season=current'],
+    uses: ['/gathering/?tool=uses', '/pages/gathering/index?tool=uses'],
+    friends: ['/neighbors/', '/pages/neighbors/index'],
+    cooking: ['/cooking/?tool=cooking', '/pages/cooking/index?tool=cooking'],
+    hair: ['/gardening/flowers/?tool=hair', '/pages/gardening/flowers?tool=hair'],
+    homes: ['/guides/decoration/?tool=homes', '/pages/guides/decoration?tool=homes'],
+  };
+  assert.equal(fieldGuides.length, 13);
+  const listed = fieldGroups.flatMap(group => group.guides.map(g => g.slug)).sort();
+  assert.equal(listed.length, 8);
+  assert.deepEqual(listed, fieldGuides.map(g => g.slug).filter(slug => !['season', 'uses', 'friends', 'luca', 'recorder'].includes(slug)).sort());
+  for (const { slug, href, entryHref } of fieldGuides) {
+    const legacy = `/pages/field/${slug}`;
+    assert.equal(href, `/guides/${slug}/`);
+    assert.equal(resolveLegacyPath(href), legacy);
+    assert.equal(toLegacyUrl(legacy), href);
+    const [web, uni] = tools[slug] ?? [href, legacy];
+    assert.equal(entryHref, web);
+    assert.equal(resolveLegacyPath(web), uni);
+    assert.equal(toLegacyUrl(uni), web);
+  }
+});
+
 const root = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 const pathname = file => "/" + file.replace(/(^|\/)index\.html$/, "$1");
@@ -14,7 +41,7 @@ const rendered = "apps/uni/dist/static-astro/";
 
 test('网页并行加载当前页脚本和数据，静态图片仅在禁用脚本时出现', async () => {
   const manifest = JSON.parse(await read('dist-h5/data/manifest.json'));
-  for (const [path, ...keys] of [['', 'home'], ['appearance/sets/', 'appearanceSets'], ['furniture/', 'furnitureIndex'],
+  for (const [path, ...keys] of [['', 'home'], ['guides/'], ['guides/season/'], ['guides/uses/'], ['guides/friends/'], ['appearance/sets/', 'appearanceSets'], ['furniture/', 'furnitureIndex'],
     ['creatures/', 'creaturesIndex'], ['cooking/', 'cookingIndex', 'cookingValue'], ['gardening/cultivation/'], ['mutual/']]) {
     const html = await read(`dist-h5/${path}index.html`);
     const [head, body] = html.split('<body>');
@@ -67,7 +94,7 @@ test("H5 保留静态渲染生成的全部 HTML 路径", async () => {
 
 test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async () => {
   const samples = [
-    ["index.html", "更多导航"], ["creatures/41001/index.html", "三色锦鲤"],
+    ["index.html", "快捷菜单"], ["creatures/41001/index.html", "三色锦鲤"],
     ["cooking/index.html", "和煦花果茶"], ["neighbors/1005/index.html", "幻雪"],
     ["furniture/sets/3/index.html", "麦田拾穗"], ["appearance/sets/401/index.html", "越桃花开"],
     ["guides/decoration/index.html", "小栖地"],
@@ -101,7 +128,8 @@ test("旧烹饪页只保留 Web 永久跳转，不生成独立页面", async () 
   for (const url of ["/guides/cooking-value", "/guides/cooking-value/"]) {
     assert.deepEqual(redirects.find(([from]) => from === url), [url, "/cooking/", "301"]);
   }
-  const { pages } = JSON.parse(await read("dist-mp-weixin/app.json"));
+  const app = JSON.parse(await read("dist-mp-weixin/app.json"));
+  const pages = [...app.pages, ...(app.subPackages ?? app.subpackages).flatMap(({ root, pages }) => pages.map(path => `${root}/${path}`))];
   assert.ok(pages.includes("pages/cooking/index"));
   assert.ok(!pages.includes("pages/guides/cooking-value"));
 });
@@ -124,7 +152,20 @@ test("菜肴图鉴内置收益排序，H5 和微信保留杂交路线筛选栏�
   const filters = await read("dist-mp-weixin/components/CatalogFilters.wxml");
   assert.match(filters, /<view class="[^"]*filter-search-row[^"]*"><search-field[^>]*\/><view wx:if="[^"]+" class="[^"]*filter-quick-tools[^"]*"><slot name="tools"\/>/);
   const tools = miniFlowers.match(/<catalog-filters\b[^>]*>([\s\S]*?)<\/catalog-filters>/)?.[1] ?? "";
-  assert.match(tools, /<wiki-link\b(?=[^>]*\bslot="tools")(?=[^>]*\bclass="filter-quick-link guide-quick-link(?: [^"]*)?")[^>]*>杂交路线<\/wiki-link>/);
+  const slots = [...tools.matchAll(/<view\b[^>]*\bslot="tools"[^>]*>([\s\S]*?)<\/view>/g)];
+  assert.equal(slots.length, 1);
+  const links = [...slots[0][1].matchAll(/<wiki-link\b[^>]*\sclass="([^"]+)"[^>]*>([^<]*)<\/wiki-link>/g)];
+  assert.deepEqual(links.map(link => link[2]), ['杂交路线']);
+  assert.match(links[0][1], /^filter-quick-link guide-quick-link(?: |$)/);
+  assert.match(slots[0][1], /<wiki-button\b(?=[^>]*\bclass="filter-quick-link(?: [^"]*)?")(?=[^>]*\bbind:?click=)[^>]*>染发花材\s*\{\{[^}]+\}\}<\/wiki-button>/);
+  assert.match(miniFlowers, /<guide-tools\b/);
+  const script = await read('dist-mp-weixin/pages/gardening/flowers.js');
+  assert.ok(script.includes('/gardening/cultivation/#flower-routes'));
+  assert.ok(!script.includes('/guides/hair/'));
+  const flowersSource = await read('apps/uni/src/pages/gardening/flowers.vue');
+  assert.match(flowersSource, /<WikiButton\b[^>]*:aria-expanded="!!toolOpen"[^>]*@click="toolOpen = !toolOpen"[^>]*>染发花材/);
+  assert.match(flowersSource, /<view v-if="toolOpen !== undefined" v-show="toolOpen">\s*<GuideTools kind="hair" embedded/);
+  assert.match(flowersSource, /if \(tool === "hair"\) toolOpen\.value = true/);
 });
 
 test("礼包图鉴只提供搜索，保留礼包内物品列表", async () => {
@@ -137,13 +178,52 @@ test("礼包图鉴只提供搜索，保留礼包内物品列表", async () => {
   assert.match(mini, /reward-selected/);
 });
 
+const catalogAliases = [
+  ['/guides/season/', '/creatures/', '?season=current', 'season-calendar'],
+  ['/guides/uses/', '/gathering/', '?tool=uses', 'item-uses'],
+  ['/guides/friends/', '/neighbors/', '', 'neighbor-list'],
+];
+
+test('旧换季、用途与来信页保留参数跳转，静态正文直达对应图鉴或档案，规范地址不含查询参数', async () => {
+  for (const [alias, catalog, query, anchor] of catalogAliases) {
+    for (const base of [rendered, 'dist-h5/']) {
+      const [oldPage, target] = await Promise.all([alias, catalog].map(path => read(base + path.slice(1) + 'index.html')));
+      const head = oldPage.match(/<head>[\s\S]*?<\/head>/)[0];
+      const canonical = /<link rel="canonical" href="([^"]+)"/;
+      const url = target.match(canonical)[1];
+      assert.equal(new URL(url).href, new URL(catalog, url).href, catalog);
+      assert.equal(head.match(canonical)[1], url, alias);
+      assert.match(head, /name="robots" content="noindex"/);
+      assert.doesNotMatch(head, /http-equiv="refresh"/i);
+      const main = oldPage.match(/<main\b[\s\S]*?<\/main>/)[0];
+      assert.ok(main.includes(`href="${catalog}${query}#${anchor}"`), alias);
+      assert.ok(target.includes(`id="${anchor}"`), catalog);
+    }
+  }
+});
+
+test('禁用脚本的来信入口与本人折叠信件逐页对应', async () => {
+  const { residents } = JSON.parse(await read('public/data/field/friends.json'));
+  const index = await read('dist-h5/neighbors/index.html');
+  const links = [...index.matchAll(/href="\/neighbors\/(\d+)\/#letters"/g)].map(m => Number(m[1]));
+  assert.deepEqual(links.sort(), residents.map(r => r.npcId).sort());
+  assert.doesNotMatch(await read('dist-h5/neighbors/1014/index.html'), /id="letters"/);
+  for (const { npcId, letters } of residents) {
+    const html = await read(`dist-h5/neighbors/${npcId}/index.html`);
+    const section = html.match(/<section\b[^>]*id="letters"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert.ok(section, String(npcId));
+    assert.equal(section.match(/<details\b/g)?.length, new Set(letters.map(l => JSON.stringify([l.title, l.body]))).size);
+    assert.doesNotMatch(section, /<details[^>]*\bopen\b/);
+  }
+});
+
 test("H5 站点地图继承 Astro 并排除 noindex 和规范地址别名", async () => {
   for (const file of ["sitemap-index.xml", "robots.txt", "_headers"]) {
     assert.equal(await read("dist-h5/" + file), await read(rendered + file));
   }
   const urls = value => [...value.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
   const omitted = ["/creatures/page/all/", "/shop/page/all/", "/furniture/page/all/", "/appearance/page/all/",
-    "/guides/cooking-value/", "/creatures/weather/", "/gardening/flowers/crossbreeding/", "/mutual/crops/", "/mutual/shop/", "/gathering/all/", "/404.html"];
+    ...catalogAliases.map(([alias]) => alias), "/guides/cooking-value/", "/creatures/weather/", "/gardening/flowers/crossbreeding/", "/mutual/crops/", "/mutual/shop/", "/gathering/all/", "/404.html"];
   const expected = urls(await read(rendered + "sitemap-0.xml")).filter(url => !omitted.includes(new URL(url).pathname));
   assert.deepEqual(urls(await read("dist-h5/sitemap-0.xml")), expected);
   for (const path of omitted.filter(path => path.includes("/page/"))) {
@@ -152,7 +232,8 @@ test("H5 站点地图继承 Astro 并排除 noindex 和规范地址别名", asyn
 });
 
 test("每个阶段 3 地址能进入已注册的 UniApp 页面并映射回旧网站", async () => {
-  const { pages } = JSON.parse((await read("apps/uni/src/pages.json")).replace(/^\uFEFF/, ""));
+  const config = JSON.parse((await read("apps/uni/src/pages.json")).replace(/^\uFEFF/, ""));
+  const pages = [...config.pages, ...config.subPackages.flatMap(({ root, pages }) => pages.map(({ path }) => ({ path: `${root}/${path}` })))];
   const registered = new Set(pages.map(({ path }) => "/" + path));
   assert.ok(stage3Routes.every(route => registered.has(route.uni)));
   for (const file of h5Files) {

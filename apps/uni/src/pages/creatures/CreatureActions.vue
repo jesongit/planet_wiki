@@ -29,6 +29,7 @@ function label(level: number) {
 
 <template>
   <view class="entry-actions" :class="{ 'is-inline': inline }">
+    <slot />
     <view class="creature-stars" :class="{ 'is-radiant': radiant }" role="group" :aria-label="radiant ? name + ' 已焕彩（4 星）' : `生物标记星级 · ${current ? `当前 ${current} 星` : '未标记'}`">
       <WikiButton v-for="level in CREATURE_STAR_LEVELS" :key="level" type="button" class="entry-icon-btn creature-star"
         :class="['star-' + level, { 'is-active': current >= level }]" :aria-pressed="current >= level" :title="label(level)" :aria-label="label(level)"

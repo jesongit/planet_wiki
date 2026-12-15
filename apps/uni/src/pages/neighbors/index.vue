@@ -12,13 +12,19 @@ import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
 import { catalogError, loadListData } from "../../shared/data";
-import type { Neighbor } from "../../shared/neighbors";
+import type { Neighbor as BaseNeighbor } from "../../shared/neighbors";
+import { senderId } from '../../shared/neighbor-letters';
+import { hasLetters, type Correspondent } from './letters';
+import NeighborLetters from './NeighborLetters.vue';
+type Neighbor = BaseNeighbor & Correspondent & { giftSource?: string };
 import { pageOptions } from "../../shared/routes";
 import { facetMatches } from "../../shared/filters";
 import { matchesTerms, searchTerms } from "../../shared/search";
 
 const neighbors = shallowRef<Neighbor[]>();
 const selection = ref<GiftSelection>();
+const letterId = ref(0);
+const sender = computed(() => neighbors.value?.find(person => person.npcId === letterId.value && hasLetters(person)));
 const failed = ref("");
 const keyword = ref("");
 const filters = ref<Record<string, string>>({});
@@ -39,7 +45,9 @@ function load() {
   }, reason => { failed.value = catalogError(reason, "友邻档案加载失败"); });
 }
 onLoad(options => {
-  keyword.value = pageOptions(options).q ?? "";
+  const params = pageOptions(options);
+  keyword.value = params.q ?? '';
+  letterId.value = senderId(params.letters);
   load();
 });
 
@@ -47,9 +55,12 @@ onLoad(options => {
 import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
 import { shareCard, shareTimeline } from "../../shared/weixin-share";
 
-const shareOptions = { path: "/pages/neighbors/index", title: "友邻档案" };
-onShareAppMessage(() => shareCard(shareOptions));
-onShareTimeline(() => shareTimeline(shareOptions));
+function shareOptions() {
+  const entry = sender.value;
+  return { path: '/pages/neighbors/index', title: entry ? entry.name + '的来信' : '友邻档案', query: { letters: entry?.npcId } };
+}
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
 // #endif
 </script>
 
@@ -61,7 +72,7 @@ onShareTimeline(() => shareTimeline(shareOptions));
     <text v-else-if="!neighbors" class="wiki-muted">正在读取友邻档案…</text>
     <view v-else class="grid grid-3 neighbors-grid">
       <article v-for="neighbor in rendered" :key="neighbor.npcId" class="card card-hover neighbor-card">
-        <WikiLink class="neighbor-card-head" :href="'/neighbors/' + neighbor.npcId + '/'">
+        <WikiLink class="neighbor-card-head" :class="{ 'has-letters': hasLetters(neighbor) }" :href="'/neighbors/' + neighbor.npcId + '/'">
           <view class="neighbor-avatar-frame">
             <WikiImage v-if="neighbor.avatar" loading="lazy" class="neighbor-portrait" :src="asset(neighbor.avatar)" alt="" mode="aspectFit" />
             <text v-else class="neighbor-avatar-fallback">{{ neighbor.name.slice(0, 1) }}</text>
@@ -74,9 +85,38 @@ onShareTimeline(() => shareTimeline(shareOptions));
             <view class="neighbor-sub-tags"><text class="tag tag-xs neighbor-area">邂逅区域 · {{ neighbor.encounterArea }}</text></view>
           </view>
         </WikiLink>
+        <WikiButton v-if="hasLetters(neighbor)" class="neighbor-letter-button" :title="'查看' + neighbor.name + '的来信'"
+          :aria-label="'查看' + neighbor.name + '的来信'" aria-haspopup="dialog" @click.stop="letterId = neighbor.npcId">
+          <view class="letter-envelope" aria-hidden="true"><view class="letter-seal" /></view>
+        </WikiButton>
         <NeighborGifts @select="selection = $event" :neighbor="neighbor" compact />
+        <text v-if="neighbor.giftSource" class="wiki-muted">{{ neighbor.giftSource }}</text>
       </article>
     </view>
     <GiftDialog v-if="selection" :selection="selection" @close="selection = undefined" />
+    <NeighborLetters v-if="sender" :key="sender.npcId" :person="sender" @close="letterId = 0" />
   </WikiShell>
 </template>
+
+<style scoped>
+.neighbor-card-head.has-letters { padding-right: 36px; }
+.neighbor-card .neighbor-letter-button {
+  position: absolute; top: 8px; right: 8px; margin: 0; padding: 0; width: 38px; height: 38px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 1px solid var(--line-soft); border-radius: 50%; background: var(--yellow-soft);
+}
+.neighbor-letter-button::after { border: none; }
+.neighbor-letter-button:hover, .neighbor-letter-button:focus-visible { border-color: var(--ink-2); }
+.letter-envelope {
+  position: relative; box-sizing: border-box; width: 22px; height: 16px; overflow: hidden;
+  border: 1.5px solid #86512b; border-radius: 4px; transform: rotate(-8deg);
+  background: linear-gradient(145deg, transparent 48%, #ca9557 49% 53%, transparent 54%),
+    linear-gradient(35deg, #ffe4ad 48%, #ca9557 49% 53%, #ffdf9b 54%);
+  box-shadow: 0 2px 0 rgba(110, 68, 23, .16);
+}
+.letter-envelope::before {
+  content: ''; position: absolute; width: 16px; height: 16px; top: -12px; left: 50%;
+  border: 1px solid #ad713e; border-radius: 2px; background: #fff8df; transform: translateX(-50%) rotate(45deg);
+}
+.letter-seal { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); width: 5px; height: 5px; border-radius: 50%; background: #c54335; box-shadow: 0 0 0 1px #ffecbe; }
+</style>

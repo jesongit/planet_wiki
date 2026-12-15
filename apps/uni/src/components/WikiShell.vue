@@ -15,6 +15,7 @@ import WikiImage from "./WikiImage.vue";
 import CommunityLink from "./CommunityLink.vue";
 import WikiIcon from "./WikiIcon.vue";
 import WikiLink from "./WikiLink.vue";
+import WikiButton from "./WikiButton.vue";
 import AnnouncementPanel from "./AnnouncementPanel.vue";
 
 type JournalSection = "progress" | "materials" | "backup";
@@ -24,6 +25,7 @@ const journal = ref<JournalSection>();
 const journalImportInput = ref<string>();
 const mobileNav = ref(false);
 const searchOpen = ref(false);
+const announcementOpen = ref(false);
 const selected = ref("");
 const logoFailed = ref(false);
 const metrics = ref<CollectionMetric[]>([]);
@@ -53,9 +55,21 @@ function closeJournal() {
   finishImport();
 }
 
+function toggleMenu(label: string) {
+  // #ifdef H5
+  if (menus) return menus.toggle(label);
+  // #endif
+  selected.value = selected.value === label ? '' : label;
+}
+function closeMenu() {
+  // #ifdef H5
+  menus?.close();
+  // #endif
+  selected.value = '';
+}
 function closeNav() {
   mobileNav.value = false;
-  selected.value = "";
+  closeMenu();
 }
 
 function openJournal(section: JournalSection) {
@@ -100,6 +114,8 @@ watch([sidebarVisible, journal], async ([visible, section]) => {
 }, { immediate: true });
 
 // #ifdef H5
+import { bindDesktopMenus } from '../../../../src/components/nav-disclosure';
+let menus: ReturnType<typeof bindDesktopMenus> | undefined;
 const owner = getCurrentInstance()?.proxy;
 const mobileWidth = matchMedia("(max-width: 900px)");
 function onDrawerResize(event: MediaQueryListEvent) {
@@ -109,23 +125,39 @@ function shortcuts(event: KeyboardEvent) {
   if (!owner?.$el?.getClientRects().length) return;
   if (!event.defaultPrevented && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
     event.preventDefault();
-    if (searchOpen.value || document.querySelector('dialog[data-panel="backup-confirm"][open], dialog[aria-busy="true"][open]')) return;
-    document.querySelector<HTMLDialogElement>("dialog[open]")?.close();
-    closeNav();
-    searchOpen.value = true;
+    openSearch();
   }
 }
 onMounted(() => {
+  const nav = owner?.$el?.querySelector('.main-nav');
+  if (nav) menus = bindDesktopMenus(nav, label => { selected.value = label; });
   window.addEventListener("keydown", shortcuts);
   mobileWidth.addEventListener("change", onDrawerResize);
 });
 onUnmounted(() => {
+  menus?.dispose();
   window.removeEventListener("keydown", shortcuts);
   mobileWidth.removeEventListener("change", onDrawerResize);
 });
 // #endif
 
-defineExpose({ openJournal });
+function openSearch() {
+  if (searchOpen.value) return;
+  // #ifdef H5
+  if (document.querySelector('dialog[data-panel="backup-confirm"][open], dialog[aria-busy="true"][open]')) return;
+  document.querySelector<HTMLDialogElement>("dialog[open]")?.close();
+  // #endif
+  closeNav();
+  searchOpen.value = true;
+}
+function closeSearch() {
+  // #ifdef H5
+  // 卸载弹窗前由浏览器把焦点还给触发按钮。
+  document.querySelector<HTMLDialogElement>('dialog[data-panel="search"][open]')?.close();
+  // #endif
+  searchOpen.value = false;
+}
+defineExpose({ openJournal, openSearch });
 const paperStyle = computed(() => {
   // #ifndef H5
   return { backgroundImage: `url(${asset(theme.value === 'night' ? 'official/paper-texture-1.svg' : 'official/paper-texture-0.svg')})` };
@@ -143,7 +175,7 @@ onMounted(() => watch(theme, value => {
 </script>
 
 <template>
-  <div class="wiki-shell" :data-theme="theme" :class="'theme-' + theme" :style="paperStyle" @click="selected = ''">
+  <div class="wiki-shell" :data-theme="theme" :class="'theme-' + theme" :style="paperStyle" @click="closeMenu">
     <header class="site-header">
       <view class="header-inner">
         <WikiLink class="brand" href="/" :aria-label="SITE_NAME + '首页'" menu @follow="closeNav">
@@ -157,13 +189,13 @@ onMounted(() => watch(theme, value => {
           <template v-for="group in desktopNavigation" :key="group.label">
             <WikiLink v-if="group.links.length === 1" :href="group.links[0][1]"
               :class="{ active: isNavGroupActive(group, active) }" menu @follow="closeNav">{{ group.label }}</WikiLink>
-            <view v-else class="nav-drop-wrap" :class="{ 'is-open': selected === group.label }" :data-active="isNavGroupActive(group, active)">
-              <button type="button" class="nav-drop-trigger" :class="{ active: isNavGroupActive(group, active) }"
-                :aria-expanded="selected === group.label" @click.stop="selected = selected === group.label ? '' : group.label">
+            <view v-else class="nav-drop-wrap" :class="{ 'is-open': selected === group.label }" :data-label="group.label" :data-active="isNavGroupActive(group, active)" @click.stop>
+              <WikiButton class="nav-drop-trigger" :class="{ active: isNavGroupActive(group, active) }"
+                :aria-expanded="selected === group.label" @click="toggleMenu(group.label)">
                 {{ group.label }} <text class="nav-caret" aria-hidden="true">▾</text>
-              </button>
-              <view class="nav-drop-menu">
-                <WikiLink v-for="[label, href] in group.links" :key="href" class="nav-drop-item" :href="href"
+              </WikiButton>
+              <view class="nav-drop-menu drawer-nav-grid">
+                <WikiLink v-for="[label, href] in group.links" :key="href" class="nav-drop-item drawer-nav-chip" :href="href"
                   :class="{ active: isNavLinkCurrent(href, active) }" :aria-current="isNavLinkCurrent(href, active) ? 'page' : undefined"
                   menu @follow="closeNav">{{ label }}</WikiLink>
               </view>
@@ -172,7 +204,7 @@ onMounted(() => watch(theme, value => {
         </nav>
 
         <view class="header-tools header-actions">
-          <button type="button" class="header-search-pill" aria-label="全局搜索" title="全局快搜 (Ctrl+K)" @click="searchOpen = true">
+          <button type="button" class="header-search-pill" aria-label="全局搜索" title="全局快搜 (Ctrl+K)" @click="openSearch">
             <WikiIcon name="search" /><text class="header-search-text">搜索图鉴</text>
             <kbd class="header-search-kbd">Ctrl K</kbd>
           </button>
@@ -182,13 +214,14 @@ onMounted(() => watch(theme, value => {
               <WikiIcon :name="tool.name" /><text v-if="tool.name === 'materials'" id="craftBagCount" class="badge-dot badge-gold" aria-hidden="true" :hidden="!craftCount">{{ craftCount }}</text>
             </button>
           </view>
+          <button type="button" class="icon-btn header-announce" title="查看公告" aria-label="查看公告" aria-haspopup="dialog" aria-controls="announceDialog" @click="announcementOpen = true"><WikiIcon name="bell" /></button>
           <CommunityLink class="icon-btn header-qq-btn" />
           <button id="themeToggle" type="button" class="icon-btn header-theme-toggle" data-action="theme" title="切换白昼谷地 / 星空夜航" aria-label="切换主题" @click="toggleTheme">
             <span class="theme-icon" id="themeIcon">{{ theme === "night" ? "☾" : "☀" }}</span>
           </button>
         </view>
-        <button type="button" class="icon-btn mobile-journal" aria-label="展开导航菜单" aria-haspopup="dialog"
-          aria-controls="mobile-drawer" :aria-expanded="mobileNav" @click.stop="mobileNav = !mobileNav">☰</button>
+        <WikiButton class="icon-btn mobile-journal" title="展开导航菜单" aria-label="展开导航菜单" aria-haspopup="dialog"
+          aria-controls="mobile-drawer" :aria-expanded="mobileNav" @click="mobileNav = !mobileNav">☰</WikiButton>
       </view>
     </header>
 
@@ -197,7 +230,7 @@ onMounted(() => watch(theme, value => {
         <view class="mobile-nav-brand">
           <WikiImage class="official-star-bullet" :src="asset('official/star-brown.png')" alt="" />
           <strong id="mobile-drawer-title">{{ SITE_NAME }}导航</strong>
-          <button type="button" class="icon-btn mobile-drawer-close" aria-label="关闭菜单" autofocus @click="closeNav">✕</button>
+          <WikiButton class="icon-btn mobile-drawer-close" title="关闭菜单" aria-label="关闭菜单" autofocus @click="closeNav">✕</WikiButton>
         </view>
         <view class="mobile-drawer-scroll">
           <view class="mobile-drawer-tools" role="group" aria-label="快捷工具">
@@ -225,10 +258,10 @@ onMounted(() => watch(theme, value => {
       <slot />
     </main>
 
-    <SearchBar v-if="searchOpen" @close="searchOpen = false" />
+    <SearchBar v-if="searchOpen" @close="closeSearch" />
     <JournalPanel v-if="journal" :key="journal" :section="journal" :metrics="metrics" :initial-import="journalImportInput"
       @close="closeJournal" @finish-import="finishImport" />
-    <AnnouncementPanel :version="version" :obscured="!!(mobileNav || searchOpen || journal)" />
+    <AnnouncementPanel v-model="announcementOpen" :version="version" :obscured="!!(mobileNav || searchOpen || journal)" />
     <footer class="site-footer official-bottom-bar">
       <view class="official-bottom-inner">
         <view class="bottom-mascot-brand">

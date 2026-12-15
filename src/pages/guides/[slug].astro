@@ -1,0 +1,70 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { fieldGroups, fieldGuides } from '@/lib/field-guides';
+import { guideContent } from '@/components/field/guide-content';
+import '../../../apps/uni/src/pages/field/field-guide.css';
+
+export function getStaticPaths() {
+  return fieldGuides.map(guide => ({ params: { slug: guide.slug }, props: { guide } }));
+}
+interface Props { guide: typeof fieldGuides[number] }
+const { guide } = Astro.props;
+// 旧分享由互动端携带查询参数跳转。静态壳不能使用 refresh 覆盖物品 ID 等参数。
+const catalog = guide.slug === 'season' ? { label: '生物图鉴', anchor: 'season-calendar' }
+  : guide.slug === 'uses' ? { label: '采集图鉴', anchor: 'item-uses' }
+  : guide.slug === 'friends' ? { label: '友邻档案', anchor: 'neighbor-list' } : undefined;
+const { note, cards, links } = catalog ? { note: '', cards: [], links: [] } : guideContent(guide.slug);
+const related = fieldGroups.flatMap(group => group.guides).filter(g => g.group === guide.group && g.slug !== guide.slug && !links.some(([, url]) => url === g.href));
+---
+<BaseLayout title={guide.title} description={`星布谷地${guide.title}。${guide.summary}`} canonicalPath={catalog ? guide.entryHref.split('?')[0] : guide.href} noindex={!!catalog}>
+  {catalog ? (
+    <p class="fg-text">{guide.title}已移至{catalog.label}。<a class="fg-link" href={`${guide.entryHref}#${catalog.anchor}`}>前往{catalog.label}查看</a></p>
+  ) : (
+  <article class="field-guide">
+    <header class="fg-list">
+      <div class="fg-row">
+        <h2 class="fg-title">{guide.title}</h2>
+        <nav class="fg-pills" aria-label="相关图鉴与攻略">
+          <a class="fg-link" href="/guides/">玩法指南</a>
+          {links.map(([name, href]) => <a class="fg-link" href={href}>{name}</a>)}
+        </nav>
+      </div>
+      <p class="fg-subtitle">{note}</p>
+    </header>
+    <div class="fg-grid fg-reference">
+      {cards.map(({ title, lines, href }) => (
+        <section class="fg-card">
+          {lines.length > 15 ? <>
+            <h3 class="fg-heading">{title}</h3>
+            {lines.slice(0, 5).map(line => <p class="fg-text">{line}</p>)}
+            <details>
+              <summary class="fg-link">其余 {lines.length - 5} 项</summary>
+              {lines.slice(5).map(line => <p>{line}</p>)}
+            </details>
+          </> : <>
+            <h3 class="fg-heading">{title}</h3>
+            {lines.map(line => <p class="fg-text">{line}</p>)}
+          </>}
+          {href && <a class="fg-link" href={href}>查看官方公告</a>}
+        </section>
+      ))}
+    </div>
+    <nav class="fg-pills" aria-label="同类指南">
+      <a class="fg-pill" href="/guides/">全部指南</a>
+      {related.map(g => <a class="fg-pill" href={g.href}>{g.title}</a>)}
+    </nav>
+  </article>
+  )}
+</BaseLayout>
+<style>
+  .fg-reference { align-items: start; }
+  .fg-reference .fg-card { gap: 0; }
+  .fg-reference p { margin: 0; padding: 5px 0; }
+  .fg-reference p + p { border-top: 1px solid var(--line-soft); }
+  .fg-reference summary { display: list-item; cursor: pointer; }
+  .fg-reference .fg-heading { padding-bottom: 5px; }
+  .fg-reference .fg-link { padding: 4px 0; }
+  @media (min-width: 680px) {
+    .fg-reference .fg-card:only-child { grid-column: 1 / -1; }
+  }
+</style>

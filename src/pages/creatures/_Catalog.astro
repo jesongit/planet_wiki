@@ -11,6 +11,9 @@ import { catalogPageHref, catalogPageRows, type CatalogPage } from "@/lib/catalo
 import { creatureQuality } from "@/lib/creature-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
 import { creatureCatalogItems } from "@/lib/catalog-order";
+import { guideContent } from "@/components/field/guide-content";
+
+const season = guideContent('season');
 
 const { page } = Astro.props as { page: CatalogPage };
 const cards = creatureCatalogItems();
@@ -37,7 +40,6 @@ const lookupIds = page === "all" ? undefined : cards.map(({ id }) => `${id} ${di
 
   <FilterBarSkeleton count={cards.length}
     kind="creatures"
-    now
     catalogFullHref={page === "all" ? undefined : catalogPageHref("creatures", "all")}
     catalogPage={page === "all" ? undefined : page}
     catalogItemIds={itemIds}
@@ -63,6 +65,17 @@ const lookupIds = page === "all" ? undefined : cards.map(({ id }) => `${id} ${di
       {page !== "all" && <CatalogPagination kind="creatures" page={page} total={cards.length} />}
     </Fragment>
   </FilterBarSkeleton>
+
+  <details id="season-calendar" class="toolbar">
+    <summary>换季清单与生态季日历</summary>
+    <p>{season.note}</p>
+    {season.cards.map(card => (
+      <section>
+        <h3>{card.title}</h3>
+        {card.lines.map(line => <p>{line}</p>)}
+      </section>
+    ))}
+  </details>
 
   <div class="grid compact-grid" data-creature-cards data-catalog-cards>
     {visibleCards.map((a) => {

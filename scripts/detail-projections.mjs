@@ -9,7 +9,7 @@ export function compactCreatures(rows) {
     ...pick(row, [
       'id', 'name', 'en', 'cat', 'icon', 'iconBig', 'desc', 'region', 'habitat', 'time', 'weather', 'season',
       'method', 'source', 'gallery', 'galleryReferencedItemId', 'exhibitionSource', 'exhibitionText',
-      'exhibitionReused', 'relatedExhibitionId', 'inHomepageCodex', 'codexFacts',
+      'exhibitionReused', 'relatedExhibitionId', 'inHomepageCodex', 'codexFacts', 'fishPrice', 'hasUses', 'hasAppraisal',
     ]),
     creatureDisplayNumber: pick(row.creatureDisplayNumber, ['number', 'dataRevision']),
     codexSizeRange: pick(row.codexSizeRange, ['minCm', 'maxCm', 'dataRevision']),
@@ -30,8 +30,9 @@ export function compactNeighbors(rows) {
   return rows.map(row => ({
     ...pick(row, [
       'npcId', 'name', 'en', 'avatar', 'encounterArea', 'encounterIsland', 'quotes', 'affinity',
-      'decorImage', 'stories', 'storyImages',
+      'decorImage', 'stories', 'storyImages', 'giftSource', 'letterCount',
     ]),
+    letters: row.letters?.map(letter => pick(letter, ['id', 'title', 'body'])),
     birthday: pick(row.birthday, ['month', 'day']),
     prefs: { like: row.prefs.like.map(gift), dislike: row.prefs.dislike.map(gift) },
     rewards: row.rewards.map(reward => pick(reward, ['itemId', 'itemName', 'kind', 'sourceText', 'icon', 'href'])),

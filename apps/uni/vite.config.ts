@@ -59,6 +59,8 @@ export default defineConfig({
     __ITEM_COLLECTIONS__: JSON.stringify(collectionIndex(root)),
     ...(weixin && process.env.WIKI_STARTER_FILE ? {
       __WIKI_STARTER__: readFileSync(process.env.WIKI_STARTER_FILE, 'utf8'),
+      __FIELD_STARTER__: readFileSync(resolve(process.env.WIKI_STARTER_FILE, '../field.json'), 'utf8'),
+      __NEIGHBORS_STARTER__: readFileSync(resolve(process.env.WIKI_STARTER_FILE, '../neighbors.json'), 'utf8'),
     } : {}),
   },
   plugins: [weixin && weixinElementClasses() as Plugin, uni(), wikiPublicData(), !weixin && fixH5ChunkNames()],

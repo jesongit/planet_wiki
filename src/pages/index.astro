@@ -4,6 +4,7 @@ import CollectionScore from "@/components/CollectionScore.astro";
 import Timeline from "@/components/Timeline.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import "@/styles/home.css";
+import "../../apps/uni/src/styles/home.css";
 import { load, asset } from "@/lib/wiki";
 import { homepageMetrics } from "@/lib/codex-homepage";
 import { SITE_NAME } from "@/lib/site";
@@ -26,11 +27,11 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
 
   <nav class="home-directory" aria-labelledby="home-directory-title">
     <h2 id="home-directory-title" class="home-directory-title">
-      <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />更多导航
+      <img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />快捷菜单
     </h2>
     <div class="home-directory-groups">
       {homeNavigation.map((group) => (
-        <div class={`home-directory-group home-directory-${group.tone}`}>
+        <div class:list={["home-directory-group", `home-directory-${group.tone}`, { "home-directory-wide": group.links.length > 4 }]}>
           <h3 class="home-directory-heading">
             <img class="home-directory-icon" src={asset(group.icon)} alt="" />{group.label}
           </h3>
@@ -74,6 +75,7 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
           >
         </button>
       </div>
+      <a class="home-leaving" href="/creatures/?leaving=1&missing=1">换季生物 · 查看生物图鉴 ›</a>
       <div class="progress-grid progress-grid-compact">
         {dashMetrics.map((m) => (
           <a

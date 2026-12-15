@@ -9,6 +9,9 @@ import { tagTone } from "../../../../../src/lib/tag-tones";
 import CatalogFilters from "../../components/CatalogFilters.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
 import CollectButton from "../../components/CollectButton.vue";
+import CatalogRewards from "../../components/CatalogRewards.vue";
+import ItemUsesButton from "../../components/ItemUsesButton.vue";
+import ItemUsesDialog from "../../components/ItemUsesDialog.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiPager from "../../components/WikiPager.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -24,6 +27,7 @@ const owner = getCurrentInstance()?.proxy ?? undefined;
 const garden = shallowRef<GardeningData>();
 const failed = ref(false);
 const keyword = ref("");
+const useId = ref(0);
 const filters = ref<Record<string, string>>({});
 const page = ref(1);
 type Variant = Crop["variants"][number];
@@ -100,19 +104,29 @@ onShareTimeline(() => shareTimeline(shareOptions));
         </template>
         <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="results.length" top @change="page = $event" />
       </CatalogFilters>
+      <CatalogRewards kind="crop-variants" />
       <text v-if="!garden || !results.length" role="status">{{ failed ? "作物数据加载失败" : garden ? "没有符合条件的作物" : "正在读取作物图鉴…" }}</text>
       <view class="grid compact-grid catalog-list">
         <CatalogCard v-for="{ crop, variant } in rendered" :id="'fruit-' + variant.fruitId" :key="variant.plantId"
           :name="variant.fruitName || variant.plantName" :icon="variant.icon" :tier="cropQuality(variant)?.tier"
-          :tier-label="cropQuality(variant)?.label ?? variant.rank" :sub="variant.mutation">
-          <template v-if="crop.codexGrowth" #sub>
-            <text class="tag tag-xs" :class="tagTone('maturity')" :title="variant.mutation">{{ crop.codexGrowth.maturityDays }}天成熟</text>
-            <text class="tag tag-xs" :class="tagTone('harvest')" :title="crop.source">收获 {{ crop.codexGrowth.harvestRounds }}茬</text>
+          :tier-label="cropQuality(variant)?.label ?? variant.rank">
+          <template #sub>
+            <template v-if="crop.codexGrowth">
+              <text class="tag tag-xs" :class="tagTone('maturity')" :title="variant.mutation">{{ crop.codexGrowth.maturityDays }}天成熟</text>
+              <text class="tag tag-xs" :class="tagTone('harvest')" :title="crop.source">收获 {{ crop.codexGrowth.harvestRounds }}茬</text>
+            </template>
+            <text v-else-if="variant.mutation" class="card-sub">{{ variant.mutation }}</text>
           </template>
-          <template #head-right><view class="entry-actions is-inline"><CollectButton kind="crop-variants" :id="variant.plantId" :alias="{ kind: 'codex', id: variant.fruitId }" /></view></template>
+          <template #head-right>
+            <view class="entry-actions is-inline">
+              <ItemUsesButton :id="variant.fruitId" @open="useId = $event" />
+              <CollectButton kind="crop-variants" :id="variant.plantId" :alias="{ kind: 'codex', id: variant.fruitId }" />
+            </view>
+          </template>
         </CatalogCard>
       </view>
       <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="results.length" @change="page = $event" />
     </section>
+    <ItemUsesDialog v-if="useId" :id="useId" @close="useId = 0" />
   </WikiShell>
 </template>

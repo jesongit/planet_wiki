@@ -3,7 +3,7 @@ import { useCatalogBatch } from "../../shared/catalog-batch";
 import WikiButton from "../../components/WikiButton.vue";
 import { computed, shallowRef, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
-import { islandResourceColors, islandResourceGroups, starseaMapPath } from "../../../../../src/lib/starsea-travel";
+import { islandResourceGroups, starseaMapPath } from "../../../../../src/lib/starsea-travel";
 import IslandResourceTags from "../../components/IslandResourceTags.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -13,7 +13,7 @@ import { facetMatches } from "../../shared/filters";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";
 import { islandSearch } from "../../shared/search";
-import type { TravelData } from "../../shared/starsea";
+import { islandStarHint, type TravelData } from "../../shared/starsea";
 
 const data = shallowRef<TravelData>();
 const keyword = ref("");
@@ -24,7 +24,13 @@ const dimensions = ["starseaZone", "area", "islandType", "theme"] as const;
 const rows = computed(() => data.value?.islands.map(island => {
   const facets = { starseaZone: island.zone ?? "未确认星域", area: island.region, islandType: island.islandType, theme: island.themeRaw };
   const resourceNames = islandResourceGroups.flatMap(([group]) => island.resources?.[group]?.map(item => item.name) ?? []);
-  return { island: { ...island, hasResources: resourceNames.length > 0 }, facets, resourceNames };
+  const resources = island.resources;
+  const count = [...resources?.flowers ?? [], ...resources?.plants ?? [], ...resources?.other ?? []]
+    .filter(item => !('referenceOnly' in item && item.referenceOnly)).length;
+  const species = resources?.creatures?.length ?? 0;
+  const landing = data.value?.landing;
+  const summary = island.islet && landing ? `登陆 ${landing.name} ×${landing.quantity} · ${species || count ? `生物 ${species} / 资源 ${count}` : '资料待补'}` : '';
+  return { island: { ...island, summary, hasResources: resourceNames.length > 0 }, facets, resourceNames };
 }) ?? []);
 const cards = computed(() => rows.value.map(({ facets }) => facets));
 const islands = computed(() => {
@@ -74,22 +80,23 @@ onShareTimeline(() => shareTimeline(shareOptions));
     <h1 class="sr-only">岛屿列表</h1>
     <CatalogFilters v-model:query="keyword" v-model:values="filters" kind="starsea-travel" :cards="cards"
       :total="cards.length" :shown="islands.length">
-      <template #tools><WikiLink :href="starseaMapPath" class="filter-quick-link">星海地图</WikiLink></template>
+      <template #tools>
+        <WikiLink :href="starseaMapPath" class="filter-quick-link">星海地图</WikiLink>
+      </template>
     </CatalogFilters>
     <text v-if="!data" class="wiki-muted">{{ error ? "旅行数据加载失败" : "正在读取旅行数据…" }}</text>
     <template v-else>
-      <view class="travel-legend" role="group" aria-label="资源标签颜色说明">
+      <view class="travel-legend">
         <text class="tag tag-xs travel-specialty">特产</text>
-        <text v-for="[group, label] in islandResourceGroups" :key="group" class="tag tag-xs"
-          :class="'tag-' + islandResourceColors[group]">{{ label }}</text>
+        <text class="wiki-muted">{{ islandStarHint }}</text>
       </view>
       <WikiButton class="filter-quick-link travel-seeds guide-mobile-extra" :aria-expanded="showSeeds" @click="showSeeds = !showSeeds">种子清单</WikiButton>
       <view v-if="showSeeds" class="detail-sheet wiki-stack">
         <text class="wiki-heading">种子清单</text>
         <view v-for="(seed, index) in seedRows" :key="index" class="wiki-row">
-          <WikiLink :href="seed.href" class="tag tag-green">{{ seed.name }}{{ seed.quantity === undefined ? "" : " ×" + seed.quantity }}</WikiLink>
+          <text class="tag tag-green">{{ seed.name }}{{ seed.quantity === undefined ? "" : " ×" + seed.quantity }}</text>
           <WikiButton class="wiki-button" @click="selectSeedIsland(seed.islandId)">{{ seed.island }}</WikiButton>
-          <text class="wiki-muted">{{ seed.source }}</text>
+          <text class="wiki-muted">{{ seed.referenceOnly ? '参考图' : seed.source }}</text>
         </view>
       </view>
       <div class="travel-table-scroll" tabindex="0" role="region" aria-label="岛屿资源表">
@@ -101,7 +108,9 @@ onShareTimeline(() => shareTimeline(shareOptions));
           <view class="guide-body" role="rowgroup">
             <view class="guide-row" role="row" v-for="island in rendered" :id="'island-' + island.id" :key="island.id">
               <view class="guide-cell guide-title" role="rowheader">
-                {{ island.name }}<text v-if="!island.hasResources" class="travel-unlisted">暂无资源记录</text>
+                {{ island.name }}
+                <WikiLink v-if="island.summary" class="travel-secondary tag-link" :href="'/guides/islets/?id=' + island.id">{{ island.summary }}</WikiLink>
+                <text v-else-if="!island.hasResources" class="travel-unlisted">暂无资源记录</text>
               </view>
               <view class="guide-cell" role="cell">
                 <text class="travel-meta-label">区域</text>{{ island.region }}
@@ -115,7 +124,7 @@ onShareTimeline(() => shareTimeline(shareOptions));
                 <small v-if="island.islandType && island.themeRaw && island.themeRaw !== island.islandType" class="travel-secondary">{{ island.themeRaw }}</small>
               </view>
               <view class="guide-cell travel-group" role="cell" v-for="[group, label] in islandResourceGroups" :key="group"
-                :class="{ 'is-empty': !island.resources?.[group]?.length }">
+                :class="{ 'is-empty': !island.resources?.[group]?.length, 'travel-species': group === 'creatures' }">
                 <span class="travel-label">{{ label }}</span>
                 <IslandResourceTags :group="group" :items="island.resources?.[group]" :theme="island.themeRaw" />
               </view>
@@ -141,10 +150,13 @@ onShareTimeline(() => shareTimeline(shareOptions));
 .travel-table .guide-cell { line-height: 1.6; }
 .travel-table .guide-cell:nth-child(-n+3) { white-space: nowrap; }
 .travel-secondary { display: block; color: var(--ink-muted); }
+.travel-secondary.tag-link { font-size: .8125rem; font-weight: 500; text-decoration: underline; }
 .travel-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .travel-unlisted, .travel-meta-label { display: none; }
 /* #ifdef H5 */
-@media (max-width: 900px) {
+.travel-table .travel-group:not(.is-empty) { min-width: 140px; }
+@media (min-width: 1132px) { .travel-table .travel-group.travel-species:not(.is-empty) { min-width: 224px; } }
+@media (max-width: 1131px) {
 /* #endif */
   .travel-table-scroll { border: none; overflow: visible; }
   .travel-table { display: block; min-width: 0; font-size: .93rem; }
@@ -158,13 +170,16 @@ onShareTimeline(() => shareTimeline(shareOptions));
   .travel-table .guide-row .guide-cell { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; }
   .travel-table .guide-row .guide-title {
     position: static; grid-column: 1 / -1; display: flex; align-items: center;
-    justify-content: space-between; gap: 6px; font-size: 1.1rem;
+    flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 1.1rem;
   }
   .travel-meta-label { display: inline; margin-right: 6px; color: var(--ink-muted); }
   .travel-unlisted { display: inline; font-size: .8rem; color: var(--ink-muted); font-weight: 400; }
   .travel-table .guide-row .travel-group {
     display: grid; grid-column: 1 / -1; grid-template-columns: 5.5em minmax(0, 1fr);
     gap: 6px; padding-top: 7px; border-top: 1px solid var(--line-soft);
+  }
+  @media (max-width: 390px) {
+    .travel-table .guide-row .travel-group.travel-species { grid-template-columns: minmax(0, 1fr); }
   }
   .travel-table .guide-row .travel-group.is-empty { display: none; }
   .travel-label { position: static; width: auto; height: auto; clip-path: none; font-weight: 700; color: var(--ink-2); }

@@ -8,6 +8,7 @@ import type { loadDecorationGuide } from "../../../../../src/lib/decoration";
 import { designAcquisitionList, designMaterialList } from "../../../../../src/lib/decoration-materials";
 import DecorationChoice from "../../components/DecorationChoice.vue";
 import SearchField from "../../components/SearchField.vue";
+import GuideTools from "../../components/GuideTools.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import { asset } from "../../shared/assets";
@@ -85,8 +86,11 @@ const planRows = computed(() => rendered.value.map(plan => {
 }));
 const categoryIcon = (rule: Plan["requirements"][number]) => categoryIcons[rule.category?.split("&").at(-1) ?? rule.label];
 
+// 首次展开后保留输入和分页，收起时不再重新请求。
+const toolOpen = ref<boolean>();
 onLoad(async options => {
-  const { q, anchor } = pageOptions(options);
+  const { q, anchor, tool } = pageOptions(options);
+  if (tool === "homes") toolOpen.value = true;
   draft.value = keyword.value = q ?? "";
   active.value = anchor ?? "";
   await loadVersionedData<Guide>("decoration").then(value => {
@@ -102,9 +106,9 @@ onLoad(async options => {
 import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
 import { shareCard, shareTimeline } from "../../shared/weixin-share";
 
-const shareOptions = { path: "/pages/guides/decoration", title: "家装设计" };
-onShareAppMessage(() => shareCard(shareOptions));
-onShareTimeline(() => shareTimeline(shareOptions));
+const shareOptions = () => ({ path: "/pages/guides/decoration", title: "家装设计", query: { tool: toolOpen.value ? "homes" : undefined } });
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
 // #endif
 </script>
 
@@ -117,9 +121,13 @@ onShareTimeline(() => shareTimeline(shareOptions));
           <WikiButton v-for="[key, label] in kinds" :key="key" type="button"
             class="guide-switcher-tab" :class="{ 'is-selected': kind === key }" :aria-pressed="kind === key" @click="kind = key">{{ label }}</WikiButton>
         </div>
+        <WikiButton class="filter-quick-link" :aria-expanded="!!toolOpen" @click="toolOpen = !toolOpen">房屋升级与评分 {{ toolOpen ? '▴' : '▾' }}</WikiButton>
         <SearchField v-model="draft" class="design-search" input-class="market-input" label="搜索设计名称或友邻"
           @submit="keyword = $event" />
       </div>
+      <view v-if="toolOpen !== undefined" v-show="toolOpen">
+        <GuideTools kind="homes" embedded />
+      </view>
       <view class="design-note">共 {{ results.length }} 项设计</view>
       <p v-if="status" class="wiki-muted">{{ status }}</p>
       <div v-else class="design-table-scroll" tabindex="0" role="region" aria-label="家装设计清单">

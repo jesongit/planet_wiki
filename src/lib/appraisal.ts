@@ -1,5 +1,6 @@
 // D1807739，2026-12-14。每个标签按 catalog 的 itemIds 顺序保留 ID、名称和品质。
 import catalog from './appraisal.json' with { type: 'json' };
+import { itemQuality } from './catalog-quality.ts';
 
 export const { themes, tags } = catalog;
 type Tag = typeof tags[number];
@@ -17,8 +18,10 @@ export function parseQuestion(input: string) {
 }
 
 export function candidateGroups(tag: Tag) {
-  const ranks = [...new Set(tag.items.map(item => item.rank))];
+  // ed-334 F15 的 1（蓝）和 0（白）都评为 B，分组与颜色必须使用原始品质。
+  const ranks = [...new Set(tag.items.map(item => item.rank))].sort((a, b) => (b ?? -1) - (a ?? -1));
   return ranks.map(rank => ({
+    quality: itemQuality(rank ?? undefined),
     grade: rank === null ? '品质未知' : `稀有度 ${grades[rank]}`,
     items: tag.items.filter(item => item.rank === rank),
   }));

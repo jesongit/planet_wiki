@@ -24,13 +24,20 @@ test('页面及组件脚本和统一模板可编译', () => {
 });
 
 function cultivation(anchor) {
-  const calls = [], scroll = [];
+  const calls = [], scroll = [], hooks = {};
   const page = setup('pages/gardening/cultivation', {
+    onShareAppMessage: callback => { hooks.card = callback; },
+    onShareTimeline: callback => { hooks.timeline = callback; },
+    shareCard: options => options, shareTimeline: options => options,
     asset: path => path, pageOptions: () => ({ anchor }), onLoad: callback => callback(),
     history: { replaceState() {} }, scrollToAnchor: id => scroll.push(id),
     useCatalogBatch: () => ({ afterRender: callback => callback() }),
     loadVersionedData: () => new Promise((resolve, reject) => calls.push({ resolve, reject })),
   }, 'tab, switchTab, status, species, loadFlowers');
+  for (const share of [hooks.card, hooks.timeline]) {
+    assert.deepEqual(share(), { path: '/pages/gardening/cultivation', title: '种植培育',
+      query: { anchor: page.tab.value === 'flowers' ? 'flowers' : undefined } });
+  }
   return { ...page, calls, scroll };
 }
 

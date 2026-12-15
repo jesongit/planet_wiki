@@ -2,10 +2,11 @@ import type { GardenCrop } from "../../../../src/lib/wiki";
 import type { CodexFacts } from "./catalog";
 
 export interface Crop extends Omit<GardenCrop, "variants"> {
-  variants: (GardenCrop["variants"][number] & { inHomepageCodex: boolean; suiteId?: number })[];
+  variants: (GardenCrop["variants"][number] & { inHomepageCodex: boolean; suiteId?: number; hasUses?: boolean })[];
 }
 
 export interface Flower {
+  hasUses?: boolean;
   plantId: number;
   plantName: string;
   species: string;
@@ -24,6 +25,7 @@ export interface Flower {
 }
 
 export interface GatheringItem {
+  hasUses?: boolean;
   id: number;
   name: string;
   en: string;

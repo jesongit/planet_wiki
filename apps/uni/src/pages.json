@@ -13,36 +13,6 @@
       }
     },
     {
-      "path": "pages/creatures/index",
-      "style": {
-        "navigationBarTitleText": "动物图鉴"
-      }
-    },
-    {
-      "path": "pages/creatures/detail",
-      "style": {
-        "navigationBarTitleText": "动物详情"
-      }
-    },
-    {
-      "path": "pages/cooking/index",
-      "style": {
-        "navigationBarTitleText": "烹饪图鉴"
-      }
-    },
-    {
-      "path": "pages/neighbors/index",
-      "style": {
-        "navigationBarTitleText": "友邻档案"
-      }
-    },
-    {
-      "path": "pages/neighbors/detail",
-      "style": {
-        "navigationBarTitleText": "友邻详情"
-      }
-    },
-    {
       "path": "pages/furniture/index",
       "style": {
         "navigationBarTitleText": "家具图鉴"
@@ -79,36 +49,12 @@
       }
     },
     {
-      "path": "pages/gardening/index",
-      "style": { "navigationBarTitleText": "种植专题" }
-    },
-    {
-      "path": "pages/gardening/crops",
-      "style": { "navigationBarTitleText": "作物图鉴" }
-    },
-    {
-      "path": "pages/gardening/chains",
-      "style": { "navigationBarTitleText": "植物生长链" }
-    },
-    {
-      "path": "pages/gardening/flowers",
-      "style": { "navigationBarTitleText": "花卉图鉴" }
-    },
-    {
-      "path": "pages/gardening/crossbreeding",
-      "style": { "navigationBarTitleText": "花卉杂交路线" }
-    },
-    {
       "path": "pages/gathering/index",
       "style": { "navigationBarTitleText": "其他图鉴" }
     },
     {
       "path": "pages/achievements/index",
       "style": { "navigationBarTitleText": "成就" }
-    },
-    {
-      "path": "pages/world/index",
-      "style": { "navigationBarTitleText": "星海奇季" }
     },
     {
       "path": "pages/shop/index",
@@ -133,26 +79,6 @@
       "style": { "navigationBarTitleText": "市场" }
     },
     {
-      "path": "pages/guides/appraisal",
-      "style": { "navigationBarTitleText": "梗力查询" }
-    },
-    {
-      "path": "pages/guides/decoration",
-      "style": { "navigationBarTitleText": "家装设计" }
-    },
-    {
-      "path": "pages/starsea-travel/index",
-      "style": { "navigationBarTitleText": "星海旅行" }
-    },
-    {
-      "path": "pages/starsea-travel/islands",
-      "style": { "navigationBarTitleText": "岛屿列表" }
-    },
-    {
-      "path": "pages/gardening/cultivation",
-      "style": { "navigationBarTitleText": "种植培育" }
-    },
-    {
       "path": "pages/catalog/supplemental",
       "style": { "navigationBarTitleText": "增补图鉴" }
     },
@@ -173,6 +99,69 @@
       "style": { "navigationBarTitleText": "络米购物" }
     }
   ],
+  "subPackages": [{
+    "root": "pages/field",
+    "pages": [
+      { "path": "index", "style": { "navigationBarTitleText": "玩法指南" } },
+      { "path": "season", "style": { "navigationBarTitleText": "换季清单" } },
+      { "path": "uses", "style": { "navigationBarTitleText": "物品用途" } },
+      { "path": "cooking", "style": { "navigationBarTitleText": "烹饪熟练度" } },
+      { "path": "luca", "style": { "navigationBarTitleText": "露卡树成长" } },
+      { "path": "recorder", "style": { "navigationBarTitleText": "记录员登记奖励" } },
+      { "path": "homes", "style": { "navigationBarTitleText": "房屋升级与评分" } },
+      { "path": "friends", "style": { "navigationBarTitleText": "友邻来信" } },
+      { "path": "souvenirs", "style": { "navigationBarTitleText": "沐雪季纪念礼" } },
+      { "path": "islets", "style": { "navigationBarTitleText": "星屿登陆" } },
+      { "path": "economy", "style": { "navigationBarTitleText": "货币与兑换道具" } },
+      { "path": "hair", "style": { "navigationBarTitleText": "染发与花材" } },
+      { "path": "voyage", "style": { "navigationBarTitleText": "星海唤舟兑换" } },
+      { "path": "codes", "style": { "navigationBarTitleText": "福利领取指南" } }
+    ]
+  }, {
+    "root": "pages/gardening",
+    "pages": [
+      { "path": "index", "style": { "navigationBarTitleText": "种植专题" } },
+      { "path": "crops", "style": { "navigationBarTitleText": "作物图鉴" } },
+      { "path": "chains", "style": { "navigationBarTitleText": "植物生长链" } },
+      { "path": "flowers", "style": { "navigationBarTitleText": "花卉图鉴" } },
+      { "path": "crossbreeding", "style": { "navigationBarTitleText": "花卉杂交路线" } },
+      { "path": "cultivation", "style": { "navigationBarTitleText": "种植培育" } }
+    ]
+  }, {
+    "root": "pages/guides",
+    "pages": [
+      { "path": "appraisal", "style": { "navigationBarTitleText": "梗力查询" } },
+      { "path": "decoration", "style": { "navigationBarTitleText": "家装设计" } }
+    ]
+  }, {
+    "root": "pages/creatures",
+    "pages": [
+      { "path": "index", "style": { "navigationBarTitleText": "动物图鉴" } },
+      { "path": "detail", "style": { "navigationBarTitleText": "动物详情" } }
+    ]
+  }, {
+    "root": "pages/starsea-travel",
+    "pages": [
+      { "path": "index", "style": { "navigationBarTitleText": "星海旅行" } },
+      { "path": "islands", "style": { "navigationBarTitleText": "岛屿列表" } }
+    ]
+  }, {
+    "root": "pages/world",
+    "pages": [
+      { "path": "index", "style": { "navigationBarTitleText": "星海奇季" } }
+    ]
+  }, {
+    "root": "pages/neighbors",
+    "pages": [
+      { "path": "index", "style": { "navigationBarTitleText": "友邻档案" } },
+      { "path": "detail", "style": { "navigationBarTitleText": "友邻详情" } }
+    ]
+  }, {
+    "root": "pages/cooking",
+    "pages": [
+      { "path": "index", "style": { "navigationBarTitleText": "烹饪图鉴" } }
+    ]
+  }],
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarBackgroundColor": "#f6f1e2",

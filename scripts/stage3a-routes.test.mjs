@@ -59,7 +59,8 @@ test("阶段 3A 旧地址与 uni 页面双向匹配，保留查询参数和锚�
 });
 
 test("阶段 3A 页面注册齐全，后续专题支持旧地址直达", () => {
-  const { pages } = JSON.parse(readFileSync("apps/uni/src/pages.json", "utf8").replace(/^\uFEFF/, ""));
+  const config = JSON.parse(readFileSync("apps/uni/src/pages.json", "utf8").replace(/^\uFEFF/, ""));
+  const pages = [...config.pages, ...config.subPackages.flatMap(({ root, pages }) => pages.map(({ path }) => ({ path: `${root}/${path}` })))];
   assert.equal(pages[0].path, "pages/index/index");
   assert.ok(pages.some(page => page.path === "pages/cooking/index"));
   assert.ok(!pages.some(page => page.path === "pages/guides/cooking-value"));

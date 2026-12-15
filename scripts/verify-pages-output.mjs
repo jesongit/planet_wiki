@@ -20,7 +20,7 @@ function trackedAssets() {
 
 export function privateOutputFiles(files) {
   return files.filter(file => {
-    if (sourceOnlyFiles.has(file)) return true;
+    if (sourceOnlyFiles.has(file) || file.startsWith('data/field/')) return true;
     const match = /^data\/v\/[a-f\d]{10}\/(.+)$/.exec(file);
     return match && match[1] !== "shop.json" && sourceOnlyFiles.has("data/" + match[1]);
   });
@@ -109,6 +109,9 @@ async function verifyMiniProgram(output) {
     console.log(`微信小程序 ${root}：${files} 个文件，${bytes} 字节（${(bytes / mib).toFixed(3)} MiB）`);
   }
   if (main.bytes > 2 * mib) throw new Error("微信小程序主包超过 2 MiB");
+  for (const pkg of packages) {
+    if (pkg.bytes > 2 * mib) throw new Error(`微信小程序分包 ${pkg.root} 超过 2 MiB`);
+  }
 }
 
 if (import.meta.main) {

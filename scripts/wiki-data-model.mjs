@@ -24,13 +24,23 @@ import { SITE_NAME } from "../src/lib/site.ts";
 import { avatar, load, questTitles } from "../src/lib/wiki.ts";
 import { lookupItem } from "../src/pages/shop/_items.ts";
 import { buildSearchIndex } from "./wiki-search-index.mjs";
+import { candidateHref } from '../src/components/appraisal/candidate.ts';
+
+// 与烹饪计算器和用途页保持一致，跳过不可选择的食材。
+function hasUses(id) {
+  return id !== 48004 && id !== 48005 && Object.hasOwn(load('field/uses').items, id);
+}
 
 export function readCreatures() {
+  const { fishPrices } = load('field/economy');
   const codex = new Map(load("codex").map(row => [row.id, row]));
   return creatureCatalogItems().map(animal => {
     const row = codex.get(animal.id);
     return {
       ...animal,
+      fishPrice: fishPrices[animal.id],
+      hasUses: hasUses(animal.id),
+      hasAppraisal: candidateHref(animal.id) === `/creatures/${animal.id}/` || undefined,
       creatureDisplayNumber: row?.creatureDisplayNumber,
       inHomepageCodex: inHomepageCodex(animal.id, "creatures"),
       codexFacts: row && creatureCodexFacts(row),
@@ -76,6 +86,7 @@ function cookingData() {
 }
 
 function neighborData() {
+  const friends = new Map(load('field/friends').residents.map(row => [row.npcId, row]));
   const materials = load("materials");
   const furniture = load("furniture").items;
   const appearance = load("appearance").items;
@@ -92,6 +103,8 @@ function neighborData() {
   const islands = new Map(load("world").islands.map(({ id, name }) => [id, name]));
   return load("neighbors").toSorted((a, b) => a.name.localeCompare(b.name, "zh-CN")).map(neighbor => {
     const encounter = neighborEncounters[neighbor.npcId];
+    const friend = friends.get(neighbor.npcId);
+    const extra = neighbor.prefs.like.length ? undefined : friend?.gifts;
     const linkGift = gift => ({ ...gift, href: linkedItem(gift) });
     const name = neighbor.clientDetails?.profile?.find(entry => entry.model)
       ?.model.raw_row.localization?.["1"];
@@ -101,7 +114,10 @@ function neighborData() {
       encounterIsland: encounter?.islandId && { id: encounter.islandId, name: islands.get(encounter.islandId) },
       en: name?.zh === neighbor.name ? name.en : undefined,
       avatar: avatar(neighbor.npcId),
-      prefs: { ...neighbor.prefs, like: neighbor.prefs.like.map(linkGift), dislike: neighbor.prefs.dislike.map(linkGift) },
+      letterCount: friend?.letters.length,
+      letters: friend?.letters ?? [],
+      ...(extra?.length ? { giftSource: friend.giftSource, hasGiftPreference: true } : {}),
+      prefs: { ...neighbor.prefs, like: (extra ?? neighbor.prefs.like).map(linkGift), dislike: neighbor.prefs.dislike.map(linkGift) },
       rewards: neighbor.rewards.map(reward => ({
         ...reward,
         icon: materials[reward.itemId]?.icon || icons.get(reward.itemId),
@@ -112,6 +128,7 @@ function neighborData() {
 }
 
 function gardeningData() {
+  const useFlag = id => hasUses(id) || undefined;
   const { crops, flowers, gathering, wateringTiers, sourceTexts, ...garden } = load("gardening");
   const codexIds = homepageOtherIds();
   const facts = loadCodexFacts();
@@ -123,13 +140,13 @@ function gardeningData() {
     crops: crops.map(crop => ({
       ...crop,
       variants: crop.variants.map(variant => ({
-        ...variant, inHomepageCodex: inHomepageCodex(variant.fruitId, "plants"), suiteId: codexSuiteId(variant.fruitId),
+        ...variant, hasUses: useFlag(variant.fruitId), inHomepageCodex: inHomepageCodex(variant.fruitId, "plants"), suiteId: codexSuiteId(variant.fruitId),
       })),
     })),
     gathering: gathering.map(item => ({
-      ...item, inCodex: codexIds.has(item.id), quality: itemQuality(["野草", "野果与蘑菇"].includes(item.category) ? 0 : ranks.get(item.id)), codexFacts: facts.get(item.id),
+      ...item, hasUses: useFlag(item.id), inCodex: codexIds.has(item.id), quality: itemQuality(["野草", "野果与蘑菇"].includes(item.category) ? 0 : ranks.get(item.id)), codexFacts: facts.get(item.id),
     })).sort((a, b) => Number(b.inCodex) - Number(a.inCodex) || a.id - b.id),
-    flowers: flowerCards.map(flower => ({ ...flower, flowerInHomepageCodex: flowerInHomepageCodex(flower),
+    flowers: flowerCards.map(flower => ({ ...flower, hasUses: useFlag(flower.materialId), flowerInHomepageCodex: flowerInHomepageCodex(flower),
       suiteId: codexSuiteId(flower.materialId), materialIcon: materials[flower.materialId]?.icon })),
     flowerRecipes: flowerRouteGroups.map(({ species, recipes }) => ({
       species,
@@ -149,8 +166,23 @@ function resolveTasks(ids) {
   });
 }
 
+// 章节中的相关友邻入口，不能由此推断奖励领取条件。
+const souvenirRefs = new Map([[100102, [1000040, 12]], [100201, [1000041, 1019]], [100202, [1000056, 1008]]]);
+function chapterSouvenir(id, tasks, routes) {
+  const ref = souvenirRefs.get(id);
+  if (!ref) return;
+  const matches = routes.filter(route => tasks.some(task => task.title.includes(route.name)));
+  const route = matches[0];
+  if (matches.length !== 1 || route.npcId !== ref[1] ||
+      !tasks.some(task => task.id === ref[0] && task.title.includes(route.name))) return;
+  return { npcId: route.npcId, name: route.name, totalCost: route.totalCost, levelCount: route.levels.length };
+}
+
 function worldData(creatures) {
   const { season, ...world } = load("world");
+  const souvenirs = load('field/souvenirs');
+  // 奇季源没有数字季 ID，严格校验同修订和同季，保留纪念礼原路线的 npcId。
+  const sameSeason = souvenirs.dataRevision === load('meta').dataVersion?.game?.dataRevision && souvenirs.season === season.name;
   const byId = new Map(creatures.map(({ id, name, en, icon }) => [id, { name, en, icon }]));
   return {
     ...world,
@@ -160,9 +192,11 @@ function worldData(creatures) {
     })),
     season: {
       ...season,
-      chapters: season.chapters.map(({ tasks, ...chapter }) => ({
-        ...chapter, questTitles: resolveTasks((tasks ?? []).map(({ id }) => id)),
-      })),
+      souvenirs: sameSeason ? { season: souvenirs.season, currency: { name: souvenirs.currency.name }, totalCost: souvenirs.totalCost } : undefined,
+      chapters: season.chapters.map(({ tasks, ...chapter }) => {
+        const questTitles = resolveTasks((tasks ?? []).map(({ id }) => id));
+        return { ...chapter, questTitles, souvenir: sameSeason ? chapterSouvenir(chapter.id, questTitles, souvenirs.routes) : undefined };
+      }),
     },
   };
 }
@@ -317,8 +351,44 @@ function supplementalData() {
   };
 }
 
-function starseaData({ maps: mapData, islandTypes = {} }) {
-  const resources = new Map(load("starsea-travel").map(island => [island.id, island]));
+function starseaData({ maps: mapData, islandTypes = {} }, creatures, gardening, cards) {
+  const { landing, islands: reviewed } = load('field/islets');
+  const islets = new Map(reviewed.map(row => [row.id, row]));
+  const matches = (a, b) => a.id === b.id && a.name === b.name;
+  // 星海旅行内置在主包。只投影已核对的收藏类型和必要的植株编号，不复制图鉴或从跳转目标反推标记。
+  function project(item, group, guide) {
+    if (group === 'abundanceChest') {
+      const card = cards.find(row => matches(row, item));
+      if (card) return { ...item, icon: card.icon, markKind: 'design-cards' };
+      const seed = gardening.chains.find(row => row.seedId === item.id && row.seedName === item.name);
+      return seed?.icon ? { ...item, icon: seed.icon } : item;
+    }
+    if (group === 'creatures') {
+      return guide.creatures.some(row => matches(row, item)) && creatures.some(row => matches(row, item))
+        ? { ...item, markKind: 'creatures' } : item;
+    }
+    if (!guide.resources.some(row => matches(row, item))) return { ...item, referenceOnly: true };
+    if (group === 'flowers') {
+      const flower = gardening.flowers.find(row => row.materialId === item.id && row.materialName === item.name);
+      return flower ? { ...item, markKind: 'flowers', plantId: flower.plantId } : item;
+    }
+    if (group === 'plants') {
+      const fruit = variants.find(row => row.fruitId === item.id && row.fruitName === item.name);
+      if (fruit) return { ...item, markKind: 'crop-variants', plantId: fruit.plantId };
+    }
+    const gathering = gardening.gathering.find(row => matches(row, item));
+    return gathering ? { ...item, markKind: gathering.inCodex ? 'codex' : 'gathering' } : item;
+  }
+  const variants = gardening.crops.flatMap(crop => crop.variants);
+  const resources = new Map(load('starsea-travel').map(island => {
+    const guide = islets.get(island.id);
+    if (!guide) return [island.id, island];
+    const row = { ...island };
+    for (const key of ['creatures', 'flowers', 'plants', 'other', 'abundanceChest']) {
+      if (row[key]) row[key] = row[key].map(item => project(item, key, guide));
+    }
+    return [island.id, row];
+  }));
   const zones = new Map();
   const mapped = new Set();
   for (const { name, background, islands, encounters = [] } of mapData) {
@@ -331,6 +401,7 @@ function starseaData({ maps: mapData, islandTypes = {} }) {
   const islands = load("world").islands.map(({ id, name, nameEn, region, themeRaw }) => ({
     id, name, nameEn, region: region === "NPC" ? "友邻相关" : region, themeRaw,
     zone: zones.get(id), islandType: islandTypes[id], mapped: mapped.has(id), resources: resources.get(id),
+    islet: islets.has(id) ? { weights: islets.get(id).weights } : undefined,
   }));
   const names = new Map(islands.map(({ id, name }) => [id, name]));
   const neighbors = new Map(load("neighbors").map(({ npcId, name }) => [npcId, name]));
@@ -351,7 +422,7 @@ function starseaData({ maps: mapData, islandTypes = {} }) {
     [["plants", "岛屿资源"], ["abundanceChest", "丰饶宝箱"]].flatMap(([key, source]) =>
       (resources?.[key] ?? []).filter(item => item.name.endsWith("种子")).map(item =>
         ({ ...item, islandId: id, island: name, source }))));
-  return { islands, maps, seeds };
+  return { islands, maps, seeds, landing };
 }
 
 function cultivationData(gardening) {
@@ -388,7 +459,7 @@ export function buildVersionedModel(starseaMap) {
   const shop = shopData();
   const { furniture, appearance } = catalogData(neighbors);
   const supplemental = supplementalData();
-  const starseaTravel = starseaData(starseaMap);
+  const starseaTravel = starseaData(starseaMap, creatures, gardening, supplemental['design-cards']);
   const searchIndex = buildSearchIndex({
     supplemental, starseaTravel,
     creatures, cooking, neighbors, gardening, achievements, events, world, shop: shop.products, furniture, appearance, avatar,

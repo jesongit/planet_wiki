@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { deflateRawSync } from 'node:zlib';
 import { calculatorRows } from '../apps/uni/src/shared/cooking-calculator.ts';
 import { estimateCookingValue } from '../src/lib/cooking-value.ts';
 
@@ -102,6 +104,260 @@ test('回退请求未完成时旧套装先显示，迟到的新版索引不会�
   pending.resolve([{ id: 'b' }]);
   await assert.rejects(index, /重新打开/);
   assert.equal(calls.filter(path => path === a.basePath + '/index.json').length, 1);
+});
+
+for (const key of ['fieldSeason', 'fieldUses', 'fieldRecorder', 'fieldFriends']) test(`微信 ${key} 在旧清单缺专题时使用本地快照，新版摘要变化时读取线上新内容`, async t => {
+  const name = `field/${key.slice(5).toLowerCase()}.json`;
+  const bundled = manifest('c');
+  bundled.files[key] = name;
+  bundled.fileHashes[name] = 'd'.repeat(64);
+  globalThis.uni = { base64ToArrayBuffer: value => Uint8Array.from(Buffer.from(value, 'base64')).buffer };
+  t.after(() => { delete globalThis.__WIKI_STARTER__; delete globalThis.uni; });
+  for (const upgraded of [false, true]) {
+    const compressed = { [name]: deflateRawSync('{"source":"local"}').toString('base64') };
+    globalThis.__WIKI_STARTER__ = { manifest: bundled, compressed: key === 'fieldFriends' ? {} : compressed, compatible: [] };
+    const live = manifest('b');
+    if (upgraded) {
+      live.files[key] = name;
+      live.fileHashes[name] = 'e'.repeat(64);
+    }
+    const { api, calls } = await start(path => {
+      if (path === root) return live;
+      if (upgraded && path === `${live.basePath}/${name}`) return { source: 'live' };
+      return missing(path);
+    });
+    await api.loadManifest();
+    await new Promise(resolve => setImmediate(resolve));
+    if (key === 'fieldFriends') api.registerFieldData(compressed);
+    assert.deepEqual(await api.loadVersionedData(key), { source: upgraded ? 'live' : 'local' });
+    assert.deepEqual(calls, upgraded ? [root, `${live.basePath}/${name}`] : [root]);
+  }
+});
+
+test('友邻分包按需注册来信，旧清单、磁盘启动、断网及新版切换不污染旧缓存', async t => {
+  const file = 'field/friends.json';
+  const expected = JSON.parse(readFileSync(`public/data/${file}`));
+  const bytes = JSON.stringify(expected);
+  const replacement = { source: 'new' };
+  const local = manifest('c');
+  local.files.fieldFriends = file;
+  local.fileHashes[file] = createHash('sha256').update(bytes).digest('hex');
+  globalThis.__NEIGHBORS_STARTER__ = { [file]: deflateRawSync(bytes).toString('base64') };
+  const redirect = registerHooks({ resolve(name, context, next) {
+    if (context.parentURL?.includes('/pages/neighbors/data.ts') && name === '../../shared/data') {
+      return next(`../../shared/data.ts?release=${session}`, context);
+    }
+    return next(name, context);
+  } });
+  t.after(() => {
+    redirect.deregister();
+    delete globalThis.__NEIGHBORS_STARTER__; delete globalThis.__WIKI_STARTER__;
+    delete globalThis.uni; delete globalThis.wx;
+  });
+  for (const cached of [false, true]) for (const mode of ['offline', 'old', 'same', 'changed']) {
+    const old = manifest('a'), live = manifest('b');
+    const changed = mode === 'changed';
+    if (changed || mode === 'same') {
+      live.files.fieldFriends = file;
+      live.fileHashes[file] = changed ? createHash('sha256').update(JSON.stringify(replacement)).digest('hex') : local.fileHashes[file];
+    }
+    const writes = [];
+    globalThis.__WIKI_STARTER__ = { manifest: local, compatible: [], compressed: {} };
+    globalThis.wx = { env: { USER_DATA_PATH: '/mock' } };
+    globalThis.uni = {
+      base64ToArrayBuffer: value => Uint8Array.from(Buffer.from(value, 'base64')).buffer,
+      getNetworkType: ({ success }) => success({ networkType: mode === 'offline' ? 'none' : 'wifi' }),
+      getFileSystemManager: () => ({
+        mkdirSync() {},
+        stat: ({ success }) => success({ stats: cached ? [{ path: '/manifest.json', stats: { size: 1, lastAccessedTime: 1 } }] : [] }),
+        readFile: ({ success }) => success({ data: JSON.stringify({ current: old }) }),
+        writeFile: ({ data, success }) => { writes.push(JSON.parse(data)); success({}); }, renameSync() {},
+      }),
+    };
+    const { api, calls } = await start(path => {
+      if (mode === 'offline') throw new Error('offline');
+      if (path === root) return live;
+      if (changed && path === `${live.basePath}/${file}`) return replacement;
+      return missing(path);
+    });
+    const current = await api.loadManifest();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(current.hash, cached ? old.hash : local.hash);
+    assert.ok(!globalThis.__WIKI_STARTER__.compressed[file]);
+    const neighbors = await import(`../apps/uni/src/pages/neighbors/data.ts?release=${session}`);
+    assert.equal(neighbors.loadVersionedData, api.loadVersionedData);
+    assert.deepEqual(calls, [root]);
+    const [first, again] = await Promise.all([neighbors.loadVersionedData('fieldFriends'), api.loadVersionedData('fieldFriends')]);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(first, again);
+    assert.deepEqual(first, changed ? replacement : expected);
+    assert.deepEqual(calls, changed ? [root, `${live.basePath}/${file}`] : [root]);
+    assert.deepEqual(writes, mode === 'offline' ? [] : changed ? [{ current: live }, replacement] : [{ current: live }]);
+    if (cached) assert.deepEqual(current, old);
+  }
+});
+
+test('微信旧清单仅存元数据或冷启动，换季预览、动物索引与专题共用内置版本，拒绝混用旧详情', async t => {
+  const encode = value => deflateRawSync(JSON.stringify(value)).toString('base64');
+  const local = manifest('c');
+  Object.assign(local.files, { creaturesIndex: 'creatures-index.json', creatures: 'creatures.json' });
+  for (const [i, name] of ['creatures-index.json', 'creatures.json'].entries()) local.fileHashes[name] = 'd'.repeat(63) + i;
+  const inline = ['fieldCooking', 'fieldHomes', 'fieldHair', 'fieldUses', 'fieldSeason', 'fieldRecorder'];
+  for (const [index, key] of inline.entries()) {
+    const name = `field/${key.slice(5).toLowerCase()}.json`;
+    local.files[key] = name;
+    local.fileHashes[name] = 'e'.repeat(63) + index;
+  }
+  const preview = { leaving: { 夏季: [41001] } };
+  const fish = [{ id: 41001, name: '三色锦鲤' }];
+  t.after(() => { delete globalThis.uni; delete globalThis.wx; delete globalThis.__WIKI_STARTER__; });
+  for (const cached of [false, true]) for (const online of [false, true]) for (const hashes of [false, true]) {
+    const old = manifest('a');
+    Object.assign(old.files, { creaturesIndex: 'creatures-index.json', creatures: 'creatures.json' });
+    old.fileHashes['creatures-index.json'] = 'e'.repeat(64);
+    old.fileHashes['creatures.json'] = 'f'.repeat(64);
+    if (!hashes) delete old.fileHashes;
+    globalThis.__WIKI_STARTER__ = { manifest: local, compatible: [], compressed: {
+      'home.json': encode({ seasonPreview: preview }), 'creatures-index.json': encode(fish),
+      ...Object.fromEntries(inline.map(key => [local.files[key], encode(key === 'fieldSeason' ? preview : { key })])),
+    } };
+    globalThis.wx = { env: { USER_DATA_PATH: '/mock' } };
+    globalThis.uni = {
+      base64ToArrayBuffer: value => Uint8Array.from(Buffer.from(value, 'base64')).buffer,
+      getFileSystemManager: () => ({
+        mkdirSync() {},
+        stat: ({ success }) => success({ stats: cached ? [{ path: '/manifest.json', stats: { size: 500, lastAccessedTime: 1 } }] : [] }),
+        readFile: ({ success }) => success({ data: JSON.stringify({ current: old }) }),
+        writeFile: ({ success }) => success({}), renameSync() {},
+      }),
+    };
+    const { api, calls } = await start(path => {
+      if (online && path === root) return old;
+      throw new Error('offline');
+    });
+    const current = await api.loadManifest();
+    assert.equal(current.hash, cached ? old.hash : local.hash);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual((await api.loadVersionedData('home')).seasonPreview, preview);
+    assert.deepEqual(await api.loadListData('creatures'), fish);
+    // 任意原页均可在 field 分包加载前独立读取需要的专题，迟到的分包不能覆盖主包。
+    for (const key of inline) assert.deepEqual(await api.loadVersionedData(key), key === 'fieldSeason' ? preview : { key });
+    const original = { ...globalThis.__WIKI_STARTER__.compressed };
+    api.registerFieldData(Object.fromEntries(inline.map(key => [local.files[key], encode({ stale: true })])));
+    assert.deepEqual(globalThis.__WIKI_STARTER__.compressed, original);
+    assert.deepEqual(await api.loadVersionedData('fieldSeason'), preview);
+    assert.deepEqual(calls, [root]);
+    if (online) await assert.rejects(api.loadVersionedData('creatures'), /重新打开/);
+    assert.deepEqual(calls, [root]);
+  }
+});
+
+test('微信动物详情只从已核准的原始正文与增量还原，列表进入和直接进入同版', async t => {
+  const pack = value => deflateRawSync(JSON.stringify(value)).toString('base64');
+  const hash = rows => createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+  const base = [{ id: 41001, name: '三色锦鲤🐟', codex: { a: 2 } }, { id: 4 }];
+  const result = [{ id: 41001, name: '三色锦鲤🐟', fishPrice: 35, hasUses: true, hasAppraisal: true, codex: { a: 2 } }, { id: 4, hasUses: false }];
+  const file = 'creatures.json', index = 'creatures-index.json';
+  const local = manifest('b');
+  Object.assign(local.files, { creatures: file, creaturesIndex: index });
+  Object.assign(local.fileHashes, { [file]: hash(result), [index]: hash([{ id: 41001 }]) });
+  globalThis.uni = { base64ToArrayBuffer: value => Uint8Array.from(Buffer.from(value, 'base64')).buffer };
+  t.after(() => { delete globalThis.uni; delete globalThis.__WIKI_STARTER__; });
+  for (const direct of [true, false]) for (const problem of ['', 'other', 'noDigest', 'id', 'body', 'wrongValue']) {
+    const old = manifest('a');
+    old.files.creatures = file;
+    old.fileHashes[file] = problem === 'other' ? 'a'.repeat(64) : hash(base);
+    if (problem === 'noDigest') delete old.fileHashes;
+    const delta = [[problem === 'id' ? 4 : 41001, problem === 'wrongValue' ? 36 : 35, 3], [4, null, 0]];
+    globalThis.__WIKI_STARTER__ = { manifest: local, compatible: [], compressed: { [index]: pack([{ id: 41001 }]) },
+      creaturePatch: { baseHash: hash(base), delta: pack(delta) } };
+    const { api, calls } = await start(path => {
+      if (path === root) return old;
+      assert.equal(path, `${old.basePath}/${file}`);
+      return problem === 'body' ? [...base, { id: 9 }] : base;
+    });
+    if (!direct) await api.loadListData('creatures');
+    const task = api.loadVersionedData('creatures');
+    if (problem) await assert.rejects(task, /重新打开/);
+    else {
+      const value = await task;
+      assert.deepEqual(JSON.parse(JSON.stringify(value)), result);
+      assert.equal(await api.loadVersionedData('creatures'), value);
+      assert.ok(!('fishPrice' in base[0]));
+    }
+    assert.equal(calls.length, ['other', 'noDigest'].includes(problem) ? 1 : 2);
+  }
+});
+
+test('微信友邻旧清单在首屏挂载后到达，首次列表和详情使用同一旧版本', async t => {
+  const local = manifest('b'), old = manifest('a');
+  const file = 'neighbors.json', index = 'neighbors-index.json';
+  for (const m of [old, local]) {
+    Object.assign(m.files, { neighbors: file, neighborsIndex: index });
+    Object.assign(m.fileHashes, { [index]: m.hash[0].repeat(64), [file]: m.hash[0].repeat(63) + '9' });
+  }
+  globalThis.__WIKI_STARTER__ = { manifest: local, compatible: [], compressed: { [index]: deflateRawSync('[{"new":true}]').toString('base64') } };
+  globalThis.uni = { base64ToArrayBuffer: value => Uint8Array.from(Buffer.from(value, 'base64')).buffer };
+  t.after(() => { delete globalThis.uni; delete globalThis.__WIKI_STARTER__; });
+  const { api, calls } = await start(path => path === root ? new Promise(resolve => setTimeout(() => resolve(old), 1250)) : [{ old: true }]);
+  assert.deepEqual(await api.loadListData('neighbors'), [{ old: true }]);
+  assert.deepEqual(await api.loadVersionedData('neighbors'), [{ old: true }]);
+  assert.deepEqual(calls, [root, `${old.basePath}/${index}`, `${old.basePath}/${file}`]);
+  const offline = await start(() => new Promise((_, reject) => setImmediate(() => reject(new Error('offline')))));
+  assert.deepEqual(await offline.api.loadListData('neighbors'), [{ new: true }]);
+  assert.deepEqual(offline.calls, [root]);
+});
+
+test('旧磁盘清单回退首页之后，迟到的新清单不会替换同次换季专题与动物列表', async t => {
+  const local = manifest('c'), updated = manifest('d');
+  const compressed = {};
+  for (const [key, file, value] of [['fieldSeason', 'field/season.json', { season: 1 }], ['creaturesIndex', 'index-creatures.json', [{ id: 1 }]], ['home', 'home.json', { seasonPreview: 1 }]]) {
+    for (const m of [local, updated]) {
+      m.files[key] = file;
+      m.fileHashes[file] = m.dataVersion.repeat(62) + String(file.length).padStart(2, '0');
+    }
+    compressed[file] = deflateRawSync(JSON.stringify(value)).toString('base64');
+  }
+  globalThis.__WIKI_STARTER__ = { manifest: local, compatible: [], compressed };
+  globalThis.wx = { env: { USER_DATA_PATH: '/mock' } };
+  globalThis.uni = {
+    base64ToArrayBuffer: value => Uint8Array.from(Buffer.from(value, 'base64')).buffer,
+    getFileSystemManager: () => ({ mkdirSync() {}, writeFile: ({ success }) => success({}), renameSync() {},
+      stat: ({ success }) => success({ stats: [{ path: '/manifest.json', stats: { size: 1, lastAccessedTime: 1 } }] }),
+      readFile: ({ success }) => success({ data: JSON.stringify({ current: a }) }),
+    }),
+  };
+  t.after(() => { delete globalThis.uni; delete globalThis.wx; delete globalThis.__WIKI_STARTER__; });
+  const pending = Promise.withResolvers();
+  const { api, calls } = await start(path => path === root ? pending.promise : missing(path));
+  assert.equal((await api.loadVersionedData('home')).seasonPreview, 1);
+  pending.resolve(updated);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(await api.loadListData('creatures'), [{ id: 1 }]);
+  assert.deepEqual(await api.loadVersionedData('fieldSeason'), { season: 1 });
+  assert.deepEqual(calls, [root]);
+});
+
+test('旧清单缺专题时并发首屏只刷新一次，不请求不存在的专题文件', async () => {
+  for (const upgraded of [true, false]) {
+    const next = manifest('b');
+    next.files.fieldSeason = 'field/season.json';
+    next.fileHashes['field/season.json'] = 'c'.repeat(64);
+    const { api, calls } = await start(path => {
+      if (path === root) return a;
+      if (path === expired) return upgraded ? next : a;
+      if (path === next.basePath + '/field/season.json') return { calendar: [] };
+      return missing(path);
+    });
+    const task = Promise.all([api.loadVersionedData('fieldSeason', { prefetch: true }), api.loadVersionedData('fieldSeason')]);
+    if (upgraded) {
+      assert.deepEqual(await task, [{ calendar: [] }, { calendar: [] }]);
+      assert.deepEqual(calls, [root, expired, next.basePath + '/field/season.json']);
+    } else {
+      await assert.rejects(task, /重新打开/);
+      assert.deepEqual(calls, [root, expired]);
+    }
+  }
 });
 
 test('PWA 源码允许两个刷新 URL 绕过原清单缓存', () => {

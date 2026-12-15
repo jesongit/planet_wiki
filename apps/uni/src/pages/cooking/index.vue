@@ -11,10 +11,16 @@ import { tagTone } from "../../../../../src/lib/tag-tones";
 import CatalogFilters from "../../components/CatalogFilters.vue";
 import CatalogCard from "../../components/CatalogCard.vue";
 import CookingStars from "../../components/CookingStars.vue";
+import CatalogRewards from "../../components/CatalogRewards.vue";
+import ItemUsesButton from "../../components/ItemUsesButton.vue";
+import ItemUsesDialog from "../../components/ItemUsesDialog.vue";
 import RecipeSlots from "../../components/RecipeSlots.vue";
 import { compareCookingValues, estimateCookingValue } from "../../../../../src/lib/cooking-value";
 import { recipeIngredients } from "../../shared/cooking-calculator";
 import WikiPager from "../../components/WikiPager.vue";
+import WikiLink from "../../components/WikiLink.vue";
+import { linkFeasts } from "./feasts";
+import GuideTools from "../../components/GuideTools.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
 import { type CookingData, type CookingPrices, type Recipe } from "../../shared/cooking";
@@ -34,6 +40,7 @@ function choose(id: number, slot: number, index: number) {
 }
 const failed = ref("");
 const keyword = ref("");
+const useId = ref(0);
 const filters = ref<Record<string, string>>({});
 let anchor = "";
 const owner = getCurrentInstance()?.proxy;
@@ -42,7 +49,7 @@ const page = ref(1);
 const pageSize = 48;
 watch([keyword, filters], () => { page.value = 1; }, { flush: "sync" });
 
-const recipes = computed(() => data.value?.recipes ?? []);
+const recipes = computed(() => linkFeasts(data.value?.recipes ?? []));
 const qualityLabel = (recipe: Recipe) => itemQuality(recipe.productQualityRank)?.label;
 const collected = (id: number) => isCollected("cooking", id);
 const proficiency = (id: number) => effectiveCookingStar(collected(id), state.cookingStars[id]);
@@ -66,10 +73,6 @@ const facets = (recipe: Recipe) => ({
 const cards = computed<Record<string, string | undefined>[]>(() => recipes.value.map(facets));
 const star = asset("official/star-brown.png");
 
-const scoped = computed(() => recipes.value.filter(recipe => recipe.inHomepageCodex));
-const progress = computed(() => ({
-  done: scoped.value.filter(recipe => collected(recipe.id)).length, total: scoped.value.length,
-}));
 const visible = computed(() => {
   const terms = searchTerms(keyword.value);
   const { sort, collect, ...dimensions } = filters.value;
@@ -119,8 +122,25 @@ function go(next: number) {
   scrollToAnchor("cooking-filters", owner);
 }
 
+// 仅在展开或从旧分享进入时读取熟练度说明。
+const toolOpen = ref<boolean>();
+
+// 同页定位，避免小程序替换整个列表导致已选食材丢失。
+function showRecipe(id: number) {
+  if (!recipes.value.some(row => row.id === id)) return;
+  if (!visible.value.some(row => row.id === id)) {
+    keyword.value = "";
+    if (!visible.value.some(row => row.id === id)) {
+      filters.value = filters.value.sort ? { sort: filters.value.sort } : {};
+    }
+  }
+  locate(visible.value.findIndex(row => row.id === id));
+  afterRender(() => scrollToAnchor("recipe-" + id, owner));
+}
+
 onLoad(options => {
   const params = pageOptions(options);
+  if (params.tool === "cooking") toolOpen.value = true;
   keyword.value = params.q ?? "";
   anchor = params.anchor ?? "";
   load();
@@ -130,9 +150,9 @@ onLoad(options => {
 import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
 import { shareCard, shareTimeline } from "../../shared/weixin-share";
 
-const shareOptions = { path: "/pages/cooking/index", title: "烹饪图鉴" };
-onShareAppMessage(() => shareCard(shareOptions));
-onShareTimeline(() => shareTimeline(shareOptions));
+const shareOptions = () => ({ path: "/pages/cooking/index", title: "烹饪图鉴", query: { tool: toolOpen.value ? "cooking" : undefined } });
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
 // #endif
 </script>
 
@@ -140,11 +160,15 @@ onShareTimeline(() => shareTimeline(shareOptions));
   <WikiShell active="/cooking/" codex>
       <h1 class="sr-only">烹饪菜谱</h1>
       <CatalogFilters id="cooking-filters" v-model:query="keyword" v-model:values="filters" kind="cooking" :cards="cards" :total="recipes.length" :shown="visible.length">
-        <template #extra>
-          <text v-if="data" class="wiki-muted">拾光收藏 {{ progress.done }} / {{ progress.total }}</text>
+        <template #tools>
+          <WikiButton class="filter-quick-link" :aria-expanded="!!toolOpen" @click="toolOpen = !toolOpen">烹饪熟练度 {{ toolOpen ? '▴' : '▾' }}</WikiButton>
         </template>
         <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="visible.length" top @change="go" />
       </CatalogFilters>
+      <CatalogRewards kind="cooking" />
+      <view v-if="toolOpen !== undefined" v-show="toolOpen">
+        <GuideTools kind="cooking" embedded />
+      </view>
       <view v-if="foods.length" id="other-food-stamina" class="staples-drawer other-food-drawer">
         <WikiButton type="button" class="staples-head" :class="{ 'is-open': foodsOpen }" :aria-expanded="foodsOpen" @click="foodsOpen = !foodsOpen">
           <WikiImage class="official-star-bullet" :src="star" alt="" mode="aspectFit" />
@@ -154,6 +178,7 @@ onShareTimeline(() => shareTimeline(shareOptions));
           <view v-for="food in foods" :id="'food-' + food.id" :key="food.id" class="staple-mini-card">
             <view v-if="food.icon" class="thumb-box thumb-sm"><WikiImage loading="lazy" class="catalog-icon" :src="asset(food.icon)" alt="" mode="aspectFit" /></view>
             <view class="staple-info"><strong>{{ food.name }}</strong> <text class="tag tag-xs" :class="tagTone('stamina')">{{ food.points }} 力气</text></view>
+            <ItemUsesButton :id="food.id" @open="useId = $event" />
           </view>
         </view>
       </view>
@@ -175,11 +200,16 @@ onShareTimeline(() => shareTimeline(shareOptions));
             <RecipeSlots :recipe="recipe" :star="proficiency(recipe.id) || 1"
               :groups="dish(recipe.id).groups.value" :estimate="dish(recipe.id).estimate.value"
               @choose="(slot, index) => choose(recipe.id, slot, index)" />
+            <WikiLink v-if="recipe.feast" class="recipe-feast" :href="'/cooking/#recipe-' + recipe.feast.id"
+              inline @follow="showRecipe(recipe.feast.id)">
+              <text>{{ recipe.dishTags[0] }}类</text><text class="feast-name">{{ recipe.feast.name }} ›</text>
+            </WikiLink>
             <text v-if="recipe.source" class="recipe-source">{{ recipe.source }}</text>
           </CatalogCard>
         </view>
         <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="visible.length" @change="go" />
       </template>
+      <ItemUsesDialog v-if="useId" :id="useId" @close="useId = 0" />
   </WikiShell>
 </template>
 
@@ -188,5 +218,7 @@ onShareTimeline(() => shareTimeline(shareOptions));
 .cooking-grid :deep(.card-head) { position: relative; }
 .cooking-grid :deep(.card-head-right) { position: absolute; top: 0; right: 0; }
 .cooking-grid :deep(.card-title-line) { padding-right: 112px; min-height: 27px; }
+.recipe-feast { display: inline-flex; align-self: flex-start; align-items: center; flex-wrap: wrap; gap: 2px 8px; box-sizing: border-box; max-width: 100%; min-height: 32px; padding: 4px 10px; border-radius: var(--radius-pill); font-size: 12px; color: var(--ink-2); background: var(--paper-soft); text-decoration: none; }
+.recipe-feast .feast-name { color: var(--green-dark); font-weight: 700; }
 .recipe-source { margin-top: auto; overflow-wrap: anywhere; color: var(--ink-2); font-size: 12px; }
 </style>

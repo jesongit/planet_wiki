@@ -1,3 +1,4 @@
+import { fieldGuides } from "../../../../src/lib/field-guides.ts";
 import { supplementalCatalogs } from "../../../../src/lib/supplemental-catalogs.ts";
 import { starseaListPath, starseaMapPath } from "../../../../src/lib/starsea-travel.ts";
 
@@ -43,6 +44,8 @@ export const stage3Routes: Route[] = [
   { web: "/cooking/", uni: "/pages/cooking/index" },
   { web: "/mutual/", uni: "/pages/mutual/index" },
   { web: "/guides/cooking-value/", uni: "/pages/cooking/index", incomingOnly: true },
+  { web: "/guides/", uni: "/pages/field/index" },
+  ...fieldGuides.map(({ slug, href }) => ({ web: href, uni: `/pages/field/${slug}` })),
   { web: "/guides/appraisal/", uni: "/pages/guides/appraisal" },
   { web: "/guides/decoration/", uni: "/pages/guides/decoration" },
   { web: starseaMapPath, uni: "/pages/starsea-travel/index" },
@@ -144,7 +147,8 @@ export function pageOptions(options?: Record<string, string | undefined>) {
   // #ifdef H5
   const { pathname, search, hash } = window.location;
   const { pairs } = splitHref(resolveLegacyPath(pathname + search + hash) ?? pathname + search + hash);
-  return { ...options, ...Object.fromEntries(pairs.map(queryPair)), anchor: decode(hash.slice(1)) };
+  const params = { ...options, ...Object.fromEntries(pairs.map(queryPair)) };
+  return { ...params, anchor: hash ? decode(hash.slice(1)) : params.anchor ?? '' };
   // #endif
   // #ifndef H5
   return Object.fromEntries(Object.entries(options ?? {}).map(([key, value]) => [key, value && decode(value)]));

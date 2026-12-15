@@ -1,98 +1,135 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
 import WikiShell from '../../components/WikiShell.vue';
 import WikiButton from '../../components/WikiButton.vue';
+import SearchField from '../../components/SearchField.vue';
+import WikiImage from '../../components/WikiImage.vue';
+import WikiLink from '../../components/WikiLink.vue';
+import { asset } from '../../shared/assets';
+import { candidateIcon } from './appraisal-icons';
+import { pageOptions } from '../../shared/routes';
 import { themes, tags, parseQuestion, candidateGroups, addedGrade } from '../../../../../src/lib/appraisal';
+import { candidateHref } from '../../../../../src/components/appraisal/candidate';
 
 const question = ref('');
 const themeId = ref(0);
 const tagId = ref(0);
-const expanded = ref(false);
+const itemId = ref(0);
 const base = ref('');
 const real = ref('');
 const theme = computed(() => themes.find(t => t.id === themeId.value));
-const options = computed(() => tags.filter(t => theme.value?.tagIds.includes(t.id)));
-const tag = computed(() => options.value.find(t => t.id === tagId.value));
-const groups = computed(() => tag.value ? candidateGroups(tag.value) : []);
+const tag = computed(() => tags.find(t => t.id === tagId.value));
+const item = computed(() => tag.value?.items.find(i => i.id === itemId.value));
+const choices = computed(() => item.value ? themes.filter(t => t.tagIds.includes(tagId.value)) :
+  theme.value ? tags.filter(t => theme.value!.tagIds.includes(t.id)) : themes);
+const groups = computed(() => theme.value && tag.value ? candidateGroups(tag.value).map(group => ({
+  tier: group.quality?.tier ?? 'unknown',
+  label: group.quality ? `${group.quality.label}品质 · ${group.grade}` : group.grade,
+  items: group.items.map(({ id, name }) => {
+    const icon = candidateIcon(id);
+    return { id, name, href: candidateHref(id), icon: icon ? asset(icon) : undefined };
+  }),
+})) : []);
 const result = computed(() => addedGrade(base.value, real.value));
 function select(themeKey = 0, tagKey = 0, text = '') {
+  itemId.value = 0;
   themeId.value = themeKey;
   tagId.value = tagKey;
   question.value = text;
-  expanded.value = false;
 }
 function lookup(text: string) {
   const match = parseQuestion(text);
   select(match.theme?.id, match.tag?.id, text);
 }
-watch(tagId, () => { base.value = real.value = ''; });
+function choose(id: number) {
+  if (item.value) themeId.value = id;
+  else if (theme.value) select(themeId.value, id);
+  else select(id);
+}
+onLoad(options => {
+  const id = pageOptions(options).item;
+  if (!id || !/^[1-9]\d{0,6}$/.test(id)) return;
+  const match = tags.find(t => t.items.some(i => i.id === Number(id)));
+  if (match) { itemId.value = Number(id); tagId.value = match.id; }
+});
+watch([themeId, tagId], () => { base.value = real.value = ''; });
 
 // #ifdef MP-WEIXIN
-import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
-import { shareCard, shareTimeline } from "../../shared/weixin-share";
-
-const shareOptions = { path: "/pages/guides/appraisal", title: "梗力查询" };
-onShareAppMessage(() => shareCard(shareOptions));
-onShareTimeline(() => shareTimeline(shareOptions));
+import { onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app';
+import { shareCard, shareTimeline } from '../../shared/weixin-share';
+const shareOptions = () => ({ path: '/pages/guides/appraisal', title: '梗力查询', query: { item: item.value?.id } });
+onShareAppMessage(() => shareCard(shareOptions()));
+onShareTimeline(() => shareTimeline(shareOptions()));
 // #endif
 </script>
 
 <template>
   <WikiShell active="/guides/appraisal/">
-    <view class="pitch">
-      <view class="panel">
-        <view class="line"><strong>今日收购题目</strong><WikiButton class="action" @click="select()">重置</WikiButton></view>
-        <input class="field" :value="question" :placeholder="tag ? '输入其他题目重新查询' : '输入题目，如「怪异的炖菜」'" aria-label="今日收购题目" @input="lookup($event.detail.value)" />
-        <view class="pair">
-          <WikiButton class="choice" @click="select()">{{ theme?.name || '选择主题' }} ▾</WikiButton>
-          <WikiButton class="choice" :disabled="!theme" @click="select(themeId)">{{ tag?.name || '收购标签' }} ▾</WikiButton>
+    <view class="section-head"><h1 class="section-title">梗力查询</h1></view>
+    <view class="toolbar filter-panel catalog-filter-panel">
+      <view class="filter-search-row" :class="{ 'has-query': question }">
+        <SearchField class="filter-search-box" label="今日收购题目" placeholder="输入题目，如「怪异的炖菜」" clearable
+          :model-value="question" @update:model-value="lookup" @submit="lookup" />
+        <view class="filter-quick-tools">
+          <WikiButton v-if="question || theme || tag" class="filter-reset-btn" @click="select()">重置筛选</WikiButton>
+          <text class="count-badge">{{ tag ? `共 ${tag.items.length} 件` : `${choices.length} 个${theme ? '标签' : '主题'}` }}</text>
         </view>
-        <template v-if="!tag">
-          <view class="hint">{{ question ? (theme ? '请确认题目中的收购标签' : '未识别出唯一主题，请手动选择') : theme ? '选择当场收购标签' : '也可以直接点选主题，再选收购标签' }}</view>
-          <view class="chips">
-            <WikiButton v-for="t in (theme ? options : themes)" :key="t.id" class="chip" @click="theme ? select(themeId, t.id) : select(t.id)">{{ t.name }}</WikiButton>
+      </view>
+      <view class="filter-panel-rows">
+        <view v-if="item" class="filter-group-row"><text class="filter-group-label">选品</text><strong>{{ item.name }} · {{ tag?.name }}</strong></view>
+        <view v-else-if="theme" class="filter-group-row">
+          <text class="filter-group-label">主题</text>
+          <WikiButton class="filter-pill active" @click="select()">{{ theme.name }} ×</WikiButton>
+          <WikiButton v-if="tag" class="filter-pill active" @click="select(themeId)">{{ tag.name }} ×</WikiButton>
+        </view>
+        <view v-if="item || !tag" class="filter-group-row">
+          <text class="filter-group-label">{{ item || !theme ? '主题' : '收购标签' }}</text>
+          <view class="filter-group-pills">
+            <WikiButton v-for="t in choices" :key="t.id" class="filter-pill" :class="{ active: item && themeId === t.id }"
+              :aria-pressed="!!item && themeId === t.id" @click="choose(t.id)">{{ t.name }}</WikiButton>
           </view>
-        </template>
-      </view>
-      <view v-if="tag" class="panel" aria-live="polite">
-        <view class="line"><strong>候选选品</strong><text class="hint">共 {{ tag.items.length }} 件 · 品质从高到低</text></view>
-        <view v-for="(group, index) in (expanded ? groups : groups.slice(0, 1))" :key="index" class="group">
-          <view class="line"><text class="badge">{{ group.grade }}</text><text>{{ index === 0 ? '最高已知品质 · ' : '' }}{{ group.items.length }} 件</text></view>
-          <view class="items"><view v-for="item in group.items" :key="item.id" class="item">{{ item.name }}</view></view>
         </view>
-        <WikiButton v-if="groups.length > 1" class="choice more" @click="expanded = !expanded">{{ expanded ? '只看最高已知品质' : `查看其余 ${tag.items.length - groups[0].items.length} 件` }}</WikiButton>
-        <view class="hint">命中当场标签时，主题契合度为 S。可提交物品以游戏内为准。</view>
       </view>
-      <view class="hint">按收购标签和稀有度选品。暂无固定答句和单句分值，同品质物品的成交价可能不同。</view>
-      <view class="panel">
-        <strong>成交后查梗力加价</strong>
-        <view class="pair">
-          <input v-model="base" class="field" type="number" placeholder="基准价" aria-label="基准价" />
-          <input v-model="real" class="field" type="number" placeholder="成交价" aria-label="成交价" />
+      <text v-if="!groups.length" class="wiki-muted">{{ item ? '选择适用主题，查看同标签选品。' : theme ? '请选择收购标签。' : question ? '未识别出唯一主题，请手动选择。' : '输入收购题目，或依次选择主题和收购标签。' }}</text>
+    </view>
+    <section v-if="groups.length" aria-live="polite">
+      <view class="section-head"><h2 class="section-title">候选选品</h2></view>
+      <view v-for="group in groups" :key="group.tier" class="candidate-group">
+        <view class="section-title-group"><strong>{{ group.label }}</strong><text class="portal-count-pill">{{ group.items.length }} 件</text></view>
+        <view class="mat-list candidate-list">
+          <WikiLink v-for="candidate in group.items" :key="candidate.id" :href="candidate.href"
+            class="mat-pill candidate" :class="['tier-' + group.tier, { 'candidate-current': candidate.id === itemId }]"
+            :aria-current="candidate.id === itemId ? 'true' : undefined">
+            <WikiImage v-if="candidate.icon" class="candidate-icon" :src="candidate.icon" mode="aspectFit" loading="lazy" alt="" />
+            <text v-else class="candidate-icon candidate-missing" aria-hidden="true">◇</text>
+            <text>{{ candidate.name }}</text>
+          </WikiLink>
         </view>
-        <view v-if="result" class="badge">{{ result.percent > 0 ? '+' : '' }}{{ result.percent }}% · 梗力加价 {{ result.grade }}</view>
-        <view v-else class="hint">{{ base && real ? '请核对整数价格，基准价须大于零，加价须低于 1000%。' : '低于基准价为 B，持平至加价不足 50% 为 A，加价 50% 至不足 1000% 为 S。' }}</view>
       </view>
+      <p class="wiki-muted">命中当场标签时主题契合度为 S。同品质成交价可能不同，实际可提交物品以游戏内为准。</p>
+    </section>
+    <view class="section-head"><h2 class="section-title">成交后查梗力加价</h2></view>
+    <view class="card wiki-card">
+      <view class="prices">
+        <input v-model="base" class="market-input" type="number" placeholder="基准价" aria-label="基准价" />
+        <input v-model="real" class="market-input" type="number" placeholder="成交价" aria-label="成交价" />
+      </view>
+      <strong v-if="result" class="tag tag-green">{{ result.percent > 0 ? '+' : '' }}{{ result.percent }}% · 梗力加价 {{ result.grade }}</strong>
+      <text v-else class="wiki-muted">{{ base && real ? '请核对整数价格，基准价须大于零，加价须低于 1000%。' : '低于基准价为 B，持平至加价不足 50% 为 A，加价 50% 至不足 1000% 为 S。' }}</text>
     </view>
   </WikiShell>
 </template>
 
 <style scoped>
-.pitch { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; color: var(--ink); font-size: 15px; line-height: 1.55; }
-.panel { padding: 16px; border-radius: 18px; background: var(--paper-card); border: 1px solid var(--line-soft); display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
-.line,.chips { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.line { justify-content: space-between; }
-.pair,.items { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
-.pitch .field,.pitch .chip,.pitch .choice,.pitch .action { box-sizing: border-box; margin: 0; color: inherit; font: inherit; line-height: 1.4; background: var(--paper-soft); padding: 8px 12px; border: 1px solid var(--line-soft); border-radius: 12px; min-width: 0; min-height: 38px; cursor: pointer; }
-.pitch .field { width: 100%; height: 44px; cursor: text; }
-.pitch .choice { width: 100%; background: var(--paper-warm); font-weight: 700; }
-.pitch .action { background: transparent; border: none; font-size: 14px; color: var(--ink-2); }
-.pitch .chip:hover,.pitch .choice:hover { border-color: var(--ink-2); }
-.hint { color: var(--ink-2); font-size: 14px; }
-.group { font-size: 14px; }
-.badge { justify-self: start; padding: 4px 10px; border-radius: 10px; background: #d8efe3; color: #215c49; font-weight: 700; }
-.items { margin-top: 10px; }
-.item { padding: 10px; border-radius: 10px; background: var(--paper-soft); }
-@media (max-width: 619px) { .panel > .hint,.pitch > .hint { padding-right: 30px; } }
-@media (min-width: 620px) { .items { grid-template-columns: repeat(4,minmax(0,1fr)); } .panel { padding: 22px; } }
+.prices { display: flex; gap: 8px; margin-bottom: 8px; }
+.prices .market-input { flex: 1; min-width: 0; }
+.candidate-group { margin-bottom: 16px; }
+.candidate-list { margin-top: 8px; }
+.candidate { min-height: 38px; min-width: 0; box-sizing: border-box; padding: 5px 10px; overflow-wrap: anywhere; text-decoration: none; }
+.candidate-icon { flex: none; width: 26px; height: 26px; }
+.candidate-missing { text-align: center; line-height: 26px; background: var(--paper-card); border-radius: 50%; }
+.candidate.tier-white { background: var(--paper-card); border-color: var(--tier-gray); }
+.candidate.tier-unknown { border: 1px dashed var(--tier-gray); color: var(--ink-2); }
+.candidate.candidate-current { box-shadow: inset 0 0 0 2px currentColor; }
 </style>

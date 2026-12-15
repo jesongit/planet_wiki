@@ -18,9 +18,11 @@ import { matchesTerms, searchTerms } from "../../shared/search";
 interface World {
   season: {
     name: string; subtitle: string; passName: string; passDesc: string;
+    souvenirs?: { season: string; currency: { name: string }; totalCost: number };
     volumes: { id: number; name: string; summary: string; nameEn: string; summaryEn: string }[];
     chapters: {
       id: number; title: string; titleEn: string; summary: string; volume: string; taskCount: number;
+      souvenir?: { npcId: number; name: string; totalCost: number; levelCount: number };
       cardImage: string | null; photoImage: string | null; questTitles: { id: number; title: string }[];
     }[];
   };
@@ -146,6 +148,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
         <header class="season-journal">
           <div class="season-intro"><h2>{{ world.season.name }}</h2><p class="season-subtitle">{{ world.season.subtitle }}</p>
             <div class="season-pass"><strong>{{ world.season.passName }}</strong><p>{{ world.season.passDesc }}</p></div>
+            <WikiLink class="today-block-link" href="/guides/souvenirs/"><template v-if="world.season.souvenirs">纪念礼合计 {{ world.season.souvenirs.totalCost }} {{ world.season.souvenirs.currency.name }} · 算剩余</template><template v-else>沐雪季纪念礼</template></WikiLink>
             <text class="world-count wiki-muted">{{ chapters.length }} / {{ world.season.chapters.length }} 章 · {{ volumes.length }} / {{ world.season.volumes.length }} 卷</text>
           </div>
           <nav class="chapter-album" aria-label="跳转到奇季章节">
@@ -172,6 +175,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
             <div class="card-head"><div><span class="tag tag-purple">{{ chapter.volume || '章节' }}</span>
               <h3 class="card-title world-chapter-title">{{ chapter.title }}</h3></div><span class="tag tag-blue">{{ chapter.taskCount }} 项任务</span></div>
             <p class="detail-text wiki-prose">{{ chapter.summary }}</p>
+            <WikiLink v-if="chapter.souvenir && world.season.souvenirs" class="today-block-link" :href="'/guides/souvenirs/?id=' + chapter.souvenir.npcId">{{ chapter.souvenir.name }}纪念礼 · {{ chapter.souvenir.levelCount }} 档共 {{ chapter.souvenir.totalCost }} {{ world.season.souvenirs.currency.name }}</WikiLink>
             <WikiDisclosure v-if="chapter.questTitles.length" :label="'章节任务（' + chapter.questTitles.length + ' 项）'">
               <ol class="world-task-list"><li v-for="task in chapter.questTitles" :key="task.id"><span class="world-task-link">{{ task.title }}</span></li></ol>
             </WikiDisclosure>
