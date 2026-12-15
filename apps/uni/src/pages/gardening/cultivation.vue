@@ -183,6 +183,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
           <div class="route-viewport"><div class="route-tree" :style="{ '--columns': tree.columns, '--levels': tree.levels }" role="img" :aria-label="tree.label">
             <span v-for="(join, i) in tree.joins" :key="i" class="tree-join" :style="{ '--column': join.left, '--span': join.right - join.left, '--row': tree.levels - join.depth }" aria-hidden="true"><view class="tree-arm" /></span>
             <span v-for="(node, i) in tree.nodes" :key="i" class="route-flower" :class="'is-' + node.kind"
+              :data-icon-tier="node.flower.quality?.code ?? node.flower.quality?.tier"
               :style="{ '--column': node.column, '--row': tree.levels - node.depth }" aria-hidden="true">
               <span class="flower-orb"><WikiImage loading="lazy" class="flower-image" v-if="node.flower.icon" :src="asset(node.flower.icon)" alt="" /></span><span>{{ node.flower.color }}</span>
             </span>
@@ -272,9 +273,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
     width: calc(var(--slot) - 3px);
     height: var(--node);
     transform: translateX(-50%);
-    border: 1px solid var(--line-soft);
     border-radius: 10px;
-    background: var(--paper-soft);
     font-size: 12px;
     font-weight: 800;
     line-height: 1.15;
@@ -282,8 +281,6 @@ onShareTimeline(() => shareTimeline(shareOptions()));
   }
   .flower-orb { display: grid; place-items: center; }
   .flower-orb .flower-image { width: 27px; height: 27px; object-fit: contain; }
-  .route-flower.is-hybrid { background: color-mix(in srgb, var(--purple-soft) 55%, var(--paper-card)); }
-  .route-flower.is-goal { background: var(--purple-soft); color: var(--purple-ink); border-color: var(--branch-ink); }
 
   .flower-guide { scroll-margin-top: 84px; }
   .flower-guide .staples-head {

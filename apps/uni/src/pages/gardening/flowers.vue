@@ -116,7 +116,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
         <GuideTools kind="hair" embedded @select="showFlower" />
       </view>
       <text v-if="!flowers" role="status">{{ failed ? '花卉数据加载失败' : '正在读取花卉图鉴…' }}</text>
-      <view class="grid compact-grid catalog-list">
+      <view class="grid compact-grid catalog-list flower-cards">
         <CatalogCard v-for="flower in rendered" :id="'flower-' + flower.plantId" :key="flower.plantId"
           :name="flowerName(flower)" :icon="flower.materialIcon || flower.icon" :tier="flower.quality?.code ?? flower.quality?.tier">
           <template #sub>

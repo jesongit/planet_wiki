@@ -7,6 +7,16 @@ image { flex-shrink: 0; }
 /* 微信虚拟组件透传图片类名，跨插槽时不能依赖页面的 scoped 属性。 */
 .search-entry-icon, .ingredient-image { width: 24px; height: 24px; }
 .flower-image { width: 27px; height: 27px; }
+/* 旧版微信不支持 color-mix。用 61% 的纸张色覆盖品质色，等效图鉴的 39% 混色。 */
+.flower-cards, .route-cards { --flower-paper: rgba(255, 253, 247, .61); }
+.theme-night .flower-cards, .theme-night .route-cards { --flower-paper: rgba(26, 38, 66, .61); }
+.flower-cards .card-tier-orb[data-icon-tier], .route-cards .card-tier-orb[data-icon-tier],
+.route-cards .route-flower[data-icon-tier] {
+  background: linear-gradient(var(--flower-paper), var(--flower-paper)) var(--tier, var(--paper-soft));
+}
+.flower-cards .card-tier-orb[data-icon-tier], .route-cards .card-tier-orb[data-icon-tier] {
+  box-shadow: 0 0 0 1px var(--tier, var(--line-soft));
+}
 .design-item-icon { width: 32px; height: 32px; }
 .dish-image { width: 36px; height: 36px; }
 .material-image { width: 1em; height: 1em; }

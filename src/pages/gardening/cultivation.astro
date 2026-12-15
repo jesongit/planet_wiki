@@ -7,12 +7,14 @@ import GuideSwitcher from "@/components/GuideSwitcher.astro";
 import Pic from "@/components/Pic.astro";
 import { flowerRouteGroups, type FlowerCard } from "@/lib/flower-catalog";
 
+type RouteFlower = Pick<FlowerCard, "icon" | "color"> & { quality?: { code?: string; tier?: string } };
+
 const routeGroups = [...flowerRouteGroups].sort((a, b) => Number(b.species === "百子莲") - Number(a.species === "百子莲"));
 const routes = routeGroups.flatMap(({ recipes }) => {
   const byResult = new Map(recipes.map((recipe) => [recipe.result.plantId, recipe]));
   const parentIds = new Set(recipes.flatMap(({ parentA, parentB }) => [parentA.plantId, parentB.plantId]));
   return recipes.filter(({ result }) => !parentIds.has(result.plantId)).map((recipe, index) => {
-    const nodes: { flower: FlowerCard; column: number; depth: number; kind: "goal" | "hybrid" | "parent" }[] = [];
+    const nodes: { flower: RouteFlower; column: number; depth: number; kind: "goal" | "hybrid" | "parent" }[] = [];
     const joins: { left: number; right: number; depth: number }[] = [];
     const steps = new Set<string>();
     const ancestors = new Set<number>();
@@ -89,6 +91,7 @@ const speciesOptions = [...new Set(routes.map(({ goal }) => goal.species))];
               {nodes.map(({ flower, column, depth, kind }) => (
                 <span
                   class:list={["route-flower", `is-${kind}`]}
+                  data-icon-tier={flower.quality?.code ?? flower.quality?.tier}
                   style={`--column:${column};--row:${maxDepth - depth}`}
                   aria-hidden="true"
                 >
@@ -212,9 +215,7 @@ const speciesOptions = [...new Set(routes.map(({ goal }) => goal.species))];
     width: calc(var(--slot) - 3px);
     height: var(--node);
     transform: translateX(-50%);
-    border: 1px solid var(--line-soft);
     border-radius: 10px;
-    background: var(--paper-soft);
     font-size: 12px;
     font-weight: 800;
     line-height: 1.15;
@@ -222,6 +223,4 @@ const speciesOptions = [...new Set(routes.map(({ goal }) => goal.species))];
   }
   .flower-orb { display: grid; place-items: center; }
   .flower-orb :global(img) { width: 27px; height: 27px; object-fit: contain; }
-  .route-flower.is-hybrid { background: color-mix(in srgb, var(--purple-soft) 55%, var(--paper-card)); }
-  .route-flower.is-goal { background: var(--purple-soft); color: var(--purple-ink); border-color: var(--branch-ink); }
 </style>

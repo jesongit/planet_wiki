@@ -7610,8 +7610,15 @@ body {
 [data-icon-tier="green"] { --tier: var(--tier-green); }
 [data-icon-tier="gold"] { --tier: var(--tier-gold); }
 [data-icon-tier="prismatic"] { --tier: var(--tier-prismatic); }
-:is(.thumb-box, .market-quality-icon)[data-icon-tier] {
+:is(.thumb-box, .market-quality-icon, .route-flower)[data-icon-tier] {
   --quality-icon-fill: color-mix(in srgb, var(--tier) 39%, var(--paper-card));
+}
+.route-flower {
+  border: 1px solid var(--tier, var(--line-soft));
+  background: var(--quality-icon-fill, var(--paper-soft));
+}
+.route-flower.is-goal { box-shadow: inset 0 0 0 1px var(--ink); }
+:is(.thumb-box, .market-quality-icon)[data-icon-tier] {
   border-radius: 50%;
   background: var(--quality-icon-fill);
   box-shadow: var(--card-orb-shadow, 0 0 0 1.5px color-mix(in srgb, var(--tier) 72%, transparent));
