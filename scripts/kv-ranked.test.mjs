@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import * as crops from '../functions/api/market/crops/index.ts';
+import * as shop from '../functions/api/market/shop/index.ts';
+import { resetCatalogCache } from '../functions/_lib/catalog.ts';
+import { cropPeriod, shopPeriod } from '../functions/_lib/period.ts';
+import { isShopPage } from '../src/lib/shop-page-shape.ts';
+
+const origin = 'https://market.example';
+const profile = (uid = '123') => ({ uid, starCode: '', nick: '玩家' });
+const catalog = {
+  version: 1,
+  crops: { priceMin: 1, priceMax: 99, crops: [{ cropId: 1, name: '小麦' }, { cropId: 2, name: '番茄' }] },
+  shop: { items: Array.from({ length: 26 }, (_, i) => ({ itemId: i + 1, name: `台灯${i + 1}`, tabs: [i === 25 ? '备忘所需' : '家具'] })) },
+};
+
+function fixture(t, channel) {
+  const now = Date.parse('2026-12-16T11:00:00+08:00');
+  t.mock.timers.enable({ apis: ['Date'], now });
+  resetCatalogCache();
+  t.after(resetCatalogCache);
+  const handlers = channel === 'crops' ? crops : shop;
+  const current = (channel === 'crops' ? cropPeriod : shopPeriod)(now);
+  const snapshotKey = `market:public:v1:${channel}:${current.period}`;
+  const data = new Map();
+  const writes = [];
+  const kv = {
+    async get(key, format) {
+      assert.equal(format, 'json');
+      if (Array.isArray(key)) return new Map(key.map(name => [name, data.get(name) ?? null]));
+      return data.get(key) ?? null;
+    },
+    async list({ prefix }) {
+      return { keys: [...data.keys()].filter(name => name.startsWith(prefix)).reverse().map(name => ({ name })), list_complete: true };
+    },
+    async put(key, value, options) {
+      assert.ok(!data.has(key));
+      writes.push({ key, options });
+      data.set(key, JSON.parse(value));
+    },
+  };
+  async function request(query = '', body, options = {}) {
+    const env = { MARKET_DEV: '1', KV: kv, ASSETS: { fetch: async () => Response.json(catalog) }, ...options };
+    const request = new Request(`${origin}/api/market/${channel}${query}`, body === undefined ? {} : {
+      method: 'POST', headers: { origin }, body: JSON.stringify(body),
+    });
+    return (body === undefined ? handlers.onRequestGet : handlers.onRequestPost)({ request, env });
+  }
+  function seed(posts, total = posts.length) {
+    data.set(snapshotKey, { posts, totals: { posts: total, items: 1 } });
+  }
+  return { now, current, request, writes, seed, data, kv };
+}
+
+test('菜价从快照与玩家独立记录合并，保留冲突确认、旧时间保护与换期隔离', async t => {
+  const { now, current, request, writes, seed } = fixture(t, 'crops');
+  const base = { id: 'source', profile: profile(), period: current.period, createdAt: now - 50, updatedAt: now - 10 };
+  seed([{ ...base, entries: [{ cropId: 1, price: 32, updatedAt: now - 10, likes: 37, reports: 2 }] }], 48);
+  const changes = { profile: profile(), entries: [{ cropId: 1, price: 60 }, { cropId: 2, price: 50 }] };
+  const denied = await request('', changes);
+  assert.equal(denied.status, 409);
+  assert.equal((await denied.json()).error.code, 'REPLACE_CONFIRM');
+  assert.equal(writes.length, 0);
+  const saved = await request('', { ...changes, confirmReplace: true });
+  assert.equal(saved.status, 201);
+  assert.equal((await saved.json()).post.id, 'source');
+  assert.equal(writes.length, 1);
+  assert.ok(writes[0].options.expiration > Date.parse(current.resetAt) / 1000);
+  const same = await request('', changes);
+  assert.equal(same.status, 201);
+  assert.equal(writes.length, 1);
+  seed([{ ...base, entries: [{ cropId: 1, price: 22, updatedAt: now - 2 }] }], 48);
+  const list = await (await request()).json();
+  assert.deepEqual(list.totals, { posts: 48, items: 2 });
+  assert.deepEqual(list.posts[0].entries.map(item => [item.price, item.likes, item.reports]), [[60, 0, 0], [50, 0, 0]]);
+  t.mock.timers.setTime(Date.parse(current.resetAt));
+  assert.deepEqual((await (await request()).json()).posts, []);
+});
+
+test('玩家同时提交不同商品不会覆盖，商品分页按目录排序，支持名称、货架和指定商品', async t => {
+  const { request, writes } = fixture(t, 'shop');
+  const [first, second] = await Promise.all([
+    request('', { profile: profile(), items: [{ itemId: 1, inside: true }] }),
+    request('', { profile: profile(), items: Array.from({ length: 24 }, (_, i) => ({ itemId: i + 2 })) }),
+  ]);
+  assert.deepEqual([first.status, second.status], [201, 201]);
+  assert.equal(writes.length, 2);
+  const page = async query => (await request(`?view=page&${query}`)).json();
+  const last = await page('page=999');
+  assert.ok(isShopPage(last));
+  assert.equal(last.page, 2);
+  assert.deepEqual(last.itemIds, [25]);
+  assert.deepEqual(last.totals, { posts: 1, items: 25 });
+  assert.equal((await page('shelf=家具')).matchedItems, 25);
+  assert.equal((await page('shelf=备忘所需')).matchedItems, 0);
+  assert.deepEqual((await page('q=台灯25')).itemIds, [25]);
+  assert.deepEqual((await page('seed=1&q=台灯25')).itemIds, [1]);
+  assert.equal((await page('seed=1')).posts[0].items[0].inside, true);
+  assert.equal((await request('', { profile: profile(), items: [{ itemId: 26 }] })).status, 400);
+  assert.equal((await request('', undefined, { KV: undefined })).status, 503);
+});
+
+test('菜价在可见的100条内按价格优先，公开20条，拒绝榜外新报价', async t => {
+  const { now, current, seed, request, writes } = fixture(t, 'crops');
+  seed(Array.from({ length: 100 }, (_, i) => ({
+    id: `id${i}`, profile: profile(String(i + 1)), period: current.period, createdAt: now - 500, updatedAt: now - 300 + i,
+    entries: [{ cropId: 1, price: i === 0 ? 99 : 50, updatedAt: now - 300 + i }],
+  })));
+  const outside = await request('', { profile: profile(), entries: [{ cropId: 1, price: 10 }] });
+  assert.equal(outside.status, 409);
+  assert.equal((await outside.json()).error.code, 'OUTSIDE_TOP_LIMIT');
+  assert.equal(writes.length, 0);
+  const list = await (await request()).json();
+  assert.equal(list.posts.length, 20);
+  assert.equal(list.totals.posts, 100);
+  assert.ok(list.posts.some(post => post.id === 'id0'));
+});
+
+test('同一身份的重叠提交按稳定顺序重放，读取时跨周期自动重查', async t => {
+  const { request, data, kv, current } = fixture(t, 'crops');
+  const change = price => request('', { profile: profile(), entries: [{ cropId: 1, price }], confirmReplace: true });
+  await change(15);
+  t.mock.timers.tick(1);
+  await Promise.all([change(21), change(23)]);
+  const first = await (await request()).json();
+  const reversed = [...data].reverse();
+  data.clear();
+  for (const [key, value] of reversed) data.set(key, value);
+  assert.deepEqual(await (await request()).json(), first);
+  const list = kv.list;
+  kv.list = async opts => {
+    t.mock.timers.setTime(Date.parse(current.resetAt));
+    return list(opts);
+  };
+  const next = await (await request()).json();
+  assert.notEqual(next.period, current.period);
+  assert.deepEqual(next.posts, []);
+});
+
+test('商店快照隐藏私人商品、公开最新10条，忽略旧点赞和举报', async t => {
+  const { now, current, seed, request } = fixture(t, 'shop');
+  seed(Array.from({ length: 11 }, (_, i) => ({
+    id: `id${i}`, profile: profile(String(i + 1)), period: current.period, createdAt: now - 500, updatedAt: now - 300 + i,
+    items: [1, 26].map(itemId => ({ itemId, updatedAt: now - 300 + i, likes: 100 - i, reports: i })),
+  })));
+  const list = await (await request()).json();
+  assert.equal(list.posts.length, 10);
+  assert.equal(list.totals.items, 1);
+  assert.ok(!list.posts.some(post => post.id === 'id0'));
+  assert.ok(list.posts.every(post => post.items.length === 1 && post.items[0].likes === 0 && post.items[0].reports === 0));
+});
+
+test('市场默认不调用 D1，旧互动和导入已停用，玩家写入仍限流', async t => {
+  const { request, kv } = fixture(t, 'crops');
+  const DB = new Proxy({}, { get() { throw Error('unexpected D1'); } });
+  for (const route of ['like', 'report', 'import']) {
+    const handler = await import(`../functions/api/market/${route}.ts`);
+    const response = await handler.onRequestPost({ env: { DB, KV: kv }, request: new Request(`${origin}/api/market/${route}`, { method: 'POST' }) });
+    assert.equal(response.status, route === 'import' ? 410 : 404);
+  }
+  for (let i = 0; i <= 20; i++) {
+    const response = await request('', { profile: profile(), entries: [{cropId: 1, price: 42}] }, { DB, MARKET_DEV: undefined });
+    assert.equal(response.status, i === 20 ? 429 : 201);
+  }
+});

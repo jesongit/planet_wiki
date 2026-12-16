@@ -42,6 +42,7 @@
 !/scripts/stage3a-routes.test.mjs
 !/scripts/stage3-routes.test.mjs
 !/scripts/stage4-journal-market.test.mjs
+!/scripts/kv-*.test.mjs
 !/scripts/share-text.test.mjs
 !/scripts/starsea-unlock.test.mjs
 !/scripts/decoration.test.mjs

@@ -9,6 +9,7 @@ import type { MarketContext } from "../../_lib/types.ts";
 const TOKEN = /^[0-9a-f]{64}$/;
 
 async function authorize({ env, request }: MarketContext) {
+  if (env.MARKET_STORAGE !== 'legacy') throw new HttpError(410, 'IMPORT_DISABLED', '市场同步已迁移到本机插件');
   const secret = env.MARKET_SYNC_API_TOKEN;
   if (!secret || !TOKEN.test(secret)) throw new HttpError(503, "IMPORT_DISABLED", "站点尚未配置互助同步密钥");
   const token = request.headers.get("Authorization")?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];

@@ -124,6 +124,8 @@ export interface MarketEnv {
   DB: D1Database;
   ASSETS: Fetcher;
   KV?: KVNamespace;
+  /** 市场默认只用 KV。旧版接口仅供显式回退。 */
+  MARKET_STORAGE?: 'legacy' | 'kv';
   /** 互助同步接口（/api/market/import）的密钥：64 位小写十六进制；未配置时该接口返回 503 IMPORT_DISABLED */
   MARKET_SYNC_API_TOKEN?: string;
   /** 仅在本地显式设为 1 时免除写接口的 IP 限流。 */

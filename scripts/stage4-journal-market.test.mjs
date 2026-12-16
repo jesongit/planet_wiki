@@ -474,6 +474,7 @@ function localMarket(t) {
     };
   }
   const env = {
+    MARKET_STORAGE: 'legacy',
     MARKET_DEV: "1", MARKET_SYNC_API_TOKEN: "a".repeat(64), SLINK_ADMIN_TOKEN: "local-short-links",
     DB: {
       prepare,
