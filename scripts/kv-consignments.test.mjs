@@ -121,3 +121,26 @@ test('售罄在多次快照替换后生效，未知报价不写标记，旧周�
   delete env.KV;
   assert.equal((await run(onRequestGet)).status, 503);
 });
+
+test('寄售跨视图只加载一次索引，缓存不含管理凭据，编辑、售罄和下架立即失效',async t=>{
+  const {run,period,env,sync}=fixture();
+  const cache=new Map();const original=globalThis.caches;
+  globalThis.caches={open:async()=>({match:async k=>cache.get(k)?.clone(),put:async(k,v)=>cache.set(k,v),delete:async k=>cache.delete(k)})};
+  t.after(()=>{globalThis.caches=original});
+  const list=t.mock.method(env.KV,'list');
+  const [row]=sync(1);
+  const get=async()=> (await run(onRequestGet)).data.listings;
+  assert.equal((await get()).length,1);
+  for(let i=0;i<9;i++)assert.equal((await run(onRequestGet,{query:'?view=index&preview=1'})).status,200);
+  assert.equal(list.mock.callCount(),2);
+  const [sale]=(await run(onRequestPost,{body:{profile,period,entries:[entry]}})).data.listings;
+  assert.equal((await get()).length,2);
+  assert.doesNotMatch(await [...cache.values()][0].clone().text(),/editToken|hash/);
+  const body={profile,period,editToken:sale.editToken,entry:{...entry,priceMin:price+1,priceMax:price+1}};
+  assert.equal((await run(onRequestPatch,{id:sale.id,body})).status,200);
+  assert.equal((await get()).find(x=>x.id===sale.id).entry.priceMin,price+1);
+  assert.equal((await run(sell,{id:row.id,body:{period}})).status,204);
+  assert.equal((await get()).length,1);
+  assert.equal((await run(onRequestDelete,{id:sale.id,body})).status,204);
+  assert.equal((await get()).length,0);
+});

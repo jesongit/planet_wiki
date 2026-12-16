@@ -1,3 +1,4 @@
+import { clearMarketView } from '../../../_lib/market-edge.ts';
 import { editConsignment, withdrawConsignment } from "../../../_lib/consignments.ts";
 import { currentConsignmentPeriod, readConsignmentBody, requireConsignmentEntry, requireConsignmentOwner } from "../../../_lib/consignment-request.ts";
 import { handle, json, noContent } from "../../../_lib/http.ts";
@@ -20,6 +21,7 @@ export const onRequestPatch = (ctx: MarketContext): Promise<Response> => handle(
   const period = currentConsignmentPeriod(body.period, now);
   const listing = "db" in store ? await editConsignment(store.db, period, owner, entry, now)
     : await editKVConsignment(store.kv, period, owner, entry, now);
+  if ('kv' in store) await clearMarketView(ctx, 'consignments', period.period);
   return json({ listing });
 });
 
@@ -30,5 +32,6 @@ export const onRequestDelete = (ctx: MarketContext): Promise<Response> => handle
   const period = currentConsignmentPeriod(body.period, Date.now());
   if ("db" in store) await withdrawConsignment(store.db, period, owner);
   else await withdrawKVConsignment(store.kv, period, owner);
+  if ('kv' in store) await clearMarketView(ctx, 'consignments', period.period);
   return noContent();
 });

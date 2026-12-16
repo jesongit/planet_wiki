@@ -163,3 +163,29 @@ test('市场默认不调用 D1，旧互动和导入已停用，玩家写入仍�
     assert.equal(response.status, i === 20 ? 429 : 201);
   }
 });
+
+test('翻页和搜索共用公开榜单，写后失效，缓存过期和换期重新读 KV',async t=>{
+  const {request,kv,current,now}=fixture(t,'shop');
+  const cache=new Map();
+  const original=globalThis.caches;
+  globalThis.caches={open:async()=>({match:async k=>cache.get(k)?.clone(),put:async(k,v)=>cache.set(k,v),delete:async k=>cache.delete(k)})};
+  t.after(()=>{globalThis.caches=original});
+  const list=t.mock.method(kv,'list');
+  const get=t.mock.method(kv,'get');
+  const page=async q=>(await request('?view=page&'+q)).json();
+  for(let i=0;i<10;i++)assert.deepEqual((await page('page='+i)).posts,[]);
+  assert.equal(list.mock.callCount(),1);assert.equal(get.mock.callCount(),1);
+  assert.equal((await request('',{profile:profile(),items:[{itemId:1},{itemId:2}]})).status,201);
+  assert.equal(cache.size,0);
+  assert.deepEqual((await page('seed=2')).itemIds,[2]);
+  assert.deepEqual((await page('q=台灯1')).itemIds,[1]);
+  assert.equal(list.mock.callCount(),3);
+  t.mock.timers.tick(61000);
+  assert.equal(Date.parse((await page('')).now),now+61000);
+  assert.equal(list.mock.callCount(),4);
+  t.mock.timers.setTime(Date.parse(current.resetAt));
+  assert.deepEqual((await page('')).posts,[]);
+  globalThis.caches.open=async()=>{throw Error('no cache')};
+  assert.deepEqual((await page('')).posts,[]);
+  assert.equal(list.mock.callCount(),6);
+});

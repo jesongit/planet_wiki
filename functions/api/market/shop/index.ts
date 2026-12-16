@@ -1,3 +1,4 @@
+import { clearMarketView } from '../../../_lib/market-edge.ts';
 import type { MarketContext } from "../../../_lib/types.ts";
 import { badRequest, handle, json, readJsonBody } from "../../../_lib/http.ts";
 import { shopPeriod } from "../../../_lib/period.ts";
@@ -30,6 +31,7 @@ export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(a
     : await writeSubmissions(store.db, "shop", current.period, [submission], "confirmed")
       .finally(() => clearRankedCache(ctx, "shop", current.period));
   if ("conflicts" in result) throw new Error("商店合并出现非预期价格冲突");
+  if ('kv' in store) await clearMarketView(ctx, 'shop', current.period);
   const post = result.post;
   if (!post || !("items" in post)) throw new Error("商店发布结果缺少商品");
   return json({ post: { ...post, items: post.items.filter(({ itemId }) => catalog.itemIds.has(itemId)) } }, 201);

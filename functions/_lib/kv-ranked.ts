@@ -2,6 +2,7 @@ import type { KVNamespace } from "@cloudflare/workers-types";
 import { nameSearchQuery } from "../../src/scripts/search-query.ts";
 import { PERSONAL_SHOP_SHELF, type CatalogIndex } from "./catalog.ts";
 import { randomId } from "./crypto.ts";
+import { marketView } from "./market-edge.ts";
 import { HttpError } from "./http.ts";
 import { authorizeMarketWrite, readPlayerValues, readSnapshot, requireMarketKV } from "./market-kv.ts";
 import { identityKey, mergePost, type ExistingPost, type MarketItem, type MarketSubmission } from "./merge.ts";
@@ -93,7 +94,7 @@ function toPost(channel: MarketChannel, period: string, owner: Owner, items: Mar
   })) };
 }
 
-function shopPage(params: URLSearchParams, catalog: CatalogIndex, available: Map<number, Ranked[]>) {
+function shopPage(params: URLSearchParams, catalog: CatalogIndex, available: Set<number>) {
   const requested = params.get("page") ?? "";
   const shelf = params.get("shelf");
   const seed = params.get("seed");
@@ -114,24 +115,36 @@ export async function readKvRanked(ctx: MarketContext, channel: MarketChannel) {
   const publicLimit = channel === "crops" ? 20 : 10;
   for (;;) {
     const current = channel === "crops" ? cropPeriod(Date.now()) : shopPeriod(Date.now());
-    const { states, snapshot } = await loadRanked(kv, channel, current.period, catalog);
-    const { byItem, retained } = rank(states.values());
-    const page = channel === "shop" && params.get("view") === "page" ? shopPage(params, catalog, byItem) : undefined;
-    const groups = new Map<Owner, MarketItem[]>();
-    for (const id of page?.itemIds ?? byItem.keys()) {
-      for (const { owner, item } of byItem.get(id)!.slice(0, publicLimit)) {
-        let items = groups.get(owner);
-        if (!items) groups.set(owner, items = []);
-        items.push(item);
+    const view = await marketView(ctx, channel, current.period, async () => {
+      const { states, snapshot } = await loadRanked(kv, channel, current.period, catalog);
+      const { byItem, retained } = rank(states.values());
+      const groups = new Map<Owner, MarketItem[]>();
+      for (const rows of byItem.values()) {
+        for (const { owner, item } of rows.slice(0, publicLimit)) {
+          let items = groups.get(owner);
+          if (!items) groups.set(owner, items = []);
+          items.push(item);
+        }
       }
+      const posts = [...groups].map(([owner, items]) => toPost(channel, current.period, owner, items))
+        .sort((a, b) => b.updatedAt - a.updatedAt || compare(b.id, a.id));
+      const hidden = snapshot ? Math.max(0, snapshot.totals.posts - snapshot.posts.length) : 0;
+      return { posts, available: [...byItem.keys()], totals: { posts: retained.size + hidden, items: byItem.size } };
+    });
+    const page = channel === 'shop' && params.get('view') === 'page'
+      ? shopPage(params, catalog, new Set(view.available)) : undefined;
+    let posts = view.posts;
+    if (page) {
+      const order = new Map(page.itemIds.map((id, i) => [id, i]));
+      posts = (posts as ShopPost[]).flatMap(post => {
+        const items = post.items.filter(item => order.has(item.itemId))
+          .sort((a, b) => order.get(a.itemId)! - order.get(b.itemId)!);
+        return items.length ? [{ ...post, items }] : [];
+      });
     }
-    const posts = [...groups].map(([owner, items]) => toPost(channel, current.period, owner, items))
-      .sort((a, b) => b.updatedAt - a.updatedAt || compare(b.id, a.id));
     const now = Date.now();
     if (now >= Date.parse(current.resetAt)) continue;
-    const hidden = snapshot ? Math.max(0, snapshot.totals.posts - snapshot.posts.length) : 0;
-    return { ...current, ...page, now: new Date(now).toISOString(), posts,
-      totals: { posts: retained.size + hidden, items: byItem.size } };
+    return { ...current, ...page, now: new Date(now).toISOString(), posts, totals: view.totals };
   }
 }
 

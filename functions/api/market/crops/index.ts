@@ -1,3 +1,4 @@
+import { clearMarketView } from '../../../_lib/market-edge.ts';
 import type { MarketContext } from "../../../_lib/types.ts";
 import { badRequest, handle, HttpError, json, readJsonBody } from "../../../_lib/http.ts";
 import { cropPeriod } from "../../../_lib/period.ts";
@@ -33,5 +34,6 @@ export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(a
       catalog.catalog.crops.crops.find((crop) => crop.cropId === cropId)?.name ?? "该作物");
     throw new HttpError(409, "REPLACE_CONFIRM", message, undefined, { conflicts: result.conflicts });
   }
+  if ('kv' in store) await clearMarketView(ctx, 'crops', current.period);
   return json({ post: result.post }, 201);
 });

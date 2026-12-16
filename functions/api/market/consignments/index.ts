@@ -1,3 +1,4 @@
+import { clearMarketView } from '../../../_lib/market-edge.ts';
 import { consignmentPeriodChanged, listConsignmentGroups, listConsignmentQuotes, listConsignments, publishConsignments } from "../../../_lib/consignments.ts";
 import { currentConsignmentPeriod, readConsignmentBody, readConsignmentView, requireConsignmentEntries, requireConsignmentProfile } from "../../../_lib/consignment-request.ts";
 import { readSoldOutIds, retrySoldOutFlush } from "../../../_lib/consignment-sold-out.ts";
@@ -29,7 +30,7 @@ export const onRequestGet = (ctx: MarketContext): Promise<Response> => handle(as
           ? { groups: await listConsignmentQuotes(db, period.period, soldOutIds, query.groups, query.cursor) }
           : { listings: await listConsignments(db, period.period, soldOutIds) };
     } else {
-      const data = await kvConsignmentView(requireMarketKV(ctx), period.period);
+      const data = await kvConsignmentView(requireMarketKV(ctx), period.period, ctx);
       payload = query.view === "index"
         ? await readIndex(data.groups, includePreview, async keys => data.quotes(keys, null))
         : query.view === "quotes" ? { groups: data.quotes(query.groups, query.cursor) } : { listings: data.listings };
@@ -69,5 +70,6 @@ export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(a
   const period = currentConsignmentPeriod(body.period, now);
   const listings = "db" in store ? await publishConsignments(store.db, period, profile, entries, now)
     : await publishKVConsignments(store.kv, period, profile, entries, now);
+  if ('kv' in store) await clearMarketView(ctx, 'consignments', period.period);
   return json({ listings }, 201);
 });

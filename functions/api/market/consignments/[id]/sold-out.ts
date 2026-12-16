@@ -1,3 +1,4 @@
+import { clearMarketView } from '../../../../_lib/market-edge.ts';
 import { currentConsignmentPeriod, readConsignmentBody, requireConsignmentId } from "../../../../_lib/consignment-request.ts";
 import { markConsignmentSoldOut, soldOutUnavailable } from "../../../../_lib/consignment-sold-out.ts";
 import { handle, HttpError, noContent } from "../../../../_lib/http.ts";
@@ -18,5 +19,6 @@ export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(a
     if (!ctx.env.KV) throw soldOutUnavailable();
     await markConsignmentSoldOut(store.db, ctx.env.KV, current, id);
   } else await markKVSoldOut(store.kv, current, id);
+  if ('kv' in store) await clearMarketView(ctx, 'consignments', current.period);
   return noContent();
 });

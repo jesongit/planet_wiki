@@ -7,7 +7,8 @@ import { randomId, sha256Hex } from "./crypto.ts";
 import { notFound } from "./http.ts";
 import { readSnapshot } from "./market-kv.ts";
 import { identityKey } from "./merge.ts";
-import type { PeriodInfo, Publisher } from "./types.ts";
+import type { MarketContext, PeriodInfo, Publisher } from "./types.ts";
+import { marketView } from './market-edge.ts';
 
 type Listings = Awaited<ReturnType<typeof listConsignments>>;
 type Listing = Listings[number];
@@ -114,7 +115,7 @@ async function soldOut(kv: KVNamespace, period: string) {
 export async function markKVSoldOut(kv: KVNamespace, period: PeriodInfo, id: string) {
   const key = soldPrefix(period.period) + id;
   try {
-    if (!(await soldOut(kv, period.period)).has(id)) {
+    if (await kv.get(key) === null) {
       const exists = (await players(kv, period.period, id)).has(id) ||
         (await readSnapshot<Listings>(kv, "consignments", period.period))?.some(row => row.period === period.period && row.id === id);
       if (exists) {
@@ -135,7 +136,7 @@ function latest(a: Pick<Listing, "updatedAt" | "id">, b: Pick<Listing, "updatedA
   return b.updatedAt - a.updatedAt || (a.id > b.id ? -1 : a.id < b.id ? 1 : 0);
 }
 
-export async function kvConsignmentView(kv: KVNamespace, period: string) {
+async function publicListings(kv: KVNamespace, period: string) {
   const [snapshot, local, hidden] = await Promise.all([
     readSnapshot<Listings>(kv, "consignments", period), players(kv, period), soldOut(kv, period),
   ]);
@@ -144,7 +145,11 @@ export async function kvConsignmentView(kv: KVNamespace, period: string) {
     if (day === period && !hidden.has(id)) byId.set(id, { id, period, profile, entry, createdAt, updatedAt });
   }
   for (const [id, row] of local) if (!hidden.has(id)) byId.set(id, row.listing);
-  const listings = Array.from(byId.values()).sort(latest);
+  return Array.from(byId.values()).sort(latest);
+}
+
+export async function kvConsignmentView(kv: KVNamespace, period: string, ctx?: MarketContext) {
+  const listings = await marketView(ctx, 'consignments', period, () => publicListings(kv, period));
   const buckets = new Map<string, Listings>();
   for (const listing of listings) {
     const { itemId, sizeTag, shiny } = listing.entry;
