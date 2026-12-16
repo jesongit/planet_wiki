@@ -22,7 +22,6 @@
 
 /* #ifdef H5 */
 .market-list-row .market-quote-cell { max-width: 100%; }
-.market-list-row .market-cell-nick { width: 100%; }
 .market-list-row .market-quote-cell .market-identity { vertical-align: middle; }
 /* #endif */
 /* #ifndef H5 */
@@ -58,8 +57,8 @@
 .market-quote-scroll.market-quote-short { height: 102px; }
 .market-quote-line { display: flex; align-items: center; width: 100%; white-space: nowrap; font-size: 12px; line-height: 18px; }
 .market-quote-head { height: 24px; color: var(--ink-muted); font-weight: 800; }
-.market-quote-row { height: 32px; margin-bottom: 2px; background: var(--paper-soft); border-radius: 10px; }
-.market-quote-cell { flex: 1 0 auto; box-sizing: border-box; padding: 0 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.market-quote-row { min-height: 32px; margin-bottom: 2px; background: var(--paper-soft); border-radius: 10px; }
+.market-quote-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .market-quote-cell .market-quote-button {
   display: inline-block; box-sizing: border-box; width: auto; min-width: 0; max-width: 100%; height: 26px; margin: 0;
   padding: 0 3px; border-radius: 6px; font: 12px/26px monospace; vertical-align: middle; white-space: nowrap;
@@ -92,3 +91,18 @@
   .market-hero-actions .btn-storybook { padding: 0 5px; font-size: 11px; }
 }
 /* #endif */
+
+/* 昵称吸收余量。隐藏时间后仍放不下时，允许号码折行。 */
+.market-quote-line .market-quote-cell { flex: none; box-sizing: border-box; padding: 0 4px; }
+.market-quote-line .market-cell-nick { flex: 1 0 auto; }
+.market-quote-line .market-cell-starCode, .market-quote-line .market-cell-uid { flex-shrink: 1; min-width: 0; }
+.market-listing .market-quote-line .market-cell-starCode .market-identity,
+.market-listing .market-quote-line .market-cell-uid .market-identity {
+  height: auto; min-height: 24px; white-space: normal; word-break: break-all; line-height: 18px;
+  text-overflow: clip; box-sizing: border-box; max-width: 100%;
+}
+.market-stacked .market-quote-line { flex-wrap: wrap; height: auto; }
+.market-stacked .market-quote-line::before { content: ""; flex-basis: 100%; order: 1; }
+.market-stacked .market-cell-starCode, .market-stacked .market-cell-uid { order: 1; flex: 1 0 50%; }
+.market-stacked .market-cell-price { max-width: 100%; }
+.market-stacked .market-cell-price .market-price-frag { white-space: normal; word-break: break-all; }
