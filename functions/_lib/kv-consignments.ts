@@ -1,17 +1,15 @@
 import type { KVNamespace } from "@cloudflare/workers-types";
 import type { ConsignmentInput } from "../../src/lib/consignment.ts";
-import { consignmentPeriodChanged, isConsignmentId, type ConsignmentGroupKey, type ConsignmentQuoteCursor, type listConsignments } from "./consignments.ts";
+import { consignmentPeriodChanged, isConsignmentId, type ConsignmentGroupKey, type ConsignmentQuoteCursor, type ConsignmentListing as Listing } from "./consignments.ts";
 import type { requireConsignmentOwner } from "./consignment-request.ts";
-import { soldOutUnavailable } from "./consignment-sold-out.ts";
 import { randomId, sha256Hex } from "./crypto.ts";
-import { notFound } from "./http.ts";
+import { HttpError, notFound } from "./http.ts";
 import { readSnapshot } from "./market-kv.ts";
 import { identityKey } from "./merge.ts";
 import type { MarketContext, PeriodInfo, Publisher } from "./types.ts";
 import { marketView } from './market-edge.ts';
 
-type Listings = Awaited<ReturnType<typeof listConsignments>>;
-type Listing = Listings[number];
+type Listings = Listing[];
 type Owner = ReturnType<typeof requireConsignmentOwner>;
 type Stored = { listing: Listing; hash: string };
 type Change = { rows: Stored[] } | { withdrawn: string };
@@ -127,7 +125,7 @@ export async function markKVSoldOut(kv: KVNamespace, period: PeriodInfo, id: str
     }
   } catch {
     checkPeriod(period);
-    throw soldOutUnavailable();
+    throw new HttpError(503, "SOLD_OUT_UNAVAILABLE", "售罄标记暂时不可用，请稍后再试");
   }
   checkPeriod(period);
 }

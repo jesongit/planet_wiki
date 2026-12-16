@@ -205,7 +205,6 @@ uni-textarea .uni-textarea-placeholder {
 
 @media (max-width: 460px) {
   [data-filters="flowers"] .filter-search-row { flex-wrap: wrap; }
-  .event-poster .event-poster-hero { min-height: 227.5px; }
 }
 .market-listing {
   --quote-time-width: 64px;

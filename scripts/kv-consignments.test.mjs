@@ -36,7 +36,7 @@ function fixture() {
       storage.set(key, { value, ...options });
     },
   };
-  const env = { KV, MARKET_DEV: '1', get DB() { throw Error('KV 模式访问了 D1'); } };
+  const env = { KV, MARKET_DEV: '1' };
   const origin = 'https://local.test';
   async function run(handler, { id, body, query = '', headers = { origin } } = {}) {
     const method = handler === onRequestGet ? 'GET' : handler === onRequestPatch ? 'PATCH' : handler === onRequestDelete ? 'DELETE' : 'POST';
@@ -103,6 +103,17 @@ test('寄售快照合并玩家发布，首页预览及连续游标按价格、�
   assert.deepEqual(all, [...all].sort((a,b) => b.updatedAt - a.updatedAt || (a.id > b.id ? -1 : 1)));
   assert.equal((await run(onRequestGet, { query: query.replace(period,'2000-01-01') })).status, 409);
   assert.equal((await run(onRequestGet, { query: query + '&cursor=zzz' })).status, 400);
+});
+
+test('售罄标记读取所有 KV 分页，忽略无效 ID 与其他周期的标记', async () => {
+  const { period, run, sync, storage } = fixture();
+  const rows = sync(7);
+  const mark = (which, id) => storage.set(`market:consignments:sold-out:${which}:${id}`, { value: '1' });
+  for (const { id } of rows.slice(0, 5)) mark(period, id);
+  mark('2000-01-01', rows[5].id);
+  mark(period, 'invalid');
+  const list = (await run(onRequestGet)).data.listings;
+  assert.deepEqual(list.map(row => row.id).sort(), rows.slice(5).map(row => row.id));
 });
 
 test('售罄在多次快照替换后生效，未知报价不写标记，旧周期与缺少 KV 拒绝操作', async () => {

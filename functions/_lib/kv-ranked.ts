@@ -87,8 +87,9 @@ function toPost(channel: MarketChannel, period: string, owner: Owner, items: Mar
   const base = { id: owner.id, period, profile, updatedAt, createdAt };
   items.sort((a, b) => a.catalogId - b.catalogId);
   if (channel === "crops") return { ...base, entries: items.map(item => ({
-    cropId: item.catalogId, price: item.price!, updatedAt: item.updatedAt, reports: 0, likes: 0,
+    cropId: item.catalogId, price: item.price!, updatedAt: item.updatedAt,
   })) };
+  // 已发布的微信客户端仍校验这两个数字字段。仅兼容旧版商店响应，不参与排名。
   return { ...base, items: items.map(item => ({
     itemId: item.catalogId, updatedAt: item.updatedAt, reports: 0, likes: 0, ...(item.inside && { inside: true }),
   })) };

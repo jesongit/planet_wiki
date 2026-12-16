@@ -11,7 +11,7 @@ function validPost(post: ShopPost, period?: string) {
     && count(post.createdAt) && count(post.updatedAt)
     && typeof post.profile?.nick === 'string' && typeof post.profile.starCode === 'string' && typeof post.profile.uid === 'string'
     && Array.isArray(post.items) && post.items.length > 0 && post.items.every(item =>
-      positive(item?.itemId) && count(item.updatedAt) && count(item.likes) && count(item.reports)
+      positive(item?.itemId) && count(item.updatedAt)
       && (item.inside === undefined || typeof item.inside === 'boolean'));
 }
 

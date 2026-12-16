@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { registerHooks, stripTypeScriptTypes } from "node:module";
-import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import { deflateSync } from "node:zlib";
 import * as webCodec from "../src/lib/journal-backup.ts";
@@ -12,15 +11,10 @@ import { consignmentCatalog, getConsignmentPriceRange } from "../src/lib/consign
 import * as crops from "../functions/api/market/crops/index.ts";
 import * as shop from "../functions/api/market/shop/index.ts";
 import * as share from "../functions/api/journal-share/index.ts";
-import * as sync from "../functions/api/market/import.ts";
 import { onRequestGet as stateHandler } from "../functions/api/market/state.ts";
-import { onRequestPost as likeHandler } from "../functions/api/market/like.ts";
-import { onRequestPost as reportHandler } from "../functions/api/market/report.ts";
 import { onRequestPost as sessionHandler } from "../functions/api/mp/session.ts";
 import { signMpSession, verifyMpSession } from "../functions/_lib/mp-session.ts";
 import { RATE_LIMIT_WINDOW_MS } from "../functions/_lib/http.ts";
-import { shopPageCacheKey } from "../functions/_lib/list-cache.ts";
-import { resetSchemaCache } from "../functions/_lib/schema.ts";
 import { resetCatalogCache } from "../functions/_lib/catalog.ts";
 import { onRequest as previewGuard } from "../functions/api/_middleware.ts";
 import { isShopPage } from "../src/lib/shop-page-shape.ts";
@@ -432,9 +426,8 @@ const handlers = new Map([
   ["POST /api/market/consignments", consignments.onRequestPost],
   ["GET /api/market/crops", crops.onRequestGet], ["POST /api/market/crops", crops.onRequestPost],
   ["GET /api/market/shop", shop.onRequestGet], ["POST /api/market/shop", shop.onRequestPost],
-  ["GET /api/market/state", stateHandler], ["POST /api/market/like", likeHandler], ["POST /api/market/report", reportHandler],
+  ["GET /api/market/state", stateHandler],
   ["GET /api/journal-share", share.onRequestGet], ["POST /api/journal-share", share.onRequestPost],
-  ["GET /api/market/import", sync.onRequestGet], ["POST /api/market/import", sync.onRequestPost],
   ["POST /api/mp/session", sessionHandler],
 ]);
 const lastProduct = { itemId: 226, name: "星海种子", icon: null, price: 30, tabs: ["种子 & 花卉"] };
@@ -453,48 +446,37 @@ const catalog = {
 };
 
 function localMarket(t) {
-  resetSchemaCache();
-  const db = new DatabaseSync(":memory:");
-  db.function("unixepoch", () => Math.floor(Date.now() / 1000));
-  t.after(() => { db.close(); resetSchemaCache(); });
+  resetCatalogCache();
+  t.after(resetCatalogCache);
   const kv = new Map();
+  const metadata = new Map();
   const links = new Map();
   let codeNumber = 0;
-  function prepare(sql, args = []) {
-    return {
-      bind: (...values) => prepare(sql, values),
-      run: async () => ({ success: true, meta: db.prepare(sql).run(...args) }),
-      first: async () => db.prepare(sql).get(...args) ?? null,
-      all() {
-        const statement = db.prepare(sql);
-        return statement.columns().length
-          ? { results: statement.all(...args), success: true }
-          : { results: [], success: true, meta: statement.run(...args) };
-      },
-    };
+  function read(key, type) {
+    if (!kv.has(key)) return null;
+    return type === 'json' ? JSON.parse(kv.get(key)) : kv.get(key);
   }
   const env = {
-    MARKET_STORAGE: 'legacy',
-    MARKET_DEV: "1", MARKET_SYNC_API_TOKEN: "a".repeat(64), SLINK_ADMIN_TOKEN: "local-short-links",
-    DB: {
-      prepare,
-      async batch(statements) {
-        db.exec("BEGIN");
-        try {
-          const result = statements.map(statement => statement.all());
-          db.exec("COMMIT");
-          return result;
-        } catch (error) {
-          db.exec("ROLLBACK");
-          throw error;
-        }
-      },
-    },
+    MARKET_DEV: '1', SLINK_ADMIN_TOKEN: 'mock-short-link-token',
     KV: {
-      get: async (key, type) => kv.has(key) ? type === "json" ? JSON.parse(kv.get(key)) : kv.get(key) : null,
-      put: async (key, value) => { kv.set(key, value); },
-      delete: async key => { kv.delete(key); },
-      list: async ({ prefix }) => ({ list_complete: true, keys: [...kv.keys()].filter(key => key.startsWith(prefix)).map(name => ({ name })) }),
+      async get(key, type) {
+        if (Array.isArray(key)) {
+          assert.ok(key.length <= 100);
+          return new Map(key.map(name => [name, read(name, type)]));
+        }
+        return read(key, type);
+      },
+      async put(key, value, options = {}) {
+        kv.set(key, value);
+        if (options.metadata !== undefined) assert.ok(Buffer.byteLength(JSON.stringify(options.metadata)) <= 1024);
+        metadata.set(key, structuredClone(options.metadata));
+      },
+      async list({ prefix, limit = 1000, cursor = '0' }) {
+        const names = [...kv.keys()].filter(key => key.startsWith(prefix)).sort();
+        const next = Number(cursor) + limit;
+        const keys = names.slice(Number(cursor), next).map(name => ({ name, metadata: structuredClone(metadata.get(name)) }));
+        return { keys, cursor: String(next), list_complete: next >= names.length };
+      },
     },
     ASSETS: { fetch: async url => {
       assert.equal(new URL(url).pathname, "/data/market/catalog.json");
@@ -531,7 +513,7 @@ function localMarket(t) {
     await Promise.all(waits);
     return response;
   }
-  return { request, env, kv, links, db };
+  return { request, env, kv, links };
 }
 
 async function errorCode(promise, status, code) {
@@ -553,43 +535,37 @@ test('首页和小程序不预热市场，H5 导航只加载目标频道目录',
   }
 });
 
-test("市场冷启动时单次 D1 故障不传染并发请求，正常读榜不清理限流表", async t => {
-  const { env, request } = localMarket(t);
+test('单次 KV 读取故障不影响其他频道，错误脱敏且可重试，读榜不消耗写入', async t => {
+  const { env, request, kv } = localMarket(t);
   delete env.MARKET_DEV;
-  const prepare = env.DB.prepare;
   const logs = [];
-  t.mock.method(console, "error", (...args) => logs.push(args));
+  t.mock.method(console, 'error', (...args) => logs.push(args));
   const first = Promise.withResolvers();
   const started = Promise.withResolvers();
-  let checks = 0, deletes = 0;
-  env.DB.prepare = sql => {
-    if (/DELETE FROM rate_limits/.test(sql)) deletes++;
-    if (/SELECT name FROM sqlite_master/.test(sql) && ++checks === 1) {
-      return { bind: () => ({ all() { started.resolve(); return first.promise; } }) };
+  const get = env.KV.get;
+  let attempts = 0;
+  env.KV.get = async (key, type) => {
+    if (typeof key === 'string' && key.startsWith('market:public:v1:crops:') && ++attempts === 1) {
+      started.resolve();
+      return first.promise;
     }
-    return prepare(sql);
+    return get(key, type);
   };
   const crop = request('/api/market/crops?fresh=1');
   await started.promise;
   const page = request('/api/market/shop?view=page&page=1&fresh=1');
-  first.reject(new Error('D1_ERROR: database is overloaded test-private-value'));
+  first.reject(new Error('KV GET failed test-private-value'));
   await errorCode(crop, 500, 'INTERNAL');
   assert.equal((await page).status, 200);
   assert.equal((await request('/api/market/crops?fresh=1')).status, 200);
-  assert.equal(checks, 2);
-  assert.equal(deletes, 0);
+  assert.equal(attempts, 2);
+  assert.equal(kv.size, 0);
   assert.equal(logs.length, 1);
   assert.doesNotMatch(JSON.stringify(logs), /test-private-value/);
-  assert.match(JSON.stringify(logs), /d1_overloaded/);
-  const result = await request('/api/market/crops', { method: 'POST', headers: { origin },
-    body: { profile: { uid: '12345' }, entries: [{ cropId: 101, price: 25 }] } });
-  assert.equal(result.status, 201);
-  assert.equal(deletes, 1);
+  assert.equal(logs[0][1].kind, 'kv');
 });
 
 test('并发商店请求只共享成功的目录，不复用失败的在途 ASSETS 请求', async t => {
-  resetCatalogCache();
-  t.after(resetCatalogCache);
   const { env, request } = localMarket(t);
   const first = Promise.withResolvers();
   const started = Promise.withResolvers();
@@ -614,31 +590,49 @@ test('并发商店请求只共享成功的目录，不复用失败的在途 ASSE
   assert.doesNotMatch(JSON.stringify(logs), /test-private-value/);
 });
 
-test('仅有互动写入时仍清理过期限流桶，一分钟内不重复，清理失败记录分类', async t => {
-  const { env, request, db } = localMarket(t);
+test('生产手账与市场按 IP 分开限流，超限不创建短链，换窗口恢复', async t => {
+  const { env, request, links, kv } = localMarket(t);
   delete env.MARKET_DEV;
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-07T08:00:10Z') });
+  const backup = await webCodec.encodeBackup(v5);
+  const share = headers => request('/api/journal-share', { method: 'POST', headers, body: backup });
+  const put = t.mock.method(env.KV, 'put');
+  for (let i = 0; i < 20; ++i) assert.equal((await share(webHeaders)).status, 200);
+  await errorCode(share(webHeaders), 429, 'RATE_LIMITED');
+  assert.equal(links.size, 20);
+  assert.equal(put.mock.callCount(), 20);
+  assert.equal(kv.size, 20);
+  for (const { arguments: [key, , options] } of put.mock.calls) {
+    assert.match(key, /^journal-share:rate:/);
+    assert.ok(!key.includes(webHeaders['cf-connecting-ip']));
+    assert.ok(options.expirationTtl >= 60 && options.expirationTtl <= RATE_LIMIT_WINDOW_MS / 1000 + 60);
+  }
+  assert.equal((await share({ ...webHeaders, 'cf-connecting-ip': '192.0.2.2' })).status, 200);
+  assert.equal((await request('/api/market/crops', { method: 'POST', headers: webHeaders,
+    body: { profile: { uid: '12345' }, entries: [{ cropId: 101, price: 25 }] } })).status, 201);
+  t.mock.timers.tick(RATE_LIMIT_WINDOW_MS);
+  assert.equal((await share(webHeaders)).status, 200);
+  assert.equal(links.size, 22);
+});
+
+test('手账分享缺少 KV 或限流写入失败时不创建短链，也不泄露原始错误', async t => {
+  const { request, env, links } = localMarket(t);
+  delete env.MARKET_DEV;
+  const kv = env.KV;
+  const body = await webCodec.encodeBackup(v5);
+  const create = () => request('/api/journal-share', { method: 'POST', headers: webHeaders, body });
+  delete env.KV;
+  await errorCode(create(), 503, 'NOT_CONFIGURED');
+  env.KV = kv;
   const logs = [];
   t.mock.method(console, 'error', (...args) => logs.push(args));
-  const interact = kind => request('/api/market/' + kind, { method: 'POST', headers: { origin }, body: {} });
-  assert.equal((await interact('like')).status, 400);
-  db.prepare('INSERT INTO rate_limits VALUES (?, 1, 0)').run('expired');
-  const stale = () => db.prepare('SELECT count(*) AS n FROM rate_limits WHERE key = ?').get('expired').n;
-  assert.equal((await interact('report')).status, 400);
-  assert.equal(stale(), 1);
-  t.mock.timers.tick(60_000);
-  assert.equal((await interact('consignments/abcdefghijklmnop/sold-out')).status, 400);
-  assert.equal(stale(), 0);
-  t.mock.timers.tick(60_000);
-  const prepare = env.DB.prepare;
-  env.DB.prepare = sql => {
-    if (/DELETE FROM rate_limits/.test(sql)) throw new Error('D1_ERROR: timeout test-private-value');
-    return prepare(sql);
-  };
-  assert.equal((await interact('like')).status, 400);
-  assert.equal(logs.length, 1);
-  assert.match(JSON.stringify(logs), /d1_timeout/);
+  t.mock.method(kv, 'put', async () => { throw new Error('KV PUT failed test-private-value'); });
+  const response = await create();
+  assert.equal(response.status, 500);
+  assert.doesNotMatch(await response.text(), /test-private-value/);
+  assert.equal(logs[0][1].kind, 'kv');
   assert.doesNotMatch(JSON.stringify(logs), /test-private-value/);
+  assert.equal(links.size, 0);
 });
 
 test("商店只回写本次更新的商品，换期失败清空旧榜并可重试", async t => {
@@ -688,15 +682,16 @@ test("商店只回写本次更新的商品，换期失败清空旧榜并可重�
 test('远程预览仅放行周期查询，禁止有写入副作用的请求，本地和生产继续调用原处理器', async () => {
   const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   const { preview, production } = config.env;
-  assert.deepEqual(preview.d1_databases, []);
   assert.deepEqual(preview.kv_namespaces, []);
-  assert.ok(config.d1_databases.some(binding => binding.binding === 'DB'));
+  for (const target of [config, production]) {
+    assert.ok(target.kv_namespaces.some(binding => binding.binding === 'KV'));
+  }
   const request = (target, method, path) => previewGuard({ env: target.vars ?? {},
     request: new Request('https://example.test/api/' + path, { method }), next: () => Response.json({ ok: true }) });
   for (const target of [config, production]) assert.equal(request(target, 'POST', 'market/shop').status, 200);
   assert.equal(request(preview, 'GET', 'market/state').status, 200);
   for (const [method, path] of [['GET', 'market/shop'], ['POST', 'market/state'], ['POST', 'journal-share'],
-    ['POST', 'market/import'], ['PATCH', 'market/consignments/1'], ['DELETE', 'market/consignments/1']]) {
+     ['POST', 'market/crops'], ['PATCH', 'market/consignments/1'], ['DELETE', 'market/consignments/1']]) {
     const response = request(preview, method, path);
     assert.equal(response.status, 503);
     assert.equal((await response.json()).error.code, 'PREVIEW_API_LOCKED');
@@ -705,7 +700,7 @@ test('远程预览仅放行周期查询，禁止有写入副作用的请求，�
 
 test('商店快照逐层校验帖子、身份和商品字段', () => {
   const profile = { nick: '谷民', starCode: '', uid: '123' };
-  const item = { itemId: 201, updatedAt: 1, likes: 0, reports: 0 };
+  const item = { itemId: 201, updatedAt: 1 };
   const post = { id: 'shop1', period: '2026-12-07', createdAt: 1, updatedAt: 2, profile, items: [item] };
   const page = { page: 1, pageSize: 24, matchedItems: 1, itemIds: [201], posts: [post], totals: { posts: 1, items: 1 },
     period: post.period, now: '2026-12-07T04:30:00Z', resetAt: '2026-12-08T00:00:00Z' };
@@ -749,7 +744,7 @@ test("H5 与小程序拒绝不符合分页格式的商店响应，重试后只�
   }
 });
 
-test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、缓存、分享码和旧同步鉴权", async t => {
+test("双端真实 Functions 联测，含报价冲突、周期、KV 快照、微信重登和分享码", async t => {
   const { uni } = localStores(t);
   const { request, env, kv, links } = localMarket(t);
   t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-07T04:30:00Z") });
@@ -785,18 +780,6 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   const { post } = await h5Market.publishCrops(quote);
   assert.deepEqual((await mpMarket.marketList("crops")).posts, [post]);
   assert.equal(loginCount, 0);
-  for (const [kind, field] of [["like", "likes"], ["report", "reports"]]) {
-    assert.deepEqual(await mpMarket.reactToMarket(kind, post.id, 101, true), { active: true, count: 1 });
-    assert.equal((await h5Market.marketList("crops")).posts[0].entries[0][field], 1);
-    assert.deepEqual(await mpMarket.reactToMarket(kind, post.id, 101, false), { active: false, count: 0 });
-    assert.equal((await h5Market.marketList("crops")).posts[0].entries[0][field], 0);
-  }
-  assert.equal(loginCount, 1);
-  await h5Market.reactToMarket("like", post.id, 101, true);
-  assert.deepEqual(await mpMarket.reactToMarket("like", post.id, 101, true), { active: true, count: 2 });
-  assert.deepEqual(await mpMarket.reactToMarket("like", post.id, 101, false), { active: false, count: 1 });
-  assert.deepEqual(await h5Market.reactToMarket("like", post.id, 101, false), { active: false, count: 0 });
-
   rejectOnce = true;
   const miniQuote = { profile: mpProfile, entries: [{ cropId: 102, price: 29 }] };
   const miniPost = (await mpMarket.publishCrops(miniQuote)).post;
@@ -835,19 +818,13 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   for (const q of [mpProfile.starCode, mpProfile.nick, String(lastProduct.itemId), "#" + lastProduct.itemId]) {
     assert.deepEqual((await h5Market.fetchShopPage({ q })).itemIds, []);
   }
-  const shopKey = shopPageCacheKey(firstShopPage.period);
-  const cachedShop = JSON.parse(kv.get(shopKey));
-  cachedShop.data.matchedItems = 99;
-  kv.set(shopKey, JSON.stringify(cachedShop));
-  assert.equal((await h5Market.fetchShopPage()).matchedItems, 99);
-  assert.equal((await mpMarket.fetchShopPage({ fresh: true })).matchedItems, 26);
   kv.set('journal-backup:untouched', 'keep');
-  for (const data of [{ ...cachedShop.data, page: 2 }, { ...cachedShop.data, itemIds: undefined },
-    { ...cachedShop.data, pageSize: 0 }, { ...cachedShop.data, posts: [{ ...cachedShop.data.posts[0], items: [null] }] }]) {
-    kv.set(shopKey, JSON.stringify({ ...cachedShop, data }));
-    assert.equal((await h5Market.fetchShopPage()).matchedItems, 26);
-    assert.equal(kv.get('journal-backup:untouched'), 'keep');
-  }
+  const changes = [...kv.keys()].filter(key => key.startsWith(`market:player:v1:shop:${firstShopPage.period}:`));
+  assert.equal(changes.length, 3);
+  assert.ok(changes.some(key => Buffer.byteLength(kv.get(key)) > 1024));
+  const beforeRefresh = new Map(kv);
+  assert.equal((await mpMarket.fetchShopPage({ fresh: true })).matchedItems, 26);
+  assert.deepEqual(kv, beforeRefresh);
   t.mock.timers.tick(1);
   const conflict = { ...miniQuote, entries: [{ cropId: 102, price: 51 }] };
   await assert.rejects(mpMarket.publishCrops(conflict), { status: 409, code: "REPLACE_CONFIRM" });
@@ -886,13 +863,16 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   // 微信售罄后，H5 手动刷新应绕过自身尚未超时的首屏快照。
   assert.equal((await h5Market.consignmentIndex(true)).groups[0].count, 5);
 
-  const key = `market:v1:crops:${periods.crop.period}`;
-  const cached = await h5Market.marketList("crops");
-  cached.posts.find(row => row.id === miniPost.id).entries[0].price = -1;
-  kv.set(key, JSON.stringify({ ...cached, expiresAt: Date.now() + 60_000 }));
-  assert.equal(await price(false), -1);
-  assert.equal(await price(true), 51);
-  assert.equal(await price(false), -1);
+  // 另一端发来的插件快照应能与玩家发布合并，手动刷新跳过客户端缓存。
+  const snapshotKey = `market:public:v1:crops:${periods.crop.period}`;
+  const snapshot = { posts: [{ ...post, id: 'snapshot', profile: { ...profile, uid: '300' },
+    entries: [{ cropId: 101, price: 70, updatedAt: Date.now() }] }], totals: { posts: 1, items: 1 } };
+  kv.set(snapshotKey, JSON.stringify(snapshot));
+  const refreshed = await mpMarket.marketList('crops', true);
+  assert.equal(refreshed.posts.length, 3);
+  assert.equal(refreshed.posts.find(row => row.id === 'snapshot').entries[0].price, 70);
+  assert.equal(await price(false), 51);
+  assert.equal(kv.get('journal-backup:untouched'), 'keep');
 
   const expired = await signMpSession("dev:user1", env, Date.now() - 7_200_000);
   const valid = await signMpSession("dev:user2", env);
@@ -927,14 +907,8 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
   assert.match(longLink, /\?import=z#/);
   assert.deepEqual(await h5.resolveShareInput(longLink), large);
 
-  const syncHeaders = { Authorization: "Bearer " + env.MARKET_SYNC_API_TOKEN };
-  assert.equal((await request("/api/market/import", { headers: syncHeaders })).status, 200);
-  await errorCode(request("/api/market/import", { headers: { Authorization: "Bearer " + valid.token } }), 401, "UNAUTHORIZED");
-  const batch = { channel: "crops", capturedAt: Date.now(), posts: [{ ...quote, at: Date.now(), profile: { ...profile, uid: "300" } }] };
-  const imported = await request("/api/market/import", { method: "POST", body: batch, headers: syncHeaders });
-  assert.deepEqual(await imported.json(), { inserted: 1, merged: 0, skipped: 0, invalid: 0 });
-  await errorCode(request("/api/market/import", { method: "POST", body: { ...batch, capturedAt: Date.now() - 900_001 }, headers: syncHeaders }),
-    409, "EXPIRED_IMPORT");
+  // 插件快照与两端玩家记录共存。读取与换期都不改动原始快照。
+  assert.deepEqual(JSON.parse(kv.get(snapshotKey)), snapshot);
   t.mock.timers.setTime(Date.parse("2026-12-07T12:01:00Z"));
   assert.deepEqual((await h5Market.marketList("crops")).posts, []);
   assert.equal((await mpMarket.marketState()).crop.period, "2026-12-07-2");
@@ -950,7 +924,7 @@ test("双端真实 Functions 联测，含报价冲突、计数撤销、周期、
 });
 
 test("微信会话限流按用户，浏览器 IP 限流和生产密钥检查保持有效", async t => {
-  const { request, env } = localMarket(t);
+  const { request, env, kv } = localMarket(t);
   t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-07T08:00:10Z") });
   const endpoint = "/api/mp/session";
   const login = code => request(endpoint, { method: "POST", body: { code } });
@@ -980,6 +954,12 @@ test("微信会话限流按用户，浏览器 IP 限流和生产密钥检查保�
   for (let i = 0; i < 20; i++) assert.equal((await writeShare(auth(token))).status, 200);
   await errorCode(writeShare(auth(token)), 429, "RATE_LIMITED");
   assert.equal((await writeShare(auth(second))).status, 200);
+
+  const rates = [...kv.keys()].filter(key => key.startsWith('journal-share:rate:'));
+  assert.equal(rates.length, 21);
+  assert.ok(rates.every(key => !key.includes('dev:') && !key.includes('192.0.2.')));
+  t.mock.timers.tick(RATE_LIMIT_WINDOW_MS);
+  assert.equal((await writeShare(auth(token))).status, 200);
 
   env.MARKET_DEV = undefined;
   env.MP_SESSION_SECRET = "test-production-secret";

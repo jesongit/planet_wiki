@@ -10,7 +10,7 @@ const MAX_QUOTE_GROUPS = 20;
 const PERIOD_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 type ConsignmentView =
-  | { view: "legacy" | "index" }
+  | { view: "listings" | "index" }
   | { view: "quotes"; groups: ConsignmentGroupKey[]; period: string | null; cursor: ConsignmentQuoteCursor | null };
 
 function parseQuoteCursor(value: string, key: string): ConsignmentQuoteCursor {
@@ -36,7 +36,7 @@ function parseQuoteCursor(value: string, key: string): ConsignmentQuoteCursor {
 
 export function readConsignmentView(params: URLSearchParams): ConsignmentView {
   const view = params.get("view");
-  if (view === null) return { view: "legacy" };
+  if (view === null) return { view: "listings" };
   if (view === "index") return { view };
   if (view !== "quotes") throw new HttpError(400, "INVALID_FIELD", "寄售列表视图无效", "view");
 

@@ -13,7 +13,7 @@ export function appearanceProperties(item?: AppearanceItem): [string, string][] 
 
 export type PropertyTag = { text: string; tone: string };
 
-/** 与 AppearanceProperties 组件相同的胶囊（文字与配色），供卡片的 `sub` 副标签插槽直接渲染。 */
+/** 属性标签的文字与配色，供卡片的 `sub` 副标签插槽直接渲染。 */
 export function appearancePropertyTags(item?: AppearanceItem): PropertyTag[] {
   return appearanceProperties(item).map(([label, value]) => ({
     text: value,

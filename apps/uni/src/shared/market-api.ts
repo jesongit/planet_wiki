@@ -148,10 +148,6 @@ export async function publishShop(body: { profile: Publisher; items: ShopItem[] 
   return { post: { ...post, items: post.items.filter(item => submitted.has(item.itemId)) } };
 }
 
-export function reactToMarket(kind: "like" | "report", postId: string, catalogId: number, active: boolean) {
-  return write<{ active: boolean; count: number }>(`/api/market/${kind}`, { postId, catalogId, active });
-}
-
 export function journalShareValue(query: { code: string } | { ref: string }) {
   const [key, value] = Object.entries(query)[0];
   return send<{ token: string }>(`${SHARE_ENDPOINT}?${key}=${encodeURIComponent(value)}`, "GET");

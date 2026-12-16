@@ -72,7 +72,8 @@ test('菜价从快照与玩家独立记录合并，保留冲突确认、旧时�
   seed([{ ...base, entries: [{ cropId: 1, price: 22, updatedAt: now - 2 }] }], 48);
   const list = await (await request()).json();
   assert.deepEqual(list.totals, { posts: 48, items: 2 });
-  assert.deepEqual(list.posts[0].entries.map(item => [item.price, item.likes, item.reports]), [[60, 0, 0], [50, 0, 0]]);
+  assert.deepEqual(list.posts[0].entries.map(item => item.price), [60, 50]);
+  assert.ok(list.posts[0].entries.every(item => !('likes' in item) && !('reports' in item)));
   t.mock.timers.setTime(Date.parse(current.resetAt));
   assert.deepEqual((await (await request()).json()).posts, []);
 });
@@ -150,18 +151,28 @@ test('商店快照隐藏私人商品、公开最新10条，忽略旧点赞和举
   assert.ok(list.posts.every(post => post.items.length === 1 && post.items[0].likes === 0 && post.items[0].reports === 0));
 });
 
-test('市场默认不调用 D1，旧互动和导入已停用，玩家写入仍限流', async t => {
-  const { request, kv } = fixture(t, 'crops');
-  const DB = new Proxy({}, { get() { throw Error('unexpected D1'); } });
-  for (const route of ['like', 'report', 'import']) {
-    const handler = await import(`../functions/api/market/${route}.ts`);
-    const response = await handler.onRequestPost({ env: { DB, KV: kv }, request: new Request(`${origin}/api/market/${route}`, { method: 'POST' }) });
-    assert.equal(response.status, route === 'import' ? 410 : 404);
-  }
+test('商店分页排除跨期、下架和私人商品，空页回到第一页', async t => {
+  const { request, seed, current, now } = fixture(t, 'shop');
+  seed([1, 999, 26, 2, 2].map((itemId, i) => ({
+    id: `post${i}`, period: i === 0 ? '2000-01-01' : current.period, profile: profile(String(i + 1)),
+    createdAt: now - 100, updatedAt: now - 10 + i, items: [{ itemId, updatedAt: now - 10 + i }],
+  })));
+  const page = await (await request('?view=page&page=2')).json();
+  assert.deepEqual(page.totals, { posts: 2, items: 1 });
+  assert.equal(page.page, 1);
+  assert.equal(page.pageSize, 24);
+  assert.deepEqual(page.itemIds, [2]);
+  assert.deepEqual(page.posts.map(post => post.id), ['post4', 'post3']);
+});
+
+test('同一玩家重复提交不重写报价，限流记录独立计数且超限不再写入', async t => {
+  const { request, writes } = fixture(t, 'crops');
   for (let i = 0; i <= 20; i++) {
-    const response = await request('', { profile: profile(), entries: [{cropId: 1, price: 42}] }, { DB, MARKET_DEV: undefined });
+    const response = await request('', { profile: profile(), entries: [{ cropId: 1, price: 42 }] }, { MARKET_DEV: undefined });
     assert.equal(response.status, i === 20 ? 429 : 201);
   }
+  assert.equal(writes.filter(({ key }) => key.startsWith('market:rate:')).length, 20);
+  assert.equal(writes.filter(({ key }) => key.startsWith('market:player:')).length, 1);
 });
 
 test('翻页和搜索共用公开榜单，写后失效，缓存过期和换期重新读 KV',async t=>{

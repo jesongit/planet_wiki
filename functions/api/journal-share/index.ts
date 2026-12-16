@@ -1,15 +1,14 @@
-import type { KVNamespace, D1Database } from "@cloudflare/workers-types";
+import type { KVNamespace } from "@cloudflare/workers-types";
 import type { MarketContext } from "../../_lib/types.ts";
 import {
   BackupError, CODE_PATTERN, MAX_DIRECT_LINK, MAX_TOKEN_LENGTH, REF_PATTERN, SHARE_CODE_LENGTH, SHORT_ORIGIN,
   TOKEN_PATTERN, decodeBackup, importLink, importValue, readBackupBytes,
 } from "../../../src/lib/journal-backup.ts";
-import { HttpError, assertRateLimit, assertSameOrigin, checkRateLimit, cleanupRateLimits, clientIp, handle, isMarketDev, json } from "../../_lib/http.ts";
-import { ensureSchema } from "../../_lib/schema.ts";
+import { HttpError, assertSameOrigin, clientIp, handle, isMarketDev, json } from "../../_lib/http.ts";
+import { limitWrite } from "../../_lib/market-kv.ts";
 import { verifyMpSession, type MpSessionEnv } from "../../_lib/mp-session.ts";
 
 interface Env extends MpSessionEnv {
-  DB: D1Database;
   KV?: KVNamespace;
   SLINK_ADMIN_TOKEN?: string;
   SLINK?: { fetch(url: string, options: RequestInit): Promise<Response> };
@@ -24,7 +23,7 @@ const storageKey = (ref: string) => `journal-backup:${ref.slice(1)}`;
 
 type ShareContext = Pick<MarketContext, "request" | "waitUntil"> & { env: Env };
 
-export const onRequestPost = ({ request, env, waitUntil }: ShareContext): Promise<Response> => handle(async () => {
+export const onRequestPost = ({ request, env }: ShareContext): Promise<Response> => handle(async () => {
   const session = await verifyMpSession(request, env);
   if (!session) assertSameOrigin(request);
   const secret = env.SLINK_ADMIN_TOKEN;
@@ -33,9 +32,8 @@ export const onRequestPost = ({ request, env, waitUntil }: ShareContext): Promis
     throw new HttpError(400, "INVALID_BACKUP", "压缩备份为空或超出容量");
   }
   if (session || !isMarketDev(env)) {
-    await ensureSchema(env.DB);
-    assertRateLimit(await checkRateLimit(env.DB, `journal-share:${session?.subject ?? clientIp(request)}`));
-    waitUntil(cleanupRateLimits(env.DB).catch(() => {}));
+    if (!env.KV) throw new HttpError(503, "NOT_CONFIGURED", "分享码服务尚未配置存储");
+    await limitWrite(env.KV, 'journal-share', session?.subject ?? `ip:${clientIp(request)}`);
   }
 
   let token: string;

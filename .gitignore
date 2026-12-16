@@ -46,7 +46,6 @@
 !/scripts/share-text.test.mjs
 !/scripts/starsea-unlock.test.mjs
 !/scripts/decoration.test.mjs
-!/scripts/market-cost.mjs
 !/scripts/test-functions.mjs
 !/scripts/data-release.test.mjs
 /functions/_lib/*.test.ts

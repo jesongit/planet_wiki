@@ -15,15 +15,20 @@ export async function authorizeMarketWrite(ctx: MarketContext): Promise<KVNamesp
   if (!session) assertSameOrigin(ctx.request);
   const kv = requireMarketKV(ctx);
   if (!session && isMarketDev(ctx.env)) return kv;
+  await limitWrite(kv, 'market', session?.subject ?? `ip:${clientIp(ctx.request)}`);
+  return kv;
+}
+
+// 市场与手账使用各自的限额，键里不保存明文 IP 或会话身份。
+export async function limitWrite(kv: KVNamespace, scope: 'market' | 'journal-share', identity: string) {
   const now = Date.now();
   const bucket = Math.floor(now / RATE_LIMIT_WINDOW_MS);
-  const actor = await sha256Hex(session?.subject ?? `ip:${clientIp(ctx.request)}`);
-  const prefix = `market:rate:${bucket}:${actor}:`;
+  const actor = await sha256Hex(identity);
+  const prefix = `${scope}:rate:${bucket}:${actor}:`;
   const count = (await kv.list({ prefix, limit: RATE_LIMIT_MAX })).keys.length;
   const retryAfterSec = Math.ceil(((bucket + 1) * RATE_LIMIT_WINDOW_MS - now) / 1000);
   assertRateLimit({ allowed: count < RATE_LIMIT_MAX, count: count + 1, retryAfterSec });
   await kv.put(prefix + randomId(), '1', { expirationTtl: retryAfterSec + 60 });
-  return kv;
 }
 
 export function readSnapshot<T>(kv: KVNamespace, channel: string, period: string): Promise<T | null> {
