@@ -61,6 +61,7 @@ test('菜谱、成品、条件和槽位分别关联，零价与零体力不被�
   assert.equal(recipe.ingredients[0].defaultId, 7);
   assert.equal(recipe.ingredients[1].fixed, true);
   assert.equal(recipe.ingredients[1].options[0].icon, 'r2/peach');
+  assert.deepEqual(cookingValue.ingredientBuyback, { 7: 0 });
   assert.deepEqual(cookingValue.ingredientPrices, { 7: 0 });
   assert.deepEqual(cooking.proficiencyBonuses, [0, 2]);
 });
@@ -121,4 +122,15 @@ test('本地 1.2.0 完整样本与版本化网站基线', { skip: !existsSync(sa
   const slots = recipes => recipes.flatMap(x => x.ingredients.map(y => [x.id, y.slot, y.rule, y.defaultId, y.unverified, y.options.map(z => z.itemId)]));
   assert.deepEqual(slots(out.cooking.recipes), slots(base.cooking.recipes));
   assert.deepEqual(out.cultivation.map(x => x.routes.map(y => y.goal.plantId)), base.cultivation.map(x => x.routes.map(y => y.goal.plantId)));
+});
+
+test('图鉴同时提供食材收购价和实际成本，专售食材缺少报价时保留未知成本', () => {
+  const { cookingValue } = transform({
+    'items/materials.json': [1, 2, 3].map(id => ({ id, obtain: id === 3 ? '采集' : '格连商店购买' })),
+    'cooking/prices.json': { ingredients: [1, 2, 3].map(itemId => ({ itemId, price: 2 })) },
+    'economy/shops.json': { offers: [1, 1, 2, 3].map((itemId, id) => ({ itemId, id })) },
+    'economy/shop-details.json': { offers: [10, 12, 0, 15].map((rawField10, id) => ({ rawField10, id })) },
+  });
+  assert.deepEqual(cookingValue.ingredientBuyback, { 1: 2, 2: 2, 3: 2 });
+  assert.deepEqual(cookingValue.ingredientPrices, { 1: 10, 3: 2 });
 });

@@ -89,9 +89,20 @@ export function life({ data, base, image, entity, revision, official }) {
   const item = id => items.get(id) ?? entries.get(id) ?? {};
   const prices = data['cooking/prices.json'] ?? {};
   const proficiencyBonuses = prices.proficiencyBonuses ?? [];
+  const ingredientBuyback = Object.fromEntries((prices.ingredients ?? []).map(x => [x.itemId, x.price]));
+  const ingredientPrices = { ...ingredientBuyback };
+  // 售价按收购价估算。仅能购买的食材另取商店最低有效售价作为成本。
+  const shopOnly = new Set(rows('items/materials').filter(x => x.obtain === '格连商店购买').map(x => x.id));
+  for (const id of shopOnly) delete ingredientPrices[id];
+  const offers = index(data['economy/shop-details.json']?.offers ?? []);
+  for (const { id, itemId } of data['economy/shops.json']?.offers ?? []) {
+    if (!shopOnly.has(itemId)) continue;
+    const price = offers.get(id)?.rawField10;
+    if (price > 0 && price < (ingredientPrices[itemId] ?? Infinity)) ingredientPrices[itemId] = price;
+  }
   const cookingValue = {
     dataRevision: revision, source: base.cookingValue?.source, proficiencyBonuses,
-    ingredientPrices: Object.fromEntries((prices.ingredients ?? []).map(x => [x.itemId, x.price])),
+    ingredientBuyback, ingredientPrices,
   };
   const cooking = {
     recipes: makeRecipes(rows, base.cooking?.recipes ?? [], item, icon, revision, membership, entries, suite, facts),
