@@ -200,6 +200,11 @@ onShareTimeline(() => shareTimeline(shareOptions()));
             <RecipeSlots :recipe="recipe" :star="proficiency(recipe.id) || 1"
               :groups="dish(recipe.id).groups.value" :estimate="dish(recipe.id).estimate.value"
               @choose="(slot, index) => choose(recipe.id, slot, index)" />
+            <view v-if="recipe.upgrade" class="drink-upgrade">
+              <text>{{ recipe.upgrade.label }}</text>
+              <WikiLink v-for="target in recipe.upgrade.targets" :key="target.id" class="drink-link"
+                :href="'/cooking/#recipe-' + target.id" inline @follow="showRecipe(target.id)">{{ target.name }} ›</WikiLink>
+            </view>
             <WikiLink v-if="recipe.feast" class="recipe-feast" :href="'/cooking/#recipe-' + recipe.feast.id"
               inline @follow="showRecipe(recipe.feast.id)">
               <text>{{ recipe.dishTags[0] }}类</text><text class="feast-name">{{ recipe.feast.name }} ›</text>
@@ -218,6 +223,8 @@ onShareTimeline(() => shareTimeline(shareOptions()));
 .cooking-grid :deep(.card-head) { position: relative; }
 .cooking-grid :deep(.card-head-right) { position: absolute; top: 0; right: 0; }
 .cooking-grid :deep(.card-title-line) { padding-right: 112px; min-height: 27px; }
+.drink-upgrade { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--ink-2); }
+.drink-link { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; background: var(--paper-soft); border-radius: var(--radius-pill); color: var(--green-dark); font-weight: 700; text-decoration: none; }
 .recipe-feast { display: inline-flex; align-self: flex-start; align-items: center; flex-wrap: wrap; gap: 2px 8px; box-sizing: border-box; max-width: 100%; min-height: 32px; padding: 4px 10px; border-radius: var(--radius-pill); font-size: 12px; color: var(--ink-2); background: var(--paper-soft); text-decoration: none; }
 .recipe-feast .feast-name { color: var(--green-dark); font-weight: 700; }
 .recipe-source { margin-top: auto; overflow-wrap: anywhere; color: var(--ink-2); font-size: 12px; }

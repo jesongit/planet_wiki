@@ -1,3 +1,4 @@
+import { drinkUpgrades } from '../../../../../src/lib/drink-upgrades.ts';
 import type { Recipe } from '../../shared/cooking';
 
 // 客户端表 128 各菜类的十档共用一个盛宴成品。这里只保存关联键，
@@ -10,6 +11,7 @@ const feastProducts = new Map<string, number>([
 type Dish = Pick<Recipe, 'id' | 'name' | 'productId' | 'dishTags'>;
 
 export function linkFeasts<T extends Dish>(recipes: T[]) {
+  const upgrades = drinkUpgrades(recipes);
   const products = new Map(recipes.map(row => [row.productId, row]));
   return recipes.map(recipe => {
     const category = recipe.dishTags?.length === 1 ? recipe.dishTags[0] : undefined;
@@ -17,6 +19,6 @@ export function linkFeasts<T extends Dish>(recipes: T[]) {
     const target = product && products.get(product);
     const verified = target && target.dishTags?.length === 1 && target.dishTags[0] === category ? target : undefined;
     const feast = verified && verified.id !== recipe.id ? { id: verified.id, name: verified.name } : undefined;
-    return { ...recipe, feast, feastCategory: verified?.id === recipe.id ? category : undefined };
+    return { ...recipe, upgrade: upgrades.get(recipe.id), feast, feastCategory: verified?.id === recipe.id ? category : undefined };
   });
 }

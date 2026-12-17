@@ -10,7 +10,9 @@ import { cookingInfo, cookingRewardSource } from "@/lib/cooking-info";
 import Actions from "@/components/Actions.astro";
 import { tagTone } from "@/lib/tag-tones";
 
+import { drinkUpgrades } from '@/lib/drink-upgrades';
 const allRecipes = load("cooking");
+const upgrades = drinkUpgrades(allRecipes);
 const { codexIds: progressIds, entries } = orderCookingRecipes(allRecipes);
 const recipeCards = entries.map((recipe) => ({ recipe, ...cookingInfo(recipe), source: cookingRewardSource(recipe) }));
 const materialsById = load("materials");
@@ -142,6 +144,10 @@ for (const [id, material] of Object.entries(materialsById)) {
         <Actions slot="head-right" kind="cooking" id={recipe.id} inline showOnLoad />
 
         <p class="compact-recipe-line">{recipe.summary || "自定义食材探索"}</p>
+        {upgrades.has(recipe.id) && <p class="compact-recipe-line">
+          {upgrades.get(recipe.id)?.label}
+          {upgrades.get(recipe.id)?.targets.map(target => <a href={`#recipe-${target.id}`}> {target.name} › </a>)}
+        </p>}
         {source && <p class="card-source-line recipe-source">{source}</p>}
       </Card>
     ))}

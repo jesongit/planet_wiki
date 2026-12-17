@@ -13,6 +13,27 @@ import { resolveLegacyPath, toLegacyUrl } from '../src/shared/routes.ts';
 
 const source = readFileSync(new URL('../src/pages/cooking/index.vue', import.meta.url), 'utf8');
 
+test('12 款蓝色饮品与 4 款紫色产物可双向定位，缺失或品质变化时隐藏关联', () => {
+  const cards = linkFeasts(recipes);
+  const expected = {
+    漫香果麦奶: ['绚烂果汁', '恬恬米果酿', '禾夏果一杯', '塔法果一杯', '树果一号派对'],
+    珍蔬麦饮: ['青蔬果汁', '多彩萃蔬汁', '烈火萝萝'],
+    绵绵麦奶: ['禾夏米麦奶', '禾夏果米酿', '甘蔬米酪'],
+    莓莓花乳: ['花果罐罐奶'],
+  };
+  assert.equal(cards.filter(row => row.upgrade).length, 16);
+  for (const [name, sources] of Object.entries(expected)) {
+    const product = cards.find(row => row.name === name);
+    assert.deepEqual(product.upgrade.targets.map(row => row.name), sources);
+    for (const ref of product.upgrade.targets) {
+      const base = recipes.find(row => row.id === ref.id);
+      assert.deepEqual(cards.find(row => row.id === base.id).upgrade.targets, [{ id: product.id, name }]);
+      assert.equal(linkFeasts([base])[0].upgrade, undefined);
+      assert.equal(linkFeasts([base, { ...product, productQualityRank: 1 }])[0].upgrade, undefined);
+    }
+  }
+});
+
 test('每张卡仅关联同菜类的盛宴，按成品查配方，链接与当前图鉴一致', () => {
   const cards = linkFeasts(recipes);
   assert.equal(cards.filter(row => row.feast).length, 154);
