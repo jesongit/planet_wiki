@@ -175,13 +175,17 @@ test("菜肴图鉴内置收益排序，H5 和微信保留杂交路线筛选栏�
   assert.match(flowersSource, /if \(tool === "hair"\) toolOpen\.value = true/);
 });
 
-test("礼包图鉴只提供搜索，保留礼包内物品列表", async () => {
+test("礼包图鉴只提供搜索，奖池及收集标记仅在单个详情弹窗内展示", async () => {
   const html = await read("dist-h5/gift-boxes/index.html");
   assert.match(html, /搜索礼包、编号或物品名称/);
   assert.doesNotMatch(html, /class="filter-(?:quick-tools|group-row|sort-row|reset-btn)/);
   assert.match(html, /data-reward-id=/);
   const mini = await read("dist-mp-weixin/components/SupplementalCatalog.wxml");
-  assert.match(mini, /reward-choice/);
+  assert.match(mini, /catalog-reward-toggle/);
+  assert.equal(mini.match(/<wiki-dialog\b/g)?.length, 1);
+  const [list, dialog] = mini.split('<wiki-dialog');
+  assert.doesNotMatch(list, /reward-choice/);
+  assert.match(dialog, /reward-choice/);
   assert.match(mini, /reward-selected/);
 });
 

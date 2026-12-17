@@ -10,6 +10,7 @@ import { scrollToAnchor } from "../shared/links";
 import { facetMatches } from "../shared/filters";
 import { matchesTerms, searchTerms } from "../shared/search";
 import CatalogCard from "./CatalogCard.vue";
+import WikiDialog from "./WikiDialog.vue";
 import WikiButton from "./WikiButton.vue";
 import WikiImage from "./WikiImage.vue";
 import CatalogFilters from "./CatalogFilters.vue";
@@ -47,9 +48,10 @@ const keyword = ref("");
 const filters = ref<Record<string, string>>({});
 const page = ref(1);
 const status = ref("");
-const collapsed = ref(new Set<string>());
-function toggleRewards(anchor: string) {
-  if (!collapsed.value.delete(anchor)) collapsed.value.add(anchor);
+const rewardBox = shallowRef<ReturnType<typeof withMark>>();
+function rewardLabel(item: Entry) {
+  const label = item.choiceCount ? `可自选 ${item.choiceCount} 项` : '可能开出的物品';
+  return `${label}（${item.rewards?.length ?? 0} 个选项）`;
 }
 const size = computed(() => {
   // #ifdef H5
@@ -147,7 +149,7 @@ watch(() => props.kind, async kind => {
   status.value = "正在读取图鉴…";
   keyword.value = props.query ?? "";
   filters.value = {};
-  collapsed.value.clear();
+  rewardBox.value = undefined;
   const data = await loadVersionedData<Entry[]>(kind).catch(() => {
     status.value = "图鉴加载失败";
     return [];
@@ -198,26 +200,37 @@ function go(next: number) {
           </template>
           <p v-if="item.desc" class="catalog-description">{{ item.desc }}</p>
           <template v-if="item.rewards">
-            <view v-if="item.rewards.length" class="catalog-rewards">
-              <WikiButton type="button" class="catalog-reward-toggle" :aria-expanded="!collapsed.has(item.anchor)" @click="toggleRewards(item.anchor)">
-                {{ !collapsed.has(item.anchor) ? '▾' : '▸' }} {{ item.choiceCount ? `可自选 ${item.choiceCount} 项` : '可能开出的物品' }}（{{ item.rewards.length }} 个选项）
-              </WikiButton>
-              <view v-if="!collapsed.has(item.anchor)" class="mat-list">
-                <button v-for="(reward, index) in item.rewards" :key="index" type="button" class="mat-pill mat-pill-sm reward-choice"
-                  :class="{ 'reward-selected': marked(reward.mark) }" :aria-pressed="marked(reward.mark)"
-                  :aria-label="(marked(reward.mark) ? '取消标记' : '标记') + reward.name" @click.stop="toggleMark(reward.mark)">
-                  <text class="reward-check" aria-hidden="true">{{ marked(reward.mark) ? '✓' : '' }}</text>
-                  <WikiImage loading="lazy" v-if="reward.icon" class="pill-icon" :src="asset(reward.icon)" alt="" mode="aspectFit" />
-                  <text>{{ reward.name }}</text> <strong class="reward-quantity">×{{ reward.qty }}</strong>
-                </button>
-              </view>
-            </view>
+            <WikiButton v-if="item.rewards.length" type="button" class="catalog-reward-toggle" aria-haspopup="dialog"
+              :title="item.name + ' · ' + rewardLabel(item)" @click="rewardBox = item">
+              <text>{{ rewardLabel(item) }}</text><text aria-hidden="true">›</text>
+            </WikiButton>
             <p v-else class="catalog-source">奖池内容待确认</p>
           </template>
           <view v-for="anchor in item.anchors?.slice(1)" :id="cardId(anchor)" :key="anchor" class="supplemental-anchor" aria-hidden="true" />
         </CatalogCard>
       </div>
       <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="results.length" @change="go" />
+      <WikiDialog v-if="rewardBox" panel="gift-rewards" :title="rewardBox.name + ' · 礼包详情'" @close="rewardBox = undefined">
+        <view class="catalog-rewards">
+          <view class="journal-panel-header reward-header">
+            <WikiImage v-if="rewardBox.icon" class="reward-box-icon" :src="asset(rewardBox.icon)" alt="" mode="aspectFit" />
+            <view class="reward-heading">
+              <strong>{{ rewardBox.name }}</strong>
+              <view class="wiki-muted">{{ rewardLabel(rewardBox) }}</view>
+            </view>
+            <WikiButton class="icon-btn" title="关闭礼包详情" aria-label="关闭礼包详情" @click="rewardBox = undefined">✕</WikiButton>
+          </view>
+          <view class="reward-grid">
+            <button v-for="(reward, index) in rewardBox.rewards" :key="index" type="button" class="mat-pill mat-pill-sm reward-choice"
+              :class="{ 'reward-selected': marked(reward.mark) }" :aria-pressed="marked(reward.mark)"
+              :aria-label="(marked(reward.mark) ? '取消标记' : '标记') + reward.name" @click.stop="toggleMark(reward.mark)">
+              <text class="reward-check" aria-hidden="true">{{ marked(reward.mark) ? '✓' : '' }}</text>
+              <WikiImage loading="lazy" v-if="reward.icon" class="pill-icon" :src="asset(reward.icon)" alt="" mode="aspectFit" />
+              <text>{{ reward.name }}</text> <strong class="reward-quantity">×{{ reward.qty }}</strong>
+            </button>
+          </view>
+        </view>
+      </WikiDialog>
   </WikiShell>
 </template>
 
@@ -231,9 +244,19 @@ function go(next: number) {
 .supplemental-grid :deep(.catalog-card), .supplemental-anchor { scroll-margin-top: 90px; }
 /* #endif */
 .catalog-description, .catalog-source { margin: 6px 0 0; color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; white-space: pre-line; }
-.catalog-rewards { margin-top: 8px; color: var(--ink-2); font-size: 12px; }
-.catalog-reward-toggle { margin: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.catalog-rewards .reward-choice { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 5px 8px; min-height: 34px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; font-size: 12px; color: var(--ink-2); cursor: pointer; border: 1px solid transparent; }
+.catalog-reward-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 8px 0 0; padding: 6px 10px; border: 0; border-radius: 10px; background: var(--paper-soft); color: var(--blue-ink); font-size: 12px; line-height: 1.4; text-align: left; cursor: pointer; }
+.catalog-reward-toggle::after { border: 0; }
+.catalog-reward-toggle > :last-child { font-size: 18px; line-height: 1; }
+.catalog-rewards { font-size: 12px; color: var(--ink-2); }
+.reward-header { position: sticky; top: 0; z-index: 1; align-items: center; padding: 14px 16px; background: var(--paper-card); }
+.reward-box-icon { width: 42px; height: 42px; flex: none; }
+.reward-heading { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.reward-heading strong { font-size: 16px; color: var(--ink); }
+.reward-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 14px; }
+@media (max-width: 480px) { .reward-grid { grid-template-columns: minmax(0, 1fr); } }
+.catalog-rewards .reward-choice { display: flex; align-items: center; justify-content: flex-start; gap: 6px; margin: 0; padding: 7px 8px; min-height: 40px; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; font-size: 12px; color: var(--ink-2); cursor: pointer; border: 1px solid transparent; text-align: left; border-radius: 12px; }
+.reward-quantity { margin-left: auto; white-space: nowrap; }
+.reward-choice .pill-icon { flex: none; width: 26px; height: 26px; }
 .reward-choice::after { border: 0; }
 .reward-check { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid currentColor; line-height: 14px; text-align: center; }
 .catalog-rewards .reward-selected { background: #def4e7; border-color: #63af88; color: #185d40; }
