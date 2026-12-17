@@ -101,7 +101,7 @@ test("H5 保留静态渲染生成的全部 HTML 路径", async () => {
 
 test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async () => {
   const samples = [
-    ["index.html", "快捷菜单"], ["creatures/index.html", "三色锦鲤"],
+    ["index.html", "其他"], ["creatures/index.html", "三色锦鲤"],
     ["cooking/index.html", "和煦花果茶"], ["neighbors/index.html", "幻雪"],
     ["furniture/sets/3/index.html", "麦田拾穗"], ["appearance/sets/401/index.html", "越桃花开"],
     ["guides/decoration/index.html", "小栖地"],

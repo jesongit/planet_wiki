@@ -68,7 +68,7 @@ export const navigation = [
     links: [...linksFor("/loomix-shopping/", "/shop/", "/design-cards/", "/bazaar-shop/", "/actions/"), ...supplementalLinks],
   },
   {
-    label: "快捷菜单",
+    label: "其他",
     links: linksFor("/gardening/chains/", "/world/", "/furniture/sets/", "/appearance/sets/", "/guides/luca/", "/guides/recorder/"),
   },
 ];
