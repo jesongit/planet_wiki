@@ -95,7 +95,7 @@ function press(event: PointerEvent | KeyboardEvent) {
   <view class="island-animal" :class="[item.tier ? 'island-q-' + item.tier : '', { 'is-radiant': radiant }]" :title="item.detail">
     <view ref="portrait" class="island-portrait" role="button" tabindex="0" :title="hint" :aria-label="hint"
       @touchstart="touchStart" @touchmove="touchCancel" @touchend="touchCancel" @touchcancel="touchCancel">
-      <WikiImage v-if="item.icon" loading="lazy" class="island-icon" :src="asset(item.icon)" alt="" mode="aspectFit" />
+      <WikiImage v-if="item.icon" loading="lazy" class="island-icon" style="width:28px;height:28px;flex:none" :src="asset(item.icon)" alt="" mode="aspectFit" />
       <text v-else>{{ item.name.slice(0, 1) }}</text>
       <view v-if="holding" class="hold-progress" />
     </view>

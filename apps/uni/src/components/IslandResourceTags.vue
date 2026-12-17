@@ -20,11 +20,11 @@ const rows = computed(() => {
         <button v-if="mark" type="button" class="reward-choice" :aria-pressed="checked"
           :aria-label="(checked ? '取消标记' : '标记') + item.name" @click.stop="toggleIslandMark(item)">
           <text class="reward-check" aria-hidden="true">{{ checked ? '✓' : '' }}</text>
-          <WikiImage v-if="item.icon" loading="lazy" class="pill-icon" :src="asset(item.icon)" alt="" mode="aspectFit" />
+          <WikiImage v-if="item.icon" loading="lazy" class="pill-icon" style="width:20px;height:20px;flex:none" :src="asset(item.icon)" alt="" mode="aspectFit" />
           <text>{{ item.name }}<text v-if="item.quantity !== undefined"> ×{{ item.quantity }}</text></text>
         </button>
         <view v-else class="travel-readonly">
-          <WikiImage v-if="item.icon" loading="lazy" class="pill-icon" :src="asset(item.icon)" alt="" mode="aspectFit" />
+          <WikiImage v-if="item.icon" loading="lazy" class="pill-icon" style="width:20px;height:20px;flex:none" :src="asset(item.icon)" alt="" mode="aspectFit" />
           <text>{{ item.name }}{{ item.quantity === undefined ? '' : ' ×' + item.quantity }}{{ item.referenceOnly ? '（参考图）' : '' }}</text>
         </view>
         <text v-if="specialty" class="travel-specialty tag tag-xs">特产</text>

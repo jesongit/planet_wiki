@@ -78,7 +78,7 @@ onMounted(load);
               :title="`${multiple ? (open ? '收起到' : '展开全部图鉴奖励 · ') : (group.detail ? '收起奖励 · ' : '查看奖励 · ')}${group.title}，已标记 ${group.marked}/${group.counter.total} 种`"
               @click="toggle(group.index)">
               <view class="reward-count" aria-live="polite">
-                <WikiImage :src="star" class="reward-symbol" alt="" mode="aspectFit" />
+                <WikiImage :src="star" class="reward-symbol" style="width:15px;height:15px;flex:none" alt="" mode="aspectFit" />
                 <view class="reward-title">
                   <text class="reward-label">{{ group.title }}收集度</text>
                   <text class="reward-value">{{ group.marked }}/{{ group.target }}</text>
@@ -93,7 +93,7 @@ onMounted(load);
                   :aria-expanded="group.detail?.threshold === row.threshold" :title="`${group.title} ${row.threshold} 种 · ${row.label} · ${row.reached ? '已达标' : '未达标'}`"
                   @click="inspect(group.name, row.threshold)">
                   <view class="reward-medal">
-                    <WikiImage v-if="row.icon" class="reward-image" :src="asset(row.icon)" alt="" mode="aspectFit" />
+                    <WikiImage v-if="row.icon" class="reward-image" style="width:86%;height:86%;max-width:26px;max-height:26px" :src="asset(row.icon)" alt="" mode="aspectFit" />
                     <text v-else>·</text>
                     <text v-if="row.reached" class="reward-tick">✓</text>
                   </view>

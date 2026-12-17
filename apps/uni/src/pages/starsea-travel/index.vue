@@ -131,7 +131,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
           <WikiButton v-for="item in visibleItems" :key="item.key" class="specialty-item" :class="[item.tier ? 'island-q-' + item.tier : '', { marked: specialtyKey === item.key }]"
             :aria-pressed="specialtyKey === item.key" :title="item.name + (item.specialty ? ' · ' + item.specialty : '') + ' · ' + item.islandIds.length + ' 座岛'"
             @click="specialtyKey = specialtyKey === item.key ? '' : item.key">
-            <WikiImage v-if="item.icon" class="specialty-icon" :src="asset(item.icon)" mode="aspectFit" alt="" />
+            <WikiImage v-if="item.icon" class="specialty-icon" style="max-width:24px;max-height:24px;flex:none" :src="asset(item.icon)" mode="aspectFit" alt="" />
             <text>{{ item.name }}</text>
           </WikiButton>
         </view>
@@ -151,11 +151,11 @@ onShareTimeline(() => shareTimeline(shareOptions()));
         </view>
         <view :key="map.id" class="travel-map-region" role="group" :aria-label="map.name + '地图'"
           :style="{ paddingTop: map.background.height / map.background.width * 100 + '%' }">
-          <WikiImage class="travel-map-background" :src="asset(map.background.src)" mode="scaleToFill" />
+          <WikiImage class="travel-map-background" style="width:100%;height:100%" :src="asset(map.background.src)" mode="scaleToFill" />
           <WikiLink v-for="pin in pins" :key="pin.id" class="travel-pin" :class="{ 'is-match': pin.match, 'is-selected': pin.id === selectedId, 'is-special': !!pin.unlockVisits }" :href="starseaIslandHref(pin.id)" inline
             :style="{ left: pin.x * 100 + '%', top: pin.y * 100 + '%' }" :data-unlock-visits="pin.unlockVisits"
             :aria-current="pin.id === selectedId ? 'true' : undefined" @follow="selectIsland(pin.id)">
-            <WikiImage class="travel-pin-icon" :src="asset(pin.icon)" mode="aspectFit" />
+            <WikiImage class="travel-pin-icon" style="width:100%;height:100%" :src="asset(pin.icon)" mode="aspectFit" />
             <text class="travel-pin-label">{{ pin.unlockVisits ? '★' : '' }}{{ pin.name }}</text>
           </WikiLink>
         </view>
