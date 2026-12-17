@@ -202,7 +202,7 @@ function go(next: number) {
           <template v-if="item.rewards">
             <WikiButton v-if="item.rewards.length" type="button" class="catalog-reward-toggle" aria-haspopup="dialog"
               :title="item.name + ' · ' + rewardLabel(item)" @click="rewardBox = item">
-              <text>{{ rewardLabel(item) }}</text><text aria-hidden="true">›</text>
+              <text>{{ rewardLabel(item) }}</text><text class="catalog-reward-arrow" aria-hidden="true">›</text>
             </WikiButton>
             <p v-else class="catalog-source">奖池内容待确认</p>
           </template>
@@ -246,7 +246,7 @@ function go(next: number) {
 .catalog-description, .catalog-source { margin: 6px 0 0; color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; white-space: pre-line; }
 .catalog-reward-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 8px 0 0; padding: 6px 10px; border: 0; border-radius: 10px; background: var(--paper-soft); color: var(--blue-ink); font-size: 12px; line-height: 1.4; text-align: left; cursor: pointer; }
 .catalog-reward-toggle::after { border: 0; }
-.catalog-reward-toggle > :last-child { font-size: 18px; line-height: 1; }
+.catalog-reward-arrow { font-size: 18px; line-height: 1; }
 .catalog-rewards { font-size: 12px; color: var(--ink-2); }
 .reward-header { position: sticky; top: 0; z-index: 1; align-items: center; padding: 14px 16px; background: var(--paper-card); }
 .reward-box-icon { width: 42px; height: 42px; flex: none; }
