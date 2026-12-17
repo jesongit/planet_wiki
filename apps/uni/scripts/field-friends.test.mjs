@@ -96,7 +96,7 @@ test('列表、详情、单人弹窗和转跳页均可编译，分包无反向�
     } else if (name.startsWith('neighbors')) {
       if (name === 'neighbors/index') {
         assert.equal(source.match(/<NeighborLetters\b/g)?.length, 1);
-        assert.match(source, /<NeighborDetail v-if="detailId"/);
+        assert.match(source, /<NeighborDetail v-if="detailId && !selection && !sender"/);
         assert.match(source, /@follow="openDetail\(neighbor.npcId\)"/);
       } else {
         assert.match(source, /<WikiDialog panel="neighbor-detail"/);

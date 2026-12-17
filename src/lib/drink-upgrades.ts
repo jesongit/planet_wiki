@@ -11,7 +11,7 @@ type Drink = Link & { productQualityRank?: number | null; dishTags?: readonly st
 
 export function drinkUpgrades(recipes: readonly Drink[]) {
   const drinks = new Map(recipes.filter(row => row.dishTags?.includes('饮品')).map(row => [row.id, row]));
-  const links = new Map<number, { label: string; targets: Link[] }>();
+  const links = new Map<number, { direction: 'to' | 'from'; targets: Link[] }>();
   for (const [id, sources] of groups) {
     const product = drinks.get(id);
     if (product?.productQualityRank !== 2) continue;
@@ -20,9 +20,9 @@ export function drinkUpgrades(recipes: readonly Drink[]) {
       const base = drinks.get(key);
       if (base?.productQualityRank !== 1) continue;
       from.push({ id: key, name: base.name });
-      links.set(key, { label: '紫色进阶产物', targets: [{ id, name: product.name }] });
+      links.set(key, { direction: 'to', targets: [{ id, name: product.name }] });
     }
-    if (from.length) links.set(id, { label: '进阶来源', targets: from });
+    if (from.length) links.set(id, { direction: 'from', targets: from });
   }
   return links;
 }

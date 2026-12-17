@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { inject } from 'vue';
+import { previewKey } from '../shared/card-preview';
 import { navigateToLegacy, navigateToUni } from "../shared/routes";
 
 defineOptions({ options: { virtualHost: true } });
 
 const props = defineProps<{ href?: string; uniPath?: string; inline?: boolean; menu?: boolean; target?: string; rel?: string }>();
+const preview = inject(previewKey, undefined);
 const emit = defineEmits<{ follow: [] }>();
 
 function follow(event?: MouseEvent) {
@@ -12,6 +15,8 @@ function follow(event?: MouseEvent) {
   if (props.target === '_blank') return;
   // #endif
   event?.preventDefault?.();
+  // 搜索、菜单和显式页内操作沿用各自的导航逻辑。
+  if (!props.inline && !props.uniPath && !props.menu && preview?.(props.href)) return;
   emit("follow");
   if (props.inline) return;
   if (props.uniPath) navigateToUni(props.uniPath, props.menu);

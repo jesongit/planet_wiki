@@ -108,9 +108,10 @@ function clear() { query.value = ''; filter.value = ''; }
           <WikiButton v-if="query || (!exchange && filter)" class="fg-pill" @click="clear">清除筛选</WikiButton>
         </view>
         <view class="flowers">
-          <WikiLink v-for="flower in visibleFlowers" :key="flower.id" class="flower fg-link" :href="'/gardening/flowers/?q=' + flower.id" :inline="embedded" @follow="emit('select', flower.id)">
+          <WikiButton v-for="flower in visibleFlowers" :key="flower.id" class="flower fg-link" aria-haspopup="dialog"
+            :title="'查看' + flower.name + '的花卉卡片'" @click="emit('select', flower.id)">
             <view>{{ flower.name }}</view><view class="fg-muted">{{ flower.quality }}品质</view>
-          </WikiLink>
+          </WikiButton>
         </view>
         <view v-if="pages > 1" class="fg-row">
           <WikiButton class="fg-pill" :disabled="page <= 1" @click="page--">上一页</WikiButton>
@@ -154,7 +155,8 @@ function clear() { query.value = ''; filter.value = ''; }
 .house { padding: 10px; border-radius: 12px; background: var(--paper-soft); }
 .house.planned { background: var(--paper-warm); }
 .flowers { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
-.flower.fg-link { display: block; padding: 9px; border-radius: 12px; background: var(--paper-soft); text-decoration: none; }
+.flower.fg-link { display: block; width: 100%; padding: 9px; border: 0; border-radius: 12px; background: var(--paper-soft); text-align: left; line-height: 1.5; }
+.flower.fg-link::after { border: 0; }
 .tone { background: var(--paper-warm); padding: 4px 10px; border-radius: 12px; }
 @media (min-width: 640px) { .flowers { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 </style>

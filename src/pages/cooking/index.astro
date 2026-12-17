@@ -10,11 +10,11 @@ import { cookingInfo, cookingRewardSource } from "@/lib/cooking-info";
 import Actions from "@/components/Actions.astro";
 import { tagTone } from "@/lib/tag-tones";
 
-import { drinkUpgrades } from '@/lib/drink-upgrades';
+import { linkFeasts } from "@/lib/cooking-relations";
 const allRecipes = load("cooking");
-const upgrades = drinkUpgrades(allRecipes);
+
 const { codexIds: progressIds, entries } = orderCookingRecipes(allRecipes);
-const recipeCards = entries.map((recipe) => ({ recipe, ...cookingInfo(recipe), source: cookingRewardSource(recipe) }));
+const recipeCards = linkFeasts(entries).map((recipe) => ({ recipe, ...cookingInfo(recipe), source: cookingRewardSource(recipe) }));
 const materialsById = load("materials");
 const codexById = new Map(load("codex").map((c) => [c.id, c]));
 // other-food-stamina.json 只有 id/name/points，图标按 id 从材料表 / 图鉴数据补全，查不到则不渲染。
@@ -144,9 +144,11 @@ for (const [id, material] of Object.entries(materialsById)) {
         <Actions slot="head-right" kind="cooking" id={recipe.id} inline showOnLoad />
 
         <p class="compact-recipe-line">{recipe.summary || "自定义食材探索"}</p>
-        {upgrades.has(recipe.id) && <p class="compact-recipe-line">
-          {upgrades.get(recipe.id)?.label}
-          {upgrades.get(recipe.id)?.targets.map(target => <a href={`#recipe-${target.id}`}> {target.name} › </a>)}
+        {recipe.advances.length > 0 && <p class="compact-recipe-line">
+          进阶物：{recipe.advances.map(target => <span> {target.name} </span>)}
+        </p>}
+        {recipe.origins.length > 0 && <p class="compact-recipe-line">
+          进阶来源：{recipe.origins.map(target => <span> {target.name} </span>)}
         </p>}
         {source && <p class="card-source-line recipe-source">{source}</p>}
       </Card>

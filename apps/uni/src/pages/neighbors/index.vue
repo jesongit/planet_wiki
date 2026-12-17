@@ -121,8 +121,8 @@ onShareTimeline(() => shareTimeline(shareOptions()));
         <text v-if="neighbor.giftSource" class="wiki-muted">{{ neighbor.giftSource }}</text>
       </article>
     </view>
-    <NeighborDetail v-if="detailId" :key="detailId" :npc-id="detailId" :anchor="detailAnchor"
-      @close="closeDetail()" @letters="detailSender = $event" @gift="selection = $event" />
+    <NeighborDetail v-if="detailId && !selection && !sender" :key="detailId" :npc-id="detailId" :anchor="detailAnchor"
+      @close="closeDetail()" @letters="detailAnchor = ''; detailSender = $event" @gift="selection = $event" />
     <GiftDialog v-if="selection" :selection="selection" @close="selection = undefined" />
     <NeighborLetters v-if="sender" :key="sender.npcId" :person="sender" :initial-query="letterQuery" @close="closeLetters" />
   </WikiShell>

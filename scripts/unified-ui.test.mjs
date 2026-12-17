@@ -54,7 +54,9 @@ test('微信分页、搜索框、市场表格与套装封面采用可渲染的�
   assert.equal(table.match(/wx:for-item="column"/g)?.length, 2);
   assert.match(component('WikiScroll.wxml'), /<scroll-view\b[^>]*scroll-x=[^>]*scroll-y=/);
   assert.match(read('dist-mp-weixin/pages/guides/decoration.wxml'), /design-item-icon/);
-  assert.match(read('dist-mp-weixin/pages/cooking/index.wxml'), /<recipe-slots\b/);
+  assert.match(read('dist-mp-weixin/pages/cooking/index.wxml'), /<recipe-card\b/);
+  assert.doesNotMatch(component('CardPreview.js'), /pages\/cooking\//);
+  assert.match(component('RecipeCard.wxml'), /<recipe-slots\b/);
   assert.match(component('RecipeSlots.wxml'), /<index-picker\b/);
 });
 
@@ -72,7 +74,8 @@ test('图鉴只保留一组筛选，花卉保留收集，备份保留分享码�
   }
   const flowers = read('dist-mp-weixin/pages/gardening/flowers.wxml');
   assert.doesNotMatch(flowers, /详情/);
-  assert.match(flowers, /<collect-button\b/);
+  assert.match(flowers, /<flower-card\b/);
+  assert.match(read('dist-mp-weixin/components/FlowerCard.wxml'), /<collect-button\b/);
   const panel = read('dist-mp-weixin/components/JournalPanel.wxml');
   assert.doesNotMatch(panel, /粘贴导入链接|journal-input/);
   assert.match(panel, /<backup-input\b/);

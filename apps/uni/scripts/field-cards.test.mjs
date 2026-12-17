@@ -61,7 +61,7 @@ test('烹饪的五项有用途食物保留食物定位及菜谱星级', () => {
   const page = source('pages/cooking/index');
   assert.match(page, /v-for="food in foods" :id="'food-' \+ food\.id"[\s\S]*?<ItemUsesButton :id="food\.id"/);
   assert.match(page, /if \(anchor\.startsWith\("food-"\)\) foodsOpen\.value = true/);
-  assert.match(page, /<CookingStars :id="recipe\.id"/);
+  assert.match(source('components/RecipeCard'), /<CookingStars :id="recipe\.id"/);
 });
 
 test('六类图鉴的奖励栏独占筛选下方一行，家具服饰共享 kind', () => {

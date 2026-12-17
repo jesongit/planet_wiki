@@ -37,7 +37,7 @@ void load();
 </script>
 
 <template>
-  <WikiDialog panel="creature" :title="animal?.name || '生物详情'" @close="emit('close')">
+  <WikiDialog v-if="!useId" panel="creature" :title="animal?.name || '生物详情'" @close="emit('close')">
   <view class="creature-page">
     <view class="detail-top"><strong>生物图鉴</strong>
       <WikiButton class="icon-btn" aria-label="关闭生物详情" @click="emit('close')">✕</WikiButton>

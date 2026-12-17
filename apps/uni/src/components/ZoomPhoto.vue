@@ -40,11 +40,12 @@ function showPhoto(src: string, alt: string) {
 </script>
 
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, inject } from "vue";
 import WikiButton from "./WikiButton.vue";
 import WikiImage from "./WikiImage.vue";
 defineOptions({ options: { virtualHost: true } });
 const props = defineProps<{ path: string; alt: string; imageClass?: string }>();
+const inDialog = inject('insideWikiDialog', false);
 const src = computed(() => asset(props.path));
 const failedSrc = ref("");
 
@@ -58,7 +59,8 @@ function openPhoto() {
 </script>
 
 <template>
-  <WikiButton type="button" class="lightbox-trigger" :title="failedSrc === src ? '点击重试' : '点击放大查看'"
+  <WikiImage v-if="inDialog" :class="imageClass || 'zoom-media'" :src="src" :alt="alt" mode="aspectFit" />
+  <WikiButton v-else type="button" class="lightbox-trigger" :title="failedSrc === src ? '点击重试' : '点击放大查看'"
     :data-lightbox-src="src" :data-lightbox-alt="alt" @click="openPhoto">
     <text v-if="failedSrc === src">图片加载失败，点击重试</text>
     <WikiImage v-else :class="imageClass || 'zoom-media'" :src="src" :alt="alt" mode="aspectFit"

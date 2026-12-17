@@ -3,7 +3,7 @@ import { useCatalogBatch } from "../../shared/catalog-batch";
 import WikiButton from "../../components/WikiButton.vue";
 import { computed, shallowRef, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
-import { islandResourceGroups, starseaMapPath } from "../../../../../src/lib/starsea-travel";
+import { islandResourceGroups, starseaMapPath, starseaListPath } from "../../../../../src/lib/starsea-travel";
 import IslandResourceTags from "../../components/IslandResourceTags.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -49,13 +49,8 @@ const seeds = computed(() => {
   const matches = islandSearch(keyword.value);
   return data.value?.seeds.filter(seed => visible.has(seed.islandId) && matches(undefined, seed.name, seed.island, seed.source)) ?? [];
 });
-const { rendered: seedRows, afterRender: afterSeeds } = useCatalogBatch("island-seeds",
+const { rendered: seedRows } = useCatalogBatch("island-seeds",
   () => seeds.value, [keyword, filters, showSeeds]);
-function selectSeedIsland(id: number) {
-  filters.value = {};
-  keyword.value = "";
-  afterSeeds(() => afterRender(() => scrollToAnchor("island-" + id)));
-}
 
 onLoad(async options => {
   const page = pageOptions(options);
@@ -95,7 +90,7 @@ onShareTimeline(() => shareTimeline(shareOptions));
         <text class="wiki-heading">种子清单</text>
         <view v-for="(seed, index) in seedRows" :key="index" class="wiki-row">
           <text class="tag tag-green">{{ seed.name }}{{ seed.quantity === undefined ? "" : " ×" + seed.quantity }}</text>
-          <WikiButton class="wiki-button" @click="selectSeedIsland(seed.islandId)">{{ seed.island }}</WikiButton>
+          <WikiLink class="wiki-button" :href="starseaListPath + '#island-' + seed.islandId">{{ seed.island }}</WikiLink>
           <text class="wiki-muted">{{ seed.referenceOnly ? '参考图' : seed.source }}</text>
         </view>
       </view>

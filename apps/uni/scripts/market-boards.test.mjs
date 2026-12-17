@@ -46,7 +46,13 @@ function mount(t, name, props, overrides, platform = 'mp-weixin') {
     const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
     const exports = {};
     const load = id => id === 'vue' ? { ...vue, onMounted: fn => mounted.push(fn), onUnmounted: fn => unmounted.push(fn) } : modules;
-    Function('exports', 'require', 'uni', 'matchMedia', js)(exports, load, { getStorageSync() {} }, () => ({ matches: false }));
+    Function('exports', 'require', 'uni', 'matchMedia', js)(exports, load, {
+      getStorageSync() {}, onWindowResize() {}, offWindowResize() {},
+      createSelectorQuery: () => ({
+        in() { return this; }, select() { return this; },
+        boundingClientRect(report) { report({ width: 375 }); return this; }, exec() {},
+      }),
+    }, () => ({ matches: false }));
     return exports;
   }
   Object.assign(modules, evaluate(preJs(read('shared/market-render.ts'))));

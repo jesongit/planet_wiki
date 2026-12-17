@@ -5300,7 +5300,7 @@ dialog[data-panel]::backdrop {
   backdrop-filter: blur(4px);
 }
 
-body:has(dialog[open]) {
+html:has(dialog[open]) {
   overflow: hidden;
 }
 

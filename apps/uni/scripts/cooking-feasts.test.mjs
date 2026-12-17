@@ -21,15 +21,15 @@ test('12 款蓝色饮品与 4 款紫色产物可双向定位，缺失或品质�
     绵绵麦奶: ['禾夏米麦奶', '禾夏果米酿', '甘蔬米酪'],
     莓莓花乳: ['花果罐罐奶'],
   };
-  assert.equal(cards.filter(row => row.upgrade).length, 16);
+  assert.equal(cards.filter(row => row.origins.length || row.advances.length === 2).length, 16);
   for (const [name, sources] of Object.entries(expected)) {
     const product = cards.find(row => row.name === name);
-    assert.deepEqual(product.upgrade.targets.map(row => row.name), sources);
-    for (const ref of product.upgrade.targets) {
+    assert.deepEqual(product.origins.map(row => row.name), sources);
+    for (const ref of product.origins) {
       const base = recipes.find(row => row.id === ref.id);
-      assert.deepEqual(cards.find(row => row.id === base.id).upgrade.targets, [{ id: product.id, name }]);
-      assert.equal(linkFeasts([base])[0].upgrade, undefined);
-      assert.equal(linkFeasts([base, { ...product, productQualityRank: 1 }])[0].upgrade, undefined);
+      assert.deepEqual(cards.find(row => row.id === base.id).advances, [{ id: product.id, name }, { id: 2140027, name: '奇迹盛宴畅饮桶' }]);
+      assert.equal(linkFeasts([base])[0].advances.length, 0);
+      assert.equal(linkFeasts([base, { ...product, productQualityRank: 1 }])[0].advances.length, 0);
     }
   }
 });
@@ -70,7 +70,7 @@ test('盛宴卡缺少食材时说明资料范围，不影响普通食材与神�
   }
 });
 
-test('盛宴跨页定位保留已选食材、星级实时售价和排序，普通卡片不另读工具', () => {
+test('盛宴弹窗保留已选食材、星级实时售价和排序，普通卡片不另读工具', () => {
   const script = parse(source).descriptor.scriptSetup.content.replace(/^import .*$/gm, '').split('// #ifdef MP-WEIXIN')[0];
   const stars = ref(1);
   const dish = recipes.find(row => row.id === 2110024);
@@ -84,7 +84,7 @@ test('盛宴跨页定位保留已选食材、星级实时售价和排序，普�
     searchTerms: query => query ? [query] : [], matchesTerms: ([term], name) => name.includes(term), facetMatches: (q, v) => q === v,
     useCatalogFeed: (_, visible, page, size) => ({ locate: index => { page.value = Math.floor(index / size) + 1; calls.push(visible.value[index].id); }, afterRender: cb => cb() }),
     scrollToAnchor: anchor => calls.push(anchor) };
-  const vm = Function(...Object.keys(deps), stripTypeScriptTypes(script) + '\nreturn { data, prices, choose, dish, showRecipe, keyword, filters, page, visible };')(...Object.values(deps));
+  const vm = Function(...Object.keys(deps), stripTypeScriptTypes(script) + '\nreturn { data, prices, choose, dish, showRecipe, preview, keyword, filters, page, visible };')(...Object.values(deps));
   vm.data.value = { recipes: rows };
   vm.prices.value = { ingredientPrices: { 1: 3, 2: 7 }, ingredientBuyback: { 1: 2, 2: 5 }, proficiencyBonuses: [0, 1000, 1500, 2000] };
   const estimate = () => vm.dish(dish.id).estimate.value;
@@ -97,12 +97,16 @@ test('盛宴跨页定位保留已选食材、星级实时售价和排序，普�
   vm.keyword.value = dish.name;
   vm.filters.value = { sort: 'recipeId:asc', appliance: dish.appliance };
   vm.showRecipe(2140027);
-  assert.deepEqual(calls, [2140027, 'recipe-2140027']);
+  assert.deepEqual(calls, []);
+  assert.equal(vm.preview.value.id, 2140027);
+  vm.showRecipe(2110115);
+  assert.equal(vm.preview.value.id, 2140027);
+  assert.equal(vm.keyword.value, dish.name);
+  assert.equal(vm.filters.value.appliance, dish.appliance);
   assert.equal(vm.filters.value.sort, 'recipeId:asc');
-  assert.equal(vm.page.value, Math.floor(vm.visible.value.findIndex(row => row.id === 2140027) / 48) + 1);
-  assert.ok(vm.page.value > 1);
+  assert.equal(vm.page.value, 1);
   assert.equal(estimate().price, 11.5);
   assert.doesNotMatch(source, /fieldCooking|estimatePrice|拾光收藏|progress\.done/);
   assert.match(source, /<\/CatalogFilters>\s*<CatalogRewards kind="cooking" \/>/);
-  assert.match(source, /inline @follow="showRecipe\(recipe\.feast\.id\)"/);
+  assert.match(source, /<RecipeCard preview/);
 });

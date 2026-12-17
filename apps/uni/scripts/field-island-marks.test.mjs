@@ -197,7 +197,7 @@ test('主包旅行数据压缩增量小于 2 KiB，三个入口去掉物品跳�
       compilerOptions: { bindingMetadata: bindings } }).errors, []);
   }
   assert.match(src(pages[0]), /:href="starseaListPath"/);
-  assert.match(src(pages[1]), /:href="starseaMapPath"[\s\S]*selectSeedIsland\(seed.islandId\)[\s\S]*\/guides\/islets\/\?id=/);
+  assert.match(src(pages[1]), /:href="starseaMapPath"[\s\S]*starseaListPath \+ '#island-' \+ seed.islandId[\s\S]*\/guides\/islets\/\?id=/);
   assert.match(src(pages[2]), /starseaIslandHref\(island.id\)/);
   assert.match(src('components/IslandResourceTags'), /<IslandCreatureStars [\s\S]*@click.stop="toggleIslandMark\(item\)"/);
   const animal = src('components/IslandCreatureStars');

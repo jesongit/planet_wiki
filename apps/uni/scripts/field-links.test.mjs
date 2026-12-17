@@ -26,7 +26,12 @@ for (const [path, variable, key, rows, expected] of [
     const source = page(path);
     assert.ok(source.includes(`<ItemUsesButton :id="${variable}.${key}" @open="useId = $event" />`));
     assert.doesNotMatch(source, /\/guides\/uses\/|查用途|\.hasUses/);
-    assert.match(source, /<ItemUsesButton[^>]+>\s*<CollectButton\b/);
+    if (variable === 'flower') {
+      const card = readFileSync(new URL('../src/components/FlowerCard.vue', import.meta.url), 'utf8');
+      assert.match(source, /<FlowerCard [^>]+>\s*<ItemUsesButton/);
+      assert.match(card, /<slot \/>\s*<CollectButton/);
+      assert.doesNotMatch(readFileSync(new URL('../src/components/FlowerCardDialog.vue', import.meta.url), 'utf8'), /ItemUsesButton/);
+    } else assert.match(source, /<ItemUsesButton[^>]+>\s*<CollectButton\b/);
     assert.doesNotMatch(source, /fieldUses|field\/uses\.json/);
     assert.equal(rows.filter(row => row.hasUses).length, expected);
     for (const row of rows) {
@@ -51,7 +56,7 @@ test('碎木反查对齐家具数量和守耕稻草人的碎木用量', () => {
 
 test('三处工具仅在原页首次展开或直达后挂载，原路由与分享继续使用同一组件', () => {
   for (const [path, slug, original, title] of [
-    ['gardening/flowers', 'hair', '杂交路线', '染发花材'], ['cooking/index', 'cooking', '<RecipeSlots', '烹饪熟练度'],
+    ['gardening/flowers', 'hair', '杂交路线', '染发花材'], ['cooking/index', 'cooking', '<RecipeCard', '烹饪熟练度'],
     ['guides/decoration', 'homes', '设计分类', '房屋升级与评分'],
   ]) {
     const source = page(path);
@@ -63,7 +68,7 @@ test('三处工具仅在原页首次展开或直达后挂载，原路由与分�
     assert.match(source, /v-if="toolOpen !== undefined" v-show="toolOpen"/);
     assert.ok(source.includes(`<GuideTools kind="${slug}" embedded`));
     if (slug === 'hair') assert.match(source, /@select="showFlower"/);
-    if (slug === 'cooking') assert.match(source, /:href="'\/cooking\/#recipe-' \+ recipe\.feast\.id"/);
+    if (slug === 'cooking') assert.match(source, /@open="showRecipe"/);
     const legacy = page(`field/${slug}`);
     assert.match(legacy, /import '\.\/data'/);
     assert.ok(legacy.includes(`<GuideTools kind="${slug}"`));
