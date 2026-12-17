@@ -20,10 +20,14 @@ function publicQuery({ path, query = {} }: SharePage) {
   }
   if (path.startsWith("/pages/mutual/")) add("market-tab", /^(crops|shop|consignments)$/);
   const positiveId = /^[1-9]\d{0,14}$/;
-  if (path.endsWith("/detail") || path.endsWith("/set-detail") || /^\/pages\/field\/(uses|economy|friends|souvenirs|islets)$/.test(path)) add("id", positiveId);
+  if (/^\/pages\/(creatures|neighbors)\/index$/.test(path) && positiveId.test(String(query.id)) && !query.season && !query.letters) {
+    add('id', positiveId);
+    if (path === '/pages/neighbors/index') add('anchor', /^letters$/);
+    return pairs.join('&');
+  }
+  if (path.endsWith("/set-detail") || /^\/pages\/field\/(uses|economy|friends|souvenirs|islets)$/.test(path)) add("id", positiveId);
   if (path === '/pages/field/voyage') add('pool', positiveId);
   if (path === '/pages/guides/appraisal') add('item', positiveId);
-  if (path === '/pages/neighbors/detail') add('anchor', /^letters$/);
   if (path === '/pages/neighbors/index') add('letters', positiveId);
   if (path === '/pages/cooking/index') add('tool', /^cooking$/);
   if (path === '/pages/gardening/flowers') add('tool', /^hair$/);

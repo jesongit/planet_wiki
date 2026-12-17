@@ -1,44 +1,38 @@
 <script setup lang="ts">
 import ZoomPhoto from "../../components/ZoomPhoto.vue";
-import { computed, getCurrentInstance, ref } from "vue";
-import { scrollToAnchor } from "../../shared/links";
-import { onLoad } from "@dcloudio/uni-app";
+import { computed, nextTick, onUnmounted, ref } from "vue";
+import WikiDialog from '../../components/WikiDialog.vue';
 import { starseaIslandHref } from "../../../../../src/lib/starsea-travel";
 import WikiButton from "../../components/WikiButton.vue";
 import WikiImage from "../../components/WikiImage.vue";
-import NeighborLetters from './NeighborLetters.vue';
 import { hasLetters, type Correspondent } from './letters';
 import WikiLink from "../../components/WikiLink.vue";
 import CollectButton from "../../components/CollectButton.vue";
-import GiftDialog from "../../components/GiftDialog.vue";
 import type { GiftSelection } from "../../shared/neighbors";
 import NeighborGifts from "../../components/NeighborGifts.vue";
-import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
 import { catalogError, loadVersionedData } from "./data";
 import { type Neighbor } from "../../shared/neighbors";
-import { pageOptions } from "../../shared/routes";
 
 type Profile = Neighbor & Correspondent & { giftSource?: string };
 const neighbor = ref<Profile>();
-const owner = getCurrentInstance()?.proxy ?? undefined;
-let anchor = '';
-const lettersOpen = ref(false);
-let letterQuery = '';
-function jump(id: string) {
-  anchor = id;
-  if (id === 'letters') lettersOpen.value = true;
-  else scrollToAnchor(id, owner);
+const props = defineProps<{ npcId: number; anchor?: string }>();
+const emit = defineEmits<{ close: []; letters: [person: Profile]; gift: [selection: GiftSelection] }>();
+const scrollTarget = ref('');
+let disposed = false;
+onUnmounted(() => { disposed = true; });
+async function jump(id: string) {
+  if (!neighbor.value || !directory.value.some(section => section.id === id)) return;
+  if (id === 'letters') {
+    emit('letters', neighbor.value);
+    return;
+  }
+  scrollTarget.value = '';
+  await nextTick();
+  if (!disposed) scrollTarget.value = id;
 }
-function closeLetters() {
-  lettersOpen.value = false;
-  anchor = '';
-  letterQuery = '';
-}
-const selection = ref<GiftSelection>();
 const failed = ref("");
 const status = ref<"loading" | "error" | "ready">("loading");
-let npcId = 0;
 const showQuotes = ref(false);
 const showComments = ref(false);
 const openStories = ref<boolean[]>([]);
@@ -79,49 +73,26 @@ taskLabels.checkedLabel = "✓ 已完成";
 function load() {
   status.value = "loading";
   loadVersionedData<Neighbor[]>("neighbors").then(entries => {
-    neighbor.value = entries.find(entry => entry.npcId === npcId);
+    if (disposed) return;
+    neighbor.value = entries.find(entry => entry.npcId === props.npcId);
     status.value = "ready";
-    if (neighbor.value) {
-      uni.setNavigationBarTitle({ title: neighbor.value.name + " · 友邻档案" });
-      if (anchor && directory.value.some(section => section.id === anchor)) jump(anchor);
-    }
+    if (props.anchor) void jump(props.anchor);
   }, reason => { failed.value = catalogError(reason, "友邻档案加载失败"); status.value = "error"; });
 }
-onLoad(options => {
-  const params = pageOptions(options);
-  anchor = params.anchor ?? '';
-  letterQuery = anchor === 'letters' ? params.q ?? '' : '';
-  npcId = Number(params.id ?? params.npcId);
-  load();
-});
-
-// #ifdef MP-WEIXIN
-import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
-import { shareCard, shareTimeline } from "../../shared/weixin-share";
-
-function shareOptions() {
-  const entry = neighbor.value;
-  const shareId = entry?.npcId ?? npcId;
-  if (!Number.isSafeInteger(shareId) || shareId <= 0) return { path: "/pages/neighbors/index", title: "友邻档案" };
-  const image = entry?.avatar;
-  return {
-    path: "/pages/neighbors/detail", title: entry ? entry.name + " · 友邻档案" : "友邻详情",
-    query: { id: shareId, anchor: lettersOpen.value ? 'letters' : undefined }, imageUrl: image ? asset(image) : undefined,
-  };
-}
-onShareAppMessage(() => shareCard(shareOptions()));
-onShareTimeline(() => shareTimeline(shareOptions()));
-// #endif
+load();
 </script>
 
 <template>
-  <WikiShell active="/neighbors/">
-    <view class="wiki-stack">
-      <WikiLink v-if="!neighbor" class="wiki-link" href="/neighbors/">← 返回友邻档案</WikiLink>
-      <text v-if="status === 'loading'" class="wiki-muted">正在读取友邻档案…</text>
-      <view v-else-if="status === 'error'" class="wiki-row"><text>{{ failed }}</text><WikiButton type="button" class="wiki-button" @click="load">重试</WikiButton></view>
-      <text v-else-if="!neighbor">未找到该友邻</text>
-      <template v-else>
+  <WikiDialog panel="neighbor-detail" :title="neighbor ? neighbor.name + ' · 友邻档案' : '友邻档案'" @close="emit('close')">
+    <view class="profile-dialog">
+      <view class="profile-header">
+        <strong>友邻档案</strong>
+        <WikiButton class="icon-btn" title="关闭友邻档案" aria-label="关闭友邻档案" @click="emit('close')">✕</WikiButton>
+      </view>
+      <view v-if="status === 'loading'" class="journal-panel wiki-muted">正在读取友邻档案…</view>
+      <view v-else-if="status === 'error'" class="journal-panel wiki-row"><text>{{ failed }}</text><WikiButton type="button" class="wiki-button" @click="load">重试</WikiButton></view>
+      <view v-else-if="!neighbor" class="journal-panel">未找到该友邻</view>
+      <scroll-view v-else scroll-y class="profile-scroll" :scroll-into-view="scrollTarget">
         <article class="detail-sheet neighbor-profile-sheet">
           <view class="neighbor-profile-hero">
             <view class="neighbor-avatar-frame is-lg">
@@ -137,7 +108,6 @@ onShareTimeline(() => shareTimeline(shareOptions()));
                   </view>
                   <view class="neighbor-sub-tags"><text class="tag tag-xs neighbor-area">邂逅区域 · {{ neighbor.encounterArea }}</text></view>
                 </view>
-                <WikiLink class="tag tag-link" href="/neighbors/">← 返回友邻档案</WikiLink>
               </view>
               <view class="card-meta">
                 <WikiLink v-if="neighbor.encounterIsland" :href="starseaIslandHref(neighbor.encounterIsland.id)" class="tag tag-link tag-blue">
@@ -161,12 +131,12 @@ onShareTimeline(() => shareTimeline(shareOptions()));
           </view>
 
           <nav class="events-anchor-pills" aria-label="友邻档案目录">
-            <WikiLink v-for="section in directory" :key="section.id" inline class="events-anchor-pill" :href="'#' + section.id"
+            <WikiLink v-for="section in directory" :key="section.id" inline class="events-anchor-pill" :href="'/neighbors/?id=' + neighbor.npcId + '#' + section.id"
               :aria-haspopup="section.id === 'letters' ? 'dialog' : undefined" @follow="jump(section.id)">{{ section.name }}</WikiLink>
           </nav>
           <section id="gifts" class="detail-section">
             <h3>送礼偏好速查</h3>
-            <NeighborGifts @select="selection = $event" :neighbor="neighbor" />
+            <NeighborGifts @select="emit('gift', $event)" :neighbor="neighbor" />
             <p v-if="neighbor.giftSource" class="detail-text">{{ neighbor.giftSource }}</p>
             <p v-else-if="neighbor.hasGiftPreference ?? neighbor.clientDetails?.gift_preference?.length" class="detail-text">偏爱礼物的亲密度点数参考小铭同学qaQ233整理的《三测友邻礼物偏好》。</p>
           </section>
@@ -242,13 +212,14 @@ onShareTimeline(() => shareTimeline(shareOptions()));
             </div>
           </section>
         </article>
-      </template>
+      </scroll-view>
     </view>
-    <GiftDialog v-if="selection" :selection="selection" @close="selection = undefined" />
-    <NeighborLetters v-if="neighbor && lettersOpen" :person="neighbor" :initial-query="letterQuery" @close="closeLetters" />
-  </WikiShell>
+  </WikiDialog>
 </template>
 
 <style scoped>
-.detail-section { scroll-margin-top: 90px; }
+.profile-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; }
+.profile-scroll { height: 74vh; }
+.profile-dialog .neighbor-profile-sheet { margin: 0; border: none; box-shadow: none; overflow-wrap: anywhere; }
+.profile-dialog .grid, .profile-dialog .neighbor-profile-hero, .profile-dialog .neighbor-quotes-strip { grid-template-columns: minmax(0, 1fr); }
 </style>

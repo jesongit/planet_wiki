@@ -2,8 +2,6 @@ type MiniPage = { route?: string; options?: Record<string, string | undefined> }
 type Destination = { path: string; query: Record<string, string>; url: string };
 
 const parentLists: Record<string, string> = {
-  '/pages/creatures/detail': '/pages/creatures/index',
-  '/pages/neighbors/detail': '/pages/neighbors/index',
   ...Object.fromEntries(['appearance', 'furniture'].flatMap(kind => [
     [`/pages/${kind}/set-detail`, `/pages/${kind}/sets`],
     [`/pages/${kind}/sets`, `/pages/${kind}/index`],
@@ -47,7 +45,7 @@ export async function openMiniPage({ path, query, url }: Destination, menu = fal
       if (!sameTarget(pages[i])) continue;
       if (i < current) await uni.navigateBack({ delta: current - i });
       // 锚点和搜索定位在页面初始化时生效，复用旧实例会停留在旧的滚动位置。
-      if (menu || query.anchor || query.focus) await uni.redirectTo({ url });
+      if (menu || query.anchor || query.focus || query.id) await uni.redirectTo({ url });
       return;
     }
     const replaceList = current >= 0 && sameSection(pages[current]) && !detail && path !== '/pages/web/index';

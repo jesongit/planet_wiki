@@ -4,7 +4,7 @@ import { onHide } from "@dcloudio/uni-app";
 import WikiImage from "../../components/WikiImage.vue";
 import { asset } from "../../shared/assets";
 import { creatureLevel, toggleCreatureStar } from "../../shared/journal";
-import { creatureDetailUrl, navigateToLegacy } from "../../shared/routes";
+const emit = defineEmits<{ open: [id: number] }>();
 
 defineOptions({ options: { virtualHost: true } });
 const props = defineProps<{ id: number; name: string; icon?: string | null; tier?: string; large?: boolean }>();
@@ -37,7 +37,7 @@ function begin() {
   }, 3000);
 }
 function open() {
-  if (!suppressClick && !props.large) navigateToLegacy(creatureDetailUrl(props.id));
+  if (!suppressClick && !props.large) emit('open', props.id);
 }
 watch([() => props.id, level], cancel, { flush: 'sync' });
 onBeforeUnmount(cancel);

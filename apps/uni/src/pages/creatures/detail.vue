@@ -5,24 +5,24 @@ import ItemUsesDialog from "../../components/ItemUsesDialog.vue";
 import WikiImage from "../../components/WikiImage.vue";
 import ZoomPhoto from "../../components/ZoomPhoto.vue";
 import { computed, ref } from "vue";
-import { onLoad } from "@dcloudio/uni-app";
+import WikiDialog from '../../components/WikiDialog.vue';
 import CreaturePortrait from "./CreaturePortrait.vue";
 import CreatureActions from "./CreatureActions.vue";
 import WikiLink from "../../components/WikiLink.vue";
-import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
 import {
   codexResearchNote, creatureDetail, creatureSpecs, shortHabitat, shortRegion, type Creature,
 } from "../../shared/creatures";
 import { catalogError, loadVersionedData } from "../../shared/data";
-import { creatureDetailUrl, creatureIndexUrl, pageOptions } from "../../shared/routes";
+import { creatureDetailUrl } from "../../shared/routes";
 
-const id = ref(0);
+const props = defineProps<{ id: number }>();
+const emit = defineEmits<{ close: []; open: [id: number] }>();
 const useId = ref(0);
 const creatures = ref<(Creature & { fishPrice?: number; hasAppraisal?: true })[]>([]);
 const loading = ref(true);
 const error = ref("");
-const animal = computed(() => creatures.value.find(item => item.id === id.value));
+const animal = computed(() => creatures.value.find(item => item.id === props.id));
 const detail = computed(() => animal.value && creatureDetail(animal.value, creatures.value));
 const facts = computed(() => animal.value?.codexFacts?.specs.filter(([label]) => label !== "所属套组") ?? []);
 const suite = computed(() => animal.value?.codexFacts?.specs.find(([label]) => label === "所属套组")?.[1]);
@@ -32,38 +32,15 @@ async function load() {
   error.value = "";
   await loadVersionedData<Creature[]>("creatures").then(result => { creatures.value = result; }, reason => { error.value = catalogError(reason, "动物数据加载失败"); });
   loading.value = false;
-  if (animal.value) uni.setNavigationBarTitle({ title: animal.value.name + "捕捉攻略 · 星布谷星笺" });
 }
-
-onLoad(options => {
-  id.value = Number(pageOptions(options).id);
-  load();
-});
-
-// #ifdef MP-WEIXIN
-import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
-import { shareCard, shareTimeline } from "../../shared/weixin-share";
-
-function shareOptions() {
-  const entry = animal.value;
-  const shareId = entry?.id ?? id.value;
-  if (!Number.isSafeInteger(shareId) || shareId <= 0) return { path: "/pages/creatures/index", title: "动物图鉴" };
-  const image = entry?.iconBig || entry?.icon;
-  return {
-    path: "/pages/creatures/detail", title: entry ? entry.name + "捕捉攻略" : "动物详情",
-    query: { id: shareId }, imageUrl: image ? asset(image) : undefined,
-  };
-}
-onShareAppMessage(() => shareCard(shareOptions()));
-onShareTimeline(() => shareTimeline(shareOptions()));
-// #endif
+void load();
 </script>
 
 <template>
-  <WikiShell active="/creatures/">
+  <WikiDialog panel="creature" :title="animal?.name || '生物详情'" @close="emit('close')">
   <view class="creature-page">
-    <view class="back" :class="{ 'sr-only': detail }">
-      <WikiLink class="creature-link back-link" :href="creatureIndexUrl">← 返回动物图鉴</WikiLink>
+    <view class="detail-top"><strong>生物图鉴</strong>
+      <WikiButton class="icon-btn" aria-label="关闭生物详情" @click="emit('close')">✕</WikiButton>
     </view>
     <text v-if="loading">正在读取动物详情…</text>
     <view v-else-if="error">
@@ -93,7 +70,6 @@ onShareTimeline(() => shareTimeline(shareOptions()));
               <text v-if="animal.fishPrice != null" class="tag tag-gold">基础售价 {{ animal.fishPrice }} 碎钱</text>
               <WikiLink v-else-if="animal.cat === '海鱼' || animal.cat === '河鱼'" class="tag tag-link" :href="`/guides/economy/?id=${animal.id}`">查基础售价</WikiLink>
               <WikiLink v-if="animal.hasAppraisal" class="tag tag-link" :href="`/guides/appraisal/?item=${animal.id}`">查梗力</WikiLink>
-              <WikiLink class="tag tag-link" :href="creatureIndexUrl">← 返回动物图鉴</WikiLink>
             </view>
             <blockquote v-if="animal.desc" class="storybook-quote">{{ animal.desc }}</blockquote>
             <view class="kv-grid">
@@ -136,7 +112,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
         <h3>{{ detail.galleryTitle }}</h3>
         <view v-if="animal.galleryReferencedItemId" class="reference">
           <text>原包引用另一生物</text>
-          <WikiLink class="creature-link" :href="creatureDetailUrl(animal.galleryReferencedItemId)">{{ animal.galleryReferencedItemId }}</WikiLink>
+          <WikiLink class="creature-link" :href="creatureDetailUrl(animal.galleryReferencedItemId)" inline @follow="emit('open', animal.galleryReferencedItemId)">{{ animal.galleryReferencedItemId }}</WikiLink>
           <text>的资源路径。</text>
         </view>
         <view class="photo-frame-wrap">
@@ -148,10 +124,9 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       <section v-if="detail.related.length" class="wiki-section">
         <view class="section-head">
           <h2 class="section-title">相关生物</h2>
-          <WikiLink class="today-block-link" :href="creatureIndexUrl">返回动物图鉴 →</WikiLink>
         </view>
         <view class="related-chip-grid">
-        <WikiLink v-for="entry in detail.related" :key="entry.id" :href="creatureDetailUrl(entry.id)" class="related-mini-card">
+        <WikiLink v-for="entry in detail.related" :key="entry.id" :href="creatureDetailUrl(entry.id)" inline @follow="emit('open', entry.id)" class="related-mini-card">
           <view v-if="entry.icon" class="thumb-box thumb-sm"><WikiImage loading="lazy" :src="asset(entry.icon)" class="catalog-icon" alt="" mode="aspectFit" /></view>
           <view class="related-mini-meta">
             <strong>{{ entry.name }}</strong>
@@ -162,12 +137,18 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       </section>
     </template>
   </view>
+  </WikiDialog>
   <ItemUsesDialog v-if="useId" :id="useId" @close="useId = 0" />
-  </WikiShell>
 </template>
 
 <style scoped>
-.back { margin-bottom: 10px; }
+.creature-page { padding: 0 14px 16px; overflow-wrap: anywhere; }
+.detail-top { position: sticky; top: 0; z-index: 5; background: var(--paper-card); display: flex; align-items: center; justify-content: space-between; padding: 8px 0; }
+.creature-page .detail-hero-sheet { padding: 0; box-shadow: none; border: 0; }
+.creature-page .detail-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.creature-page .detail-hero-media { padding: 8px; }
+.creature-page .kv-grid { grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr)); }
+.creature-page .related-chip-grid { grid-template-columns: repeat(auto-fit, minmax(min(192px, 100%), 1fr)); }
 .reference { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .codex-fact-lines { display: grid; gap: 3px; }
 .codex-fact-suite { margin-top: 10px; align-items: center; }

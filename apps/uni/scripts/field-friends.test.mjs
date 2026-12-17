@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
-import { computed, ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef, watch, nextTick } from 'vue';
 import { parse, compileScript, compileTemplate } from 'vue/compiler-sfc';
 import { friendDestination } from '../src/pages/field/lib/friends.ts';
 import { groupLetters, hasLetters, readLetters } from '../src/pages/neighbors/letters.ts';
@@ -55,27 +55,28 @@ test('新版详情直接复用正文，旧站按 NPC ID 和姓名懒读，支持
 });
 
 test('旧页仅重定向，参数编码、详情锚点和列表路由可往返', () => {
-  assert.equal(friendDestination({ id:'1005' }).web, '/neighbors/1005/#letters');
-  assert.equal(friendDestination({ id:'1005' }).mini, '/pages/neighbors/detail?id=1005&anchor=letters');
+  assert.equal(friendDestination({ id:'1005' }).web, '/neighbors/?id=1005#letters');
+  assert.equal(friendDestination({ id:'1005' }).mini, '/pages/neighbors/index?id=1005&anchor=letters');
   for (const id of [undefined, '0', '-1', '01', '0x3ed', '1005&x=2', '1014', '9999']) {
     assert.equal(friendDestination({ id }).web, '/neighbors/');
     assert.equal(friendDestination({ id }).mini, '/pages/neighbors/index');
   }
   const q = '背包?&= 稀有';
-  assert.equal(friendDestination({id:'1005', q}).web, `/neighbors/1005/?q=${encodeURIComponent(q)}#letters`);
-  for (const url of ['/neighbors/?letters=1005','/neighbors/1005/#letters','/guides/friends/?id=1005']) {
+  assert.equal(friendDestination({id:'1005', q}).web, `/neighbors/?id=1005&q=${encodeURIComponent(q)}#letters`);
+  for (const url of ['/neighbors/?letters=1005','/neighbors/?id=1005#letters','/guides/friends/?id=1005']) {
     assert.equal(toLegacyUrl(resolveLegacyPath(url)), url);
   }
 });
 
 test('列表、详情和旧分享分别限制共享参数，拒绝携带搜索及导入码', () => {
-  for (const [path, expected] of [['neighbors/index','letters=1005'],['neighbors/detail','id=1005&anchor=letters'],['field/friends','id=1005'],['shop/index','']]) {
-    const page = { path: `/pages/${path}`, title:'友邻', query:{ id:1005, letters:1005, anchor:'letters', q:'私密', code:'A' } };
+  for (const [path, expected] of [['neighbors/index','id=1005&anchor=letters'],['field/friends','id=1005'],['shop/index','']]) {
+    const page = { path: `/pages/${path}`, title:'友邻', query:{ id:1005, anchor:'letters', q:'私密', code:'A' } };
     assert.equal(shareCard(page).path, page.path + (expected ? '?' + expected : ''));
     assert.equal(shareTimeline(page).query, expected);
   }
-  for (const letters of ['0', '-1', '01', '1005&code=1', '1e3', '1234567890123456']) {
-    assert.equal(shareTimeline({ path:'/pages/neighbors/index', query:{ letters } }).query, '');
+  assert.equal(shareTimeline({ path:'/pages/neighbors/index', query:{ letters:1005 } }).query, 'letters=1005');
+  for (const invalid of ['0', '-1', '01', '1005&code=1', '1e3', '1234567890123456']) {
+    assert.equal(shareTimeline({ path:'/pages/neighbors/index', query:{ id: invalid, letters: invalid } }).query, '');
   }
 });
 
@@ -93,7 +94,14 @@ test('列表、详情、单人弹窗和转跳页均可编译，分包无反向�
       assert.match(source, /from '.\/data'/);
       assert.match(source, /v-if="open === letter.id" class="letter-body"/);
     } else if (name.startsWith('neighbors')) {
-      assert.equal(source.match(/<NeighborLetters\b/g)?.length, 1);
+      if (name === 'neighbors/index') {
+        assert.equal(source.match(/<NeighborLetters\b/g)?.length, 1);
+        assert.match(source, /<NeighborDetail v-if="detailId"/);
+        assert.match(source, /@follow="openDetail\(neighbor.npcId\)"/);
+      } else {
+        assert.match(source, /<WikiDialog panel="neighbor-detail"/);
+        assert.doesNotMatch(source, /onLoad|onShareAppMessage|onShareTimeline|WikiShell|<NeighborLetters\b/);
+      }
       assert.doesNotMatch(source, /letter\.body|fieldFriends/);
     } else {
       assert.match(source, /window\.location\.replace\(destination\.value\.web\)/);
@@ -123,10 +131,15 @@ test('来信搜索只绑定一次更新事件，输入和清空均收起已拆�
   }
 });
 
-async function launch(name, options, fields) {
+async function launch(name, options, fields, emit) {
   const script = parse(page(name)).descriptor.scriptSetup.content.replace(/^import .*$/gm, '');
   let card, timeline;
-  const deps = { computed, ref, shallowRef, hasLetters, senderId, shareCard, shareTimeline,
+  const deps = { computed, ref, shallowRef, watch, nextTick, hasLetters, senderId, shareCard, shareTimeline,
+    useCatalogDialog: () => {
+      const detailId = ref(0);
+      return { detailId, openDetail: id => { detailId.value = id; }, closeDetail: () => { detailId.value = 0; } };
+    },
+    defineProps: () => options, defineEmits: () => emit, onUnmounted: () => {},
     onShareAppMessage: fn => { card = fn; }, onShareTimeline: fn => { timeline = fn; },
     getCurrentInstance: () => null, uni: { setNavigationBarTitle() {} }, loadListData: async () => neighbors,
     useCatalogBatch: () => ({}), loadVersionedData: async () => neighbors, asset: path => path,
@@ -136,22 +149,38 @@ async function launch(name, options, fields) {
   return { ...state, card, timeline };
 }
 
-test('实跑友邻列表和旧版详情 setup，打开及关闭后双分享只跟随当前弹窗', async () => {
-  const list = await launch('neighbors/index', { letters:'1005' }, 'sender, letterId');
+test('旧信封和新详情入口复用列表分享，关闭来信和返回后移除对应参数', async () => {
+  const list = await launch('neighbors/index', { letters:'1005' }, 'sender, letterId, closeLetters');
   assert.equal(list.sender.value.name, '幻雪');
-  assert.equal(list.card().path, '/pages/neighbors/index?letters=1005');
+  assert.equal(list.card().path, '/pages/neighbors/index?id=1005&anchor=letters');
   list.letterId.value = 1014;
   assert.equal(list.timeline().query, '');
-  list.letterId.value = 0;
+  list.closeLetters();
   assert.equal(list.card().path, '/pages/neighbors/index');
-  const detail = await launch('neighbors/detail', { id:'1005', anchor:'letters', q:'背包' }, 'lettersOpen, letterQuery, closeLetters, jump');
-  assert.equal(detail.letterQuery, '背包');
-  assert.equal(detail.lettersOpen.value, true);
-  assert.equal(detail.card().path, '/pages/neighbors/detail?id=1005&anchor=letters');
-  detail.closeLetters();
-  assert.equal(detail.timeline().query, 'id=1005');
-  detail.jump('letters');
-  assert.equal(detail.timeline().query, 'id=1005&anchor=letters');
+  const state = await launch('neighbors/index', { id:'1005', anchor:'letters', q:'背包' },
+    'detailId, detailAnchor, detailSender, sender, letterQuery, keyword, closeLetters, closeDetail, openDetail');
+  const props = { npcId: state.detailId.value, anchor: state.detailAnchor.value };
+  const detail = await launch('neighbors/detail', props, 'jump, scrollTarget', (event, person) => {
+    assert.equal(event, 'letters');
+    state.detailSender.value = person;
+  });
+  assert.equal(state.keyword.value, '');
+  assert.equal(state.letterQuery.value, '背包');
+  assert.equal(state.sender.value.name, '幻雪');
+  assert.equal(state.card().path, '/pages/neighbors/index?id=1005&anchor=letters');
+  state.closeLetters();
+  assert.equal(state.timeline().query, 'id=1005');
+  await detail.jump('gifts');
+  assert.equal(detail.scrollTarget.value, 'gifts');
+  await detail.jump('letters');
+  assert.equal(state.timeline().query, 'id=1005&anchor=letters');
+  state.closeDetail();
+  await nextTick();
+  assert.equal(state.sender.value, undefined);
+  assert.equal(state.card().path, '/pages/neighbors/index');
+  state.openDetail(5);
+  assert.equal(state.detailAnchor.value, '');
+  assert.equal(state.timeline().query, 'id=5');
 });
 
 test('三条路线每档只扣一次，所有区间与配置累计消耗吻合', () => {

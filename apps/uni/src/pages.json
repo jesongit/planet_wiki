@@ -120,8 +120,7 @@
   }, {
     "root": "pages/creatures",
     "pages": [
-      { "path": "index", "style": { "navigationBarTitleText": "动物图鉴" } },
-      { "path": "detail", "style": { "navigationBarTitleText": "动物详情" } }
+      { "path": "index", "style": { "navigationBarTitleText": "动物图鉴" } }
     ]
   }, {
     "root": "pages/starsea-travel",
@@ -137,8 +136,7 @@
   }, {
     "root": "pages/neighbors",
     "pages": [
-      { "path": "index", "style": { "navigationBarTitleText": "友邻档案" } },
-      { "path": "detail", "style": { "navigationBarTitleText": "友邻详情" } }
+      { "path": "index", "style": { "navigationBarTitleText": "友邻档案" } }
     ]
   }, {
     "root": "pages/cooking",

@@ -62,7 +62,7 @@ test('换季和用途状态仅在对应原页和兼容页分享，采集物品 I
 });
 
 test('四种详情卡片与朋友圈使用相同的公开 ID，不传播其他参数', () => {
-  const details = pages.filter(({ path }) => path.endsWith('detail'));
+  const details = pages.filter(({ path }) => path.endsWith('set-detail') || /^pages\/(creatures|neighbors)\/index$/.test(path));
   assert.equal(details.length, 4);
   for (const { path } of details) {
     const page = { path: '/' + path, title: '详情', query: { ...privateQuery, id: 109, page: 3 } };
@@ -83,9 +83,9 @@ test('按路由保留频道、分页与定位参数，拒绝跨页参数和外�
     ['creatures/index', { page: 2, now: 1, leaving: 0, missing: '1', s1: 1 }, 'page=2&now=1&leaving=0&missing=1&s1=1'],
     ['creatures/index', { leaving: '1', missing: 0 }, 'leaving=1&missing=0'],
     ['creatures/index', { leaving: 2, missing: '1&uid=3' }, ''],
-    ['neighbors/detail', { id: 1005, anchor: 'letters' }, 'id=1005&anchor=letters'],
-    ['neighbors/detail', { id: 1005, anchor: 'letters#1' }, 'id=1005'],
-    ['creatures/detail', { id: 41001, anchor: 'letters' }, 'id=41001'],
+    ['neighbors/index', { id: 1005, anchor: 'letters' }, 'id=1005&anchor=letters'],
+    ['neighbors/index', { id: 1005, anchor: 'letters#1' }, 'id=1005'],
+    ['creatures/index', { id: 41001, anchor: 'letters' }, 'id=41001'],
     ['field/islets', { id: '11', pool: 9, item: 7 }, 'id=11'],
     ['field/voyage', { pool: 7, id: 9, item: 3 }, 'pool=7'],
     ['guides/appraisal', { item: '41001', pool: 4, id: 5 }, 'item=41001'],

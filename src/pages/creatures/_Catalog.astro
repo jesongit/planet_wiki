@@ -85,7 +85,6 @@ const lookupIds = page === "all" ? undefined : cards.map(({ id }) => `${id} ${di
       return (
         <Card
           title={a.name}
-          href={"/creatures/" + a.id + "/"}
           path={a.icon}
           thumbSize="md"
           tier={quality?.tier}
@@ -115,6 +114,8 @@ const lookupIds = page === "all" ? undefined : cards.map(({ id }) => `${id} ${di
             outsideCodex={!progressIds.has(a.id)} inline showOnLoad />
 
           {a.desc && <p class="card-desc">{a.desc}</p>}
+          {a.method && <p class="card-desc">获取方式：{a.method}</p>}
+          {a.id === 41001 && <a class="tag tag-link" href="/gathering/?tool=uses&id=41001#item-uses">查看食材用途</a>}
         </Card>
       );
     })}

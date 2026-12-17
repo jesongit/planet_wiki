@@ -22,7 +22,7 @@ async function open(query = {}, fail = false) {
   const deps = { ...lib, filterCreatures, sortCreatures, computed, reactive, ref, shallowRef, watch,
     onLoad: fn => fn(query), onShow: noop, onHide: noop, onUnload: noop, pageOptions: q => q,
     onShareTimeline: noop, onShareAppMessage: noop, uni: { getSystemInfoSync: () => ({ windowWidth: 375 }) },
-    clearTimeout: noop, setTimeout: noop, catalogPageSize: 20, useCatalogFeed: () => ({}),
+    clearTimeout: noop, setTimeout: noop, catalogPageSize: 20, useCatalogDialog: () => ({ detailId: ref(0) }), useCatalogFeed: () => ({}),
     isCollected: (kind, id) => { assert.equal(kind, 'creatures'); return marked.has(id); },
     catalogError: e => e.message, loadListData: async () => index,
     loadVersionedData: async key => { calls.push(key); if (fail && calls.length === 1) throw new Error('retry'); return ecology; },

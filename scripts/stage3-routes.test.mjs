@@ -41,7 +41,7 @@ const rendered = "apps/uni/dist/static-astro/";
 
 test('网页并行加载当前页脚本和入口清单，静态图片仅在禁用脚本时出现', async () => {
   for (const path of ['', 'guides/', 'guides/season/', 'guides/uses/', 'guides/friends/', 'entertainment/', 'appearance/sets/',
-    'furniture/', 'creatures/', 'cooking/', 'gardening/cultivation/', 'mutual/', 'creatures/41001/']) {
+    'furniture/', 'creatures/', 'cooking/', 'gardening/cultivation/', 'mutual/', 'neighbors/']) {
     const html = await read(`dist-h5/${path}index.html`);
     const [head, body] = html.split('<body>');
     assert.match(head, /rel="modulepreload" href="\/assets\/pages-/);
@@ -88,12 +88,21 @@ test("H5 保留静态渲染生成的全部 HTML 路径", async () => {
   const astroFiles = await htmlFiles(rendered);
   assert.ok(astroFiles.includes("starsea-travel/islands/index.html"));
   assert.deepEqual(h5Files, astroFiles);
+  assert.ok(!h5Files.some(file => /^(creatures|neighbors)\/\d+\//.test(file)));
+  const { redirectCatalogEntry } = await import('../functions/_lib/catalog-redirect.ts');
+  for (const path of ['creatures/41001/', 'neighbors/1005']) {
+    const request = new Request('https://test.invalid/' + path + '?q=mail&id=1');
+    const res = redirectCatalogEntry({request, next: assert.fail});
+    assert.equal(res.status, 301);
+    const [kind,id] = path.split('/');
+    assert.equal(res.headers.get('location'), 'https://test.invalid/' + kind + '/?q=mail&id=' + id);
+  }
 });
 
 test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async () => {
   const samples = [
-    ["index.html", "快捷菜单"], ["creatures/41001/index.html", "三色锦鲤"],
-    ["cooking/index.html", "和煦花果茶"], ["neighbors/1005/index.html", "幻雪"],
+    ["index.html", "快捷菜单"], ["creatures/index.html", "三色锦鲤"],
+    ["cooking/index.html", "和煦花果茶"], ["neighbors/index.html", "幻雪"],
     ["furniture/sets/3/index.html", "麦田拾穗"], ["appearance/sets/401/index.html", "越桃花开"],
     ["guides/decoration/index.html", "小栖地"],
     ["starsea-travel/index.html", "沐雪季·禾夏H84"], ["starsea-travel/islands/index.html", "丰饶宝箱"],
@@ -229,15 +238,14 @@ test('旧换季、用途与来信页保留参数跳转，静态正文直达对�
   }
 });
 
-test('禁用脚本的来信入口与本人折叠信件逐页对应', async () => {
+test('禁用脚本的来信入口与本人折叠信件在列表内对应', async () => {
   const { residents } = JSON.parse(await read('public/data/field/friends.json'));
   const index = await read('dist-h5/neighbors/index.html');
-  const links = [...index.matchAll(/href="\/neighbors\/(\d+)\/#letters"/g)].map(m => Number(m[1]));
+  const links = [...index.matchAll(/href="#letters-(\d+)"/g)].map(m => Number(m[1]));
   assert.deepEqual(links.sort(), residents.map(r => r.npcId).sort());
-  assert.doesNotMatch(await read('dist-h5/neighbors/1014/index.html'), /id="letters"/);
+  assert.doesNotMatch(index, /id="letters-1014"/);
   for (const { npcId, letters } of residents) {
-    const html = await read(`dist-h5/neighbors/${npcId}/index.html`);
-    const section = html.match(/<section\b[^>]*id="letters"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    const section = index.match(new RegExp('<section\\b[^>]*id="letters-' + npcId + '"[^>]*>[\\s\\S]*?</section>'))?.[0];
     assert.ok(section, String(npcId));
     assert.equal(section.match(/<details\b/g)?.length, new Set(letters.map(l => JSON.stringify([l.title, l.body]))).size);
     assert.doesNotMatch(section, /<details[^>]*\bopen\b/);

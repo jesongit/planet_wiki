@@ -37,10 +37,10 @@ const expectedPackages = {
   field: ['index', 'season', 'uses', 'cooking', 'luca', 'recorder', 'homes', 'friends', 'souvenirs', 'islets', 'economy', 'hair', 'voyage', 'codes'],
   gardening: ['index', 'crops', 'chains', 'flowers', 'crossbreeding', 'cultivation'],
   guides: ['appraisal', 'decoration'],
-  creatures: ['index', 'detail'],
+  creatures: ['index'],
   'starsea-travel': ['index', 'islands'],
   world: ['index'],
-  neighbors: ['index', 'detail'],
+  neighbors: ['index'],
   cooking: ['index'],
   mutual: ['index', 'crops', 'shop'],
   shop: ['index'],
@@ -56,7 +56,7 @@ function checkPackages(main, packages) {
     assert.deepEqual(pkg.pages.toSorted(), expected.toSorted());
   }
   const pages = [...main, ...packages.flatMap(({ root, pages }) => pages.map(path => `${root}/${path}`))];
-  assert.equal(pages.length, 50);
+  assert.equal(pages.length, 48);
   assert.equal(new Set(pages).size, pages.length);
   return pages;
 }
@@ -128,12 +128,18 @@ test('微信小程序编译产物可启动并注册全部页面，首次进入�
     const redirect = ['pages/web/index', 'pages/errors/not-found'].includes(page);
     assert.equal(typeof methods.onShareTimeline, redirect ? 'undefined' : 'function', page);
   };
+  let liveManifest;
   const context = createContext({
     console, setTimeout, clearTimeout, setInterval, clearInterval,
     wx: {
+      onNetworkStatusChange() {},
       request: ({url, success}) => {
         requests.push(url);
-        if (url.endsWith('/manifest.json')) reply = data => success({ statusCode: 200, data });
+        if (url.endsWith('/manifest.json')) {
+          // 冷启动超时先用内置列表，首次打开详情时可再次请求清单。
+          if (liveManifest) success({ statusCode: 200, data: liveManifest });
+          else reply = data => { liveManifest = data; success({ statusCode: 200, data }); };
+        }
         else success({ statusCode: 200, data: [{ id: 42 }] });
         return { abort() {} };
       },
@@ -239,7 +245,7 @@ test('微信小程序编译产物可启动并注册全部页面，首次进入�
   reply({ schemaVersion: 1, hash, basePath: `/data/v/${hash}`, dataVersion: starter.manifest.dataVersion, files });
   const details = await data.loadVersionedData('creatures');
   assert.equal(details[0].id, 42);
-  assert.equal(new URL(requests[1]).pathname, `/data/v/${hash}/${files.creatures}`);
+  assert.equal(new URL(requests.at(-1)).pathname, `/data/v/${hash}/${files.creatures}`);
   assert.equal(await data.loadVersionedData('cookingValue'), prices);
   const results = await data.loadVersionedData('searchIndex');
   assert.equal(results[0].id, 42);

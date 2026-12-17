@@ -62,7 +62,7 @@ export function buildSearchIndex({ creatures, cooking, furniture, appearance, ga
       page("gardening", seedId, "chains"), { icon });
   }
   for (const { npcId, name, en } of neighbors) {
-    add("neighbor", npcId, name, `/neighbors/${npcId}/`, page("neighbors", npcId), { en, icon: avatar(npcId) });
+    add("neighbor", npcId, name, `/neighbors/?id=${npcId}`, page("neighbors", npcId, "index"), { en, icon: avatar(npcId) });
   }
   for (const { id, name, minor } of achievements) {
     add("achievement", id, name, `/achievements/#achievement-${id}`, page("achievements", id, "index"), { sub: minor });

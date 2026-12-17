@@ -134,7 +134,7 @@ test('原图鉴按需读换季与动物索引，换季与手账、旧链接和�
       computed, reactive, ref, shallowRef, watch, filterCreatures, sortCreatures, ...seasonTools, catalogPageSize: 20, setTimeout: noop, clearTimeout: noop,
       onLoad: fn => fn(query), pageOptions: q => q, uni: { getSystemInfoSync: () => ({ windowWidth: 375 }) },
       onShow: noop, onHide: noop, onUnload: noop, onShareTimeline: noop, onShareAppMessage: noop,
-      useCatalogFeed: () => ({}), isCollected: (_, id) => marked.has(id),
+      useCatalogDialog: () => ({ detailId: ref(0) }), useCatalogFeed: () => ({}), isCollected: (_, id) => marked.has(id),
       loadListData: key => { assert.equal(key, 'creatures'); return Promise.resolve(ecology.creatures); },
       loadVersionedData: key => { assert.equal(key, 'fieldSeason'); return Promise.resolve(ecology); },
     };

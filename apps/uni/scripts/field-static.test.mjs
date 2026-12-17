@@ -50,13 +50,13 @@ test('静态专题与目录、SEO 和公开路径一致', () => {
 
 test('无脚本的换季清单、物品用途示例及奖励在相应图鉴中展开', () => {
   const creatures = read('src/pages/creatures/_Catalog.astro');
-  const creature = read('src/pages/creatures/[id].astro');
+  assert.match(read('src/pages/creatures/[id].astro'), /getStaticPaths\(\)\s*\{[^}]*return \[\];/);
   const filters = read('src/components/FilterBarSkeleton.astro');
   assert.match(creatures, /guideContent\('season'\)[\s\S]*?<details id="season-calendar"[\s\S]*?season\.cards\.map/);
-  assert.match(creature, /\/gathering\/\?tool=uses&id=41001#item-uses/);
+  assert.match(creatures, /\/gathering\/\?tool=uses&id=41001#item-uses/);
   assert.match(filters, /kind === 'gathering' \? guideContent\('uses'\)[\s\S]*?<details id="item-uses"[\s\S]*?uses\.cards\.map/);
   assert.match(filters, /catalogRewards\(kind\)[\s\S]*?<details id="catalog-rewards"[\s\S]*?rewards\.map/);
-  assert.doesNotMatch(creatures + creature + filters + JSON.stringify([...guides]), /\/guides\/(?:season|uses|luca|recorder)\//);
+  assert.doesNotMatch(creatures + filters + JSON.stringify([...guides]), /\/guides\/(?:season|uses|luca|recorder)\//);
   const rewardKinds = { creatures: ['水生生物', '赶海生物', '昆虫', '沐雪季万象收集度'], cooking: ['烹饪制造'], furniture: ['家具'], appearance: ['服装'], crops: ['作物果实'], flowers: ['花'], gathering: [] };
   const rows = Object.entries(rewardKinds).flatMap(([kind, expected]) => {
     const result = catalogRewards(kind, root);
@@ -108,11 +108,12 @@ test('旧来信页不再聚合正文，友邻逐人读取，按同题同文去�
   }
   const index = read('src/pages/neighbors/index.astro');
   const detail = read('src/pages/neighbors/[id].astro');
-  assert.match(index, /id="neighbor-list"[\s\S]*?mail\.get\(n\.npcId\)[\s\S]*?\/neighbors\/\$\{n\.npcId\}\/\#letters/);
-  assert.match(detail, /mail\.get\(neighbor\.npcId\)[\s\S]*?id="letters"[\s\S]*?letters\.map[\s\S]*?<details [\s\S]*?letter\.body/);
+  assert.match(detail, /getStaticPaths\(\)\s*\{[^}]*return \[\];/);
+  assert.match(index, /id="neighbor-list"[\s\S]*?mail\.get\(n\.npcId\)[\s\S]*?href=\{`#letters-\$\{n\.npcId\}`\}/);
+  assert.match(index, /id=\{`letters-\$\{n\.npcId\}`\}[\s\S]*?letters\.map[\s\S]*?<details [\s\S]*?letter\.body/);
 });
 
-test('静态壳使用外链样式，信封独立覆盖整卡链接并在标题处留出空间', () => {
+test('静态壳使用外链样式，信封跳转到对应来信并在标题处留出空间', () => {
   const css = read('src/styles/global.css');
   const envelope = css.match(/#neighbor-list \.neighbor-card > \.letter-link\s*\{([^}]*)\}/)?.[1] ?? '';
   assert.match(envelope, /position: absolute/);
@@ -120,7 +121,7 @@ test('静态壳使用外链样式，信封独立覆盖整卡链接并在标题�
   assert.match(envelope, /width: 36px/);
   assert.match(envelope, /height: 36px/);
   assert.match(css, /#neighbor-list \.letter-link \+ \.neighbor-card-head\s*\{[^}]*padding-right: 40px/);
-  assert.match(read('src/pages/neighbors/index.astro'), /class="letter-link [^"]+"[\s\S]*?<\/a>\s*\)\}\s*<a class="neighbor-card-head"/);
+  assert.match(read('src/pages/neighbors/index.astro'), /class="letter-link [^"]+"[\s\S]*?<\/a>\s*\)\}\s*<div class="neighbor-card-head"/);
 });
 
 test('静态公告仅提供时效和公开出处，不暴露兑换字符串', () => {

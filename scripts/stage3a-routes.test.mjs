@@ -17,7 +17,7 @@ const readJSON = path => JSON.parse(readFileSync(new URL("../dist-h5/data/" + pa
 test("阶段 3A 旧地址与 uni 页面双向匹配，保留查询参数和锚点", () => {
   const cases = [
     ["/", "/pages/index/index"], ["/404.html", "/pages/errors/not-found"],
-    ["/creatures/", "/pages/creatures/index"], ["/creatures/41001/", "/pages/creatures/detail?id=41001"],
+    ["/creatures/", "/pages/creatures/index"], ["/creatures/?id=41001", "/pages/creatures/index?id=41001"],
     ["/cooking/", "/pages/cooking/index"],
     ["/mutual/", "/pages/mutual/index"], ["/guides/decoration/", "/pages/guides/decoration"],
     ["/starsea-travel/", "/pages/starsea-travel/index"],
@@ -27,7 +27,7 @@ test("阶段 3A 旧地址与 uni 页面双向匹配，保留查询参数和锚�
       .map(kind => [`/${kind}/`, `/pages/catalog/supplemental?view=${kind}`]),
     ...["creatures", "shop"].flatMap(kind => ["2", "all"].map(page =>
       [`/${kind}/page/${page}/`, `/pages/${kind}/index?page=${page}`])),
-    ["/neighbors/", "/pages/neighbors/index"], ["/neighbors/1009/", "/pages/neighbors/detail?id=1009"],
+    ["/neighbors/", "/pages/neighbors/index"], ["/neighbors/?id=1009", "/pages/neighbors/index?id=1009"],
     ...["furniture", "appearance"].flatMap(kind => [
       [`/${kind}/`, `/pages/${kind}/index`],
       [`/${kind}/page/2/`, `/pages/${kind}/index?page=2`],
@@ -38,7 +38,7 @@ test("阶段 3A 旧地址与 uni 页面双向匹配，保留查询参数和锚�
   ];
   for (const [web, uni] of cases) {
     for (const [params, hash] of [["", ""], ["q=%E7%81%AF+test&focus=1200&tag=a&tag=b", "#item-1200"]]) {
-      const oldUrl = web + (params ? "?" + params : "") + hash;
+      const oldUrl = web + (params ? (web.includes("?") ? "&" : "?") + params : "") + hash;
       const uniUrl = uni + (params ? (uni.includes("?") ? "&" : "?") + params : "") + hash;
       assert.equal(resolveLegacyPath(oldUrl), uniUrl);
       assert.equal(toLegacyUrl(uniUrl), oldUrl);

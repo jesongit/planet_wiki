@@ -39,26 +39,20 @@ const home = '/pages/index/index';
 const list = '/pages/creatures/index';
 const open = mp.navigateToLegacy;
 
-test('翻页替换当前列表，连续详情可原生返回，页内返回链接恢复同一列表实例', async () => {
+test('翻页和旧详情链接共用同一列表路由，连续打开不增加栈深', async () => {
   const pages = stack(home, list);
   await open('/creatures/page/7/?q=海+鱼');
   assert.equal(pages.length, 2);
   const original = pages[1];
   assert.deepEqual(mp.pageOptions(original.options), { page: '7', q: '海 鱼' });
-  Object.assign(original, { filters: { season: '春' }, scrollTop: 1080 });
-  await Promise.all([open('/creatures/42/'), open('/creatures/42/')]);
-  assert.equal(pages.length, 3);
-  await open('/creatures/42/');
-  assert.equal(pages.length, 3);
-  await open('/creatures/43/');
-  assert.equal(pages.length, 4);
-  uni.navigateBack();
-  assert.equal(pages.at(-1).options.id, '42');
-  await open('/creatures/43/');
+  for (const href of ['/creatures/42/', '/creatures/?id=43', '/creatures/42/']) {
+    await Promise.all([open(href), open(href)]);
+    assert.equal(pages.length, 2);
+    assert.equal(pages.at(-1).route, 'pages/creatures/index');
+    assert.equal(pages.at(-1).options.id, href.includes('43') ? '43' : '42');
+  }
   await open('/creatures/');
-  assert.equal(pages.at(-1), original);
-  assert.equal(original.scrollTop, 1080);
-  assert.equal(original.filters.season, '春');
+  assert.deepEqual(pages.at(-1).options, {});
 });
 
 test('从菜单进入新栏目保留来源，再选栈中栏目和当前栏目都从第一页开始', async () => {
