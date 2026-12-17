@@ -55,7 +55,7 @@ async function register() {
   const warm = (entries: PerformanceEntry[]) => {
     const urls = entries.map(entry => entry.name).filter(name => {
       const url = new URL(name);
-      return url.origin === location.origin && !url.search && /^\/(assets|first-icons|thumbnails|data\/v)\//.test(url.pathname);
+      return url.origin === location.origin && !url.search && /^\/(assets|first-icons|thumbnails|data\/v|data\/releases\/[1-9]\d*\/assets)\//.test(url.pathname);
     });
     if (urls.length) ready.active?.postMessage({ warm: [...new Set(urls)] });
   };

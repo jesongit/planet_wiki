@@ -12,7 +12,9 @@ export type DataKey = FieldKey | "home" | "searchIndex" | "creatures" | "cooking
   | "appearanceSets" | "appearanceIndex" | "starseaTravel" | "cultivation" | "cookingValue" | "decoration"
   | "consignmentCatalog" | "actions" | "bazaar-shop" | "design-cards" | "loomix-shopping" | SupplementalCatalogKind;
 
-interface Manifest {
+import { releaseImages, validRelease, type Release } from './runtime-release.ts';
+
+interface Manifest extends Release {
   schemaVersion: 1;
   dataVersion: string;
   hash: string;
@@ -123,7 +125,7 @@ const names = (manifest: Manifest) => Object.values(manifest.files).flat();
 
 function validManifest(value: unknown): value is Manifest {
   const m = value as Manifest;
-  return m?.schemaVersion === 1 && typeof m.dataVersion === "string" && typeof m.hash === "string"
+  return m?.schemaVersion === 1 && validRelease(m) && typeof m.dataVersion === "string" && typeof m.hash === "string"
     && /^[a-f0-9]{10}$/.test(m.hash) && m.basePath === `/data/v/${m.hash}` && typeof m.files?.home === "string"
     && Array.isArray(m.files.furnitureChunks) && Array.isArray(m.files.appearanceChunks)
     && Object.entries(m.files).every(([key, value]) => key.endsWith("Chunks") ? Array.isArray(value) : typeof value === "string")
@@ -150,16 +152,18 @@ function once<T>(key: string, load: () => Promise<T>): Promise<T> {
   return request;
 }
 
-async function fetchManifest(query = "") {
+async function fetchManifest(query = "", probe = false) {
   recordPerf("data:manifest-request");
   try {
     const manifest = await fetchJson<Manifest>("/data/manifest.json" + query);
     if (!validManifest(manifest)) throw new Error("图鉴清单无效");
-    latest = manifest;
-    initThumbnails(manifest);
+    if (!probe && !manifest.releaseBase) {
+      latest = manifest;
+      initThumbnails(manifest);
+    }
     return manifest;
   } catch (error) {
-    initThumbnails(null);
+    if (!probe) initThumbnails(null);
     recordPerf("data:manifest-failed");
     throw error;
   }
@@ -192,7 +196,13 @@ function download(m: Manifest, name: string) {
 // Stage replacements in the background and publish the next snapshot for cold start.
 function refresh(current: Manifest, query = "") {
   if (checking) return checking;
-  checking = fetchManifest(query).finally(() => { checking = undefined; });
+  checking = fetchManifest(query).then(next => {
+    if (next.releaseBase) {
+      announce(current, next);
+      throw new CatalogUpdated();
+    }
+    return next;
+  }).finally(() => { checking = undefined; });
   void checking.then(next => stage(current, next)).catch(() => recordPerf("data:refresh-failed"));
   return checking;
 }
@@ -221,6 +231,58 @@ async function stage(current: Manifest, next: Manifest) {
   recordPerf("data:updated");
 }
 
+let notify: (() => void) | undefined;
+let foreground: Promise<void> | undefined;
+let announced = 0;
+
+export function startCatalogSession(onUpdate: () => void) {
+  notify = onUpdate;
+  void loadManifest().catch(() => {});
+}
+
+function newer(current: Manifest, next: Manifest) {
+  return (next.releaseSequence ?? 0) > (current.releaseSequence ?? 0);
+}
+
+function announce(current: Manifest, next: Manifest) {
+  if (!newer(current, next) || next.releaseSequence! <= announced) return;
+  announced = next.releaseSequence!;
+  notify?.();
+}
+
+// 不把探测到的版本写入正在展示的分组或缩略图。刷新或重启后才整体切换。
+export function checkCatalogUpdate() {
+  return foreground ??= loadManifest().then(async current => {
+    const next = await fetchManifest(`?foreground=${Date.now()}`, true);
+    announce(current, next);
+  }).catch(() => recordPerf('data:refresh-failed')).finally(() => { foreground = undefined; });
+}
+
+// 微信冷启动优先使用线上发布。慢网先显示上次快照或包内资料，迟到的版本仅提示重启。
+async function startupManifest(local: Manifest) {
+  const pending = fetchManifest('', true).catch(() => undefined);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const live = await Promise.race([pending, new Promise<undefined>(resolve => {
+    timer = setTimeout(() => resolve(undefined), 1600);
+  })]);
+  clearTimeout(timer);
+  if (!live) {
+    void pending.then(next => { if (next) announce(local, next); });
+    return local;
+  }
+  if (local.releaseBase && !newer(local, live)) return local;
+  if (live.releaseBase) {
+    try { await loadFile(live, live.files.home); }
+    catch { return local; }
+    void cache?.save({ current: live }).catch(() => {});
+    return live;
+  }
+  latest = live;
+  initThumbnails(live);
+  void stage(local, live).catch(() => recordPerf('data:refresh-failed'));
+  return local;
+}
+
 export function loadManifest() {
   return once("manifest", async () => {
     if (cache) {
@@ -231,11 +293,16 @@ export function loadManifest() {
           && await networkType() === "none";
         const current = useFallback ? fallback : stored.current;
         recordPerf("data:manifest-hit", { fallback: !!useFallback });
+        if (notify || current.releaseBase) {
+          const active = await startupManifest(current);
+          return active.releaseBase ? active : withLocalIndexes(active);
+        }
         void refresh(current);
         return withLocalIndexes(current);
       }
     }
     if (starter) {
+      if (notify) return startupManifest(starter.manifest);
       // First launch can render without a network round trip. A live release
       // still supplies non-bundled files and refreshes the next session.
       void refresh(starter.manifest);
@@ -323,6 +390,14 @@ function restoreCreatureDetails<T>(live: Manifest, local: Starter, patch: NonNul
 // requests for e.g. sets and index must both honor the first successful result.
 async function loadGroup<T>(group: string, select: (m: Manifest) => string, options?: { chunk?: boolean; prefetch?: boolean }): Promise<T> {
   const current = await loadManifest();
+  // 发布清单是完整快照。只复用同摘要的包内/磁盘原始字节，所有入口共享一个图片版本。
+  if (current.releaseBase) {
+    const name = select(current);
+    if (!name) throw new CatalogUpdated();
+    if (current.planetSchema) return loadFile<T>(current, name);
+    const base = current.releaseBase;
+    return once(`${base}/${name}`, async () => releaseImages(await loadFile<T>(current, name), base));
+  }
   let source = versions.get(group) ?? current;
   let restore: (() => Promise<T>) | undefined;
   // #ifdef MP-WEIXIN
@@ -446,7 +521,7 @@ export async function loadVersionedData<T>(key: DataKey, options?: { prefetch?: 
   // #ifdef MP-WEIXIN
   if (starter && key === 'searchIndex') {
     const index = await loadGroup<SearchRow[]>(key, m => m.files.searchIndex, options);
-    return supplementSearch(index) as T;
+    return ((await loadManifest()).releaseBase ? index : supplementSearch(index)) as T;
   }
   // #endif
   if (key === 'cooking') {
@@ -454,7 +529,7 @@ export async function loadVersionedData<T>(key: DataKey, options?: { prefetch?: 
       const index = m.files.cookingIndex;
       // 旧版兼容清单的精简索引只存在于烹饪分包。友邻未命中时只能下载旧站实际提供的整表。
       const live = m === starter?.manifest ? latest ?? m : m;
-      if (starter && index && !starter.compressed[index] && starter.compatible.includes(live.hash)) return m.files.cooking;
+      if (!m.releaseBase && starter && index && !starter.compressed[index] && starter.compatible.includes(live.hash)) return m.files.cooking;
       return index ?? m.files.cooking;
     }, options);
     if (!restored.has(data)) restored.set(data, restoreRecipes(data));
@@ -472,7 +547,7 @@ export async function loadGiftRecipe(id: number) {
     const current = await loadManifest();
     const source = versions.get('cooking') ?? (current === starter.manifest ? latest ?? current : current);
     const file = source.files.cookingIndex ?? source.files.cooking;
-    if (!file || compatible(source) || (source.fileHashes?.[file] && source.fileHashes[file] === starter.manifest.fileHashes?.[file])) {
+    if (!source.releaseBase && (!file || compatible(source) || (source.fileHashes?.[file] && source.fileHashes[file] === starter.manifest.fileHashes?.[file]))) {
       const gifts: RecipeData['recipes'] | undefined = bundled(starter.manifest, 'gift-recipes.json');
       const gift = gifts?.find(recipe => recipe.productId === id);
       if (gift) return gift;
@@ -489,9 +564,14 @@ export async function loadListData<T>(key: "creatures" | "neighbors", options?: 
 }
 
 export async function loadMarketCatalog<T>(): Promise<T> {
-  if (!starter) return once<T>('market-directory', () => fetchJson<T>('/data/market/catalog.json'));
   return once<T>('market-directory', async () => {
-    const manifest = latest ?? await loadManifest();
+    const current = await loadManifest();
+    if (current.releaseBase) {
+      const base = current.releaseBase;
+      const data = await fetchJson<T>(`${base}/data/market/catalog.json`);
+      return current.planetSchema ? data : releaseImages(data, base);
+    }
+    const manifest = latest ?? current;
     return bundled(manifest, 'market/catalog.json') ?? fetchJson<T>('/data/market/catalog.json');
   });
 }
@@ -500,6 +580,7 @@ export async function loadCookingCalculator<T>(options?: { prefetch?: boolean })
   const manifest = versions.get("cooking") ?? await loadManifest();
   // 微信预览或旧缓存可能仍指向仅含收购价的版本。使用包内完整计算表，避免混算两版食材。
   const active = manifest === starter?.manifest ? latest ?? manifest : manifest;
+  if (active.releaseBase && (!active.cookingSplitPrices || !active.files.cookingCalculator)) return undefined;
   if (starter?.manifest.cookingSplitPrices && starter.manifest.files.cookingCalculator &&
       (active === starter.manifest || !active.cookingSplitPrices)) {
     return loadFile<T>(starter.manifest, starter.manifest.files.cookingCalculator);

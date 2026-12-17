@@ -44,7 +44,7 @@ const { load } = await import("../src/lib/wiki.ts");
 hooks.deregister();
 export { readCreatures, marketCatalog };
 
-function emitVersioned(model, inputs) {
+export function emitVersioned(model, inputs) {
   const { furniture, appearance, ...datasets } = model;
   const { name, subtitle, chapters } = datasets.world.season;
   datasets.home = { ...datasets.home, season: {
@@ -127,6 +127,10 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versio
       throw new Error(`数据输出目录中存在仅供构建读取的文件：${file}`);
     }
   }
+  return writeVersion({ ...localVersion(!!onVersion), onVersion, output, keepPrevious, versionOnly });
+}
+
+export function localVersion(keepPrior = false) {
   const inputFiles = readdirSync(source, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile() && entry.name.endsWith(".json"))
     .map(({ parentPath, name }) => join(parentPath, name)).sort();
@@ -134,7 +138,12 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versio
   const model = buildVersionedModel(JSON.parse(inputs.get("starsea-map.json")));
   const { files, contents } = emitVersioned(model, inputs);
   // Reconstruct previously published hashes only for the offline mini-program build.
-  const priorContents = onVersion ? new Map(contents) : undefined;
+  const priorContents = keepPrior ? new Map(contents) : undefined;
+  finalizeVersioned(model, inputs, files, contents);
+  return { model, inputs, files, contents, priorContents };
+}
+
+export function finalizeVersioned(model, inputs, files, contents) {
   const { pools } = JSON.parse(inputs.get('field/voyage.json'));
   for (const kind of ['furniture', 'appearance']) {
     const exchange = new Map();
@@ -161,6 +170,9 @@ export async function buildWikiData(out = defaultOut, keepPrevious = 1, { versio
   }
   files.cookingIndex = 'cooking-index.json';
   contents.set(files.cookingIndex, JSON.stringify(buildRecipeIndex(model.cooking)));
+}
+
+async function writeVersion({ model, inputs, files, contents, priorContents, onVersion, output, keepPrevious, versionOnly }) {
   const digest = createHash("sha256");
   digest.update(JSON.stringify({ schemaVersion, files }));
   for (const [name, body] of [...inputs, ...contents]) {

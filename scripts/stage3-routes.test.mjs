@@ -39,15 +39,14 @@ const htmlFiles = async path => (await readdir(new URL(path, root), { recursive:
 const h5Files = await htmlFiles("dist-h5/");
 const rendered = "apps/uni/dist/static-astro/";
 
-test('网页并行加载当前页脚本和数据，静态图片仅在禁用脚本时出现', async () => {
-  const manifest = JSON.parse(await read('dist-h5/data/manifest.json'));
-  for (const [path, ...keys] of [['', 'home'], ['guides/'], ['guides/season/'], ['guides/uses/'], ['guides/friends/'], ['entertainment/', 'entertainment'], ['appearance/sets/', 'appearanceSets'], ['furniture/', 'furnitureIndex'],
-    ['creatures/', 'creaturesIndex'], ['cooking/', 'cookingIndex', 'cookingValue'], ['gardening/cultivation/'], ['mutual/']]) {
+test('网页并行加载当前页脚本和入口清单，静态图片仅在禁用脚本时出现', async () => {
+  for (const path of ['', 'guides/', 'guides/season/', 'guides/uses/', 'guides/friends/', 'entertainment/', 'appearance/sets/',
+    'furniture/', 'creatures/', 'cooking/', 'gardening/cultivation/', 'mutual/', 'creatures/41001/']) {
     const html = await read(`dist-h5/${path}index.html`);
     const [head, body] = html.split('<body>');
     assert.match(head, /rel="modulepreload" href="\/assets\/pages-/);
-    const hints = [...head.matchAll(/as="fetch" href="(\/data\/v\/[^" ]+)"/g)].map(m => m[1]);
-    assert.deepEqual(hints, keys.map(key => `${manifest.basePath}/${manifest.files[key]}`), path);
+    assert.match(head, /as="fetch" href="\/data\/manifest\.json"/, path);
+    assert.doesNotMatch(head, /\/data\/(?:v|releases|market)\//, path);
     assert.equal(body.match(/<\/noscript>/gi)?.length, 1, path);
     assert.doesNotMatch(body.replace(/<noscript>[\s\S]*?<\/noscript>/, ''), /<img\b/i);
     assert.doesNotMatch(body, /data-(collection-scores|choices)=/);
@@ -65,8 +64,7 @@ test('市场直达页在组件启动前只预载当前频道，带筛选的商�
     const links = [];
     runInNewContext(script[1], { location: new URL('https://example.org/mutual/' + suffix), URLSearchParams,
       document: { createElement: () => ({}), head: { appendChild: el => links.push(el.href) } } });
-    assert.deepEqual(links.filter(url => url.startsWith('/api/')), expected ? ['/api/market/' + expected] : []);
-    assert.ok(links[0].endsWith(suffix === '#consignments' ? '/consignment-catalog.json' : '/market/catalog.json'));
+    assert.deepEqual(links, expected ? ['/api/market/' + expected] : []);
   }
 });
 

@@ -1,6 +1,6 @@
 import { clearMarketView } from "../../../_lib/market-edge.ts";
 import { consignmentPeriodChanged } from "../../../_lib/consignments.ts";
-import { currentConsignmentPeriod, readConsignmentBody, readConsignmentView, requireConsignmentEntries, requireConsignmentProfile } from "../../../_lib/consignment-request.ts";
+import { consignmentLookup, currentConsignmentPeriod, readConsignmentBody, readConsignmentView, requireConsignmentEntries, requireConsignmentProfile } from "../../../_lib/consignment-request.ts";
 import { handle, json } from "../../../_lib/http.ts";
 import { shopPeriod } from "../../../_lib/period.ts";
 import type { MarketContext } from "../../../_lib/types.ts";
@@ -19,7 +19,7 @@ export const onRequestGet = (ctx: MarketContext): Promise<Response> => handle(as
     }
     const data = await kvConsignmentView(requireMarketKV(ctx), period.period, ctx);
     const payload = query.view === "index"
-      ? await readIndex(data, includePreview)
+      ? await readIndex(data, includePreview, ctx)
       : query.view === "quotes" ? { groups: data.quotes(query.groups, query.cursor) } : { listings: data.listings };
     const now = Date.now();
     if (now < Date.parse(period.resetAt)) {
@@ -29,10 +29,11 @@ export const onRequestGet = (ctx: MarketContext): Promise<Response> => handle(as
   }
 });
 
-async function readIndex({ groups, quotes }: Awaited<ReturnType<typeof kvConsignmentView>>, includePreview: boolean) {
+async function readIndex({ groups, quotes }: Awaited<ReturnType<typeof kvConsignmentView>>, includePreview: boolean, ctx: MarketContext) {
   if (!includePreview || !groups.length) return { groups };
-  const { DEFAULT_CONSIGNMENT_CATEGORY, CONSIGNMENT_CARDS_PER_PAGE, canPublishConsignment, getConsignmentItem } =
+  const { DEFAULT_CONSIGNMENT_CATEGORY, CONSIGNMENT_CARDS_PER_PAGE, canPublishConsignment } =
     await import("../../../../src/lib/consignment.ts");
+  const getConsignmentItem = await consignmentLookup(ctx);
   const initial = groups.filter(({ itemId }) => {
     const item = getConsignmentItem(itemId);
     return item?.category === DEFAULT_CONSIGNMENT_CATEGORY && canPublishConsignment(item);
@@ -48,7 +49,7 @@ export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(a
   const kv = await authorizeMarketWrite(ctx);
   const body = await readConsignmentBody(ctx.request);
   const profile = requireConsignmentProfile(body.profile);
-  const entries = await requireConsignmentEntries(body.entries);
+  const entries = await requireConsignmentEntries(body.entries, ctx);
   const now = Date.now();
   const period = currentConsignmentPeriod(body.period, now);
   const listings = await publishKVConsignments(kv, period, profile, entries, now);

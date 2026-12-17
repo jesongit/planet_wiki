@@ -1,9 +1,12 @@
-import { getCatalog, CatalogError, type CatalogIndex } from "./catalog.ts";
+import { marketData } from './site-data.ts';
+import { buildCatalogIndex, assertCatalogShape, getCatalog, CatalogError, type CatalogIndex } from "./catalog.ts";
 import { HttpError } from "./http.ts";
 import type { MarketContext } from "./types.ts";
 
 export async function requireCatalog(ctx: MarketContext): Promise<CatalogIndex> {
   try {
+    const directory = await marketData(ctx.env.KV, 'market').catch(() => { throw new CatalogError('资料读取失败'); });
+    if (directory) return buildCatalogIndex(assertCatalogShape(directory));
     return await getCatalog(ctx.env.ASSETS, new URL(ctx.request.url).origin);
   } catch (err) {
     if (err instanceof CatalogError) {

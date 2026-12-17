@@ -4,7 +4,7 @@ import { recordPerf } from './performance.ts';
 declare const wx: typeof uni & { env: { USER_DATA_PATH: string } };
 const LIMIT = 30 * 1024 * 1024;
 const orderStorage = 'wiki-images-order-v1';
-const FILE = /^(?:(?:img|thumb)-[a-f0-9]{24}\.webp|[a-f0-9]{10}-\d{1,10}(?:_-?\d{1,20}_[a-f0-9]{16})?\.png)$/;
+const FILE = /^(?:r2-[a-f0-9]{64}\.webp|(?:img|thumb)-[a-f0-9]{24}\.webp|[a-f0-9]{10}-\d{1,10}(?:_-?\d{1,20}_[a-f0-9]{16})?\.png)$/;
 let version = '';
 // filename() only admits ASSET_BASE. Keep this decision in memory for that origin only.
 let assetDomainDenied = false;
@@ -22,6 +22,8 @@ export function setImageVersion(hash: string) {
 function filename(url: string) {
   if (!ASSET_BASE.startsWith('https://') || !url.startsWith(ASSET_BASE + '/')) return;
   const path = url.slice(ASSET_BASE.length);
+  const image = /^\/data\/images\/(?:standard|thumb|hd)\/[a-f0-9]\/([a-f0-9]{64})\.webp$/.exec(path);
+  if (image) return 'r2-' + image[1] + '.webp';
   const match = /^\/(assets\/wiki\/optimized|thumbnails)\/([a-f0-9]{24})\.webp$/.exec(path);
   if (match) return `${match[1] === 'thumbnails' ? 'thumb' : 'img'}-${match[2]}.webp`;
   if (!version) return;

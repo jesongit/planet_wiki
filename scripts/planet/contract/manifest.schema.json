@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "branches": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "additionalProperties": false,
+          "properties": {
+            "commit": {
+              "pattern": "^[a-f0-9]{40}$",
+              "type": "string"
+            },
+            "index": {
+              "const": "manifest.json"
+            },
+            "sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "commit",
+            "index",
+            "sha256"
+          ],
+          "type": "object"
+        },
+        "images-hd": {
+          "additionalProperties": false,
+          "properties": {
+            "commit": {
+              "pattern": "^[a-f0-9]{40}$",
+              "type": "string"
+            },
+            "index": {
+              "const": "index.json"
+            },
+            "sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "commit",
+            "index",
+            "sha256"
+          ],
+          "type": "object"
+        },
+        "images-standard": {
+          "additionalProperties": false,
+          "properties": {
+            "commit": {
+              "pattern": "^[a-f0-9]{40}$",
+              "type": "string"
+            },
+            "index": {
+              "const": "index.json"
+            },
+            "sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "commit",
+            "index",
+            "sha256"
+          ],
+          "type": "object"
+        },
+        "images-thumb": {
+          "additionalProperties": false,
+          "properties": {
+            "commit": {
+              "pattern": "^[a-f0-9]{40}$",
+              "type": "string"
+            },
+            "index": {
+              "const": "index.json"
+            },
+            "sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "commit",
+            "index",
+            "sha256"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "data",
+        "images-hd",
+        "images-standard",
+        "images-thumb"
+      ],
+      "type": "object"
+    },
+    "game": {
+      "additionalProperties": false,
+      "properties": {
+        "baseRevision": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "branch": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "dataRevision": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "platform": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "resourceRevision": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "revision": {
+          "pattern": "^[0-9]+$",
+          "type": "string"
+        },
+        "silenceDataRevision": {
+          "type": "integer"
+        },
+        "version": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision"
+      ],
+      "type": "object"
+    },
+    "history": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "history.json"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "size": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "tag": {
+          "pattern": "^data-[1-9][0-9]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "sha256",
+        "size",
+        "tag"
+      ],
+      "type": "object"
+    },
+    "packages": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "index-packages.json"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "size": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "tag": {
+          "pattern": "^data-[1-9][0-9]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "sha256",
+        "size",
+        "tag"
+      ],
+      "type": "object"
+    },
+    "schemaSha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1.2.0"
+    },
+    "sequence": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "sourceId": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "branches",
+    "game",
+    "history",
+    "packages",
+    "schemaSha256",
+    "schemaVersion",
+    "sequence",
+    "sourceId"
+  ],
+  "type": "object",
+  "version": "1.2.0"
+}

@@ -56,7 +56,7 @@ function staticPage(path, html) {
 }
 
 // 首次访问直接并行请求当前路由的静态依赖，不预取其他页面和动态导入。
-async function routeHints(manifest) {
+async function routeHints() {
   const dir = join(viteOutput, 'assets');
   const names = await readdir(dir);
   const modules = new Map();
@@ -78,7 +78,7 @@ async function routeHints(manifest) {
           const query = new URLSearchParams(location.search);
           const tab = location.hash.slice(1) || query.get('market-tab') || 'crops';
           const consign = tab === 'consignments';
-          const paths = [consign ? '${manifest.basePath}/${manifest.files.consignmentCatalog}' : '/data/market/catalog.json'];
+          const paths = [];
           if (consign) paths.push('/api/market/consignments?view=index&preview=1');
           else if (tab === 'crops') paths.push('/api/market/crops');
           else if (tab === 'shop' && !['q','seed','shelf'].some(k => query.has(k))) paths.push('/api/market/shop?view=page&page=1');
@@ -89,10 +89,6 @@ async function routeHints(manifest) {
           }
         })();
       </script>`);
-    }
-    for (const key of entry.keys) {
-      const file = manifest.files[key === 'cooking' ? 'cookingIndex' : key];
-      if (typeof file === 'string') tags.push(`<link rel="preload" as="fetch" href="${manifest.basePath}/${file}" crossorigin="anonymous">`);
     }
     return tags.join('\n  ');
   };
@@ -148,7 +144,7 @@ async function buildStaticPages(stage1) {
 
   const data = join(output, "data");
   const manifest = await buildWikiData(data);
-  const hints = await routeHints(manifest);
+  const hints = await routeHints();
   const release = `${manifest.hash}-${entryScripts.join('').match(/src="\/assets\/([^"/]+)"/)[1]}`;
   const routes = {};
 
@@ -182,7 +178,9 @@ async function buildStaticPages(stage1) {
     // 市场脚本须位于阻塞样式之前，避免浏览器等 CSS 下载后才发出行情请求。
     const preload = redirect ? '' : hints(path);
     if (!redirect && path !== '/404.html' && !path.startsWith('/mutual/')) {
-      routes[path] = [...preload.matchAll(/href="(\/data\/v\/[^"?]+)"/g)].map(match => match[1]);
+      // 离线路由仅记录逻辑键。静态正文只给无脚本访问，交互页等运行时清单再取数据。
+      routes[path] = (webEntry(path)?.keys ?? []).map(key => key === 'cooking' ? 'cookingIndex' : key)
+        .filter(key => typeof manifest.files[key] === 'string');
     }
     const body = redirect ? html : shell(staticPage(path, html), release, preload.startsWith('<script>')
       ? preload + '\n  ' + resources : resources + '\n  ' + preload);

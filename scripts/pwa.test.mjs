@@ -7,12 +7,12 @@ import { runInNewContext } from 'node:vm';
 const read = path => readFileSync(new URL(`../dist-h5${path}`, import.meta.url));
 const source = read('/sw.js').toString();
 const origin = 'https://wiki.test';
-function worker(fetch, storage, version) {
+function worker(fetch, storage, version, workerSource = source) {
   const events = {};
   const self = { location: { origin }, addEventListener: (key, handler) => { events[key] = handler; } };
-  const caches = { match: async () => new Response('old shell'), open: async () => caches };
-  const script = version ? source.replace(/^const VERSION = '[^']+'/, `const VERSION = '${version}'`) : source;
-  const config = runInNewContext(script + '\nCONFIG', { self, URL, Response, crypto, TextDecoder, caches: storage ?? caches, fetch });
+  const caches = { match: async path => path === '/data/manifest.json' ? Response.json(JSON.parse(read(path))) : new Response('old shell'), open: async () => caches };
+  const script = version ? workerSource.replace(/^const VERSION = '[^']+'/, `const VERSION = '${version}'`) : workerSource;
+  const config = runInNewContext(script + '\nCONFIG', { self, URL, Response, AbortSignal, crypto, TextDecoder, caches: storage ?? caches, fetch });
   self.clients = { claim: async () => {} };
   function lifecycle(name, data) {
     let result;

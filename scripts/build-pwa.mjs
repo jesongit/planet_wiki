@@ -12,9 +12,6 @@ export async function buildPwa(output, routes, release) {
     id: '/', name: '星布谷星笺', short_name: '星布谷星笺', lang: 'zh-CN', start_url: '/', scope: '/',
     display: 'standalone', background_color: '#fff9ec', theme_color: '#126365', icons,
   }));
-  const manifest = JSON.parse(await readFile(join(output, 'data/manifest.json'), 'utf8'));
-  const data = Object.values(manifest.files).flat().filter(name => name !== manifest.files.consignmentCatalog)
-    .map(name => `${manifest.basePath}/${name}`);
   // Use the same entry scripts, styles and modulepreloads as the rendered route.
   // Detail pages share the same code list, even when their data differs.
   async function codeFor(path) {
@@ -24,7 +21,7 @@ export async function buildPwa(output, routes, release) {
       .map(match => match[1]))];
   }
   const core = ['/', '/app.webmanifest', '/assets/pwa/site-logo-180.png', ...icons.map(icon => icon.src),
-    '/data/manifest.json', `${manifest.basePath}/${manifest.files.home}`, ...await codeFor('/')];
+    ...await codeFor('/')];
   const hashes = {};
   for (const url of core) hashes[url] = digest(await readFile(join(output, url === '/' ? 'index.html' : url)));
   const lazy = {}, dependencies = [], offlineRoutes = {};
@@ -35,10 +32,12 @@ export async function buildPwa(output, routes, release) {
     const required = [...files, ...code];
     const key = JSON.stringify(required);
     if (!groups.has(key)) groups.set(key, dependencies.push(required) - 1);
-    offlineRoutes[path] = groups.get(key);
+    // The router resolves numeric IDs and page numbers added after this build.
+    const pattern = path.replace(/\/page\/(?:\d+|all)\/$/, '/page/:page/').replace(/\/\d+\/$/, '/:id/');
+    offlineRoutes[pattern] = groups.get(key);
   }
   const worker = await readFile(new URL('./pwa-worker.js', import.meta.url), 'utf8');
-  const config = JSON.stringify({ release, hashes, data, lazy, dependencies, routes: offlineRoutes });
+  const config = JSON.stringify({ release, hashes, lazy, dependencies, routes: offlineRoutes });
   const version = digest(worker + config).slice(0, 20);
   await writeFile(join(output, 'sw.js'), `const VERSION = '${version}';\nconst CONFIG = ${config};\n${worker}`);
 }

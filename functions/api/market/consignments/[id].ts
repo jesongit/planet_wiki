@@ -9,7 +9,7 @@ export const onRequestPatch = (ctx: MarketContext): Promise<Response> => handle(
   const kv = await authorizeMarketWrite(ctx);
   const body = await readConsignmentBody(ctx.request);
   const owner = requireConsignmentOwner(ctx, body);
-  const entry = await requireConsignmentEntry(body.entry, "entry");
+  const entry = await requireConsignmentEntry(body.entry, "entry", ctx);
   const now = Date.now();
   const period = currentConsignmentPeriod(body.period, now);
   const listing = await editKVConsignment(kv, period, owner, entry, now);

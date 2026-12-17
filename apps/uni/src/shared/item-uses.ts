@@ -43,6 +43,7 @@ interface Target {
 interface Slot { qty: number; fixed: boolean; label: string }
 export interface UseData {
   dataRevision: number;
+  icons?: Record<string, string>;
   items: Record<string, UseItem>;
   recipes: Record<string, Target & { productId: number; slots: Record<number, Slot> }>;
   furniture: Record<string, Target>;
@@ -91,6 +92,7 @@ export function linkedUses(data: UseData, id: string) {
 
 let icons: Map<number, string | number> | undefined;
 export function useIcon(data: UseData, id: string) {
+  if (data.icons) return data.icons[id];
   if (data.dataRevision !== 1807739) return;
   if (!icons) {
     icons = new Map();

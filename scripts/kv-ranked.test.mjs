@@ -185,7 +185,10 @@ test('翻页和搜索共用公开榜单，写后失效，缓存过期和换期�
   const get=t.mock.method(kv,'get');
   const page=async q=>(await request('?view=page&'+q)).json();
   for(let i=0;i<10;i++)assert.deepEqual((await page('page='+i)).posts,[]);
-  assert.equal(list.mock.callCount(),1);assert.equal(get.mock.callCount(),1);
+  assert.equal(list.mock.callCount(),1);
+  // 十次翻页共读一次市场榜单和一次资料版本。
+  assert.equal(get.mock.callCount(),2);
+  assert.equal(get.mock.calls.filter(call => call.arguments[0] === 'planet:site:1:active').length,1);
   assert.equal((await request('',{profile:profile(),items:[{itemId:1},{itemId:2}]})).status,201);
   assert.equal(cache.size,0);
   assert.deepEqual((await page('seed=2')).itemIds,[2]);

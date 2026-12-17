@@ -1,4 +1,5 @@
-import type { validateConsignment } from "../../src/lib/consignment.ts";
+import { marketData } from './site-data.ts';
+import type { ConsignmentItem, validateConsignment } from "../../src/lib/consignment.ts";
 import { consignmentPeriodChanged, isConsignmentId, type ConsignmentGroupKey, type ConsignmentQuoteCursor } from "./consignments.ts";
 import { badRequest, HttpError, notFound, readJsonBody } from "./http.ts";
 import { shopPeriod } from "./period.ts";
@@ -89,17 +90,28 @@ function validateEntry(validate: typeof validateConsignment, input: unknown, fie
   return entry.value;
 }
 
-export async function requireConsignmentEntry(input: unknown, field: string) {
-  const { validateConsignment } = await import("../../src/lib/consignment.ts");
-  return validateEntry(validateConsignment, input, field);
+export async function consignmentLookup(ctx?: MarketContext) {
+  const directory = await marketData(ctx?.env.KV, 'consignment').catch(() => {
+    throw new HttpError(503, 'CATALOG_UNAVAILABLE', '寄售目录暂时不可用');
+  });
+  if (!directory) return (await import('../../src/lib/consignment.ts')).getConsignmentItem;
+  const items = new Map<number, ConsignmentItem>(directory.items.map((item: ConsignmentItem) => [item.id, item]));
+  return (id: number) => items.get(id);
 }
 
-export async function requireConsignmentEntries(input: unknown) {
+export async function requireConsignmentEntry(input: unknown, field: string, ctx?: MarketContext) {
+  const { validateConsignment } = await import("../../src/lib/consignment.ts");
+  const lookup = await consignmentLookup(ctx);
+  return validateEntry(value => validateConsignment(value, lookup), input, field);
+}
+
+export async function requireConsignmentEntries(input: unknown, ctx?: MarketContext) {
   if (!Array.isArray(input) || input.length === 0 || input.length > 30) {
     throw new HttpError(400, "INVALID_FIELD", "每次请提交 1–30 条寄售信息", "entries");
   }
   const { validateConsignment } = await import("../../src/lib/consignment.ts");
-  return input.map((entry, index) => validateEntry(validateConsignment, entry, `entries[${index}]`));
+  const lookup = await consignmentLookup(ctx);
+  return input.map((entry, index) => validateEntry(value => validateConsignment(value, lookup), entry, `entries[${index}]`));
 }
 
 export function currentConsignmentPeriod(input: unknown, now: number) {

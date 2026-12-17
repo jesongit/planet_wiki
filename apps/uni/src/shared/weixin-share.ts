@@ -1,4 +1,5 @@
-import { ASSET_BASE } from "../config/env.ts";
+import { ASSET_BASE, DATA_BASE } from "../config/env.ts";
+import { releaseImage } from './runtime-release.ts';
 
 const brand = "星布谷星笺";
 const cover = `${ASSET_BASE}/assets/pwa/site-logo-512.png`;
@@ -52,7 +53,8 @@ function presentation({ title, imageUrl }: SharePage) {
   // 显式提供封面，避免微信截取当前打开的手账或个人市场面板。
   return {
     title: title && title !== brand ? `${title} · ${brand}` : brand,
-    imageUrl: imageUrl?.startsWith(`${ASSET_BASE}/assets/`) && !/[?#]/.test(imageUrl) ? imageUrl : cover,
+    imageUrl: imageUrl && ((imageUrl.startsWith(`${ASSET_BASE}/assets/`) && !/[?#]/.test(imageUrl)) ||
+      (imageUrl.startsWith(DATA_BASE) && releaseImage.test(imageUrl.slice(DATA_BASE.length)))) ? imageUrl : cover,
   };
 }
 

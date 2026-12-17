@@ -1,0 +1,5053 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "activities/achievements.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "categoryKnown": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "major": {
+            "type": "string"
+          },
+          "minor": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tiers": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "target": {
+                  "type": "integer"
+                },
+                "tier": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "target",
+                "tier"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "description",
+          "id",
+          "major",
+          "name",
+          "tiers"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "activities/chapters.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "taskIds": {
+            "items": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "activities/events.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "ctaText": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "descriptionEn": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "images": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "itemPairsField12": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "itemId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "itemId",
+                "value"
+              ],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "descriptionEn",
+          "id",
+          "name",
+          "titleEn"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "activities/quests.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "acceptReferences": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "kind": {
+                  "enum": [
+                    "activityOpened",
+                    "taskStage",
+                    "npcFavorLevelUnlock",
+                    "npcLevelUp"
+                  ]
+                },
+                "level": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "kind",
+                "id"
+              ],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "chapterIds": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "nextTaskIds": {
+            "items": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "rewardGroups": {
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "itemId": {
+                    "type": "integer"
+                  },
+                  "quantity": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "itemId",
+                  "quantity"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "title": {
+            "type": "string"
+          },
+          "unresolvedNextTaskIds": {
+            "items": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "chapterIds",
+          "id",
+          "rewardGroups"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "activities/season.json": {
+      "additionalProperties": false,
+      "properties": {
+        "chapters": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "cardImage": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "id": {
+                "type": "integer"
+              },
+              "photoImage": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "summaryEn": {
+                "type": "string"
+              },
+              "taskCount": {
+                "type": "integer"
+              },
+              "taskIds": {
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "title": {
+                "type": "string"
+              },
+              "titleEn": {
+                "type": "string"
+              },
+              "volume": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "summary",
+              "taskCount",
+              "title",
+              "volume"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "images": {
+          "items": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "passDescription": {
+          "type": "string"
+        },
+        "passName": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "volumes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "chapterIds": {
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "nameEn": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "summaryEn": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "chapterIds",
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "chapters",
+        "images",
+        "name",
+        "passDescription",
+        "passName",
+        "subtitle"
+      ],
+      "type": "object"
+    },
+    "activities/souvenir-rewards.json": {
+      "additionalProperties": false,
+      "properties": {
+        "exchanges": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "cost": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "currencyId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "itemId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "quantity": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "currencyId",
+              "cost",
+              "itemId",
+              "quantity"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "rewards": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "cost": {
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "currencyId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "itemId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "level": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "npcId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "quantity": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "npcId",
+              "level",
+              "currencyId",
+              "cost",
+              "itemId",
+              "quantity"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "source": {
+          "const": "client",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "rewards",
+        "exchanges"
+      ],
+      "type": "object"
+    },
+    "activities/souvenirs.json": {
+      "additionalProperties": false,
+      "properties": {
+        "bell": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "name": {
+              "minLength": 1,
+              "pattern": "^[^/\\\\]+$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "type": "object"
+        },
+        "currency": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "name": {
+              "minLength": 1,
+              "pattern": "^[^/\\\\]+$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "type": "object"
+        },
+        "exchangeIds": {
+          "items": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "routes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              },
+              "npcId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "rewardIds": {
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "npcId",
+              "name",
+              "rewardIds"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "season": {
+          "minLength": 1,
+          "pattern": "^[^/\\\\]+$",
+          "type": "string"
+        },
+        "source": {
+          "const": "supplement",
+          "type": "string"
+        },
+        "sourceRevision": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source",
+        "sourceRevision",
+        "season",
+        "currency",
+        "bell",
+        "routes",
+        "exchangeIds"
+      ],
+      "type": "object"
+    },
+    "assets/images.json": {
+      "additionalProperties": false,
+      "properties": {
+        "files": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "hd": {
+                "pattern": "^[a-f0-9]/[a-f0-9]{64}\\.webp$",
+                "type": "string"
+              },
+              "original": {
+                "pattern": "^[a-f0-9]/[a-f0-9]{64}\\.(png|webp|jpg)$",
+                "type": "string"
+              },
+              "standard": {
+                "pattern": "^[a-f0-9]/[a-f0-9]{64}\\.webp$",
+                "type": "string"
+              },
+              "thumb": {
+                "pattern": "^[a-f0-9]/[a-f0-9]{64}\\.webp$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "hd",
+              "original",
+              "standard",
+              "thumb"
+            ],
+            "type": "object"
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "schemaVersion": {
+          "const": "1.2.0"
+        }
+      },
+      "required": [
+        "files",
+        "schemaVersion"
+      ],
+      "type": "object"
+    },
+    "characters/letters.json": {
+      "items": {
+        "additionalProperties": false,
+        "dependentRequired": {
+          "rewardGroupId": [
+            "rewards"
+          ],
+          "rewards": [
+            "rewardGroupId"
+          ]
+        },
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "npcId": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "rewardGroupId": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "rewards": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "count": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "itemId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "type": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "itemId",
+                "count",
+                "type"
+              ],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "salutation": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sender": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "sender",
+          "salutation",
+          "body"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "characters/neighbors.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "abilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "abilityUnlocks": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "description": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sequence": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "sequence",
+                "description"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "affinity": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "condition": {
+                  "type": "string"
+                },
+                "tier": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tier"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "affinityDetails": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "completion": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "condition": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "hint": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "tier": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "title": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "tier"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "affinityImage": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "affinityTasks": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "taskId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "tier": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "tier",
+                "taskId"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "avatarImage": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "birthday": {
+            "additionalProperties": false,
+            "properties": {
+              "day": {
+                "type": "integer"
+              },
+              "month": {
+                "type": "integer"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "decorImage": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "foodCropComments": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "preferences": {
+            "additionalProperties": false,
+            "properties": {
+              "dislike": {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "like": {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "dislike",
+              "like"
+            ],
+            "type": "object"
+          },
+          "quotes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requestDetails": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "conditionAReferences": {
+                  "items": {
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                      "days": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "level": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "neighborId": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "requestId": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "starLevel": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "taskId": {
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "conditionBReferences": {
+                  "items": {
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                      "days": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "level": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "neighborId": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "requestId": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "starLevel": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "taskId": {
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "hint": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "id": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "ratings": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "response": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "rewardGroupId": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "rewards": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "itemId": {
+                              "minimum": 1,
+                              "type": "integer"
+                            },
+                            "quantity": {
+                              "minimum": 1,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "itemId",
+                            "quantity"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "threshold": {
+                        "minimum": 0,
+                        "type": "integer"
+                      },
+                      "thresholdText": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "tier": {
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "tier",
+                      "threshold"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "requirements": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "group": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "itemId": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "itemName": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "parameter": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "quantity": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "sequence": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "text": {
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "sequence",
+                      "quantity"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "requests": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "difficulty": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "integer"
+                },
+                "request": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "difficulty",
+                "id",
+                "request",
+                "title"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "rewards": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "itemId": {
+                  "type": "integer"
+                },
+                "kind": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "itemId",
+                "kind"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "stories": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "body": {
+                  "type": "string"
+                },
+                "group": {
+                  "type": "integer"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "body",
+                "group",
+                "title"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "storyImages": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "abilities",
+          "affinity",
+          "birthday",
+          "id",
+          "name",
+          "preferences",
+          "quotes",
+          "requests",
+          "rewards",
+          "stories"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "collection/entries.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "acquisition": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "activityReference": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "memberIndex": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "memberKind": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
+          },
+          "appearanceUnlockCards": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "acquisition": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "id": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "rewardPoolIds": {
+                  "items": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "type": "array"
+                },
+                "shopProducts": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "groupId": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "id": {
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "groupId"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "category": {
+            "type": "string"
+          },
+          "creatureDisplayNumber": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "entity": {
+            "additionalProperties": false,
+            "properties": {
+              "domain": {
+                "enum": [
+                  "cooking/recipes",
+                  "creatures/species",
+                  "items/appearance",
+                  "items/furniture",
+                  "items/materials",
+                  "plants/gathering"
+                ]
+              },
+              "id": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "domain",
+              "id"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "introduction": {
+            "type": "string"
+          },
+          "introductionEn": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "researchMilestones": {
+            "items": {
+              "additionalProperties": false,
+              "anyOf": [
+                {
+                  "required": [
+                    "zh"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ],
+              "properties": {
+                "candidate": {
+                  "const": true
+                },
+                "en": {
+                  "type": "string"
+                },
+                "index": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "zh": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "candidate"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "researchObjectives": {
+            "items": {
+              "additionalProperties": false,
+              "anyOf": [
+                {
+                  "required": [
+                    "zh"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ],
+              "properties": {
+                "candidate": {
+                  "const": true
+                },
+                "en": {
+                  "type": "string"
+                },
+                "index": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "zh": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "candidate"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "researchRewardPools": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "index": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "items": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "itemId": {
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "quantity": {
+                        "minimum": 1,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "itemId",
+                      "quantity"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "poolId": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "index",
+                "poolId",
+                "items"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "seasonImages": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "suiteEntryId": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "suiteReward": {
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "itemId": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "itemId",
+                    "quantity"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "poolId": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "poolId",
+              "items"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "acquisition",
+          "category",
+          "id"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "collection/official.json": {
+      "items": {
+        "additionalProperties": false,
+        "else": {
+          "properties": {
+            "points": {
+              "type": "integer"
+            }
+          }
+        },
+        "if": {
+          "properties": {
+            "category": {
+              "const": "creatures"
+            }
+          }
+        },
+        "properties": {
+          "category": {
+            "enum": [
+              "appearance",
+              "cooking",
+              "creatures",
+              "crop-variants",
+              "flowers",
+              "furniture",
+              "materials",
+              "plants"
+            ]
+          },
+          "entityId": {
+            "type": "integer"
+          },
+          "entryId": {
+            "type": "integer"
+          },
+          "points": {
+            "oneOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "items": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              }
+            ]
+          }
+        },
+        "required": [
+          "category",
+          "entityId",
+          "entryId",
+          "points"
+        ],
+        "then": {
+          "properties": {
+            "points": {
+              "type": "array"
+            }
+          }
+        },
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "collection/rewards.json": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "itemId": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "itemId",
+                    "name",
+                    "quantity"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "poolId": {
+                "type": "integer"
+              },
+              "tag": {
+                "type": "string"
+              },
+              "threshold": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "poolId",
+              "tag",
+              "threshold"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "score": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "itemId": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "itemId",
+                    "name",
+                    "quantity"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "poolId": {
+                "type": "integer"
+              },
+              "threshold": {
+                "type": "integer"
+              },
+              "tier": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "items",
+              "poolId",
+              "tier",
+              "title"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "season": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "itemId": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "quantity": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "itemId",
+                    "name",
+                    "quantity"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "poolId": {
+                "type": "integer"
+              },
+              "seasonId": {
+                "type": "integer"
+              },
+              "seasonName": {
+                "type": "string"
+              },
+              "threshold": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "items",
+              "poolId",
+              "seasonId",
+              "seasonName",
+              "threshold"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "count",
+        "score",
+        "season"
+      ],
+      "type": "object"
+    },
+    "cooking/ingredients.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "condition": {
+            "type": "string"
+          },
+          "itemIds": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "condition",
+          "itemIds"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "cooking/prices.json": {
+      "additionalProperties": false,
+      "properties": {
+        "ingredients": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "itemId": {
+                "type": "integer"
+              },
+              "price": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "itemId",
+              "price"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "proficiencyBonuses": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "ingredients",
+        "proficiencyBonuses"
+      ],
+      "type": "object"
+    },
+    "cooking/recipes.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "appliance": {
+            "type": "string"
+          },
+          "defaultSlots": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "itemId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "slot": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "slot",
+                "itemId",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "description": {
+            "type": "string"
+          },
+          "effects": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "buffId": {
+                  "type": "integer"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "tier": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "buffId",
+                "description",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "en": {
+            "type": "string"
+          },
+          "exactIngredients": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "itemId": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "itemId",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "ingredients": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "condition": {
+                  "type": "string"
+                },
+                "itemId": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": "integer"
+                },
+                "slot": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "tier": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "isMiracle": {
+            "type": "boolean"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "largeImage": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "integer"
+          },
+          "qualityRank": {
+            "type": "integer"
+          },
+          "regionFlavor": {
+            "type": "string"
+          },
+          "rewardGroups": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "groupId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "groupId",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "shareRecipe": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "type": "object"
+          },
+          "stamina": {
+            "type": "integer"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "taste": {
+            "type": "string"
+          },
+          "tier": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "appliance",
+          "effects",
+          "exactIngredients",
+          "id",
+          "image",
+          "ingredients",
+          "isMiracle",
+          "name",
+          "productId",
+          "qualityRank",
+          "stamina",
+          "tags",
+          "type"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "cooking/stamina.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "points": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "points"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "creatures/habitats.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "creatureIds": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "habitat": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "season": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "weather": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "creatureIds",
+          "habitat",
+          "region",
+          "season",
+          "time",
+          "weather"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "creatures/species.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "codexHabitat": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "exhibitionText": {
+            "type": "string"
+          },
+          "galleryImage": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "habitat": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "isTaskItem": {
+            "type": "boolean"
+          },
+          "largeImage": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "maxCm": {
+            "type": "number"
+          },
+          "method": {
+            "type": "string"
+          },
+          "minCm": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "season": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "weather": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "en",
+          "habitat",
+          "id",
+          "image",
+          "largeImage",
+          "method",
+          "name",
+          "region",
+          "season",
+          "time",
+          "weather"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "economy/bazaar.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "boolean"
+          },
+          "category": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "entity": {
+            "additionalProperties": false,
+            "properties": {
+              "domain": {
+                "enum": [
+                  "items/appearance",
+                  "items/furniture"
+                ]
+              },
+              "id": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "domain",
+              "id"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "itemId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer"
+          },
+          "rank": {
+            "type": "integer"
+          },
+          "tag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "category",
+          "id",
+          "itemId",
+          "price",
+          "rank",
+          "tag"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "economy/crop-prices.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "priceMax": {
+            "type": "integer"
+          },
+          "priceMin": {
+            "type": "integer"
+          },
+          "seedId": {
+            "type": "integer"
+          },
+          "variants": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "base": {
+                  "type": "integer"
+                },
+                "fruitId": {
+                  "type": "integer"
+                },
+                "max": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "base",
+                "fruitId",
+                "max"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "priceMax",
+          "priceMin",
+          "seedId",
+          "variants"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "economy/item-values.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "itemId": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "valueField14": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "itemId",
+          "valueField14"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "economy/market.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "basePrice": {
+            "type": "integer"
+          },
+          "category": {
+            "type": "string"
+          },
+          "entity": {
+            "additionalProperties": false,
+            "properties": {
+              "domain": {
+                "enum": [
+                  "creatures/species",
+                  "items/materials",
+                  "plants/gathering"
+                ]
+              },
+              "id": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "domain",
+              "id"
+            ],
+            "type": "object"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "qualityRank": {
+            "type": "integer"
+          },
+          "quantityMax": {
+            "type": "integer"
+          },
+          "shiny": {
+            "type": "boolean"
+          },
+          "size": {
+            "additionalProperties": false,
+            "properties": {
+              "max": {
+                "type": "number"
+              },
+              "min": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "max",
+              "min",
+              "unit"
+            ],
+            "type": "object"
+          },
+          "stars": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "basePrice",
+          "category",
+          "id",
+          "kind",
+          "qualityRank",
+          "quantityMax",
+          "shiny"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "economy/shop-details.json": {
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "baseGroupId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "pages": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "refresh": {
+                      "pattern": "^STORE_PAGE_[A-Z0-9_]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "refresh"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "id",
+              "pages"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "offers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "conditions": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        17,
+                        23
+                      ],
+                      "type": "integer"
+                    },
+                    "parameterRaw": {
+                      "pattern": "^[0-9]+(,[0-9]+)*$",
+                      "type": "string"
+                    },
+                    "trackerId": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "typeRaw": {
+                      "pattern": "^SHOP_SALE_CONDITION_[A-Z0-9_]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "parameterRaw",
+                    "typeRaw"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "rawField10": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rawField11": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rawField22": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "rawField9": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "conditions",
+              "id",
+              "rawField10"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "trackers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "counterType": {
+                "enum": [
+                  "bagItemChange",
+                  "chefLevelGreaterOrEqual",
+                  "finishTaskCount",
+                  "habitatRestored",
+                  "taskStage",
+                  "trackersSatisfiedCount"
+                ],
+                "type": "string"
+              },
+              "goals": {
+                "items": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "habitatId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "isConsume": {
+                "type": "boolean"
+              },
+              "isDailyRefresh": {
+                "type": "boolean"
+              },
+              "itemIds": {
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "level": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "reasonIds": {
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "taskId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "taskIds": {
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "threshold": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "trackerIds": {
+                "items": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "counterType",
+              "goals",
+              "id",
+              "isDailyRefresh"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "groups",
+        "offers",
+        "trackers"
+      ],
+      "type": "object"
+    },
+    "economy/shops.json": {
+      "additionalProperties": false,
+      "properties": {
+        "groups": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "tabId": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "tabId"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "items": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "image": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "image",
+              "name"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "offers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "groupId": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "integer"
+              },
+              "itemId": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "groupId",
+              "id",
+              "itemId"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "tabs": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "groups",
+        "items",
+        "offers",
+        "tabs"
+      ],
+      "type": "object"
+    },
+    "economy/tv-shopping.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "entity": {
+            "additionalProperties": false,
+            "properties": {
+              "domain": {
+                "enum": [
+                  "items/appearance",
+                  "items/furniture"
+                ]
+              },
+              "id": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "domain",
+              "id"
+            ],
+            "type": "object"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "itemId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer"
+          },
+          "rank": {
+            "type": "integer"
+          },
+          "tag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "channel",
+          "itemId",
+          "price",
+          "rank",
+          "tag"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "economy/voyage-offers.json": {
+      "additionalProperties": false,
+      "properties": {
+        "offers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "currencyId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "groupId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "itemId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "price": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "quantity": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "row": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "groupId",
+              "row",
+              "itemId",
+              "quantity",
+              "price",
+              "currencyId"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "pools": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "currencyId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "groupId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "poolId": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "poolId",
+              "groupId",
+              "currencyId"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "source": {
+          "const": "client",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "pools",
+        "offers"
+      ],
+      "type": "object"
+    },
+    "economy/voyage.json": {
+      "additionalProperties": false,
+      "properties": {
+        "pools": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "currencyId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "currencyName": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "appearance",
+                  "furniture"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              },
+              "poolId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "setId": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "poolId",
+              "kind",
+              "setId",
+              "name",
+              "currencyId",
+              "currencyName"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "source": {
+          "const": "supplement",
+          "type": "string"
+        },
+        "sourceRevision": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source",
+        "sourceRevision",
+        "pools"
+      ],
+      "type": "object"
+    },
+    "economy/wardrobe.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "conditions": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "enum": [
+                    17,
+                    23
+                  ]
+                },
+                "parameter": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "type"
+              ],
+              "type": "object"
+            },
+            "minItems": 0,
+            "type": "array"
+          },
+          "currencyId": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "groupId": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "itemId": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "price": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conditions",
+          "currencyId",
+          "groupId",
+          "id",
+          "itemId",
+          "price"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/actions.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "en",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/appearance-sets.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "frames": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "memberIds": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en",
+          "id",
+          "memberIds",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/appearance.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "appearanceDetails": {
+            "additionalProperties": false,
+            "properties": {
+              "defaultColorTags": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "materialTags": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "styleTags": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "largeImage": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          },
+          "qualityRank": {
+            "type": "integer"
+          },
+          "setId": {
+            "type": "integer"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "tag2": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "en",
+          "id",
+          "name",
+          "qualityRank",
+          "tag"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/avatars.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "en",
+          "id",
+          "image",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/building-blueprints.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "en",
+          "id",
+          "image",
+          "name",
+          "obtain"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/currencies.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "en",
+          "id",
+          "image",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/design-card-icons.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "image"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/entertainment.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "description",
+          "en",
+          "id",
+          "image",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/furniture-sets.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "memberIds": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "neighborSources": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "npcId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "sourceText": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "npcId",
+                "sourceText"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "obtain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en",
+          "id",
+          "image",
+          "memberIds",
+          "name",
+          "obtain"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/furniture.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "cardId": {
+            "type": "integer"
+          },
+          "cardName": {
+            "type": "string"
+          },
+          "cardQuestSources": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "chapterId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "groupId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "taskId": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "taskId",
+                "groupId",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "cardSource": {
+            "type": "string"
+          },
+          "craftable": {
+            "type": "boolean"
+          },
+          "defaultColorTags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "depth": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "largeImage": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "materialTags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "materials": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "itemId": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "itemId",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "neighborSources": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "npcId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "sourceText": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "npcId",
+                "sourceText"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "obtain": {
+            "type": "string"
+          },
+          "productSource": {
+            "type": "string"
+          },
+          "qualityRank": {
+            "type": "integer"
+          },
+          "setId": {
+            "type": "integer"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "tag2": {
+            "type": "string"
+          },
+          "width": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "craftable",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/gift-boxes.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          },
+          "rewards": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "itemId": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "itemId",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "category",
+          "en",
+          "id",
+          "image",
+          "name",
+          "rewards"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/ground-designs.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          },
+          "planting": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "en",
+          "group",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/hair.json": {
+      "additionalProperties": false,
+      "properties": {
+        "colors": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "color": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              },
+              "name": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "color"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "exchangeFlowers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "name": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              },
+              "quality": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "quality"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "flowers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "name": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              },
+              "quality": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "quality"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "modes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "exchangeCost": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "exchangeId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "exchangeName": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              },
+              "material": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              },
+              "name": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "material",
+              "exchangeId",
+              "exchangeName",
+              "exchangeCost"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "source": {
+          "const": "supplement",
+          "type": "string"
+        },
+        "sourceRevision": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source",
+        "sourceRevision",
+        "colors",
+        "modes",
+        "flowers",
+        "exchangeFlowers"
+      ],
+      "type": "object"
+    },
+    "items/materials.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "en",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/planet-decorations.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "en",
+          "id",
+          "image",
+          "name",
+          "obtain"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "items/titles.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "en",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "plants/chains.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "flowerMaterialId": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "initialEffect": {
+            "pattern": "^ITEM_USE_EFFECT_[A-Z_0-9]+$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "image",
+          "name",
+          "stages"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "plants/crops.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "cycleEnum": {
+            "pattern": "^CROP_[A-Z_0-9]+$",
+            "type": "string"
+          },
+          "days": {
+            "type": "integer"
+          },
+          "en": {
+            "type": "string"
+          },
+          "harvestRounds": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "largeImage": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "maturityDays": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          },
+          "pestTiers": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "qualityTiers": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "tier": {
+                  "type": "integer"
+                },
+                "values": {
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "values"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "sprout": {
+            "type": "string"
+          },
+          "stageIds": {
+            "items": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "yieldTiers": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "tier": {
+                  "type": "integer"
+                },
+                "values": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "values"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "en",
+          "harvestRounds",
+          "id",
+          "image",
+          "largeImage",
+          "maturityDays",
+          "name",
+          "obtain",
+          "qualityTiers",
+          "sprout",
+          "yieldTiers"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "plants/cultivation.json": {
+      "additionalProperties": false,
+      "properties": {
+        "fertilizers": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "description": {
+                "type": "string"
+              },
+              "itemId": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "scoreValue": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "description",
+              "itemId",
+              "name",
+              "scoreValue"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "gradeConditions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "criterion": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "id": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "operand": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "operator": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "policy": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "scores": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "index": {
+                      "maximum": 12,
+                      "minimum": 5,
+                      "type": "integer"
+                    },
+                    "value": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "selfCondition": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "criterion",
+              "policy",
+              "operator",
+              "scores"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "watering": {
+          "additionalProperties": false,
+          "properties": {
+            "neighbors": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "visitors": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "neighbors",
+            "visitors"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "fertilizers",
+        "watering"
+      ],
+      "type": "object"
+    },
+    "plants/flowers.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "budId": {
+            "type": "integer"
+          },
+          "budName": {
+            "type": "string"
+          },
+          "harvestText": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "hybridTag": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "materialId": {
+            "type": "integer"
+          },
+          "materialName": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          },
+          "qualityRank": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "taskText": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "materialId",
+          "materialName",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "plants/gathering.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "largeImage": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obtain": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "en",
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "plants/variants.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "form": {
+            "type": "string"
+          },
+          "formCode": {
+            "type": "string"
+          },
+          "formEnum": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "fruitId": {
+            "type": "integer"
+          },
+          "fruitName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "image": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "mutation": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rank": {
+            "type": "string"
+          },
+          "rankCode": {
+            "type": "string"
+          },
+          "rankEnum": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "seedId": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "form",
+          "formCode",
+          "fruitId",
+          "fruitName",
+          "id",
+          "image",
+          "name",
+          "rank",
+          "rankCode",
+          "seedId"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "world/calendar.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "label": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "season": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "seasonEnum": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "start": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "end",
+          "id",
+          "label",
+          "season",
+          "seasonEnum",
+          "start"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "world/home-levels.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "costGroupId": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "costs": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "itemId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "quantity": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "itemId",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "minItems": 0,
+            "type": "array"
+          },
+          "id": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "indoor": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "level": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "outdoor": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "scoreThreshold": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "testLabel": {
+            "const": true
+          }
+        },
+        "required": [
+          "id",
+          "level",
+          "costs"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "world/homes.json": {
+      "additionalProperties": false,
+      "properties": {
+        "criteria": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "cap": {
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "name": {
+                "minLength": 1,
+                "pattern": "^[^/\\\\]+$",
+                "type": "string"
+              },
+              "perUnit": {
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "tiers": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "points": {
+                      "type": "integer"
+                    },
+                    "threshold": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "threshold",
+                    "points"
+                  ],
+                  "type": "object"
+                },
+                "minItems": 0,
+                "type": "array"
+              }
+            },
+            "required": [
+              "name",
+              "cap",
+              "perUnit",
+              "tiers"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "source": {
+          "const": "supplement",
+          "type": "string"
+        },
+        "sourceRevision": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source",
+        "sourceRevision",
+        "criteria"
+      ],
+      "type": "object"
+    },
+    "world/islands.json": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "abundanceChest": {
+            "additionalProperties": false,
+            "properties": {
+              "groupId": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "items": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "itemId": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "quantity": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "itemId",
+                    "quantity"
+                  ],
+                  "type": "object"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "linkSource": {
+                "const": "supplement"
+              }
+            },
+            "required": [
+              "groupId",
+              "items",
+              "linkSource"
+            ],
+            "type": "object"
+          },
+          "creatureIds": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "en": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "images": {
+            "items": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "islandType": {
+            "type": "string"
+          },
+          "levelWeights": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "level": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "weight": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "level",
+                "weight"
+              ],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "resources": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "field": {
+                  "enum": [
+                    26,
+                    27
+                  ]
+                },
+                "itemId": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "itemId"
+              ],
+              "type": "object"
+            },
+            "minItems": 0,
+            "type": "array"
+          },
+          "sceneId": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "theme": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "creatureIds",
+          "en",
+          "id",
+          "name",
+          "region",
+          "theme"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "world/luca-levels.json": {
+      "additionalProperties": false,
+      "properties": {
+        "levels": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "costs": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "itemId": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "quantity": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "itemId",
+                    "quantity"
+                  ],
+                  "type": "object"
+                },
+                "minItems": 0,
+                "type": "array"
+              },
+              "level": {
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "level",
+              "costs"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "source": {
+          "const": "client",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "levels"
+      ],
+      "type": "object"
+    },
+    "world/luca.json": {
+      "additionalProperties": false,
+      "properties": {
+        "galaxies": {
+          "items": {
+            "minLength": 1,
+            "pattern": "^[^/\\\\]+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "levels": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "level": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "unlocks": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "gains": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "minLength": 1,
+                            "pattern": "^[^/\\\\]+$",
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "minimum": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "quantity"
+                        ],
+                        "type": "object"
+                      },
+                      "minItems": 0,
+                      "type": "array"
+                    },
+                    "galaxy": {
+                      "minLength": 1,
+                      "pattern": "^[^/\\\\]+$",
+                      "type": "string"
+                    },
+                    "title": {
+                      "minLength": 1,
+                      "pattern": "^[^/\\\\]+$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "galaxy",
+                    "title",
+                    "gains"
+                  ],
+                  "type": "object"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "level",
+              "unlocks"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "source": {
+          "const": "supplement",
+          "type": "string"
+        },
+        "sourceRevision": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source",
+        "sourceRevision",
+        "galaxies",
+        "levels"
+      ],
+      "type": "object"
+    },
+    "world/regions.json": {
+      "additionalProperties": false,
+      "properties": {
+        "coordinates": {
+          "additionalProperties": false,
+          "properties": {
+            "origin": {
+              "type": "string"
+            },
+            "referenceHeight": {
+              "type": "integer"
+            },
+            "referenceWidth": {
+              "type": "integer"
+            },
+            "unit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "origin",
+            "referenceHeight",
+            "referenceWidth",
+            "unit"
+          ],
+          "type": "object"
+        },
+        "regions": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "background": {
+                "additionalProperties": false,
+                "properties": {
+                  "credit": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "height": {
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "image": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "width": {
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "credit",
+                  "height",
+                  "image",
+                  "width"
+                ],
+                "type": "object"
+              },
+              "encounters": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "islandId": {
+                      "type": "integer"
+                    },
+                    "neighborId": {
+                      "type": "integer"
+                    },
+                    "restriction": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "islandId",
+                    "neighborId"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "geometrySource": {
+                "const": "screenshot-approximation"
+              },
+              "id": {
+                "type": "string"
+              },
+              "islands": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "image": {
+                      "pattern": "^[0-9a-f]{64}$",
+                      "type": "string"
+                    },
+                    "islandId": {
+                      "type": "integer"
+                    },
+                    "unlockVisits": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "x": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "y": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "islandId",
+                    "unlockVisits",
+                    "x",
+                    "y"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "encounters",
+              "id",
+              "islands",
+              "name"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "coordinates",
+        "regions"
+      ],
+      "type": "object"
+    },
+    "world/travel.json": {
+      "additionalProperties": false,
+      "properties": {
+        "landingCost": {
+          "additionalProperties": false,
+          "properties": {
+            "itemId": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "quantity": {
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "itemId",
+            "quantity"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "landingCost"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "activities/achievements.json",
+    "activities/chapters.json",
+    "activities/events.json",
+    "activities/quests.json",
+    "activities/season.json",
+    "activities/souvenir-rewards.json",
+    "activities/souvenirs.json",
+    "assets/images.json",
+    "characters/letters.json",
+    "characters/neighbors.json",
+    "collection/entries.json",
+    "collection/official.json",
+    "collection/rewards.json",
+    "cooking/ingredients.json",
+    "cooking/prices.json",
+    "cooking/recipes.json",
+    "cooking/stamina.json",
+    "creatures/habitats.json",
+    "creatures/species.json",
+    "economy/bazaar.json",
+    "economy/crop-prices.json",
+    "economy/item-values.json",
+    "economy/market.json",
+    "economy/shop-details.json",
+    "economy/shops.json",
+    "economy/tv-shopping.json",
+    "economy/voyage-offers.json",
+    "economy/voyage.json",
+    "economy/wardrobe.json",
+    "items/actions.json",
+    "items/appearance-sets.json",
+    "items/appearance.json",
+    "items/avatars.json",
+    "items/building-blueprints.json",
+    "items/currencies.json",
+    "items/design-card-icons.json",
+    "items/entertainment.json",
+    "items/furniture-sets.json",
+    "items/furniture.json",
+    "items/gift-boxes.json",
+    "items/ground-designs.json",
+    "items/hair.json",
+    "items/materials.json",
+    "items/planet-decorations.json",
+    "items/titles.json",
+    "plants/chains.json",
+    "plants/crops.json",
+    "plants/cultivation.json",
+    "plants/flowers.json",
+    "plants/gathering.json",
+    "plants/variants.json",
+    "world/calendar.json",
+    "world/home-levels.json",
+    "world/homes.json",
+    "world/islands.json",
+    "world/luca-levels.json",
+    "world/luca.json",
+    "world/regions.json",
+    "world/travel.json"
+  ],
+  "title": "星布谷地领域资料，按逻辑文件路径映射到解析后的 JSON 内容",
+  "type": "object",
+  "version": "1.2.0"
+}
