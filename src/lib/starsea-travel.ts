@@ -6,6 +6,8 @@ export interface IslandResource {
   detail?: string;
   quantity?: number;
   referenceOnly?: boolean;
+  tier?: string;
+  specialty?: string;
   markKind?: 'creatures' | 'flowers' | 'crop-variants' | 'codex' | 'gathering' | 'design-cards';
   plantId?: number;
 }

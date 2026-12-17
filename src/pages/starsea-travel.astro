@@ -1,12 +1,14 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import GuideSwitcher from "@/components/GuideSwitcher.astro";
+import { mapSpecialties } from '@/lib/starsea-specialties';
 import IslandResourceTags from "@/components/IslandResourceTags.astro";
 import { islandResourceGroups, islandUnlockHint, islandUnlockLegend, starseaIslandHref, starseaListPath } from "@/lib/starsea-travel";
 import { asset, load } from "@/lib/wiki";
 
 const islands = new Map(load("world").islands.map((island) => [island.id, island]));
-const resources = new Map(load("starsea-travel").map((island) => [island.id, island]));
+import { staticIslandResources } from '@/lib/starsea-static';
+const resources = staticIslandResources();
 const neighbors = new Map(load("neighbors").map(({ npcId, name }) => [npcId, name]));
 const { maps: mapData, islandTypes = {} } = load("starsea-map");
 const maps = mapData.flatMap(({ id, name, background, islands: pins, encounters = [] }) => {
@@ -34,7 +36,29 @@ const firstIsland = maps[0]?.points[0]?.id;
         <GuideSwitcher name="travel-region" label="地图星域" options={maps.map(({ id, name }) => [id, name] as const)} />
         <a class="filter-quick-link travel-list-button" href={starseaListPath}>岛屿列表</a>
       </div>
+      {maps.map(({ id, points }) => (
+        <div class="travel-products" data-travel-encounters={id} hidden={id !== firstMap}>
+          <strong>星域资源</strong>
+          {mapSpecialties(points, key => resources.get(key)).map(group => (
+            <details open={group.key === 'specialties'}>
+              <summary>{group.label}</summary>
+              {group.items.map(item => <button type="button" class={item.tier && `island-q-${item.tier}`} data-islands={item.islandIds.join(',')} aria-pressed="false">{item.name}</button>)}
+            </details>
+          ))}
+        </div>
+      ))}
       <section class="travel-map" aria-label="星海地图">
+        {maps.map(({ id, name, encounters }) => encounters.length > 0 && (
+          <ul class="travel-encounters" aria-label={`${name}可初次偶遇的友邻`} data-travel-encounters={id} hidden={id !== firstMap}>
+            {encounters.map(({ neighbor, island, note }) => (
+              <li>
+                <strong>{neighbor}</strong>
+                <small>{island}</small>
+                {note && <small>{note}</small>}
+              </li>
+            ))}
+          </ul>
+        ))}
         {maps.map(({ id, name, background, points }) => (
           <div class="travel-map-region" role="group" aria-label={`${name}地图`} data-travel-map={id} hidden={id !== firstMap}>
             <img class="travel-map-background" src={asset(background.src)} alt="" loading={id === firstMap ? "eager" : "lazy"}
@@ -54,17 +78,6 @@ const firstIsland = maps[0]?.points[0]?.id;
 
       <div class="travel-details">
         <p class="sr-only" role="status" data-travel-status></p>
-        {maps.map(({ id, name, encounters }) => encounters.length > 0 && (
-          <ul class="travel-encounters" aria-label={`${name}可初次偶遇的友邻`} data-travel-encounters={id} hidden={id !== firstMap}>
-            {encounters.map(({ neighbor, island, note }) => (
-              <li>
-                <strong>{neighbor}</strong>
-                <small>{island}</small>
-                {note && <small>{note}</small>}
-              </li>
-            ))}
-          </ul>
-        ))}
         <section class="travel-island-card" aria-label="选中岛屿" tabindex="0">
           {maps.flatMap(({ id: region, name: regionName, points }) => points.map(({ id, name, themeRaw, unlockVisits }) => {
             const unlockHint = islandUnlockHint(unlockVisits);
@@ -114,14 +127,20 @@ const firstIsland = maps[0]?.points[0]?.id;
     const links = [...atlas.querySelectorAll<HTMLAnchorElement>("[data-travel-select]")];
     const encounters = [...atlas.querySelectorAll<HTMLElement>("[data-travel-encounters]")];
     const status = atlas.querySelector<HTMLElement>("[data-travel-status]")!;
-    const card = atlas.querySelector<HTMLElement>(".travel-island-card")!;
+    const products = [...atlas.querySelectorAll<HTMLButtonElement>('[data-islands]')];
+    function mark(product?: HTMLButtonElement) {
+      const ids = product?.dataset.islands?.split(',') ?? [];
+      for (const button of products) button.setAttribute('aria-pressed', String(button === product));
+      for (const link of links) link.classList.toggle('is-match', ids.includes(link.dataset.travelSelect!));
+    }
+    for (const button of products) button.addEventListener('click', () => mark(button.getAttribute('aria-pressed') === 'true' ? undefined : button));
 
     function showIsland(detail: HTMLElement) {
       const region = detail.dataset.travelDetail;
       for (const map of maps) map.hidden = map.dataset.travelMap !== region;
       for (const choice of regions) choice.checked = choice.value === region;
       for (const panel of encounters) panel.hidden = panel.dataset.travelEncounters !== region;
-      if (detail.hidden) card.scrollTop = 0;
+      if (atlas.querySelector('.travel-products[hidden] [aria-pressed="true"]')) mark();
       for (const panel of details) panel.hidden = panel !== detail;
       for (const link of links) {
         if (`island-${link.dataset.travelSelect}` === detail.id) link.setAttribute("aria-current", "true");
@@ -168,7 +187,7 @@ const firstIsland = maps[0]?.points[0]?.id;
 <style>
   .travel-atlas {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "toolbar toolbar" "map detail";
+    grid-template-areas: "toolbar toolbar" "products products" "map detail";
     gap: 12px 16px;
   }
   .travel-toolbar { grid-area: toolbar; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -201,9 +220,9 @@ const firstIsland = maps[0]?.points[0]?.id;
   .travel-pin:is(:hover, :focus-visible, [aria-current="true"]) img {
     filter: var(--pin-tint) drop-shadow(0 0 5px var(--pin-glow));
   }
-  .travel-details { grid-area: detail; display: flex; flex-direction: column; gap: 12px; min-width: 0; contain: size; }
+  .travel-details { grid-area: detail; display: flex; flex-direction: column; gap: 12px; min-width: 0; align-self: start; }
   .travel-island-card {
-    flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; padding: clamp(.85rem, 2vw, 1.3rem);
+    flex: 1 1 auto; min-height: 0; min-width: 0; padding: clamp(.85rem, 2vw, 1.3rem);
     border: 1px solid var(--line-soft); border-radius: 12px; background: var(--paper-card);
   }
   .travel-island-card article { scroll-margin-top: 1rem; }
@@ -215,6 +234,10 @@ const firstIsland = maps[0]?.points[0]?.id;
   .travel-resource-groups > div { padding: .58rem 0; border-top: 1px solid var(--line-soft); }
   .travel-resource-groups dt { margin-bottom: .3rem; font-size: .9rem; font-weight: 700; }
   .travel-resource-groups dd { margin: 0; }
+  .travel-products { grid-area: products; min-width: 0; }
+  .travel-encounters:not([hidden]) { margin-bottom: 10px; }
+  .travel-products button { white-space: nowrap; border: 0; padding: 5px; border-radius: 6px; background: var(--paper-soft); color: inherit; margin: 2px; }
+  .travel-products button[aria-pressed="true"], .travel-pin.is-match span { background: #ffe16a; color: #422d08; }
   .travel-encounters {
     display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     gap: 6px; margin: 0; padding: 0; list-style: none;
@@ -227,8 +250,8 @@ const firstIsland = maps[0]?.points[0]?.id;
   .travel-encounters small { color: var(--ink-muted); font-size: inherit; }
   [hidden] { display: none !important; }
   @media (max-width: 760px) {
-    .travel-atlas { grid-template-columns: minmax(0, 1fr); grid-template-areas: "toolbar" "map" "detail"; }
-    .travel-details { contain: none; }
+    .travel-atlas { grid-template-columns: minmax(0, 1fr); grid-template-areas: "toolbar" "products" "map" "detail"; }
+
     .travel-island-card { overflow: visible; }
     .travel-toolbar :global(.guide-switcher span) { padding-inline: .45rem; }
   }

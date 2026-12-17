@@ -1,3 +1,4 @@
+import { islandFacts } from '../src/lib/starsea-facts.ts';
 import { COOKING_STAR_LEVELS } from "../src/lib/journal-backup.ts";
 import { announcement } from "../src/lib/announcement.ts";
 import { creatureCodexFacts } from "../apps/uni/src/shared/creatures.ts";
@@ -460,6 +461,7 @@ export function buildVersionedModel(starseaMap) {
   const { furniture, appearance } = catalogData(neighbors);
   const supplemental = supplementalData();
   const starseaTravel = starseaData(starseaMap, creatures, gardening, supplemental['design-cards']);
+  starseaTravel.islands.forEach(islandFacts({ creatures, gardening, consignmentCatalog: { items: consignmentCatalog } }));
   const searchIndex = buildSearchIndex({
     supplemental, starseaTravel,
     creatures, cooking, neighbors, gardening, achievements, events, world, shop: shop.products, furniture, appearance, avatar,

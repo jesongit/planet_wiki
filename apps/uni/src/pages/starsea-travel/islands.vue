@@ -3,8 +3,7 @@ import { useCatalogBatch } from "../../shared/catalog-batch";
 import WikiButton from "../../components/WikiButton.vue";
 import { computed, shallowRef, ref } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
-import { islandResourceGroups, starseaMapPath, starseaListPath } from "../../../../../src/lib/starsea-travel";
-import IslandResourceTags from "../../components/IslandResourceTags.vue";
+import { islandResourceColors, islandResourceGroups, starseaMapPath, starseaListPath } from "../../../../../src/lib/starsea-travel";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import CatalogFilters from "../../components/CatalogFilters.vue";
@@ -13,7 +12,7 @@ import { facetMatches } from "../../shared/filters";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";
 import { islandSearch } from "../../shared/search";
-import { islandStarHint, type TravelData } from "../../shared/starsea";
+import type { TravelData } from "../../shared/starsea";
 
 const data = shallowRef<TravelData>();
 const keyword = ref("");
@@ -81,9 +80,10 @@ onShareTimeline(() => shareTimeline(shareOptions));
     </CatalogFilters>
     <text v-if="!data" class="wiki-muted">{{ error ? "旅行数据加载失败" : "正在读取旅行数据…" }}</text>
     <template v-else>
-      <view class="travel-legend">
+      <view class="travel-legend" role="group" aria-label="资源标签颜色说明">
         <text class="tag tag-xs travel-specialty">特产</text>
-        <text class="wiki-muted">{{ islandStarHint }}</text>
+        <text v-for="[group, label] in islandResourceGroups" :key="group" class="tag tag-xs"
+          :class="'tag-' + islandResourceColors[group]">{{ label }}</text>
       </view>
       <WikiButton class="filter-quick-link travel-seeds guide-mobile-extra" :aria-expanded="showSeeds" @click="showSeeds = !showSeeds">种子清单</WikiButton>
       <view v-if="showSeeds" class="detail-sheet wiki-stack">
@@ -121,7 +121,11 @@ onShareTimeline(() => shareTimeline(shareOptions));
               <view class="guide-cell travel-group" role="cell" v-for="[group, label] in islandResourceGroups" :key="group"
                 :class="{ 'is-empty': !island.resources?.[group]?.length, 'travel-species': group === 'creatures' }">
                 <span class="travel-label">{{ label }}</span>
-                <IslandResourceTags :group="group" :items="island.resources?.[group]" :theme="island.themeRaw" />
+                <view v-if="island.resources?.[group]?.length" class="travel-resources">
+                  <text v-for="(item, index) in island.resources[group]" :key="index" class="tag tag-xs" :title="item.detail"
+                    :class="item.specialty ? 'travel-specialty' : 'tag-' + islandResourceColors[group]">{{ item.name }}{{ item.quantity === undefined ? '' : ' ×' + item.quantity }}{{ item.referenceOnly ? '（参考图）' : '' }}</text>
+                </view>
+                <text v-else>—</text>
               </view>
             </view>
           </view>
@@ -134,6 +138,8 @@ onShareTimeline(() => shareTimeline(shareOptions));
 
 <style scoped>
 .travel-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; margin-bottom: 8px; }
+.travel-resources { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.travel-resources .tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .travel-note { margin: 8px 0 0; font-size: .83rem; }
 .travel-specialty.tag { background: #a63812; color: #fff8ef; font-weight: 800; }
 [data-theme="night"] .travel-specialty.tag { background: #ffad70; color: #451c0d; }
@@ -172,9 +178,6 @@ onShareTimeline(() => shareTimeline(shareOptions));
   .travel-table .guide-row .travel-group {
     display: grid; grid-column: 1 / -1; grid-template-columns: 5.5em minmax(0, 1fr);
     gap: 6px; padding-top: 7px; border-top: 1px solid var(--line-soft);
-  }
-  @media (max-width: 390px) {
-    .travel-table .guide-row .travel-group.travel-species { grid-template-columns: minmax(0, 1fr); }
   }
   .travel-table .guide-row .travel-group.is-empty { display: none; }
   .travel-label { position: static; width: auto; height: auto; clip-path: none; font-weight: 700; color: var(--ink-2); }

@@ -8044,3 +8044,17 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 星海资源按图鉴品质着色，保留选中和已收集的反馈。 */
+.island-q-white { --island-edge: #ada89e; --island-wash: #ffffff75; }
+.island-q-green { --island-edge: #53a970; --island-wash: #68cf8033; }
+.island-q-blue { --island-edge: #5599e6; --island-wash: #60aaff38; }
+.island-q-purple { --island-edge: #b276db; --island-wash: #bd81ee38; }
+.island-q-gold { --island-edge: #e39a12; --island-wash: #ffbd303d; }
+.island-q-prismatic { --island-edge: #cf71ad; --island-wash: #ff96cf33; }
+.island-q-white, .island-q-green, .island-q-blue, .island-q-purple, .island-q-gold, .island-q-prismatic {
+  box-shadow: inset 3px 0 var(--island-edge);
+  background-image: linear-gradient(var(--island-wash), var(--island-wash)) !important;
+}
+[data-theme="night"] .island-q-white { --island-wash: #ffffff14; }
+.specialty-item.marked, .travel-products button[aria-pressed="true"], .travel-pill.reward-selected { background-image: none !important; }

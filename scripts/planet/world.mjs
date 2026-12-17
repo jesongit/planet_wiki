@@ -1,3 +1,4 @@
+import { islandFacts } from '../../src/lib/starsea-facts.ts';
 // Local projections only. The source lists own membership, including explicit empty lists.
 const index = (rows = [], key = 'id') => new Map(rows.map(row => [row[key], row]));
 function groups(rows, key) {
@@ -371,6 +372,7 @@ export function world(ctx, model) {
   const { data, base, image } = ctx;
   const catalog = itemCatalog(ctx, model);
   const { islands, fieldIslets, starseaTravel } = travel(ctx, model, catalog);
+  starseaTravel.islands.forEach(islandFacts(model));
   const fieldSouvenirs = souvenirs(ctx, catalog);
   const previous = index(base.achievements);
   const achievements = data['activities/achievements.json'].map(({ description, tiers, ...row }) => {

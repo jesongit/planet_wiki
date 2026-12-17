@@ -441,7 +441,10 @@ async function loadGroup<T>(group: string, select: (m: Manifest) => string, opti
     } else if (!source.files.fieldSeason && latest) source = latest;
   }
   // 无专题的旧站没有星屿手账映射。地图、列表和星屿详情整份复用内置旅行表。
-  if (starter && group === 'starseaTravel' && !versions.has(group) && !source.files.fieldSeason && !latest?.files.fieldSeason
+  // 同版旧清单的旅行表缺少特产和品质。仅替换已核实的旧表，后续发布继续使用线上数据。
+  if (starter && group === 'starseaTravel' && !versions.has(group)
+    && ((!source.files.fieldSeason && !latest?.files.fieldSeason)
+      || (source.hash === 'c14664573b' && source.dataVersion === starter.manifest.dataVersion && !source.releaseBase))
     && starter.compressed[select(starter.manifest)]) source = starter.manifest;
   // 微信仅对旧清单缺少的独立图鉴回退，不把包内数据挂到旧哈希下。
   // H5 刷新被旧 worker 缓存的清单，网络失败允许在页面中重试。

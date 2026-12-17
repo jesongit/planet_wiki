@@ -6,7 +6,8 @@ import { buildFilterRows } from "@/lib/filter-options";
 import { islandResourceColors, islandResourceGroups, starseaMapPath } from "@/lib/starsea-travel";
 import { load } from "@/lib/wiki";
 
-const resources = new Map(load("starsea-travel").map((island) => [island.id, island]));
+import { staticIslandResources } from '@/lib/starsea-static';
+const resources = staticIslandResources();
 const { maps, islandTypes = {} } = load("starsea-map");
 const mappedIslands = new Set<number>();
 const zonesByIsland = new Map<number, string>();
@@ -66,7 +67,7 @@ const rows = buildFilterRows("starsea-travel", entries.map(({ zone, region, isla
             {islandResourceGroups.map(([group, label]) => (
               <td>
                 {group === "abundanceChest" && resource?.[group]?.length && <span class="sr-only">{label}</span>}
-                <IslandResourceTags {group} items={resource?.[group]} theme={themeRaw} />
+                <IslandResourceTags compact {group} items={resource?.[group]} theme={themeRaw} />
               </td>
             ))}
           </tr>

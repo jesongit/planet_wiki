@@ -8,8 +8,7 @@ import IslandCreatureStars from './IslandCreatureStars.vue';
 
 const props = defineProps<{ group: keyof typeof islandResourceColors; items?: IslandResource[]; theme?: string }>();
 const rows = computed(() => {
-  const theme = props.group === 'plants' ? props.theme?.replace(/^覆雪\./, '') : undefined;
-  return props.items?.map(item => ({ item, ...islandItemState(item), specialty: !!theme && item.name.includes(theme) }));
+  return props.items?.map(item => ({ item, ...islandItemState(item), specialty: !!item.specialty }));
 });
 </script>
 
@@ -17,7 +16,7 @@ const rows = computed(() => {
   <view v-if="rows?.length" class="mat-list travel-resources" :class="{ 'travel-animals': group === 'creatures' }">
     <template v-for="({ item, mark, checked, specialty }, index) in rows" :key="index">
       <IslandCreatureStars v-if="mark?.kind === 'creatures'" :item="item" />
-      <view v-else class="mat-pill mat-pill-sm travel-pill" :class="{ 'reward-selected': checked }" :title="item.detail">
+      <view v-else class="mat-pill mat-pill-sm travel-pill" :class="[item.tier ? 'island-q-' + item.tier : '', { 'reward-selected': checked }]" :title="item.detail">
         <button v-if="mark" type="button" class="reward-choice" :aria-pressed="checked"
           :aria-label="(checked ? '取消标记' : '标记') + item.name" @click.stop="toggleIslandMark(item)">
           <text class="reward-check" aria-hidden="true">{{ checked ? '✓' : '' }}</text>
