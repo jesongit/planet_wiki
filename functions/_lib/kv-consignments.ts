@@ -1,4 +1,4 @@
-import type { KVNamespace } from "@cloudflare/workers-types";
+import { D1Market, type MarketStore } from './market-d1.ts';
 import type { ConsignmentInput } from "../../src/lib/consignment.ts";
 import { consignmentPeriodChanged, isConsignmentId, type ConsignmentGroupKey, type ConsignmentQuoteCursor, type ConsignmentListing as Listing } from "./consignments.ts";
 import type { requireConsignmentOwner } from "./consignment-request.ts";
@@ -22,15 +22,17 @@ function checkPeriod(period: PeriodInfo) {
 }
 
 // 一批发布只写一个键。编辑追加新版本，下架使用独立标记，避免同秒改写同键或修改同批其他报价。
-async function append(kv: KVNamespace, period: PeriodInfo, batch: string, change: Change) {
+async function append(kv: MarketStore, period: PeriodInfo, batch: string, change: Change) {
   const text = JSON.stringify(change);
   const metadata = new TextEncoder().encode(text).byteLength <= 960 ? change : undefined;
   checkPeriod(period);
-  await kv.put(`${playerPrefix(period.period)}${batch}:${randomId()}`, text, { expiration: expiration(period), metadata });
+  const id = `${batch}:${randomId()}`;
+  if (kv instanceof D1Market) await kv.append(playerPrefix(period.period), id, text, expiration(period) * 1000);
+  else await kv.put(playerPrefix(period.period) + id, text, { expiration: expiration(period), metadata });
   checkPeriod(period);
 }
 
-async function players(kv: KVNamespace, period: string, id?: string) {
+async function players(kv: MarketStore, period: string, id?: string) {
   const prefix = playerPrefix(period) + (id ? `${id.slice(0, 15)}:` : "");
   const rows = new Map<string, Stored>();
   const withdrawn = new Set<string>();
@@ -42,6 +44,11 @@ async function players(kv: KVNamespace, period: string, id?: string) {
       const old = rows.get(listing.id);
       if (!old || listing.updatedAt > old.listing.updatedAt) rows.set(listing.id, row);
     }
+  }
+  if (kv instanceof D1Market) {
+    for (const change of (await kv.events<Change>(playerPrefix(period))).values()) apply(change);
+    for (const key of withdrawn) rows.delete(key);
+    return rows;
   }
   let cursor: string | undefined;
   do {
@@ -64,7 +71,7 @@ async function players(kv: KVNamespace, period: string, id?: string) {
   return rows;
 }
 
-export async function publishKVConsignments(kv: KVNamespace, period: PeriodInfo, profile: Publisher, entries: ConsignmentInput[], now: number) {
+export async function publishKVConsignments(kv: MarketStore, period: PeriodInfo, profile: Publisher, entries: ConsignmentInput[], now: number) {
   const batch = randomId().slice(0, 15);
   const listings = entries.map((entry, index) => ({
     id: batch + index.toString(36), period: period.period, profile, entry, createdAt: now, updatedAt: now, editToken: randomId(24),
@@ -74,7 +81,7 @@ export async function publishKVConsignments(kv: KVNamespace, period: PeriodInfo,
   return listings;
 }
 
-async function owned(kv: KVNamespace, period: PeriodInfo, owner: Owner) {
+async function owned(kv: MarketStore, period: PeriodInfo, owner: Owner) {
   const row = (await players(kv, period.period, owner.id)).get(owner.id);
   checkPeriod(period);
   if (!row || identityKey(row.listing.profile) !== identityKey(owner.profile) || row.hash !== await sha256Hex(owner.editToken)) {
@@ -83,20 +90,21 @@ async function owned(kv: KVNamespace, period: PeriodInfo, owner: Owner) {
   return row;
 }
 
-export async function editKVConsignment(kv: KVNamespace, period: PeriodInfo, owner: Owner, entry: ConsignmentInput, now: number) {
+export async function editKVConsignment(kv: MarketStore, period: PeriodInfo, owner: Owner, entry: ConsignmentInput, now: number) {
   const row = await owned(kv, period, owner);
   const listing = { ...row.listing, profile: owner.profile, entry, updatedAt: Math.max(row.listing.updatedAt + 1, now) };
   await append(kv, period, owner.id.slice(0, 15), { rows: [{ listing, hash: row.hash }] });
   return listing;
 }
 
-export async function withdrawKVConsignment(kv: KVNamespace, period: PeriodInfo, owner: Owner) {
+export async function withdrawKVConsignment(kv: MarketStore, period: PeriodInfo, owner: Owner) {
   await owned(kv, period, owner);
   await append(kv, period, owner.id.slice(0, 15), { withdrawn: owner.id });
 }
 
-async function soldOut(kv: KVNamespace, period: string) {
+async function soldOut(kv: MarketStore, period: string) {
   const prefix = soldPrefix(period);
+  if (kv instanceof D1Market) return new Set((await kv.events(prefix)).keys());
   const ids = new Set<string>();
   let cursor: string | undefined;
   do {
@@ -110,15 +118,16 @@ async function soldOut(kv: KVNamespace, period: string) {
   return ids;
 }
 
-export async function markKVSoldOut(kv: KVNamespace, period: PeriodInfo, id: string) {
+export async function markKVSoldOut(kv: MarketStore, period: PeriodInfo, id: string) {
   const key = soldPrefix(period.period) + id;
   try {
-    if (await kv.get(key) === null) {
+    if (kv instanceof D1Market ? !(await soldOut(kv, period.period)).has(id) : await kv.get(key) === null) {
       const exists = (await players(kv, period.period, id)).has(id) ||
         (await readSnapshot<Listings>(kv, "consignments", period.period))?.some(row => row.period === period.period && row.id === id);
       if (exists) {
         checkPeriod(period);
-        await kv.put(key, "1", { expiration: expiration(period) }).catch(async error => {
+        if (kv instanceof D1Market) await kv.append(soldPrefix(period.period), id, '1', expiration(period) * 1000);
+        else await kv.put(key, "1", { expiration: expiration(period) }).catch(async error => {
           if (await kv.get(key) !== "1") throw error;
         });
       }
@@ -134,7 +143,7 @@ function latest(a: Pick<Listing, "updatedAt" | "id">, b: Pick<Listing, "updatedA
   return b.updatedAt - a.updatedAt || (a.id > b.id ? -1 : a.id < b.id ? 1 : 0);
 }
 
-async function publicListings(kv: KVNamespace, period: string) {
+async function publicListings(kv: MarketStore, period: string) {
   const [snapshot, local, hidden] = await Promise.all([
     readSnapshot<Listings>(kv, "consignments", period), players(kv, period), soldOut(kv, period),
   ]);
@@ -146,7 +155,7 @@ async function publicListings(kv: KVNamespace, period: string) {
   return Array.from(byId.values()).sort(latest);
 }
 
-export async function kvConsignmentView(kv: KVNamespace, period: string, ctx?: MarketContext) {
+export async function kvConsignmentView(kv: MarketStore, period: string, ctx?: MarketContext) {
   const listings = await marketView(ctx, 'consignments', period, () => publicListings(kv, period));
   const buckets = new Map<string, Listings>();
   for (const listing of listings) {

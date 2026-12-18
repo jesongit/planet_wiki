@@ -1,4 +1,5 @@
-import type { KVNamespace } from "@cloudflare/workers-types";
+import type { D1Database, KVNamespace } from "@cloudflare/workers-types";
+import { D1Market } from '../../_lib/market-d1.ts';
 import type { MarketContext } from "../../_lib/types.ts";
 import {
   BackupError, CODE_PATTERN, MAX_DIRECT_LINK, MAX_TOKEN_LENGTH, REF_PATTERN, SHARE_CODE_LENGTH, SHORT_ORIGIN,
@@ -9,6 +10,7 @@ import { limitWrite } from "../../_lib/market-kv.ts";
 import { verifyMpSession, type MpSessionEnv } from "../../_lib/mp-session.ts";
 
 interface Env extends MpSessionEnv {
+  DB?: D1Database;
   KV?: KVNamespace;
   SLINK_ADMIN_TOKEN?: string;
   SLINK?: { fetch(url: string, options: RequestInit): Promise<Response> };
@@ -33,7 +35,7 @@ export const onRequestPost = ({ request, env }: ShareContext): Promise<Response>
   }
   if (session || !isMarketDev(env)) {
     if (!env.KV) throw new HttpError(503, "NOT_CONFIGURED", "分享码服务尚未配置存储");
-    await limitWrite(env.KV, 'journal-share', session?.subject ?? `ip:${clientIp(request)}`);
+    await limitWrite(env.DB ? new D1Market(env.DB) : env.KV, 'journal-share', session?.subject ?? `ip:${clientIp(request)}`);
   }
 
   let token: string;

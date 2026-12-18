@@ -6,6 +6,8 @@ const files = [
   'scripts/stage4-journal-market.test.mjs',
   'scripts/kv-ranked.test.mjs',
   'scripts/kv-consignments.test.mjs',
+  'scripts/market-d1.test.mjs',
+  'scripts/market-sync.test.mjs',
 ];
 const tests = run({ files, isolation: 'none' });
 process.exitCode = 1;

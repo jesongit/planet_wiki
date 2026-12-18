@@ -1,4 +1,4 @@
-import type { KVNamespace } from "@cloudflare/workers-types";
+import { D1Market, type MarketStore } from './market-d1.ts';
 import { nameSearchQuery } from "../../src/scripts/search-query.ts";
 import { PERSONAL_SHOP_SHELF, type CatalogIndex } from "./catalog.ts";
 import { randomId } from "./crypto.ts";
@@ -24,7 +24,7 @@ export async function prepareKvRankedWrite(ctx: MarketContext) {
 }
 
 // 每次玩家发布只记录本次变动的条目。按身份和条目时间合并，避免旧快照回写其他商品。
-async function loadRanked(kv: KVNamespace, channel: MarketChannel, period: string, catalog: CatalogIndex) {
+async function loadRanked(kv: MarketStore, channel: MarketChannel, period: string, catalog: CatalogIndex) {
   const [snapshot, players] = await Promise.all([
     readSnapshot<Snapshot>(kv, channel, period),
     readPlayerValues<PlayerChange>(kv, playerPrefix(channel, period)),
@@ -149,7 +149,7 @@ export async function readKvRanked(ctx: MarketContext, channel: MarketChannel) {
   }
 }
 
-export async function writeKvRanked(kv: KVNamespace, catalog: CatalogIndex, channel: MarketChannel,
+export async function writeKvRanked(kv: MarketStore, catalog: CatalogIndex, channel: MarketChannel,
   current: PeriodInfo, submission: MarketSubmission, mode: "interactive" | "confirmed") {
   const { period } = current;
   const resetAt = Date.parse(current.resetAt);
@@ -178,9 +178,10 @@ export async function writeKvRanked(kv: KVNamespace, catalog: CatalogIndex, chan
     ensureOpen();
     const change: PlayerChange = { ...toPost(channel, period, owner, changes), changeId: randomId() };
     const text = JSON.stringify(change);
-    const metadata = new TextEncoder().encode(text).byteLength <= 960 ? change : undefined;
-    await kv.put(playerPrefix(channel, period) + change.changeId, text,
-      { expiration: Math.ceil(resetAt / 1000) + 120, metadata });
+    const bucket = playerPrefix(channel, period);
+    if (kv instanceof D1Market) await kv.append(bucket, change.changeId, text, resetAt + 120000);
+    else await kv.put(bucket + change.changeId, text, { expiration: Math.ceil(resetAt / 1000) + 120,
+      metadata: new TextEncoder().encode(text).byteLength <= 960 ? change : undefined });
   }
   return { post: toPost(channel, period, owner, retained) };
 }
