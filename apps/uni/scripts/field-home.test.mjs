@@ -58,7 +58,7 @@ test('进度看板的换季缺口直达生物图鉴双筛选，保留搜索和�
   const home = readFileSync(new URL('../src/pages/index/index.vue', import.meta.url), 'utf8');
   const astro = readFileSync(new URL('../../../src/pages/index.astro', import.meta.url), 'utf8');
   for (const page of [home, astro]) {
-    assert.match(page, /home-directory-title[\s\S]*?快捷菜单[\s\S]*?homeNavigation/);
+    assert.match(page, /home-directory-title[\s\S]*?其他[\s\S]*?homeNavigation/);
     assert.doesNotMatch(page, /更多导航|home-guide-links?|const guides =/);
     assert.match(page, /progress-storybook-board[\s\S]*?class="home-leaving"[\s\S]*?progress-grid-compact/);
   }
@@ -70,7 +70,7 @@ test('进度看板的换季缺口直达生物图鉴双筛选，保留搜索和�
   assert.match(home, /<WikiButton\b[^>]*aria-label="导出手账进度"[^>]*@click="exportJournal"/);
 });
 
-test('露卡树及记录员登记奖励仅在快捷菜单展示一次，成就页不重复', () => {
+test('露卡树及记录员登记奖励仅在「其他」展示一次，成就页不重复', () => {
   const links = homeNavigation.flatMap(group => group.links);
   const growth = links.filter(([, href]) => /^\/guides\/(season|uses|luca|recorder)\/$/.test(href));
   assert.deepEqual(growth, [['露卡树成长', '/guides/luca/'], ['记录员登记奖励', '/guides/recorder/']]);

@@ -90,33 +90,35 @@ export function initPersonalMarket<T extends Item & { name: string; price?: numb
   const { dialog, button, storageKey, currentPeriod, renderItems } = options;
   const share = dialog.querySelector<HTMLButtonElement>("[data-personal-share]")!;
   let pending: SavedPeriod<T> | undefined;
+  let confirmedPeriod = "";
   const ownerKey = (owner: Owner<T>) => accountKey(owner.profile);
   const picker = initMarketAccountPicker(dialog, render);
 
-  function read(period: string): SavedPeriod<T> {
-    if (pending && pending.period !== period) pending = undefined;
+  function readStored(): SavedPeriod<T> | undefined {
     try {
-      const raw = localStorage.getItem(storageKey);
-      const stored: SavedPeriod<T> | null = JSON.parse(raw ?? "null");
-      if (stored?.period === period && Array.isArray(stored.shops)) {
-        if (!pending) return stored;
-        const updates = new Map(pending.shops.map((owner) => [ownerKey(owner), owner]));
-        for (const owner of stored.shops) {
-          const key = ownerKey(owner);
-          const update = updates.get(key);
-          updates.set(key, update ? { ...update, items: collectItems([...owner.items, ...update.items]) } : owner);
-        }
-        return { period, shops: [...updates.values()] };
-      }
-      if (raw !== null && (!stored?.period || stored.period < period)) localStorage.removeItem(storageKey);
+      const stored = JSON.parse(localStorage.getItem(storageKey) ?? "null") as SavedPeriod<T> | null;
+      if (typeof stored?.period === "string" && Array.isArray(stored.shops)) return stored;
     } catch {
       // 无法读取时，继续用当前页面记录。
     }
-    return pending ?? { period, shops: [] };
+  }
+
+  function read(period: string, stored: SavedPeriod<T> | undefined): SavedPeriod<T> {
+    const updates = pending?.period === period ? pending : undefined;
+    if (stored?.period !== period) return updates ?? { period, shops: [] };
+    if (!updates) return stored;
+    const owners = new Map(updates.shops.map((owner) => [ownerKey(owner), owner]));
+    for (const owner of stored.shops) {
+      const key = ownerKey(owner);
+      const update = owners.get(key);
+      owners.set(key, update ? { ...update, items: collectItems([...owner.items, ...update.items]) } : owner);
+    }
+    return { period, shops: [...owners.values()] };
   }
 
   function current() {
-    const state = read(currentPeriod());
+    const estimated = currentPeriod();
+    const state = read(estimated < confirmedPeriod ? confirmedPeriod : estimated, readStored());
     const selection = picker.get(state.shops.map((owner) => owner.profile));
     const items = collectItems(state.shops.filter((owner) => sameMarketOwner(owner.profile, selection.profile)).flatMap((owner) => owner.items));
     return { state, ...selection, items };
@@ -129,7 +131,8 @@ export function initPersonalMarket<T extends Item & { name: string; price?: numb
   }
 
   function removeItem(itemId: number) {
-    const { state, profile } = current();
+    const { state, profile, items } = current();
+    if (!items.some((item) => item.itemId === itemId)) return;
     const shops = state.shops.map((owner) => sameMarketOwner(owner.profile, profile)
       ? { ...owner, items: owner.items.filter((item) => item.itemId !== itemId) }
       : owner);
@@ -146,7 +149,19 @@ export function initPersonalMarket<T extends Item & { name: string; price?: numb
 
   function syncPeriod() {
     if (dialog.open) render();
-    else read(currentPeriod());
+  }
+
+  function confirmPeriod(period: string) {
+    if (!period || period < confirmedPeriod) return;
+    confirmedPeriod = period;
+    if (pending && pending.period < period) pending = undefined;
+    const stored = readStored();
+    try {
+      if (stored && stored.period < period) localStorage.removeItem(storageKey);
+    } catch {
+      // 无法清理时，过期记录仍会隐藏。
+    }
+    syncPeriod();
   }
 
   initDialog({ dialog, openButton: button, onOpen: render, onClosed: picker.close });
@@ -160,15 +175,17 @@ export function initPersonalMarket<T extends Item & { name: string; price?: numb
   window.addEventListener("pageshow", syncPeriod);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) syncPeriod(); });
   window.addEventListener("storage", () => { if (dialog.open) render(); });
-  syncPeriod();
-
   return {
     syncPeriod,
+    confirmPeriod,
     record(post: { period: string; profile: Publisher }, items: T[]) {
-      const period = currentPeriod();
-      if (post.period !== period) return;
+      const { period } = post;
+      const stored = readStored();
+      if (!period || period < confirmedPeriod || (stored && stored.period > period)) return;
+      // 发布响应也带有服务端时段，跨期时可直接保存。
+      confirmedPeriod = period;
       const { uid, starCode, nick } = post.profile;
-      const state = read(period);
+      const state = read(period, stored);
       const key = identityKey(post.profile);
       const previous = state.shops.find((owner) => ownerKey(owner) === key);
       const next = { profile: { uid, starCode, nick }, items: collectItems([...(previous?.items ?? []), ...items]) };

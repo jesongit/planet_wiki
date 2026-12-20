@@ -8,7 +8,7 @@ import { isNavGroupActive, isNavLinkCurrent, mobileNavigation, navigation } from
 import { resolveLegacyPath, toLegacyUrl } from '../src/shared/routes.ts';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const cooking = read('../src/pages/cooking/index.vue');
+const cooking = read('../src/pages/cooking/index.vue') + read('../src/components/RecipeCard.vue');
 const dimensions = ['stamina', 'effects', 'appliance', 'tier', 'dishTags', 'dishTagsMeatVeg', 'quality', 'taste'];
 
 test('档位和菜式作为菜名旁的主标签，其余六类副标签按字段配色', () => {

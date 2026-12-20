@@ -89,12 +89,12 @@ export function extractXianyuUrl(text: string): string | null {
   return null;
 }
 
-export function validateConsignment(input: unknown): ConsignmentValidation {
+export function validateConsignment(input: unknown, lookup = getConsignmentItem): ConsignmentValidation {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return { ok: false, error: "寄售商品格式无效。" };
   }
   const raw = input as Record<string, unknown>;
-  const item = isInteger(raw.itemId) ? getConsignmentItem(raw.itemId) : undefined;
+  const item = isInteger(raw.itemId) ? lookup(raw.itemId) : undefined;
   if (!item || !canPublishConsignment(item)) return { ok: false, field: "itemId", error: "请选择可寄售的商品。" };
 
   const stars = raw.stars ?? null;

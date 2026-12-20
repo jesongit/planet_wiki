@@ -3,9 +3,7 @@
  *
  * 错误统一返回 `{ error: { code, message, field? } }`，message 为可直接展示给玩家的简体中文。
  */
-import type { D1Database } from "@cloudflare/workers-types";
 import type { MarketEnv, ValidationError } from "./types.ts";
-import { sha256Hex } from "./crypto.ts";
 
 /** 带状态码的业务错误；在处理函数里 throw，由 handle() 统一转成响应 */
 export class HttpError extends Error {
@@ -79,13 +77,6 @@ export function failureKind(error: unknown) {
   if (!(error instanceof Error)) return "unknown";
   const text = error.message + (error.cause instanceof Error ? ` ${error.cause.message}` : "");
   if (/different request|another request|I\/O on behalf/i.test(text)) return "request_context";
-  if (/D1_|SQLITE_|database/i.test(text)) {
-    if (/overload|SQLITE_BUSY|database is locked/i.test(text)) return "d1_overloaded";
-    if (/timeout|timed out/i.test(text)) return "d1_timeout";
-    if (/no such (column|table)/i.test(text)) return "d1_schema";
-    if (/quota|limit exceeded/i.test(text)) return "d1_limit";
-    return "d1_other";
-  }
   if (/^KV /i.test(text)) return "kv";
   if (error instanceof TypeError) return "type";
   if (error instanceof SyntaxError) return "syntax";
@@ -149,31 +140,9 @@ export interface RateLimitResult {
   retryAfterSec: number;
 }
 
-/**
- * 基于 `rate_limits` 表的固定窗口计数。
- * key = `${sha256(ip)}:${bucket}`，不落明文 IP；行在桶过期后由 cleanup 顺带删除。
- */
-export async function checkRateLimit(db: D1Database, ip: string, now = Date.now(), env?: RateLimitEnv): Promise<RateLimitResult> {
-  if (env && isMarketDev(env)) return { allowed: true, count: 0, retryAfterSec: 0 };
-  const bucket = Math.floor(now / RATE_LIMIT_WINDOW_MS);
-  const expiresAt = (bucket + 1) * RATE_LIMIT_WINDOW_MS;
-  const key = `${await sha256Hex(`ip:${ip}`)}:${bucket}`;
-  const row = await db.prepare(`INSERT INTO rate_limits(key, count, expires_at) VALUES(?, 1, ?)
-    ON CONFLICT(key) DO UPDATE SET count = count + 1 RETURNING count`)
-    .bind(key, expiresAt).first<{ count: number }>();
-  if (!row) throw new Error("D1 rate limit counter unavailable");
-  const { count } = row;
-  return { allowed: count <= RATE_LIMIT_MAX, count, retryAfterSec: Math.max(1, Math.ceil((expiresAt - now) / 1000)) };
-}
-
 /** 限流不通过时抛 429 */
 export function assertRateLimit(r: RateLimitResult): void {
   if (!r.allowed) {
     throw new HttpError(429, "RATE_LIMITED", `操作太频繁了，请 ${Math.ceil(r.retryAfterSec / 60)} 分钟后再试`);
   }
-}
-
-/** 删除已过期的限流行（写接口成功后顺手调用，失败不影响响应） */
-export async function cleanupRateLimits(db: D1Database, now: number = Date.now()): Promise<void> {
-  await db.prepare(`DELETE FROM rate_limits WHERE expires_at < ?`).bind(now).run();
 }

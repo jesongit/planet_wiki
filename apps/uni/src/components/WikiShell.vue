@@ -7,6 +7,7 @@ import { loadManifest, loadVersionedData } from "../shared/data";
 import type { CollectionMetric, HomeData } from "../shared/home";
 import { state } from "../shared/journal";
 import { theme, toggleTheme } from "../shared/theme";
+import { provideCardPreview } from '../shared/card-preview';
 import CodexHub from "./CodexHub.vue";
 import JournalPanel from "./JournalPanel.vue";
 import SearchBar from "./SearchBar.vue";
@@ -21,6 +22,7 @@ import AnnouncementPanel from "./AnnouncementPanel.vue";
 type JournalSection = "progress" | "materials" | "backup";
 const props = defineProps<{ active?: string; journalImport?: string; codex?: boolean }>();
 const emit = defineEmits<{ importFinished: [] }>();
+const previewHref = provideCardPreview();
 const journal = ref<JournalSection>();
 const journalImportInput = ref<string>();
 const mobileNav = ref(false);
@@ -258,6 +260,7 @@ onMounted(() => watch(theme, value => {
       <slot />
     </main>
 
+    <WikiDialog v-if="previewHref" panel="catalog-preview" title="图鉴卡片" :preview-href="previewHref" @close="previewHref = ''" />
     <SearchBar v-if="searchOpen" @close="closeSearch" />
     <JournalPanel v-if="journal" :key="journal" :section="journal" :metrics="metrics" :initial-import="journalImportInput"
       @close="closeJournal" @finish-import="finishImport" />

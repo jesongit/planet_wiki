@@ -24,7 +24,7 @@ export const stage3Routes: Route[] = [
   ...["creatures", "shop"].map(kind => ({ web: `/${kind}/page/:page/`, uni: `/pages/${kind}/index`, param: "page" as const })),
   ...["creatures", "neighbors"].flatMap(kind => [
     { web: `/${kind}/`, uni: `/pages/${kind}/index` },
-    { web: `/${kind}/:id/`, uni: `/pages/${kind}/detail`, param: "id" as const },
+    { web: `/${kind}/:id/`, uni: `/pages/${kind}/index`, param: "id" as const, incomingOnly: true as const },
   ]),
   ...["furniture", "appearance"].flatMap(kind => [
     { web: `/${kind}/page/:page/`, uni: `/pages/${kind}/index`, param: "page" as const },
@@ -66,10 +66,9 @@ const routeTable = stage3Routes;
 const paramPattern = { id: "[0-9]+", page: "[0-9]+|all" };
 
 export const creatureIndexPage = "/pages/creatures/index";
-export const creatureDetailPage = "/pages/creatures/detail";
 export const creatureIndexUrl = "/creatures/";
-export const creatureDetailUrl = (id: string | number) => `/creatures/${id}/`;
-export const creaturePage = (id: string | number) => `${creatureDetailPage}?id=${id}`;
+export const creatureDetailUrl = (id: string | number) => `/creatures/?id=${id}`;
+export const creaturePage = (id: string | number) => `${creatureIndexPage}?id=${id}`;
 
 export function splitHref(href: string) {
   const hashAt = href.indexOf("#");
@@ -163,6 +162,8 @@ export function navigateToLegacy(href: string, menu = false) {
 }
 
 export function navigateToUni(uniPath: string, menu = false) {
+  // 兼容已缓存的旧版搜索索引。
+  uniPath = uniPath.replace(/^\/pages\/(creatures|neighbors)\/detail\?/, '/pages/$1/index?');
   const legacy = toLegacyUrl(uniPath);
   if (!legacy) return;
   // #ifdef H5

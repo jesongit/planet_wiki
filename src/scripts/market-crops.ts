@@ -266,6 +266,7 @@ async function boot() {
     const at = Date.parse(data.now);
     if (at <= shownAt) return;
     shownAt = at;
+    myCrops.confirmPeriod(data.period);
     posts = data.posts;
     totals = data.totals;
     rankedCrops = rankCrops(posts);
@@ -280,7 +281,6 @@ async function boot() {
       const data = await request;
       if (id !== refreshId || Date.parse(data.now) <= shownAt) return;
       countdown.sync(data.now, data.resetAt);
-      myCrops.syncPeriod();
       if (id !== refreshId) return;
       showList(data);
       loadError.hidden = true;

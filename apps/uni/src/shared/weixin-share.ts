@@ -1,4 +1,5 @@
-import { ASSET_BASE } from "../config/env.ts";
+import { ASSET_BASE, DATA_BASE } from "../config/env.ts";
+import { releaseImage } from './runtime-release.ts';
 
 const brand = "星布谷星笺";
 const cover = `${ASSET_BASE}/assets/pwa/site-logo-512.png`;
@@ -19,10 +20,14 @@ function publicQuery({ path, query = {} }: SharePage) {
   }
   if (path.startsWith("/pages/mutual/")) add("market-tab", /^(crops|shop|consignments)$/);
   const positiveId = /^[1-9]\d{0,14}$/;
-  if (path.endsWith("/detail") || path.endsWith("/set-detail") || /^\/pages\/field\/(uses|economy|friends|souvenirs|islets)$/.test(path)) add("id", positiveId);
+  if (/^\/pages\/(creatures|neighbors)\/index$/.test(path) && positiveId.test(String(query.id)) && !query.season && !query.letters) {
+    add('id', positiveId);
+    if (path === '/pages/neighbors/index') add('anchor', /^letters$/);
+    return pairs.join('&');
+  }
+  if (path.endsWith("/set-detail") || /^\/pages\/field\/(uses|economy|friends|souvenirs|islets)$/.test(path)) add("id", positiveId);
   if (path === '/pages/field/voyage') add('pool', positiveId);
   if (path === '/pages/guides/appraisal') add('item', positiveId);
-  if (path === '/pages/neighbors/detail') add('anchor', /^letters$/);
   if (path === '/pages/neighbors/index') add('letters', positiveId);
   if (path === '/pages/cooking/index') add('tool', /^cooking$/);
   if (path === '/pages/gardening/flowers') add('tool', /^hair$/);
@@ -52,7 +57,8 @@ function presentation({ title, imageUrl }: SharePage) {
   // 显式提供封面，避免微信截取当前打开的手账或个人市场面板。
   return {
     title: title && title !== brand ? `${title} · ${brand}` : brand,
-    imageUrl: imageUrl?.startsWith(`${ASSET_BASE}/assets/`) && !/[?#]/.test(imageUrl) ? imageUrl : cover,
+    imageUrl: imageUrl && ((imageUrl.startsWith(`${ASSET_BASE}/assets/`) && !/[?#]/.test(imageUrl)) ||
+      (imageUrl.startsWith(DATA_BASE) && releaseImage.test(imageUrl.slice(DATA_BASE.length)))) ? imageUrl : cover,
   };
 }
 

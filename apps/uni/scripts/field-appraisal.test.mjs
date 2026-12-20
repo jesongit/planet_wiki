@@ -43,7 +43,7 @@ test('候选逐一匹配真实 ID 与名称，双端路由和配方、果实锚�
   for (const { id } of [...items, { id: 0 }, { id: 41025 }, { id: 2010120 }]) {
     const href = candidateHref(id);
     assert.equal(href, targets.get(id), String(id));
-    if (href) assert.equal(toLegacyUrl(resolveLegacyPath(href)), href);
+    if (href) assert.equal(toLegacyUrl(resolveLegacyPath(href)), href.replace(/^\/creatures\/(\d+)\/$/, '/creatures/?id=$1'));
   }
 });
 

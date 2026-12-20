@@ -1,16 +1,15 @@
-import type { KVNamespace, D1Database } from "@cloudflare/workers-types";
+import type { D1Database } from "@cloudflare/workers-types";
 import type { MarketContext } from "../../_lib/types.ts";
 import {
   BackupError, CODE_PATTERN, MAX_DIRECT_LINK, MAX_TOKEN_LENGTH, REF_PATTERN, SHARE_CODE_LENGTH, SHORT_ORIGIN,
   TOKEN_PATTERN, decodeBackup, importLink, importValue, readBackupBytes,
 } from "../../../src/lib/journal-backup.ts";
-import { HttpError, assertRateLimit, assertSameOrigin, checkRateLimit, cleanupRateLimits, clientIp, handle, isMarketDev, json } from "../../_lib/http.ts";
-import { ensureSchema } from "../../_lib/schema.ts";
+import { HttpError, assertRateLimit, assertSameOrigin, clientIp, handle, isMarketDev, json, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS } from "../../_lib/http.ts";
+import { sha256Hex } from "../../_lib/crypto.ts";
 import { verifyMpSession, type MpSessionEnv } from "../../_lib/mp-session.ts";
 
 interface Env extends MpSessionEnv {
-  DB: D1Database;
-  KV?: KVNamespace;
+  DB?: D1Database;
   SLINK_ADMIN_TOKEN?: string;
   SLINK?: { fetch(url: string, options: RequestInit): Promise<Response> };
 }
@@ -20,11 +19,30 @@ function fetchShortLink(env: Env, path: string, options: RequestInit) {
   return env.SLINK ? env.SLINK.fetch(url, options) : fetch(url, options);
 }
 
-const storageKey = (ref: string) => `journal-backup:${ref.slice(1)}`;
+const JOURNAL_TABLE = "journal_share_v1";
+const RATE_TABLE = "journal_rate_limit_v1";
 
 type ShareContext = Pick<MarketContext, "request" | "waitUntil"> & { env: Env };
 
-export const onRequestPost = ({ request, env, waitUntil }: ShareContext): Promise<Response> => handle(async () => {
+function requireDb(env: Env) {
+  if (!env.DB) throw new HttpError(503, "NOT_CONFIGURED", "分享码服务尚未配置 D1 存储");
+  return env.DB;
+}
+
+async function limitD1(db: D1Database, identity: string) {
+  const now = Date.now();
+  const bucket = Math.floor(now / RATE_LIMIT_WINDOW_MS);
+  const expires = (bucket + 1) * RATE_LIMIT_WINDOW_MS;
+  const actor = `journal-share:${bucket}:${await sha256Hex(identity)}`;
+  const row = await db.prepare(`INSERT INTO ${RATE_TABLE}(actor,hits,expires) VALUES(?,1,?)
+    ON CONFLICT(actor) DO UPDATE SET hits=hits+1 WHERE hits<? RETURNING hits`)
+    .bind(actor, expires, RATE_LIMIT_MAX).first<{ hits: number }>();
+  await db.prepare(`DELETE FROM ${RATE_TABLE} WHERE expires<=?`).bind(now).run();
+  const count = row?.hits ?? RATE_LIMIT_MAX + 1;
+  assertRateLimit({ allowed: count <= RATE_LIMIT_MAX, count, retryAfterSec: Math.ceil((expires - now) / 1000) });
+}
+
+export const onRequestPost = ({ request, env }: ShareContext): Promise<Response> => handle(async () => {
   const session = await verifyMpSession(request, env);
   if (!session) assertSameOrigin(request);
   const secret = env.SLINK_ADMIN_TOKEN;
@@ -33,9 +51,7 @@ export const onRequestPost = ({ request, env, waitUntil }: ShareContext): Promis
     throw new HttpError(400, "INVALID_BACKUP", "压缩备份为空或超出容量");
   }
   if (session || !isMarketDev(env)) {
-    await ensureSchema(env.DB);
-    assertRateLimit(await checkRateLimit(env.DB, `journal-share:${session?.subject ?? clientIp(request)}`));
-    waitUntil(cleanupRateLimits(env.DB).catch(() => {}));
+    await limitD1(requireDb(env), session?.subject ?? `ip:${clientIp(request)}`);
   }
 
   let token: string;
@@ -48,9 +64,10 @@ export const onRequestPost = ({ request, env, waitUntil }: ShareContext): Promis
 
   let link = importLink(token);
   if (link.length > MAX_DIRECT_LINK) {
-    if (!env.KV) throw new HttpError(503, "BACKUP_STORAGE_UNAVAILABLE", "当前环境无法为大备份生成分享码，可以使用导入链接");
+    const db = requireDb(env);
     const ref = "@" + crypto.randomUUID().replaceAll("-", "");
-    await env.KV.put(storageKey(ref), token);
+    await db.prepare(`INSERT INTO ${JOURNAL_TABLE}(ref,token,expires) VALUES(?,?,?)`)
+      .bind(ref, token, Date.now() + 30 * 24 * 60 * 60 * 1000).run();
     link = importLink(ref);
   }
   const upstream = await fetchShortLink(env, "/api/links", {
@@ -83,8 +100,10 @@ export const onRequestGet = ({ request, env }: ShareContext): Promise<Response> 
   const ref = params.get("ref");
   if (ref !== null) {
     if (!REF_PATTERN.test(ref)) throw new HttpError(400, "INVALID_REF", "导入链接无效");
-    if (!env.KV) throw new HttpError(503, "BACKUP_STORAGE_UNAVAILABLE", "当前环境无法读取大备份分享码，请在正式站点导入");
-    const token = await env.KV.get(storageKey(ref));
+    const db = requireDb(env);
+    const row = await db.prepare(`SELECT token FROM ${JOURNAL_TABLE} WHERE ref=? AND expires>?`)
+      .bind(ref, Date.now()).first<{ token: string }>();
+    const token = row?.token ?? null;
     if (!token) throw new HttpError(404, "BACKUP_NOT_FOUND", "暂未找到备份，刚生成的链接请稍后重试");
     return json({ token });
   }

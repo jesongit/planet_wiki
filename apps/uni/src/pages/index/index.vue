@@ -109,7 +109,7 @@ onShareTimeline(() => shareTimeline(shareOptions));
     </WikiButton>
     <nav class="home-directory" aria-labelledby="home-directory-title">
       <h2 id="home-directory-title" class="home-directory-title">
-        <WikiImage alt="" class="official-star-bullet" :src="star" mode="aspectFit" />快捷菜单
+        <WikiImage alt="" class="official-star-bullet" :src="star" mode="aspectFit" />其他
       </h2>
       <view class="home-directory-groups">
         <view v-for="group in homeNavigation" :key="group.label" class="home-directory-group" :class="['home-directory-' + group.tone, { 'home-directory-wide': group.links.length > 4 }]">

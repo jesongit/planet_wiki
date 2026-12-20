@@ -405,6 +405,7 @@ async function boot() {
   let shownPage = 1;
   function showList(data: ShopPage) {
     shownAt = Date.parse(data.now);
+    myShop.confirmPeriod(data.period);
     if (period && period !== data.period) clearSelection();
     period = data.period;
     page = shownPage = data.page;
@@ -433,7 +434,6 @@ async function boot() {
       if (!initial || Date.parse(data.now) > shownAt) {
         countdown.sync(data.now, data.resetAt);
         syncSeedPeriod();
-        myShop.syncPeriod();
         if (id !== refreshId) return;
         showList(data);
       }

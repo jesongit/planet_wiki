@@ -39,6 +39,7 @@ export function initMyShop(root: HTMLElement, now: () => number, productChip: (i
 
   return {
     syncPeriod: personal.syncPeriod,
+    confirmPeriod: personal.confirmPeriod,
     record(post: ShopPost, itemById: ReadonlyMap<number, CatalogItem>, submittedIds: ReadonlySet<number>) {
       // 服务端返回整个货架，只记录这次提交且仍在榜单上的商品。
       const items = post.items.flatMap(({ itemId, updatedAt, inside }) => {

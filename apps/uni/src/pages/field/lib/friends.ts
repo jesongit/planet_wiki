@@ -6,8 +6,8 @@ export function friendDestination(params: { id?: string; q?: string }) {
   const search = q ? `q=${encodeURIComponent(q)}` : '';
   return {
     id: id || undefined,
-    web: (id ? `/neighbors/${id}/` : '/neighbors/') + (search ? `?${search}` : '') + (id ? '#letters' : ''),
-    mini: id ? `/pages/neighbors/detail?id=${id}&anchor=letters${search ? `&${search}` : ''}`
+    web: id ? `/neighbors/?id=${id}${search ? `&${search}` : ''}#letters` : '/neighbors/' + (search ? `?${search}` : ''),
+    mini: id ? `/pages/neighbors/index?id=${id}&anchor=letters${search ? `&${search}` : ''}`
       : '/pages/neighbors/index' + (search ? `?${search}` : ''),
   };
 }

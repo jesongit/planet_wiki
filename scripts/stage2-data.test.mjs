@@ -345,8 +345,8 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
   const koi = index.find(({ kind, id }) => kind === "creature" && id === 41001);
   assert.equal(koi.name, "三色锦鲤");
   assert.equal(koi.displayNumber, 1);
-  assert.equal(koi.href, "/creatures/41001/");
-  assert.equal(koi.uniPath, "/pages/creatures/detail?id=41001");
+  assert.equal(koi.href, "/creatures/?id=41001");
+  assert.equal(koi.uniPath, "/pages/creatures/index?id=41001");
   for (const query of ["sj", "jinli", "ssjl", "sansejinli"]) {
     assert.ok(index.filter(({ py }) => py.includes(query)).includes(koi), query);
   }

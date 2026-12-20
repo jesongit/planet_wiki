@@ -6,16 +6,16 @@ interface Props {
   group: ResourceGroup;
   items?: IslandResource[];
   theme?: string;
+  compact?: boolean;
 }
-const { group, items, theme } = Astro.props;
-const specialty = group === "plants" ? theme?.replace(/^覆雪\./, "") : undefined;
+const { items, group, compact } = Astro.props;
 ---
 
 {items?.length ? (
   <div class="travel-resources">
-    {items.map(({ name, detail, quantity }) => (
-      <span class:list={["tag tag-xs", specialty && name.includes(specialty) ? "travel-specialty" : `tag-${islandResourceColors[group]}`]}
-        title={detail}>{name}{quantity !== undefined && ` ×${quantity}`}</span>
+    {items.map(({ name, detail, quantity, tier, specialty, referenceOnly }) => (
+      <span class:list={["tag tag-xs", compact ? (specialty ? "travel-specialty" : `tag-${islandResourceColors[group]}`) : tier && `island-q-${tier}`]}
+        title={detail}>{name}{quantity !== undefined && ` ×${quantity}`}{referenceOnly && "（参考图）"}{!compact && specialty && <small> · 特产</small>}</span>
     ))}
   </div>
 ) : "—"}
@@ -23,6 +23,7 @@ const specialty = group === "plants" ? theme?.replace(/^覆雪\./, "") : undefin
 <style>
   .travel-resources { display: flex; flex-wrap: wrap; gap: 4px; }
   .tag { white-space: nowrap; }
-  .travel-specialty.tag { background: #a63812; color: #fff8ef; font-weight: 800; }
+  .travel-specialty.tag { background: #a63812; color: #fff8ef; }
   :global([data-theme="night"]) .travel-specialty.tag { background: #ffad70; color: #451c0d; }
+
 </style>

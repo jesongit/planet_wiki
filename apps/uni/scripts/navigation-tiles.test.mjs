@@ -8,10 +8,10 @@ import { resolveLegacyPath, toLegacyUrl } from '../src/shared/routes.ts';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const growth = [['露卡树成长', '/guides/luca/'], ['记录员登记奖励', '/guides/recorder/']];
 
-test('快捷菜单保留旧四项，成长页路由可往返，激活状态不与攻略重复', () => {
+test('其他保留旧四项，成长页路由可往返，激活状态不与攻略重复', () => {
   for (const groups of [navigation, mobileNavigation]) {
     assert.ok(!groups.some(g => g.label === '更多'));
-    const quick = groups.filter(g => g.label === '快捷菜单');
+    const quick = groups.filter(g => g.label === '其他');
     assert.equal(quick.length, 1);
     assert.deepEqual(quick[0].links, [
       ['家具套装', '/furniture/sets/'], ['服饰套装', '/appearance/sets/'],
@@ -22,7 +22,7 @@ test('快捷菜单保留旧四项，成长页路由可往返，激活状态不�
       assert.equal(path, `/pages/field/${href.split('/')[2]}`);
       assert.equal(toLegacyUrl(path), href);
       assert.deepEqual(groups.flatMap(g => g.links).filter(([, url]) => isNavLinkCurrent(url, href)), [[label, href]]);
-      assert.deepEqual(navigation.filter(g => isNavGroupActive(g, href)).map(g => g.label), ['快捷菜单']);
+      assert.deepEqual(navigation.filter(g => isNavGroupActive(g, href)).map(g => g.label), ['其他']);
     }
   }
 });

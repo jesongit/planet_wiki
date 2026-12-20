@@ -1,0 +1,41 @@
+name: 同步游戏资料
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 校验完成后更新网站 KV
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [planet-data-ready]
+permissions:
+  contents: read
+concurrency:
+  group: planet-site-data
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: site-data
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.22.0
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node --test scripts/planet-*.test.mjs
+      - if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        run: pnpm sync:data
+      - if: inputs.publish || (github.event_name == 'repository_dispatch' && vars.PLANET_AUTO_SYNC == '1')
+        run: pnpm sync:data --publish
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PLANET_KV_ID: ${{ vars.PLANET_KV_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

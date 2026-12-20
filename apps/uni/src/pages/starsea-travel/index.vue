@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import WikiButton from "../../components/WikiButton.vue";
 import WikiImage from "../../components/WikiImage.vue";
-import { computed, onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { onLoad } from "@dcloudio/uni-app";
 import { islandResourceGroups, islandUnlockHint, islandUnlockLegend, starseaIslandHref, starseaListPath, starseaMapPath } from "../../../../../src/lib/starsea-travel";
+import { mapSpecialties } from '../../../../../src/lib/starsea-specialties';
 import IslandResourceTags from "../../components/IslandResourceTags.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -20,6 +21,26 @@ const islands = computed(() => new Map(data.value?.islands.map(island => [island
 const selected = computed(() => selectedId.value === undefined ? undefined : islands.value.get(selectedId.value));
 const unlockHint = computed(() => islandUnlockHint(map.value?.points.find(pin => pin.id === selectedId.value)?.unlockVisits));
 const groups = computed(() => islandResourceGroups.filter(([group]) => selected.value?.resources?.[group]?.length));
+
+const specialties = computed(() => mapSpecialties(map.value?.points ?? [], id => islands.value.get(id)?.resources));
+const category = ref('');
+const specialtyKey = ref('');
+const page = ref(0);
+const pageSize = 12;
+const activeGroup = computed(() => specialties.value.find(group => group.key === category.value) ?? specialties.value[0]);
+const items = computed(() => activeGroup.value?.items ?? []);
+const pages = computed(() => ['creatures', 'specialties'].includes(activeGroup.value?.key ?? '') ? Math.ceil(items.value.length / pageSize) : 1);
+const visibleItems = computed(() => pages.value > 1
+  ? items.value.slice(page.value * pageSize, (page.value + 1) * pageSize)
+  : items.value);
+const highlighted = computed(() => items.value.find(item => item.key === specialtyKey.value));
+const pins = computed(() => map.value?.points.map(pin => ({ ...pin, match: highlighted.value?.islandIds.includes(pin.id) ?? false })));
+function browse(key: string, index = 0) {
+  category.value = key;
+  page.value = index;
+  specialtyKey.value = '';
+}
+watch(() => map.value?.id, () => browse(''));
 
 function selectIsland(id: number) {
   selectedId.value = id;
@@ -96,21 +117,31 @@ onShareTimeline(() => shareTimeline(shareOptions()));
         </view>
         <WikiLink class="filter-quick-link travel-list-button" :href="starseaListPath">岛屿列表</WikiLink>
       </view>
-      <view class="travel-map" role="region" aria-label="星海地图">
-        <view :key="map.id" class="travel-map-region" role="group" :aria-label="map.name + '地图'"
-          :style="{ paddingTop: map.background.height / map.background.width * 100 + '%' }">
-          <WikiImage class="travel-map-background" :src="asset(map.background.src)" mode="scaleToFill" />
-          <WikiLink v-for="pin in map.points" :key="pin.id" class="travel-pin" :class="{ 'is-selected': pin.id === selectedId, 'is-special': !!pin.unlockVisits }" :href="starseaIslandHref(pin.id)" inline
-            :style="{ left: pin.x * 100 + '%', top: pin.y * 100 + '%' }" :data-unlock-visits="pin.unlockVisits"
-            :aria-current="pin.id === selectedId ? 'true' : undefined" @follow="selectIsland(pin.id)">
-            <WikiImage class="travel-pin-icon" :src="asset(pin.icon)" mode="aspectFit" />
-            <text class="travel-pin-label">{{ pin.unlockVisits ? '★' : '' }}{{ pin.name }}</text>
-          </WikiLink>
+      <view v-if="activeGroup" class="specialties" role="group" :aria-label="map.name + '资源'">
+        <view class="specialty-head">
+          <strong>星域资源</strong>
+          <text class="specialty-hint" role="status">{{ highlighted ? (activeGroup.key === 'abundanceChest' ? '已标黄 ' : highlighted.name + ' · ') + highlighted.islandIds.length + ' 座岛' : '点击物品，标黄产出岛屿' }}</text>
+          <WikiButton v-if="highlighted" class="specialty-reset" @click="specialtyKey = ''">清除</WikiButton>
         </view>
-        <p class="travel-region-name">{{ islandUnlockLegend }}</p>
+        <view class="specialty-tabs">
+          <WikiButton v-for="group in specialties" :key="group.key" class="specialty-tab" :class="{ active: group.key === activeGroup.key }"
+            :aria-pressed="group.key === activeGroup.key" @click="group.key !== activeGroup.key && browse(group.key)">{{ group.label }}</WikiButton>
+        </view>
+        <view class="specialty-grid" :class="{ 'compact-items': activeGroup.key === 'other' || activeGroup.key === 'abundanceChest' }">
+          <WikiButton v-for="item in visibleItems" :key="item.key" class="specialty-item" :class="[item.tier ? 'island-q-' + item.tier : '', { marked: specialtyKey === item.key }]"
+            :aria-pressed="specialtyKey === item.key" :title="item.name + (item.specialty ? ' · ' + item.specialty : '') + ' · ' + item.islandIds.length + ' 座岛'"
+            @click="specialtyKey = specialtyKey === item.key ? '' : item.key">
+            <WikiImage v-if="item.icon" class="specialty-icon" style="max-width:24px;max-height:24px;flex:none" :src="asset(item.icon)" mode="aspectFit" alt="" />
+            <text>{{ item.name }}</text>
+          </WikiButton>
+        </view>
+        <view v-if="pages > 1" class="specialty-pages">
+          <WikiButton class="specialty-tab" :disabled="page === 0" @click="browse(activeGroup.key, page - 1)">上一页</WikiButton>
+          <text>{{ page + 1 }} / {{ pages }}</text>
+          <WikiButton class="specialty-tab" :disabled="page + 1 >= pages" @click="browse(activeGroup.key, page + 1)">下一页</WikiButton>
+        </view>
       </view>
-      <view class="travel-details">
-        <text class="sr-only" role="status">已选中{{ selected.name }}，{{ unlockHint }}</text>
+      <view class="travel-map" role="region" aria-label="星海地图">
         <view v-if="map.encounters.length" class="travel-encounters" role="list" :aria-label="map.name + '可初次偶遇的友邻'">
           <view v-for="encounter in map.encounters" :key="encounter.neighborId" class="travel-encounter" role="listitem">
             <strong>{{ encounter.neighbor }}</strong>
@@ -118,6 +149,20 @@ onShareTimeline(() => shareTimeline(shareOptions()));
             <text v-if="encounter.note" class="travel-encounter-note">{{ encounter.note }}</text>
           </view>
         </view>
+        <view :key="map.id" class="travel-map-region" role="group" :aria-label="map.name + '地图'"
+          :style="{ paddingTop: map.background.height / map.background.width * 100 + '%' }">
+          <WikiImage class="travel-map-background" style="width:100%;height:100%" :src="asset(map.background.src)" mode="scaleToFill" />
+          <WikiLink v-for="pin in pins" :key="pin.id" class="travel-pin" :class="{ 'is-match': pin.match, 'is-selected': pin.id === selectedId, 'is-special': !!pin.unlockVisits }" :href="starseaIslandHref(pin.id)" inline
+            :style="{ left: pin.x * 100 + '%', top: pin.y * 100 + '%' }" :data-unlock-visits="pin.unlockVisits"
+            :aria-current="pin.id === selectedId ? 'true' : undefined" @follow="selectIsland(pin.id)">
+            <WikiImage class="travel-pin-icon" style="width:100%;height:100%" :src="asset(pin.icon)" mode="aspectFit" />
+            <text class="travel-pin-label">{{ pin.unlockVisits ? '★' : '' }}{{ pin.name }}</text>
+          </WikiLink>
+        </view>
+        <p class="travel-region-name">{{ islandUnlockLegend }}</p>
+      </view>
+      <view class="travel-details">
+        <text class="sr-only" role="status">已选中{{ selected.name }}，{{ unlockHint }}</text>
         <view :key="selected.id" class="travel-island-card" role="region" aria-label="选中岛屿" tabindex="0">
           <article :id="'island-' + selected.id">
             <header>
@@ -147,7 +192,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
 <style scoped>
 .travel-atlas {
   display: grid; grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "toolbar" "map" "detail"; gap: 12px 16px;
+  align-items: start; grid-template-areas: "toolbar" "products" "map" "detail"; gap: 12px 16px;
 }
 .travel-toolbar { grid-area: toolbar; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .travel-list-button { margin-left: auto; white-space: nowrap; }
@@ -194,7 +239,29 @@ onShareTimeline(() => shareTimeline(shareOptions()));
 .travel-resource-group { padding: .58rem 0; border-top: 1px solid var(--line-soft); }
 .travel-group-name { margin-bottom: .3rem; font-size: .9rem; font-weight: 700; }
 .travel-group-items { margin: 0; }
-.travel-encounters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.specialties { grid-area: products; min-width: 0; padding: 10px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--paper-card); }
+.specialty-head, .specialty-tabs, .specialty-pages { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.specialty-head { font-size: 14px; min-height: 26px; }
+.specialty-hint { font-size: 12px; color: var(--ink-muted); flex: 1; text-align: right; }
+.specialty-tabs { margin: 5px 0 8px; gap: 3px; }
+.specialty-pages { margin-top: 8px; justify-content: center; font-size: 12px; }
+.specialty-tab, .specialty-item, .specialty-reset { margin: 0; padding: 5px 7px; border: 0; border-radius: 7px; font-size: 12px; line-height: 1.35; color: var(--ink-2); background: transparent; }
+.specialty-tab::after, .specialty-item::after, .specialty-reset::after { border: 0; }
+.specialty-reset, .specialty-tab.active { color: var(--blue-ink); background: var(--paper-soft); font-weight: 700; }
+.specialty-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); gap: 5px; }
+.specialty-item { display: flex; align-items: center; gap: 4px; text-align: left; background: var(--paper-soft); padding: 5px; min-width: 0; }
+.specialty-icon { width: 24px; height: 24px; flex: none; }
+.specialty-grid.compact-items { display: flex; flex-wrap: wrap; }
+.compact-items .specialty-item { flex: 0 0 auto; width: auto; max-width: 100%; box-sizing: border-box; padding-inline: 8px; white-space: nowrap; }
+.specialty-item.marked, .travel-pin.is-match .travel-pin-label { background: #ffe16a; color: #422d08; box-shadow: inset 0 0 0 1px #d49a14; font-weight: 700; }
+.travel-pin.is-match { background: #ffdc5366; box-shadow: 0 0 0 3px #ffdc44, 0 0 12px 4px #ffdd54a8; }
+.travel-pin.is-match.is-selected { box-shadow: 0 0 0 6px #ffdc44; }
+@media (max-width: 480px) {
+  .specialty-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .specialty-tab { padding: 6px 4px; }
+  .specialty-icon { width: 20px; height: 20px; }
+}
+.travel-encounters { margin-bottom: 10px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
 .travel-encounter {
   display: grid; align-content: start; gap: 2px; padding: .45rem .25rem; text-align: center;
   border: 1px solid var(--line-soft); border-radius: 8px; background: var(--paper-soft);
@@ -206,9 +273,8 @@ onShareTimeline(() => shareTimeline(shareOptions()));
 .travel-pin { --icon-size: clamp(22px, 7.2cqw, 42px); }
 .travel-pin-label { font-size: clamp(.64rem, 2.4cqw, .84rem); }
 @media (min-width: 761px) {
-  .travel-atlas { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "toolbar toolbar" "map detail"; }
-  .travel-details { contain: size; }
-  .travel-island-card { overflow: auto; }
+  .travel-atlas { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "toolbar toolbar" "products products" "map detail"; }
+
 }
 @media (max-width: 760px) { .travel-toolbar .guide-switcher-tab { padding-inline: .45rem; } }
 /* #endif */

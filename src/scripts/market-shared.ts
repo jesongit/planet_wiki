@@ -19,8 +19,6 @@ export interface Publisher {
 }
 interface MarketEntry {
   updatedAt: number;
-  likes: number;
-  reports: number;
 }
 export interface CropPost {
   id: string;

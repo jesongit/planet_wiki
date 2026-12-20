@@ -42,12 +42,14 @@
 !/scripts/stage3a-routes.test.mjs
 !/scripts/stage3-routes.test.mjs
 !/scripts/stage4-journal-market.test.mjs
+!/scripts/kv-*.test.mjs
 !/scripts/share-text.test.mjs
 !/scripts/starsea-unlock.test.mjs
 !/scripts/decoration.test.mjs
-!/scripts/market-cost.mjs
 !/scripts/test-functions.mjs
 !/scripts/data-release.test.mjs
+!/scripts/planet/
+!/scripts/planet-*.test.mjs
 /functions/_lib/*.test.ts
 /functions/_lib/sqlite-test-db.ts
 /functions/_lib/migrate-drop-legacy.sql

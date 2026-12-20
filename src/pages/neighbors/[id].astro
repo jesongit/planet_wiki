@@ -8,14 +8,9 @@ import { giftPreferences } from "@/lib/neighbor-gifts";
 import { neighborEncounters } from "@/lib/neighbor-encounters";
 import { starseaIslandHref } from "@/lib/starsea-travel";
 
-import { neighborLetters } from '@/components/field/guide-content';
-
 export function getStaticPaths() {
-  const mail = neighborLetters();
-  return load("neighbors").map((neighbor) => ({
-    params: { id: String(neighbor.npcId) },
-    props: { neighbor, letters: mail.get(neighbor.npcId) ?? [] },
-  }));
+  // 友邻档案由列表按 ?id= 打开，来信也已在无脚本列表中展示。
+  return [];
 }
 
 const { neighbor: n, letters } = Astro.props;

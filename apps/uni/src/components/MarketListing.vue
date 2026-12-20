@@ -5,7 +5,7 @@ import type { ConsignmentListing } from "../shared/market-api";
 import MarketIdentity from "./MarketIdentity.vue";
 import WikiScroll from "./WikiScroll.vue";
 import { quoteTime } from "../shared/market-time";
-import { computed } from "vue";
+import { computed, getCurrentInstance, onMounted, onUnmounted, ref } from "vue";
 import { useMarketBatch } from "../shared/market-render";
 import { itemQuality, type IconTier } from "../../../../src/lib/catalog-quality";
 import { asset } from "../shared/assets";
@@ -47,23 +47,46 @@ const quotes = computed(() => {
     stars: '', size: '', price: row.price.toLocaleString('zh-CN'),
   }));
 });
-// 微信插槽和组件宿主都可能改变直接子节点。表头与每行共用同一组原生 flex 单元格。
-const tracks = computed(() => {
-  // #ifdef H5
-  return columns.value.map(([key, label]) => ({ key, label, width: 0 }));
-  // #endif
-  // #ifndef H5
-  const widths: Record<string, number> = { stars: 38, size: 54, price: 48, nick: 58, starCode: 66, uid: 74, time: 62, action: 50 };
-  for (const row of quotes.value) {
-    widths.price = Math.max(widths.price, 28 + row.price.length * 8);
-    widths.nick = Math.min(80, Math.max(widths.nick, 8 + Array.from(row.profile.nick || '').length * 12));
-    widths.starCode = Math.max(widths.starCode, 14 + (row.profile.starCode || '').length * 8);
-    widths.uid = Math.max(widths.uid, 14 + (row.profile.uid || '').length * 8);
-  }
-  return columns.value.map(([key, label]) => ({ key, label, width: widths[key] }));
-  // #endif
+// 表头和所有报价按同一卡片的可用宽度决定时间列显隐。
+const available = ref(0);
+// #ifdef H5
+const web = true;
+const card = ref<{ $el: HTMLElement }>();
+let observer: ResizeObserver | undefined;
+onMounted(() => {
+  const head = card.value?.$el.querySelector('.market-quote-head');
+  if (!head || typeof ResizeObserver === 'undefined') return;
+  observer = new ResizeObserver(([entry]) => {
+    available.value = entry.contentRect.width;
+  });
+  observer.observe(head);
 });
-const tableWidth = computed(() => tracks.value.reduce((sum, column) => sum + column.width, 0));
+onUnmounted(() => observer?.disconnect());
+// #endif
+// #ifndef H5
+const web = false;
+const instance = getCurrentInstance();
+function measureCard() {
+  uni.createSelectorQuery().in(instance?.proxy).select('.market-quotes').boundingClientRect(rect => {
+    if (rect && !Array.isArray(rect)) available.value = rect.width;
+  }).exec();
+}
+onMounted(() => { measureCard(); uni.onWindowResize(measureCard); });
+onUnmounted(() => uni.offWindowResize(measureCard));
+// #endif
+const layout = computed(() => {
+  const widths: Record<string, number> = { stars: 32, size: 40, price: 48, nick: 42, starCode: 48, uid: 36, time: 66, action: 40 };
+  for (const row of quotes.value) {
+    widths.price = Math.max(widths.price, 26 + row.price.length * 7);
+    // 等宽字体每字符约 0.6em，另留按钮内边距和列间距。
+    widths.starCode = Math.max(widths.starCode, 14 + Math.ceil((row.profile.starCode || '').length * 7.3));
+    widths.uid = Math.max(widths.uid, 14 + Math.ceil((row.profile.uid || '').length * 7.3));
+  }
+  const total = columns.value.reduce((sum, [key]) => sum + widths[key], 0);
+  const tracks = columns.value.filter(([key]) => key !== 'time' || total <= available.value)
+    .map(([key, label]) => ({ key, label, width: widths[key] }));
+  return { tracks, stacked: total - widths.time > available.value };
+});
 const renderedQuotes = useMarketBatch(quotes, [() => quotes.value[0]?.id], 8);
 const quoteRows = computed(() => renderedQuotes.value.map(row => ({
   id: row.id, inside: row.inside,
@@ -80,7 +103,7 @@ function confirmSale(id: string) {
 </script>
 
 <template>
-  <view class="card wiki-card market-listing" :class="['market-listing-' + kind, { 'card-icon-core': !!icon, 'market-creature': creature }]"
+  <view ref="card" class="card wiki-card market-listing" :class="['market-listing-' + kind, { 'card-icon-core': !!icon, 'market-creature': creature }]"
     :data-consignment-creature="creature ? '' : undefined">
     <view class="card-head">
       <view class="card-title-row card-heading">
@@ -102,19 +125,19 @@ function confirmSale(id: string) {
       <view v-if="!compact" class="card-head-right"><WikiButton class="btn-storybook market-share" type="button" :aria-label="'分享' + name" :disabled="!canShare" @click="emit('share')">分享</WikiButton></view>
     </view>
     <WikiScroll v-if="!compact || quotes.length" horizontal class="market-horizontal">
-      <view class="market-quotes" :class="{ 'market-list-body': !tableWidth }" :style="tableWidth ? { minWidth: tableWidth + 'px' } : undefined">
-        <view class="market-quote-line market-quote-head" :class="{ 'market-list-head': !tableWidth }" aria-hidden="true">
-          <view v-for="column in tracks" :key="column.key" class="market-quote-cell" :class="'market-cell-' + column.key"
-            :style="column.width ? { width: column.width + 'px' } : undefined">{{ column.label }}</view>
+      <view class="market-quotes" :class="{ 'market-list-body': web, 'market-stacked': layout.stacked }">
+        <view class="market-quote-line market-quote-head" :class="{ 'market-list-head': web }" aria-hidden="true">
+          <view v-for="column in layout.tracks" :key="column.key" class="market-quote-cell" :class="'market-cell-' + column.key"
+            :style="{ width: column.width + 'px' }">{{ column.label }}</view>
         </view>
-        <WikiScroll class="market-quote-scroll" @lower="autoMore && hasMore && !busy && emit('more')" :class="{ 'market-list-viewport': !tableWidth, 'market-quote-short': kind === 'shop' }" :label="name + '的报价'">
-          <view :class="{ 'market-list-rows': !tableWidth }" role="list">
+        <WikiScroll class="market-quote-scroll" @lower="autoMore && hasMore && !busy && emit('more')" :class="{ 'market-list-viewport': web, 'market-quote-short': kind === 'shop' }" :label="name + '的报价'">
+          <view :class="{ 'market-list-rows': web }" role="list">
             <view v-for="row in quoteRows" :key="row.id" class="market-quote-line market-quote-row" role="listitem"
               :data-shop-position="kind === 'shop' ? (row.inside ? 'inside' : 'outside') : undefined"
               :title="kind === 'shop' ? (row.inside ? '商店内部' : '商店外部') : undefined"
-              :class="{ 'market-list-row': !tableWidth, inside: kind === 'shop' && row.inside, outside: kind === 'shop' && !row.inside }">
-              <view v-for="column in tracks" :key="column.key" class="market-quote-cell" :class="'market-cell-' + column.key"
-                :style="column.width ? { width: column.width + 'px' } : undefined">
+              :class="{ 'market-list-row': web, inside: kind === 'shop' && row.inside, outside: kind === 'shop' && !row.inside }">
+              <view v-for="column in layout.tracks" :key="column.key" class="market-quote-cell" :class="'market-cell-' + column.key"
+                :style="{ width: column.width + 'px' }">
                 <WikiButton v-if="column.key === 'action'" type="button" class="market-quote-button tag tag-xs tag-red market-copy market-identity market-listing-confirm"
                   :data-listing-confirming="confirming === row.id ? '' : undefined" :disabled="busy" :aria-label="(confirming === row.id ? '确认售罄：' : '标记售罄：') + name + '，' + row.values.nick"
                   :title="(confirming === row.id ? '确认售罄：' : '标记售罄：') + name"

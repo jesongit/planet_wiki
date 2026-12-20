@@ -26,7 +26,9 @@ export function ingredientChoices({ options, qty }: IngredientSlot, prices?: Coo
 export function recipeIngredients(recipe: Recipe, prices?: CookingPrices, selected?: Record<number, number>) {
   return recipe.ingredients.map(slot => {
     const options = ingredientChoices(slot, prices);
-    const index = selected?.[slot.slot] ?? Math.max(0, options.findIndex(item => item.itemId === slot.defaultId));
+    // 配方未指定默认食材时优先展示有报价的选项，保留用户手动选择。
+    const index = selected?.[slot.slot] ?? Math.max(0, options.findIndex(item => slot.defaultId == null
+      ? item.cost !== undefined && item.baseValue !== undefined : item.itemId === slot.defaultId));
     return { slot: slot.slot, rule: slot.rule, fixed: slot.fixed, options, index, current: options[index] };
   });
 }

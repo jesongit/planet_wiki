@@ -1,20 +1,16 @@
 {
-  // 顶层供 pages dev --local 模拟 KV 和 D1，保留原本的本地存储标识。
+  // 顶层供 pages dev --local 模拟 KV，保留原本的本地存储标识。
   // 远程 Pages 预览在核实独立绑定前不接入数据库、缓存或写入服务。
   // 生成分享码需要在 Pages Functions 中设置 SLINK_ADMIN_TOKEN 密钥。
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "planet-wiki",
   "pages_build_output_dir": "./dist-h5",
   "compatibility_date": "2026-12-02",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "xbgsz", "database_id": "e148479e-0b74-45e6-a607-d005a9b40626" }
+  ],
   "kv_namespaces": [
     { "binding": "KV", "id": "685ee832f2544442a843b6cb392cb159" }
-  ],
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "xbgsz",
-      "database_id": "e148479e-0b74-45e6-a607-d005a9b40626"
-    }
   ],
   "env": {
     "preview": {
@@ -24,16 +20,12 @@
     },
     "production": {
       "compatibility_date": "2026-11-01",
+      "d1_databases": [
+        { "binding": "DB", "database_name": "xbgsz", "database_id": "e148479e-0b74-45e6-a607-d005a9b40626" }
+      ],
       "services": [{ "binding": "SLINK", "service": "slink" }],
       "kv_namespaces": [
         { "binding": "KV", "id": "a7e9592c2a6a4425b67aac878be4343f" }
-      ],
-      "d1_databases": [
-        {
-          "binding": "DB",
-          "database_name": "xbgsz",
-          "database_id": "e148479e-0b74-45e6-a607-d005a9b40626"
-        }
       ]
     }
   }

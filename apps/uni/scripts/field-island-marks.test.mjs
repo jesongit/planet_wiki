@@ -186,7 +186,10 @@ test('主包旅行数据压缩增量小于 2 KiB，三个入口去掉物品跳�
   for (const name of [...pages, 'components/IslandResourceTags', 'components/IslandCreatureStars']) {
     const source = src(name);
     assert.doesNotMatch(source, /↗|查看图鉴|seed\.href|creatureDetailUrl|pages\/creatures\//);
-    if (pages.includes(name)) {
+    if (name === 'pages/starsea-travel/islands') {
+      assert.doesNotMatch(source, /IslandResourceTags|IslandCreatureStars|islandStarHint|toggleIslandMark/);
+      assert.match(source, /travel-resources[\s\S]*item.specialty[\s\S]*islandResourceColors\[group\]/);
+    } else if (pages.includes(name)) {
       assert.match(source, /<IslandResourceTags /);
       assert.match(source, /{{ islandStarHint }}/);
     } else assert.doesNotMatch(source, /WikiLink|:href=|navigateTo|pages\//);
@@ -197,7 +200,7 @@ test('主包旅行数据压缩增量小于 2 KiB，三个入口去掉物品跳�
       compilerOptions: { bindingMetadata: bindings } }).errors, []);
   }
   assert.match(src(pages[0]), /:href="starseaListPath"/);
-  assert.match(src(pages[1]), /:href="starseaMapPath"[\s\S]*selectSeedIsland\(seed.islandId\)[\s\S]*\/guides\/islets\/\?id=/);
+  assert.match(src(pages[1]), /:href="starseaMapPath"[\s\S]*starseaListPath \+ '#island-' \+ seed.islandId[\s\S]*\/guides\/islets\/\?id=/);
   assert.match(src(pages[2]), /starseaIslandHref\(island.id\)/);
   assert.match(src('components/IslandResourceTags'), /<IslandCreatureStars [\s\S]*@click.stop="toggleIslandMark\(item\)"/);
   const animal = src('components/IslandCreatureStars');

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onLaunch } from "@dcloudio/uni-app";
+import { startCatalogSession, checkCatalogUpdate } from './shared/data';
+import { onLaunch, onShow } from "@dcloudio/uni-app";
 import { reloadJournal } from "./shared/journal";
 import { loadTheme } from "./shared/theme";
 
@@ -8,7 +9,21 @@ import { trackCatalogs } from './shared/preload';
 import { performanceSnapshot } from './shared/performance';
 // #endif
 
+let firstShow = true;
+onShow(() => {
+  if (!firstShow) void checkCatalogUpdate();
+  firstShow = false;
+});
 onLaunch(() => {
+  startCatalogSession(() => {
+    // #ifdef H5
+    uni.showToast({ title: '图鉴已更新，刷新页面后查看', icon: 'none', duration: 3500 });
+    // #endif
+    // #ifndef H5
+    uni.showToast({ title: '图鉴已更新，重启小程序后查看', icon: 'none', duration: 3500 });
+    // #endif
+  });
+  uni.onNetworkStatusChange(({ isConnected }) => { if (isConnected) void checkCatalogUpdate(); });
   // #ifndef H5
   trackCatalogs();
   // Expose only bounded, local diagnostics for the WeChat developer console.

@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -56,7 +56,7 @@ function staticPage(path, html) {
 }
 
 // 首次访问直接并行请求当前路由的静态依赖，不预取其他页面和动态导入。
-async function routeHints(manifest) {
+async function routeHints() {
   const dir = join(viteOutput, 'assets');
   const names = await readdir(dir);
   const modules = new Map();
@@ -78,7 +78,7 @@ async function routeHints(manifest) {
           const query = new URLSearchParams(location.search);
           const tab = location.hash.slice(1) || query.get('market-tab') || 'crops';
           const consign = tab === 'consignments';
-          const paths = [consign ? '${manifest.basePath}/${manifest.files.consignmentCatalog}' : '/data/market/catalog.json'];
+          const paths = [];
           if (consign) paths.push('/api/market/consignments?view=index&preview=1');
           else if (tab === 'crops') paths.push('/api/market/crops');
           else if (tab === 'shop' && !['q','seed','shelf'].some(k => query.has(k))) paths.push('/api/market/shop?view=page&page=1');
@@ -89,10 +89,6 @@ async function routeHints(manifest) {
           }
         })();
       </script>`);
-    }
-    for (const key of entry.keys) {
-      const file = manifest.files[key === 'cooking' ? 'cookingIndex' : key];
-      if (typeof file === 'string') tags.push(`<link rel="preload" as="fetch" href="${manifest.basePath}/${file}" crossorigin="anonymous">`);
     }
     return tags.join('\n  ');
   };
@@ -128,6 +124,50 @@ function shell(page, release, resources) {
 `;
 }
 
+// 无脚本页面不能靠 ?id= 选中条目，按 Astro 实际分页定位到对应卡片。
+async function catalogTargets(files) {
+  const targets = new Map();
+  for (const file of files.filter(name => /^(?:creatures(?:\/page\/\d+)?|neighbors)\/index\.html$/.test(name))) {
+    const page = '/' + file.slice(0, -'index.html'.length);
+    const kind = file.split('/')[0];
+    const html = await readFile(join(astroOutput, file), 'utf8');
+    for (const [, id] of html.matchAll(/<article\b[^>]*\sid="item-(\d+)"/g)) {
+      targets.set(`/${kind}/${id}`, `${page}#item-${id}`);
+    }
+  }
+  return targets;
+}
+
+function catalogLinks(html, targets) {
+  return html.replace(/\bhref="(\/(?:creatures|neighbors)\/(\d+))\/?(\?[^"#]*)?(#[^"]*)?"/g,
+    (link, path, id, query = '', hash) => {
+      const target = targets.get(path);
+      if (!target) throw new Error(`无脚本列表缺少 ${path}`);
+      const [page, anchor] = target.split('#');
+      const fragment = hash === '#letters' && path.startsWith('/neighbors/') ? `letters-${id}` : anchor;
+      return `href="${page}${query}#${fragment}"`;
+    });
+}
+
+// Pages Functions 优先处理带查询参数的旧网址。纯静态环境只列出实际存在的 ID，
+// 避免 :id 规则截获 /creatures/weather/ 等入口，或耗尽动态规则配额。
+async function appendCatalogRedirects(targets) {
+  const path = join(output, '_redirects');
+  const rules = existsSync(path) ? (await readFile(path, 'utf8')).split(/\r?\n/).map(line => line.trim()) : [];
+  const sources = new Set(rules.filter(line => line && !line.startsWith('#')).map(line => line.split(/\s+/)[0]));
+  const added = [];
+  for (const source of [...targets.keys()].sort()) {
+    const [, kind, id] = source.split('/');
+    for (const from of [source, `${source}/`]) {
+      if (!sources.has(from)) added.push(`${from} /${kind}/?id=${id} 301`);
+    }
+  }
+  if ([...sources].filter(from => !/[:*]/.test(from)).length + added.length > 2000) {
+    throw new Error('静态跳转超出 Pages 2000 条限制');
+  }
+  if (added.length) await appendFile(path, `\n${added.join('\n')}\n`);
+}
+
 async function buildStaticPages(stage1) {
   const index = await readFile(join(viteOutput, "index.html"), "utf8");
   const entryScripts = (index.match(scripts) ?? []).filter(tag => /\bsrc=/.test(tag));
@@ -143,12 +183,13 @@ async function buildStaticPages(stage1) {
   const { build } = await import("astro");
   await build({ root, outDir: astroOutput, logLevel: "warn" });
   const files = await outputFiles(astroOutput);
+  const targets = await catalogTargets(files);
   const htmlFiles = files.filter(file => file.endsWith(".html") &&
-    (!stage1 || /^(?:index\.html|404\.html|creatures\/(?:\d+\/)?index\.html)$/.test(file)));
+    (!stage1 || /^(?:index\.html|404\.html|creatures\/index\.html)$/.test(file)));
 
   const data = join(output, "data");
   const manifest = await buildWikiData(data);
-  const hints = await routeHints(manifest);
+  const hints = await routeHints();
   const release = `${manifest.hash}-${entryScripts.join('').match(/src="\/assets\/([^"/]+)"/)[1]}`;
   const routes = {};
 
@@ -182,9 +223,11 @@ async function buildStaticPages(stage1) {
     // 市场脚本须位于阻塞样式之前，避免浏览器等 CSS 下载后才发出行情请求。
     const preload = redirect ? '' : hints(path);
     if (!redirect && path !== '/404.html' && !path.startsWith('/mutual/')) {
-      routes[path] = [...preload.matchAll(/href="(\/data\/v\/[^"?]+)"/g)].map(match => match[1]);
+      // 离线路由仅记录逻辑键。静态正文只给无脚本访问，交互页等运行时清单再取数据。
+      routes[path] = (webEntry(path)?.keys ?? []).map(key => key === 'cooking' ? 'cookingIndex' : key)
+        .filter(key => typeof manifest.files[key] === 'string');
     }
-    const body = redirect ? html : shell(staticPage(path, html), release, preload.startsWith('<script>')
+    const body = redirect ? html : shell(staticPage(path, catalogLinks(html, targets)), release, preload.startsWith('<script>')
       ? preload + '\n  ' + resources : resources + '\n  ' + preload);
     await writeFile(target, body);
     const head = body.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? body;
@@ -199,6 +242,7 @@ async function buildStaticPages(stage1) {
     excludedFromSitemap.has(url) ? "" : entry));
   copyFirstIcons(output);
   await rewritePngOutput(output, await outputFiles(output));
+  if (!stage1) await appendCatalogRedirects(targets);
   // 为清单和 worker 留出两个文件。缩略图会改写数据清单，必须先完成安装。
   if (!stage1) await installThumbnails(output, fileURLToPath(new URL('scripts/inputs/thumbnails-v1.json', root)), 2);
   await buildPwa(output, routes, release);

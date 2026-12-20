@@ -6,19 +6,16 @@ import { computed, getCurrentInstance, reactive, shallowRef, ref, watch } from "
 import { onLoad } from "@dcloudio/uni-app";
 import { itemQuality } from "../../../../../src/lib/catalog-quality";
 import { effectiveCookingStar } from "../../../../../src/lib/journal-backup";
-import { formatOptionLabel } from "../../../../../src/lib/filter-config";
 import { tagTone } from "../../../../../src/lib/tag-tones";
 import CatalogFilters from "../../components/CatalogFilters.vue";
-import CatalogCard from "../../components/CatalogCard.vue";
-import CookingStars from "../../components/CookingStars.vue";
+import WikiDialog from "../../components/WikiDialog.vue";
+import RecipeCard from "../../components/RecipeCard.vue";
 import CatalogRewards from "../../components/CatalogRewards.vue";
 import ItemUsesButton from "../../components/ItemUsesButton.vue";
 import ItemUsesDialog from "../../components/ItemUsesDialog.vue";
-import RecipeSlots from "../../components/RecipeSlots.vue";
 import { compareCookingValues, estimateCookingValue } from "../../../../../src/lib/cooking-value";
 import { recipeIngredients } from "../../shared/cooking-calculator";
 import WikiPager from "../../components/WikiPager.vue";
-import WikiLink from "../../components/WikiLink.vue";
 import { linkFeasts } from "./feasts";
 import GuideTools from "../../components/GuideTools.vue";
 import WikiShell from "../../components/WikiShell.vue";
@@ -101,7 +98,6 @@ watch(pages, count => { page.value = Math.min(page.value, Math.max(1, count)); }
 const { rendered, afterRender, mobile, locate } = useCatalogFeed("cooking", visible, page, pageSize, [keyword, filters]);
 const foods = computed(() => [...data.value?.otherFoods ?? []].sort((a, b) => b.points - a.points));
 
-const dishStyles = (recipe: Recipe) => recipe.dishTags?.join("、") || recipe.category;
 
 async function load() {
   failed.value = "";
@@ -125,17 +121,10 @@ function go(next: number) {
 // 仅在展开或从旧分享进入时读取熟练度说明。
 const toolOpen = ref<boolean>();
 
-// 同页定位，避免小程序替换整个列表导致已选食材丢失。
+const previewId = ref(0);
+const preview = computed(() => recipes.value.find(row => row.id === previewId.value));
 function showRecipe(id: number) {
-  if (!recipes.value.some(row => row.id === id)) return;
-  if (!visible.value.some(row => row.id === id)) {
-    keyword.value = "";
-    if (!visible.value.some(row => row.id === id)) {
-      filters.value = filters.value.sort ? { sort: filters.value.sort } : {};
-    }
-  }
-  locate(visible.value.findIndex(row => row.id === id));
-  afterRender(() => scrollToAnchor("recipe-" + id, owner));
+  if (!preview.value && recipes.value.some(row => row.id === id)) previewId.value = id;
 }
 
 onLoad(options => {
@@ -186,39 +175,25 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       <text v-else-if="!data" class="wiki-muted">正在读取菜谱…</text>
       <template v-else>
         <view class="grid compact-grid cooking-grid">
-          <CatalogCard v-for="recipe in rendered" :id="'recipe-' + recipe.id" :key="recipe.id" :name="recipe.name" :icon="recipe.icon"
-            :tier="itemQuality(recipe.productQualityRank)?.tier" :tier-label="[recipe.clientTierCn, dishStyles(recipe) || '']">
-            <template #head-right><CookingStars :id="recipe.id" :outside-codex="!recipe.inHomepageCodex" /></template>
-            <template #sub>
-              <span v-if="recipe.baseStamina" class="tag tag-xs" :class="tagTone('stamina')">{{ recipe.baseStamina.points }} 力气</span>
-              <span v-for="effect in effects(recipe)" :key="effect" class="tag tag-xs" :class="tagTone('effects')">{{ effect }}</span>
-              <span v-if="recipe.appliance" class="tag tag-xs" :class="tagTone('appliance')">{{ formatOptionLabel('appliance', recipe.appliance) }}</span>
-              <span v-if="recipe.dishTagsMeatVeg?.length" class="tag tag-xs" :class="tagTone('dishTagsMeatVeg')">{{ recipe.dishTagsMeatVeg.join('、') }}</span>
-              <span v-if="qualityLabel(recipe)" class="tag tag-xs" :class="tagTone('quality')">{{ qualityLabel(recipe) }}</span>
-              <span v-if="recipe.taste" class="tag tag-xs" :class="tagTone('taste')">{{ recipe.taste }}</span>
-            </template>
-            <RecipeSlots :recipe="recipe" :star="proficiency(recipe.id) || 1"
-              :groups="dish(recipe.id).groups.value" :estimate="dish(recipe.id).estimate.value"
-              @choose="(slot, index) => choose(recipe.id, slot, index)" />
-            <WikiLink v-if="recipe.feast" class="recipe-feast" :href="'/cooking/#recipe-' + recipe.feast.id"
-              inline @follow="showRecipe(recipe.feast.id)">
-              <text>{{ recipe.dishTags[0] }}类</text><text class="feast-name">{{ recipe.feast.name }} ›</text>
-            </WikiLink>
-            <text v-if="recipe.source" class="recipe-source">{{ recipe.source }}</text>
-          </CatalogCard>
+          <RecipeCard v-for="recipe in rendered" :id="'recipe-' + recipe.id" :key="recipe.id" :recipe="recipe"
+            :star="proficiency(recipe.id) || 1" :groups="dish(recipe.id).groups.value" :estimate="dish(recipe.id).estimate.value"
+            @choose="(slot, index) => choose(recipe.id, slot, index)" @open="showRecipe" />
         </view>
         <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="visible.length" @change="go" />
       </template>
+      <WikiDialog v-if="preview" panel="recipe" :title="preview.name" @close="previewId = 0">
+        <view class="recipe-preview compact-grid cooking-grid">
+          <WikiButton class="icon-btn" aria-label="关闭菜肴卡片" @click="previewId = 0">✕</WikiButton>
+          <RecipeCard preview :recipe="preview" :star="proficiency(preview.id) || 1" :groups="dish(preview.id).groups.value"
+            :estimate="dish(preview.id).estimate.value" @choose="(slot, index) => choose(previewId, slot, index)" />
+        </view>
+      </WikiDialog>
       <ItemUsesDialog v-if="useId" :id="useId" @close="useId = 0" />
   </WikiShell>
 </template>
 
 <style scoped>
 .compact-grid.cooking-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 312px), 1fr)); align-items: start; }
-.cooking-grid :deep(.card-head) { position: relative; }
-.cooking-grid :deep(.card-head-right) { position: absolute; top: 0; right: 0; }
-.cooking-grid :deep(.card-title-line) { padding-right: 112px; min-height: 27px; }
-.recipe-feast { display: inline-flex; align-self: flex-start; align-items: center; flex-wrap: wrap; gap: 2px 8px; box-sizing: border-box; max-width: 100%; min-height: 32px; padding: 4px 10px; border-radius: var(--radius-pill); font-size: 12px; color: var(--ink-2); background: var(--paper-soft); text-decoration: none; }
-.recipe-feast .feast-name { color: var(--green-dark); font-weight: 700; }
-.recipe-source { margin-top: auto; overflow-wrap: anywhere; color: var(--ink-2); font-size: 12px; }
+.recipe-preview { display: grid; gap: 4px; padding: 8px 12px 12px; }
+.recipe-preview .icon-btn { justify-self: end; margin: 0; }
 </style>

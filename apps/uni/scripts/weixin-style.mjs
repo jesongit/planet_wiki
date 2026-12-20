@@ -1,14 +1,20 @@
+import { readFileSync } from 'node:fs';
 import { parse } from 'vue/compiler-sfc';
 
 // uni-app converts HTML elements to view in WXML. Preserve their type for
 // selectors such as .bottom-mascot-brand strong without changing the Web DOM.
 const html = new Set('div main nav header footer section aside article p h1 h2 h3 h4 h5 h6 strong b em i small span time mark ul ol li dl dt dd figure figcaption details summary table thead tbody tr th td blockquote code kbd'.split(' '));
 export function weixinElementClasses() {
+  const routes = JSON.parse(readFileSync(new URL('../src/pages.json', import.meta.url), 'utf8'));
+  const pages = new Set([
+    ...routes.pages.map(page => page.path),
+    ...routes.subPackages.flatMap(pkg => pkg.pages.map(page => `${pkg.root}/${page.path}`)),
+  ]);
   return {
     name: 'wiki-weixin-element-classes', enforce: 'pre',
     transform(source, id) {
       if (!id.endsWith('.vue') || id.includes('node_modules')) return;
-      const template = parse(source, { filename: id, sourceMap: false }).descriptor.template;
+      const { template, styles, scriptSetup } = parse(source, { filename: id, sourceMap: false }).descriptor;
       if (!template?.ast) return;
       const edits = [];
       function visit(node) {
@@ -21,6 +27,18 @@ export function weixinElementClasses() {
       }
       visit(template.ast);
       for (const [offset, insertion] of edits.reverse()) source = source.slice(0, offset) + insertion + source.slice(offset);
+      // 微信默认 addGlobalClass 只接收页面样式，无法将组件内的尺寸传给 WikiImage、WikiButton 等子组件。
+      // 仅共享带 Vue 作用域类的组件样式，保留页面和无作用域样式的原有隔离规则。
+      const path = id.replaceAll('\\', '/').split('/src/').pop().replace(/\.vue$/, '');
+      if (/^(components|pages)\//.test(path) && !pages.has(path) && scriptSetup && styles.length && styles.every(style => style.scoped)) {
+        const script = scriptSetup.content;
+        let updated;
+        if (!script.includes('defineOptions(')) updated = `\ndefineOptions({ options: { styleIsolation: 'shared' } });${script}`;
+        else if (/styleIsolation\s*:/.test(script)) updated = script.replace(/styleIsolation\s*:\s*['"]apply-shared['"]/, "styleIsolation: 'shared'");
+        else updated = script.replace(/defineOptions\(\{\s*options:\s*\{/, "$& styleIsolation: 'shared',");
+        if (!/styleIsolation:\s*['"]shared['"]/.test(updated)) throw new Error(`请核对微信组件样式隔离设置 ${id}`);
+        source = source.replace(script, () => updated);
+      }
       return { code: source, map: null };
     },
   };

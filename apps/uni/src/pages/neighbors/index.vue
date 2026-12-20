@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useCatalogBatch } from "../../shared/catalog-batch";
-import { computed, shallowRef, ref } from "vue";
+import { computed, shallowRef, ref, watch } from "vue";
+import { useCatalogDialog } from '../../shared/catalog-dialog';
+import NeighborDetail from './detail.vue';
 import { onLoad } from "@dcloudio/uni-app";
 import CatalogFilters from "../../components/CatalogFilters.vue";
 import GiftDialog from "../../components/GiftDialog.vue";
@@ -23,8 +25,24 @@ import { matchesTerms, searchTerms } from "../../shared/search";
 
 const neighbors = shallowRef<Neighbor[]>();
 const selection = ref<GiftSelection>();
+const { detailId, openDetail, closeDetail } = useCatalogDialog();
+const detailAnchor = ref('');
+const letterQuery = ref('');
 const letterId = ref(0);
-const sender = computed(() => neighbors.value?.find(person => person.npcId === letterId.value && hasLetters(person)));
+const detailSender = shallowRef<Correspondent>();
+const sender = computed(() => detailSender.value ?? neighbors.value?.find(person => person.npcId === letterId.value && hasLetters(person)));
+function closeLetters() {
+  detailSender.value = undefined;
+  letterId.value = 0;
+  letterQuery.value = '';
+}
+watch(detailId, (_, previous) => {
+  if (previous) {
+    detailAnchor.value = '';
+    closeLetters();
+    selection.value = undefined;
+  }
+});
 const failed = ref("");
 const keyword = ref("");
 const filters = ref<Record<string, string>>({});
@@ -46,8 +64,12 @@ function load() {
 }
 onLoad(options => {
   const params = pageOptions(options);
-  keyword.value = params.q ?? '';
-  letterId.value = senderId(params.letters);
+  const id = Number(params.id);
+  detailId.value = Number.isSafeInteger(id) && id > 0 ? id : 0;
+  detailAnchor.value = detailId.value ? params.anchor ?? '' : '';
+  if (detailAnchor.value === 'letters') letterQuery.value = params.q ?? '';
+  else keyword.value = params.q ?? '';
+  if (!detailId.value) letterId.value = senderId(params.letters);
   load();
 });
 
@@ -56,8 +78,14 @@ import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
 import { shareCard, shareTimeline } from "../../shared/weixin-share";
 
 function shareOptions() {
-  const entry = sender.value;
-  return { path: '/pages/neighbors/index', title: entry ? entry.name + '的来信' : '友邻档案', query: { letters: entry?.npcId } };
+  const id = detailId.value || sender.value?.npcId;
+  const entry = neighbors.value?.find(person => person.npcId === id);
+  return {
+    path: '/pages/neighbors/index',
+    title: sender.value ? sender.value.name + '的来信' : entry ? entry.name + ' · 友邻档案' : '友邻档案',
+    query: { id, anchor: sender.value ? 'letters' : undefined },
+    imageUrl: entry?.avatar ? asset(entry.avatar) : undefined,
+  };
 }
 onShareAppMessage(() => shareCard(shareOptions()));
 onShareTimeline(() => shareTimeline(shareOptions()));
@@ -72,7 +100,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
     <text v-else-if="!neighbors" class="wiki-muted">正在读取友邻档案…</text>
     <view v-else class="grid grid-3 neighbors-grid">
       <article v-for="neighbor in rendered" :key="neighbor.npcId" class="card card-hover neighbor-card">
-        <WikiLink class="neighbor-card-head" :class="{ 'has-letters': hasLetters(neighbor) }" :href="'/neighbors/' + neighbor.npcId + '/'">
+        <WikiLink class="neighbor-card-head" :class="{ 'has-letters': hasLetters(neighbor) }" inline :href="'/neighbors/?id=' + neighbor.npcId" aria-haspopup="dialog" @follow="openDetail(neighbor.npcId)">
           <view class="neighbor-avatar-frame">
             <WikiImage v-if="neighbor.avatar" loading="lazy" class="neighbor-portrait" :src="asset(neighbor.avatar)" alt="" mode="aspectFit" />
             <text v-else class="neighbor-avatar-fallback">{{ neighbor.name.slice(0, 1) }}</text>
@@ -93,8 +121,10 @@ onShareTimeline(() => shareTimeline(shareOptions()));
         <text v-if="neighbor.giftSource" class="wiki-muted">{{ neighbor.giftSource }}</text>
       </article>
     </view>
+    <NeighborDetail v-if="detailId && !selection && !sender" :key="detailId" :npc-id="detailId" :anchor="detailAnchor"
+      @close="closeDetail()" @letters="detailAnchor = ''; detailSender = $event" @gift="selection = $event" />
     <GiftDialog v-if="selection" :selection="selection" @close="selection = undefined" />
-    <NeighborLetters v-if="sender" :key="sender.npcId" :person="sender" @close="letterId = 0" />
+    <NeighborLetters v-if="sender" :key="sender.npcId" :person="sender" :initial-query="letterQuery" @close="closeLetters" />
   </WikiShell>
 </template>
 

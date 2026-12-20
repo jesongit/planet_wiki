@@ -25,6 +25,11 @@ import FilterPills from "../../components/FilterPills.vue";
 import { isCollected } from "../../shared/journal";
 import { creatureDetailUrl, pageOptions } from "../../shared/routes";
 
+import CreatureDetail from './detail.vue';
+import { useCatalogDialog } from '../../shared/catalog-dialog';
+import { asset } from '../../shared/assets';
+
+const { detailId, openDetail, closeDetail } = useCatalogDialog();
 const creatures = shallowRef<Creature[]>([]);
 const loading = ref(true);
 const error = ref("");
@@ -146,6 +151,7 @@ async function load() {
 
 onLoad(options => {
   const query = pageOptions(options);
+  detailId.value = Number(query.id) || 0;
   filtersOpen.value = uni.getSystemInfoSync().windowWidth > 760;
   draft.value = keyword.value = query.q ?? "";
   const optionsForSeason = seasonQuery(query);
@@ -166,6 +172,11 @@ import { onShareAppMessage, onShareTimeline } from "@dcloudio/uni-app";
 import { shareCard, shareTimeline } from "../../shared/weixin-share";
 
 function shareOptions() {
+  if (detailId.value > 0) {
+    const animal = creatures.value.find(row => row.id === detailId.value);
+    return { path: '/pages/creatures/index', title: animal ? animal.name + '捕捉攻略' : '动物详情',
+      query: { id: detailId.value }, imageUrl: animal?.icon ? asset(animal.icon) : undefined };
+  }
   const current = page.value;
   const includePage = current === "all" || (!filtered.value && Number.isSafeInteger(current) && current > 1);
   return {
@@ -243,8 +254,8 @@ onShareTimeline(() => shareTimeline(shareOptions()));
     <view v-else-if="!seasonPending && !visible.length" class="status">没有符合条件的动物</view>
     <view class="grid compact-grid">
       <CatalogCard v-for="animal in rendered" :key="animal.id" :name="animal.name" :icon="animal.icon"
-        :tier="creatureQuality(animal.codexStarScores)?.tier" :tier-label="animal.cat" :href="creatureDetailUrl(animal.id)">
-        <template #portrait><CreaturePortrait :tier="creatureQuality(animal.codexStarScores)?.tier" :id="animal.id" :name="animal.name" :icon="animal.icon" /></template>
+        :tier="creatureQuality(animal.codexStarScores)?.tier" :tier-label="animal.cat" :href="creatureDetailUrl(animal.id)" inline-link @follow="openDetail(animal.id)">
+        <template #portrait><CreaturePortrait @open="openDetail" :tier="creatureQuality(animal.codexStarScores)?.tier" :id="animal.id" :name="animal.name" :icon="animal.icon" /></template>
         <template #sub>
           <text v-for="tag in creatureListTags(animal)" :key="tag" class="tag tag-xs tag-blue">{{ tag }}</text>
           <text v-if="seasonKey && leavingIds.has(animal.id)" class="tag tag-xs tag-coral">进入{{ next }}后离开</text>
@@ -264,6 +275,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       <WikiLink v-else class="filter-quick-link catalog-all-link" :href="catalogPageHref('creatures', page === 'all' ? 1 : 'all')">{{ page === 'all' ? '返回分页' : '查看全部' }}</WikiLink>
     </template>
   </view>
+  <CreatureDetail v-if="detailId" :key="detailId" :id="detailId" @open="openDetail" @close="closeDetail" />
   <ItemUsesDialog v-if="useId" :id="useId" @close="useId = 0" />
   </WikiShell>
 </template>

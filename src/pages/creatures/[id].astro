@@ -8,10 +8,8 @@ import { creatureQuality } from "@/lib/creature-quality";
 import { inHomepageCodex } from "@/lib/codex-homepage";
 
 export function getStaticPaths() {
-  return load("creatures").map((animal) => ({
-    params: { id: String(animal.id) },
-    props: { animal },
-  }));
+  // 详情由图鉴按 ?id= 打开，旧地址交给 Pages 跳转。
+  return [];
 }
 
 const { animal: a } = Astro.props;

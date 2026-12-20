@@ -39,15 +39,14 @@ const htmlFiles = async path => (await readdir(new URL(path, root), { recursive:
 const h5Files = await htmlFiles("dist-h5/");
 const rendered = "apps/uni/dist/static-astro/";
 
-test('网页并行加载当前页脚本和数据，静态图片仅在禁用脚本时出现', async () => {
-  const manifest = JSON.parse(await read('dist-h5/data/manifest.json'));
-  for (const [path, ...keys] of [['', 'home'], ['guides/'], ['guides/season/'], ['guides/uses/'], ['guides/friends/'], ['entertainment/', 'entertainment'], ['appearance/sets/', 'appearanceSets'], ['furniture/', 'furnitureIndex'],
-    ['creatures/', 'creaturesIndex'], ['cooking/', 'cookingIndex', 'cookingValue'], ['gardening/cultivation/'], ['mutual/']]) {
+test('网页并行加载当前页脚本和入口清单，静态图片仅在禁用脚本时出现', async () => {
+  for (const path of ['', 'guides/', 'guides/season/', 'guides/uses/', 'guides/friends/', 'entertainment/', 'appearance/sets/',
+    'furniture/', 'creatures/', 'cooking/', 'gardening/cultivation/', 'mutual/', 'neighbors/']) {
     const html = await read(`dist-h5/${path}index.html`);
     const [head, body] = html.split('<body>');
     assert.match(head, /rel="modulepreload" href="\/assets\/pages-/);
-    const hints = [...head.matchAll(/as="fetch" href="(\/data\/v\/[^" ]+)"/g)].map(m => m[1]);
-    assert.deepEqual(hints, keys.map(key => `${manifest.basePath}/${manifest.files[key]}`), path);
+    assert.match(head, /as="fetch" href="\/data\/manifest\.json"/, path);
+    assert.doesNotMatch(head, /\/data\/(?:v|releases|market)\//, path);
     assert.equal(body.match(/<\/noscript>/gi)?.length, 1, path);
     assert.doesNotMatch(body.replace(/<noscript>[\s\S]*?<\/noscript>/, ''), /<img\b/i);
     assert.doesNotMatch(body, /data-(collection-scores|choices)=/);
@@ -65,8 +64,7 @@ test('市场直达页在组件启动前只预载当前频道，带筛选的商�
     const links = [];
     runInNewContext(script[1], { location: new URL('https://example.org/mutual/' + suffix), URLSearchParams,
       document: { createElement: () => ({}), head: { appendChild: el => links.push(el.href) } } });
-    assert.deepEqual(links.filter(url => url.startsWith('/api/')), expected ? ['/api/market/' + expected] : []);
-    assert.ok(links[0].endsWith(suffix === '#consignments' ? '/consignment-catalog.json' : '/market/catalog.json'));
+    assert.deepEqual(links, expected ? ['/api/market/' + expected] : []);
   }
 });
 
@@ -90,12 +88,21 @@ test("H5 保留静态渲染生成的全部 HTML 路径", async () => {
   const astroFiles = await htmlFiles(rendered);
   assert.ok(astroFiles.includes("starsea-travel/islands/index.html"));
   assert.deepEqual(h5Files, astroFiles);
+  assert.ok(!h5Files.some(file => /^(creatures|neighbors)\/\d+\//.test(file)));
+  const { redirectCatalogEntry } = await import('../functions/_lib/catalog-redirect.ts');
+  for (const path of ['creatures/41001/', 'neighbors/1005']) {
+    const request = new Request('https://test.invalid/' + path + '?q=mail&id=1');
+    const res = redirectCatalogEntry({request, next: assert.fail});
+    assert.equal(res.status, 301);
+    const [kind,id] = path.split('/');
+    assert.equal(res.headers.get('location'), 'https://test.invalid/' + kind + '/?q=mail&id=' + id);
+  }
 });
 
 test("代表页继承 Astro 元信息，保留正文和 H5 入口资源", async () => {
   const samples = [
-    ["index.html", "快捷菜单"], ["creatures/41001/index.html", "三色锦鲤"],
-    ["cooking/index.html", "和煦花果茶"], ["neighbors/1005/index.html", "幻雪"],
+    ["index.html", "其他"], ["creatures/index.html", "三色锦鲤"],
+    ["cooking/index.html", "和煦花果茶"], ["neighbors/index.html", "幻雪"],
     ["furniture/sets/3/index.html", "麦田拾穗"], ["appearance/sets/401/index.html", "越桃花开"],
     ["guides/decoration/index.html", "小栖地"],
     ["starsea-travel/index.html", "沐雪季·禾夏H84"], ["starsea-travel/islands/index.html", "丰饶宝箱"],
@@ -168,13 +175,17 @@ test("菜肴图鉴内置收益排序，H5 和微信保留杂交路线筛选栏�
   assert.match(flowersSource, /if \(tool === "hair"\) toolOpen\.value = true/);
 });
 
-test("礼包图鉴只提供搜索，保留礼包内物品列表", async () => {
+test("礼包图鉴只提供搜索，奖池及收集标记仅在单个详情弹窗内展示", async () => {
   const html = await read("dist-h5/gift-boxes/index.html");
   assert.match(html, /搜索礼包、编号或物品名称/);
   assert.doesNotMatch(html, /class="filter-(?:quick-tools|group-row|sort-row|reset-btn)/);
   assert.match(html, /data-reward-id=/);
   const mini = await read("dist-mp-weixin/components/SupplementalCatalog.wxml");
-  assert.match(mini, /reward-choice/);
+  assert.match(mini, /catalog-reward-toggle/);
+  assert.equal(mini.match(/<wiki-dialog\b/g)?.length, 1);
+  const [list, dialog] = mini.split('<wiki-dialog');
+  assert.doesNotMatch(list, /reward-choice/);
+  assert.match(dialog, /reward-choice/);
   assert.match(mini, /reward-selected/);
 });
 
@@ -231,15 +242,14 @@ test('旧换季、用途与来信页保留参数跳转，静态正文直达对�
   }
 });
 
-test('禁用脚本的来信入口与本人折叠信件逐页对应', async () => {
+test('禁用脚本的来信入口与本人折叠信件在列表内对应', async () => {
   const { residents } = JSON.parse(await read('public/data/field/friends.json'));
   const index = await read('dist-h5/neighbors/index.html');
-  const links = [...index.matchAll(/href="\/neighbors\/(\d+)\/#letters"/g)].map(m => Number(m[1]));
+  const links = [...index.matchAll(/href="#letters-(\d+)"/g)].map(m => Number(m[1]));
   assert.deepEqual(links.sort(), residents.map(r => r.npcId).sort());
-  assert.doesNotMatch(await read('dist-h5/neighbors/1014/index.html'), /id="letters"/);
+  assert.doesNotMatch(index, /id="letters-1014"/);
   for (const { npcId, letters } of residents) {
-    const html = await read(`dist-h5/neighbors/${npcId}/index.html`);
-    const section = html.match(/<section\b[^>]*id="letters"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    const section = index.match(new RegExp('<section\\b[^>]*id="letters-' + npcId + '"[^>]*>[\\s\\S]*?</section>'))?.[0];
     assert.ok(section, String(npcId));
     assert.equal(section.match(/<details\b/g)?.length, new Set(letters.map(l => JSON.stringify([l.title, l.body]))).size);
     assert.doesNotMatch(section, /<details[^>]*\bopen\b/);

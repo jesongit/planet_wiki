@@ -34,7 +34,7 @@ export const fieldGuides = topics.map(([slug, title, summary, group]) => ({
   key: `field${slug[0].toUpperCase()}${slug.slice(1)}` as FieldKey,
 }));
 
-// 换季、用途和来信在相应图鉴或档案内操作，露卡树与登记奖励归入快捷菜单。
+// 换季、用途和来信在相应图鉴或档案内操作，露卡树与登记奖励归入「其他」。
 const directory = fieldGuides.filter(({ slug }) => !['season', 'uses', 'friends', 'luca', 'recorder'].includes(slug));
 function group(title: typeof topics[number][3], links: [string, string][]) {
   return { title, guides: directory.filter(guide => guide.group === title), links };

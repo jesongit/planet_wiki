@@ -1,0 +1,2 @@
+*.json text eol=lf
+signing.pub text eol=lf

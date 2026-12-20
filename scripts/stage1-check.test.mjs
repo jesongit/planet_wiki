@@ -88,11 +88,11 @@ test("动物列表及详情的旧 URL 与 uni 页面互转", () => {
     ["/creatures/", "/pages/creatures/index"],
     ["/creatures/page/2/", "/pages/creatures/index?page=2"],
     ["/creatures/page/all/", "/pages/creatures/index?page=all"],
-    ["/creatures/41001/", "/pages/creatures/detail?id=41001"],
+    ["/creatures/41001/", "/pages/creatures/index?id=41001"],
   ]) {
     assert.equal(resolveLegacyPath(web), uni);
     assert.equal(resolveLegacyPath(web.slice(0, -1)), uni);
-    assert.equal(toLegacyUrl(uni), web);
+    assert.equal(toLegacyUrl(uni), web === '/creatures/41001/' ? '/creatures/?id=41001' : web);
   }
   assert.equal(resolveLegacyPath("/creatures/not-an-id/"), undefined);
   assert.equal(resolveLegacyPath("/creatures/41001/other"), undefined);

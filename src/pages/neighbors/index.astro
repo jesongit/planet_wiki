@@ -20,7 +20,7 @@ const rows = buildFilterRows("neighbors", neighbors.map(({ encounterArea }) => (
 <BaseLayout
   title="友邻档案"
   badge={`${neighbors.length} 位`}
-  description="查看友邻的生日、偏爱和反感礼物，进入档案了解更多。"
+  description="查看友邻的生日、邂逅区域、偏爱和反感礼物，阅读友邻来信。"
 >
   <FilterBarSkeleton kind="neighbors" count={neighbors.length} rows={rows} />
 
@@ -28,15 +28,15 @@ const rows = buildFilterRows("neighbors", neighbors.map(({ encounterArea }) => (
     {neighbors.map((n) => {
       const av = asset(n.avatar || avatar(n.npcId));
       return (
-        <article class="card card-hover neighbor-card" data-name={n.name} data-id={n.npcId} data-encounter-area={n.encounterArea}>
+        <article class="card neighbor-card" id={`item-${n.npcId}`} data-name={n.name} data-id={n.npcId} data-encounter-area={n.encounterArea}>
           {(mail.get(n.npcId)?.length ?? 0) > 0 && (
-            <a class="letter-link tag tag-link" href={`/neighbors/${n.npcId}/#letters`} aria-label={`查看${n.name}的来信`}>
+            <a class="letter-link tag tag-link" href={`#letters-${n.npcId}`} aria-label={`查看${n.name}的来信`}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <rect x="2" y="4" width="20" height="16" rx="3" /><path d="m3 6 9 7 9-7" />
               </svg>
             </a>
           )}
-          <a class="neighbor-card-head" href={"/neighbors/" + n.npcId + "/"}>
+          <div class="neighbor-card-head">
             <span class="neighbor-avatar-frame">
               {av ? (
                 <img loading="lazy" decoding="async" src={av} alt="" />
@@ -53,7 +53,7 @@ const rows = buildFilterRows("neighbors", neighbors.map(({ encounterArea }) => (
                 <span class="tag tag-xs neighbor-area">邂逅区域 · {n.encounterArea}</span>
               </span>
             </span>
-          </a>
+          </div>
 
           {giftPreferences.map(({ key, label, tone }) => (
             <div class="neighbor-pref-preview">
@@ -70,4 +70,21 @@ const rows = buildFilterRows("neighbors", neighbors.map(({ encounterArea }) => (
       );
     })}
   </div>
+  {neighbors.map(n => {
+    const letters = mail.get(n.npcId);
+    return letters?.length ? (
+      <section id={`letters-${n.npcId}`} class="detail-section">
+        <h3>{n.name}的来信（{letters.length}）</h3>
+        <div class="accordion">
+          {letters.map(letter => (
+            <details class="accordion-item">
+              <summary class="accordion-head"><span>{letter.label}</span><span class="accordion-caret">▾</span></summary>
+              <div class="accordion-body"><p class="wiki-prose" style="white-space: pre-line">{letter.body}</p></div>
+            </details>
+          ))}
+        </div>
+        <a href={`#item-${n.npcId}`}>返回{n.name}的档案</a>
+      </section>
+    ) : null;
+  })}
 </BaseLayout>
