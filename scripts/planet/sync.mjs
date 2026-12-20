@@ -65,7 +65,7 @@ function cloudStore() {
   return {
     get: key => api('values/' + encodeURIComponent(key)),
     put: (key, value) => api('values/' + encodeURIComponent(key), value),
-    async first(start) { return JSON.parse(await api('keys?limit=1&prefix=' + encodeURIComponent(start))).result[0]?.name; },
+    async first(start) { return JSON.parse(await api('keys?limit=10&prefix=' + encodeURIComponent(start))).result[0]?.name; },
   };
 }
 export async function saveLocal(folder, entry, bundle) {
