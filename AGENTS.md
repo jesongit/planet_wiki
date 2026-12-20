@@ -20,10 +20,18 @@
 - 日常开发使用 `pnpm dev` 启动 H5。Astro 仅用于 H5 构建内部的静态渲染，在 `dist-h5` 核对禁用 JavaScript 时的首屏、路由、重定向、SEO 元信息和站点地图。
 - 各端构建完成后运行 `pnpm verify:output`，确认检查了 H5 引用及微信主包 **≤ 2 MiB**，再运行 `pnpm --filter @planet/uni exec tsc --noEmit` 和 `node --test scripts/*.test.mjs`。失败先报告并修复复验。
 
+## 游戏资料发布
+
+- 先区分代码发布和资料发布。Git 推送只负责源码、静态资源和 Pages 构建，不能代替游戏资料 KV 发布。兼容的资料内容更新通常无需修改前端代码，但必须完成资料同步、发布和线上清单核对。
+- 发布前运行 `node scripts/planet/sync.mjs --check`，确认最新签名入口、`data-N` 序号、结构版本和来源。再运行 `node scripts/planet/sync.mjs` 生成候选快照，记录网站数据哈希、资料版本、分片数量和各图鉴数量。候选快照写入 `.planet-audit/site-data/kv.json`，不得把该目录或凭据提交到 Git。
+- 资料发布使用 GitHub Actions 的 `同步游戏资料` 工作流。选择 `main` 分支并将 `publish` 设为 `true` 后运行。该工作流只响应手动触发或 `repository_dispatch`，Git 推送不会自动发布资料。只有确认仓库变量 `PLANET_AUTO_SYNC=1` 的自动回调已生效时，才可省略手动触发。
+- 工作流成功后请求 `https://xbgd.pid.im/data/manifest.json`，核对 `releaseSequence`、`dataVersion`、`hash`、`planetSchema` 与候选快照一致，再核对首页图鉴数量和至少一个新增或变更条目。只运行校验而未勾选 `publish` 时，线上版本不会切换。
+- 线上清单、数据版本或工作流回执缺失时，先查 GitHub Actions、Cloudflare KV 和正式域名响应，确认状态后再决定是否重试。禁止在状态不明时重复发布。
+
 ## 验收与授权
 
 - Web、PWA 和微信小程序联合发布前，先提供同一候选快照的可访问本地验收地址和微信官方真机预览二维码，说明本次改动、版本标识、检查结果与未测项，请用户扫码验收。通过官方 `miniprogram-ci` 的 `ci.preview` 生成并核实二维码，只用于测试。若仅获预览授权，到此停止。
-- 用户确认验收后才可调整 Cloudflare 部署设置、提交 Git、推送或上传。验收后用户明确要求“推送”，默认同时授权 GitHub `main` 推送触发 Pages 生产部署（含 H5 和 PWA）和微信开发版本上传，用户限定范围时只做指定部分。预览、上传开发版本、提交微信审核、正式发布分别授权和核验，后两步各须用户另行明确授权。候选内容改变须重新验证并交付验收。
+- 用户确认验收后才可调整 Cloudflare 部署设置、发布资料 KV、提交 Git、推送或上传。验收后用户明确要求“推送”，默认同时授权 GitHub `main` 推送触发 Pages 生产部署（含 H5 和 PWA）、已验收资料的 `同步游戏资料` 工作流发布和微信开发版本上传，用户限定范围时只做指定部分。预览、上传开发版本、提交微信审核、正式发布分别授权和核验，后两步各须用户另行明确授权。候选内容改变须重新验证并交付验收。
 
 ## Git 与生产发布
 
