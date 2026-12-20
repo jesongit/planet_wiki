@@ -157,7 +157,7 @@ async function submit() {
             <text v-if="sizeError(row)" class="market-consignment-size-error" aria-live="polite">{{ sizeError(row) }}</text>
           </view>
           <view class="market-consignment-traits">
-            <view class="creature-stars" role="group" :aria-label="'星级 · 当前 ' + row.stars + ' 星'">
+            <view class="creature-stars rating-stars creature-rating-stars" role="group" :aria-label="'星级 · 当前 ' + row.stars + ' 星'">
               <WikiButton v-for="rank in row.item.stars" :key="rank" class="entry-icon-btn creature-star" :title="rank + ' 星'" :aria-label="rank + ' 星'"
                 :aria-pressed="rank <= (row.stars ?? 0)" :class="{ active: rank <= (row.stars ?? 0) }" @click="setStars(row, rank)"><text class="market-star">★</text></WikiButton>
             </view>

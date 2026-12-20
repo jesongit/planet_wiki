@@ -6189,11 +6189,24 @@ body {
 
 .creature-stars {
   --star-shape: url('/assets/official/star-brown.png');
+  --rating-icon: url('/assets/rating/star.svg');
   display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.cooking-stars {
+  --rating-icon: url('/assets/rating/chef-hat.svg');
+}
+.cooking-stars .cooking-star::before {
+  background: url('/assets/rating/chef-hat.svg') center / contain no-repeat !important;
 }
 .creature-stars .entry-icon-btn.creature-star {
   inline-size: 22px;
   min-inline-size: 22px;
+  width: 22px;
+  height: 30px;
+  border-radius: 8px;
+  background: transparent;
 }
 .creature-star {
   background: transparent;
@@ -6202,13 +6215,36 @@ body {
   content: "";
   width: 15px;
   height: 15px;
-  background: currentColor;
-  mask: var(--star-shape) center / contain no-repeat, var(--star-shape) center / 12px no-repeat;
-  mask-composite: exclude;
+  background: var(--rating-icon) center / contain no-repeat;
+  opacity: .34;
 }
 .creature-star[aria-pressed="true"]::before {
-  background: var(--yellow);
-  mask: var(--star-shape) center / contain no-repeat;
+  opacity: 1;
+}
+.creature-star:hover {
+  background: var(--yellow-soft);
+}
+.cooking-stars .creature-star::before {
+  width: 16px;
+  height: 16px;
+  opacity: .28;
+}
+.cooking-stars .creature-star.is-active {
+  background: var(--blue-soft);
+}
+.cooking-stars .creature-star.is-active::before {
+  opacity: 1;
+}
+.cooking-stars .creature-star:hover {
+  background: color-mix(in srgb, var(--blue-soft) 75%, var(--paper-card));
+}
+.creature-rating-stars.is-radiant::before {
+  color: #6c3a86;
+  background: linear-gradient(100deg, #ffe1ed, #e5dbff, #baf6f3);
+}
+.creature-rating-stars.is-radiant .creature-star::before {
+  filter: hue-rotate(35deg) saturate(1.25) brightness(1.08);
+  opacity: 1;
 }
 
 .entry-icon-btn.is-collect[aria-pressed="true"] {

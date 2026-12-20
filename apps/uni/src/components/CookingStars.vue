@@ -13,8 +13,8 @@ const label = (level: number) => `将熟练度标记为 ${level} 星`
 
 <template>
   <view class="entry-actions is-inline">
-    <view class="creature-stars" role="group" :aria-label="`菜肴熟练度 · ${star ? `当前 ${star} 星` : '未标记'}`">
-      <WikiButton v-for="level in COOKING_STAR_LEVELS" :key="level" type="button" class="entry-icon-btn creature-star"
+    <view class="creature-stars rating-stars cooking-stars" role="group" :aria-label="`菜肴熟练度 · ${star ? `当前 ${star} 星` : '未标记'}`">
+      <WikiButton v-for="level in COOKING_STAR_LEVELS.slice(0, 3)" :key="level" type="button" class="entry-icon-btn creature-star cooking-star"
         :class="{ 'is-active': star >= level }" :aria-pressed="star >= level" :title="label(level)" :aria-label="label(level)"
         @click.stop="toggleCookingStar(id, level)" />
     </view>

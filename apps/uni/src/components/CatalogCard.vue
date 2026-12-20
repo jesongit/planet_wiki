@@ -23,9 +23,12 @@ const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag
     <view class="card-head">
       <slot name="portrait" />
       <WikiLink :href="href" :inline="inlineLink" class="card-title-row card-heading" @follow="$emit('follow')">
-        <view v-if="!$slots.portrait && (icon || (!cover && !hidePlaceholder))" class="thumb-box" :class="['thumb-' + (thumbSize ?? 'md'), icon ? 'card-tier-orb' : 'thumb-placeholder']" :data-icon-tier="icon ? tier : undefined">
-          <WikiImage loading="lazy" v-if="icon" class="catalog-icon" :src="asset(icon)" alt="" mode="aspectFit" />
-          <text v-if="!icon" class="thumb-placeholder-text" :data-chars="Math.min(name.length, 2)">{{ name.slice(0, 2) }}</text>
+        <view v-if="!$slots.portrait && (icon || (!cover && !hidePlaceholder))" class="catalog-thumb-wrap">
+          <view class="thumb-box" :class="['thumb-' + (thumbSize ?? 'md'), icon ? 'card-tier-orb' : 'thumb-placeholder']" :data-icon-tier="icon ? tier : undefined">
+            <WikiImage loading="lazy" v-if="icon" class="catalog-icon" :src="asset(icon)" alt="" mode="aspectFit" />
+            <text v-if="!icon" class="thumb-placeholder-text" :data-chars="Math.min(name.length, 2)">{{ name.slice(0, 2) }}</text>
+          </view>
+          <slot name="icon-badge" />
         </view>
         <view class="card-title-text">
           <view class="card-title-line">
@@ -53,6 +56,7 @@ const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag
 
 <style scoped>
 .catalog-card { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; }
+.catalog-thumb-wrap { position: relative; flex: none; overflow: visible; }
 .card-head-right { width: auto; flex: none; }
 .card-title-line, .card-sub-tags { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
 .card-title-line { gap: 3px 7px; }

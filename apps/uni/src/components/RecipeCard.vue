@@ -5,6 +5,7 @@ import { formatOptionLabel } from "../../../../src/lib/filter-config";
 import { tagTone } from "../../../../src/lib/tag-tones";
 import CatalogCard from "./CatalogCard.vue";
 import CookingStars from "./CookingStars.vue";
+import RatingBadge from "./RatingBadge.vue";
 import RecipeSlots from "./RecipeSlots.vue";
 import type { Recipe } from '../shared/cooking';
 import type { linkFeasts } from '../../../../src/lib/cooking-relations';
@@ -25,6 +26,7 @@ const dishStyles = (recipe: Recipe) => recipe.dishTags?.join("、") || recipe.ca
   <CatalogCard class="recipe-card" :name="recipe.name" :icon="recipe.icon"
     :tier="itemQuality(recipe.productQualityRank)?.tier" :tier-label="[recipe.clientTierCn, dishStyles(recipe) || '']">
     <template #head-right><CookingStars :id="recipe.id" :outside-codex="!recipe.inHomepageCodex" /></template>
+    <template #icon-badge><RatingBadge kind="cooking" :id="recipe.id" /></template>
     <template #sub>
       <span v-if="recipe.baseStamina" class="tag tag-xs" :class="tagTone('stamina')">{{ recipe.baseStamina.points }} 力气</span>
       <span v-for="effect in effects(recipe)" :key="effect" class="tag tag-xs" :class="tagTone('effects')">{{ effect }}</span>

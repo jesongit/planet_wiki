@@ -19,7 +19,7 @@ export function islandMark({ id, markKind: kind, plantId, referenceOnly }: Islan
   }
 }
 
-export const islandStarHint = '点星星设置星级，再点当前星级取消。长按生物图标 3 秒标记焕彩。';
+export const islandStarHint = '点星星设置星级，再点当前星级取消。点击焕彩星标即可直接标记。';
 
 export function islandItemState(item: IslandResource) {
   const mark = islandMark(item);
