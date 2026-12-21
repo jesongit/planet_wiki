@@ -4,8 +4,12 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { cropPeriod, shopPeriod } from '../functions/_lib/period.ts';
 import { resetCatalogCache } from '../functions/_lib/catalog.ts';
+import { normalizeProfile } from '../functions/_lib/validate.ts';
 import { sha256Hex } from '../functions/_lib/crypto.ts';
-import { saveSnapshot, snapshotDigest } from '../functions/_lib/market-d1.ts';
+import { D1Market, saveSnapshot, snapshotDigest } from '../functions/_lib/market-d1.ts';
+import { clearMarketView, marketView } from '../functions/_lib/market-edge.ts';
+import { onRequestGet as consignments } from '../functions/api/market/consignments/index.ts';
+import { consignmentCatalog, DEFAULT_CONSIGNMENT_CATEGORY } from '../src/lib/consignment.ts';
 import { playerPrefix, requireMarketKV } from '../functions/_lib/market-kv.ts';
 import { readKvRanked, writeKvRanked } from '../functions/_lib/kv-ranked.ts';
 import { editKVConsignment, kvConsignmentView, markKVSoldOut, publishKVConsignments, withdrawKVConsignment } from '../functions/_lib/kv-consignments.ts';
@@ -13,6 +17,16 @@ import { editKVConsignment, kvConsignmentView, markKVSoldOut, publishKVConsignme
 const profile = { uid:'1', starCode:'', nick:'谷民' };
 const entry = price => ({ itemId:1, shiny:false, priceMin:price, priceMax:price });
 const now = Date.parse('2027-01-02T16:00:00+08:00'); // 发布延后仍按实际切换时间换期。
+
+test('市场 UID 原样保留长字符串，兼容安全整数和旧星空码，拒绝可能串号的值', () => {
+  for (const uid of ['00001234567890123456', '90071992547409931234', 123, Number.MAX_SAFE_INTEGER]) {
+    assert.equal(normalizeProfile({ uid }).value.uid, String(uid));
+  }
+  assert.equal(normalizeProfile({ starCode: 'ABC' }).value.uid, '');
+  for (const uid of [Number.MAX_SAFE_INTEGER + 1, -3, 3.5, ['123'], '12\u00003', '12\n3', '1'.repeat(21)]) {
+    assert.equal(normalizeProfile({ uid, starCode: 'ABC' }).ok, false);
+  }
+});
 
 function fixture(t) {
   t.mock.timers.enable({apis:['Date'], now});
@@ -56,6 +70,18 @@ function fixture(t) {
   const ctx = {env:{DB,KV,MARKET_D1_REQUIRED:'1',MARKET_KV_TRANSITION:'1',ASSETS:{fetch:async()=>Response.json(catalog)}},
     request:new Request('https://market.test/api/market/shop')};
   return {ctx,sql,DB,KV,keys,reads,store:()=>requireMarketKV(ctx)};
+}
+
+function edgeCache(t) {
+  const original = globalThis.caches;
+  const cache = new Map();
+  globalThis.caches = { open: async () => ({
+    match: async key => cache.get(key)?.clone(),
+    put: async (key, value) => cache.set(key, value),
+    delete: async key => cache.delete(key),
+  }) };
+  t.after(() => { if (original === undefined) delete globalThis.caches; else globalThis.caches = original; });
+  return cache;
 }
 
 test('市场切换标记只初始化一次，菜价与商店分别换期后不再访问 KV 玩家数据', async t => {
@@ -138,4 +164,116 @@ test('切换期旧寄售可编辑，KV 及 D1 下架和售罄跨快照生效，�
   await withdrawKVConsignment(store(),current,edit);
   await assert.rejects(editKVConsignment(store(),current,edit,entry(9),now),{status:404});
   assert.deepEqual(await view(),[]);
+});
+
+test('寄售 all 共用当期公开快照，合并玩家数据，排除售罄、撤销、跨期和管理字段', async t => {
+  const {ctx, DB, KV, store} = fixture(t);
+  const cache = edgeCache(t);
+  const current = shopPeriod();
+  const {period, resetAt} = current;
+  const itemId = consignmentCatalog.find(item => item.category === DEFAULT_CONSIGNMENT_CATEGORY).id;
+  const offer = {...entry(2), itemId, sizeTag:null, privateNote:'secret'};
+  const owner = {...profile, session:'secret'};
+  const [withdrawn, legacy] = await publishKVConsignments(KV, current, owner, [offer, offer], now);
+  await withdrawKVConsignment(KV, current, withdrawn);
+  const [sold, local] = await publishKVConsignments(store(), current, owner, [offer, offer], now);
+  await markKVSoldOut(store(), current, sold.id);
+  const rows = Array.from({length:205}, (_, i) => ({...local, id:String(i).padStart(16,'0'),
+    hash:'secret', updatedAt:now-i-1, createdAt:now-300}));
+  await saveSnapshot(DB, 'consignments', period, Date.parse(resetAt), JSON.stringify([
+    ...rows, withdrawn, sold, {...legacy, entry:entry(7)}, {...local, id:'x'.repeat(16), period:'2000-01-01'},
+  ]));
+  const read = async (query = '', status = 200) => {
+    const res = await consignments({...ctx, request:new Request('https://market.test/api/market/consignments' + query)});
+    assert.equal(res.status, status);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    return res.json();
+  };
+  const first = await read();
+  const all = await read('?view=all');
+  assert.deepEqual(Object.keys(all).sort(), ['listings','now','period','resetAt']);
+  assert.deepEqual(first, {...current, now:new Date(now).toISOString(), listings:all.listings.slice(0,200)});
+  assert.deepEqual(all.listings.map(r=>r.id), [legacy.id,local.id].sort().reverse().concat(rows.map(r=>r.id)));
+  assert.doesNotMatch(JSON.stringify(all), /editToken|hash|secret|session|privateNote/);
+  assert.equal(cache.size, 1);
+  assert.doesNotMatch(await [...cache.values()][0].clone().text(), /editToken|hash|secret|session|privateNote/);
+  const {groups,preview} = await read('?view=index&preview=1');
+  assert.equal(groups[0].count, 207);
+  assert.deepEqual(preview[0].listings, all.listings.slice(0,5));
+  const query = `?view=quotes&groups=${itemId}::0&cursor=${preview[0].nextCursor}`;
+  assert.deepEqual((await read(query)).groups[0].listings, all.listings.slice(5,20));
+  assert.equal((await read('?view=invalid',400)).error.field, 'view');
+  t.mock.timers.setTime(Date.parse(resetAt));
+  assert.deepEqual((await read('?view=all')).listings, []);
+  assert.equal((await read(query,409)).error.code, 'PERIOD_CHANGED');
+});
+
+test('三频道手动刷新共用各自的 5 秒保护，更新普通 60 秒缓存，不按视图或搜索词分裂', async t => {
+  const {ctx,DB} = fixture(t);
+  const cache = edgeCache(t);
+  const snapshots = t.mock.method(D1Market.prototype, 'snapshot');
+  for (const channel of ['shop','crops','consignments']) {
+    const {period,resetAt} = channel === 'crops' ? cropPeriod() : shopPeriod();
+    const read = async query => {
+      const request = new Request(`https://market.test/api/market/${channel}?${query}`);
+      const data = channel === 'consignments' ? await (await consignments({...ctx,request})).json()
+        : await readKvRanked({...ctx,request}, channel);
+      return (data.listings ?? data.posts).length;
+    };
+    const start = snapshots.mock.callCount();
+    assert.equal(await read(''), 0);
+    const post = {period, profile, id:'a'.repeat(16), createdAt:now, updatedAt:now,
+      items:[{itemId:1,updatedAt:now}], entries:[{cropId:1,price:2,updatedAt:now}]};
+    if (channel === 'shop') delete post.entries;
+    if (channel === 'crops') delete post.items;
+    const snapshot = channel === 'consignments' ? [{...post,entry:entry(2)}] : {posts:[post],totals:{items:1,posts:1}};
+    await saveSnapshot(DB,channel,period,Date.parse(resetAt),JSON.stringify(snapshot));
+    assert.equal(await read('fresh=0'), 0);
+    const view = channel === 'shop' ? 'view=page&page=1' : channel === 'consignments' ? 'view=all' : '';
+    assert.equal(await read('fresh=1&'+view), 1);
+    assert.equal(await read(''), 1);
+    t.mock.timers.tick(4999);
+    assert.equal(await read('fresh=1&q=private'), 1);
+    assert.equal(snapshots.mock.callCount()-start, 2);
+    t.mock.timers.tick(1);
+    assert.equal(await read('fresh=1'), 1);
+    assert.equal(snapshots.mock.callCount()-start, 3);
+    t.mock.timers.tick(59999);
+    await read('');
+    assert.equal(snapshots.mock.callCount()-start, 3);
+    t.mock.timers.tick(1);
+    await read('');
+    assert.equal(snapshots.mock.callCount()-start, 4);
+  }
+  assert.equal(cache.size,3);
+  assert.ok([...cache.keys()].every(key=>!key.includes('?')));
+});
+
+test('并发刷新复用有效榜单，慢读和失效前的请求不回填旧缓存', async t => {
+  const {ctx} = fixture(t);
+  const cache = edgeCache(t);
+  const fresh = {...ctx, request:new Request(ctx.request.url+'?fresh=1')};
+  const read = (context,load) => marketView(context,'shop','today',load);
+  const started = Promise.withResolvers(), slow = Promise.withResolvers();
+  const old = read(ctx, () => { started.resolve(); return slow.promise; });
+  await started.promise;
+  assert.equal(await read(fresh,async()=>1), 1);
+  slow.resolve(0);
+  await old;
+  assert.equal(await read(ctx,assert.fail), 1);
+  t.mock.timers.tick(5000);
+  const loading = Promise.withResolvers(), next = Promise.withResolvers();
+  const update = read(fresh, () => { loading.resolve(); return next.promise; });
+  await loading.promise;
+  assert.equal(await read(fresh,assert.fail), 1);
+  await clearMarketView(ctx,'shop','today');
+  next.resolve(2);
+  await update;
+  assert.equal(cache.size,0);
+  await assert.rejects(read(fresh, async()=>{throw Error('unavailable')}));
+  assert.equal(await read(fresh,async()=>3), 3);
+  t.mock.timers.tick(5000);
+  t.mock.method(cache, 'set', () => { throw Error('too large'); });
+  assert.equal(await read(fresh,async()=>4), 4);
+  assert.equal(cache.size,0);
 });

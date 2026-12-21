@@ -5,7 +5,7 @@ import { handle, json } from "../../../_lib/http.ts";
 import { shopPeriod } from "../../../_lib/period.ts";
 import type { MarketContext } from "../../../_lib/types.ts";
 import { authorizeMarketWrite, requireMarketKV } from "../../../_lib/market-kv.ts";
-import { kvConsignmentView, publishKVConsignments } from "../../../_lib/kv-consignments.ts";
+import { kvAllConsignments, kvConsignmentView, publishKVConsignments } from "../../../_lib/kv-consignments.ts";
 
 export const onRequestGet = (ctx: MarketContext): Promise<Response> => handle(async () => {
   const params = new URL(ctx.request.url).searchParams;
@@ -17,10 +17,16 @@ export const onRequestGet = (ctx: MarketContext): Promise<Response> => handle(as
         (query.cursor !== null && query.cursor.period !== period.period))) {
       throw consignmentPeriodChanged();
     }
-    const data = await kvConsignmentView(requireMarketKV(ctx), period.period, ctx);
-    const payload = query.view === "index"
-      ? await readIndex(data, includePreview, ctx)
-      : query.view === "quotes" ? { groups: data.quotes(query.groups, query.cursor) } : { listings: data.listings };
+    const kv = requireMarketKV(ctx);
+    let payload;
+    if (query.view === "all") {
+      payload = { listings: await kvAllConsignments(kv, period.period, ctx) };
+    } else {
+      const data = await kvConsignmentView(kv, period.period, ctx);
+      payload = query.view === "index"
+        ? await readIndex(data, includePreview, ctx)
+        : query.view === "quotes" ? { groups: data.quotes(query.groups, query.cursor) } : { listings: data.listings };
+    }
     const now = Date.now();
     if (now < Date.parse(period.resetAt)) {
       return json({ now: new Date(now).toISOString(), ...period, ...payload });

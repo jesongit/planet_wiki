@@ -45,7 +45,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
  * 身份归一化 + 校验。
  * - nick：去首尾空白、剔除控制字符，≤ 16 字符；缺省为空串
  * - starCode：去首尾空白、剔除控制字符；非空时须为半角字母数字 `-` `_`，1–32 位
- * - uid：数字或字符串都接受，统一成字符串；非空时须为纯数字 1–20 位
+ * - uid：兼容旧版安全整数；长 UID 和带前导零的 UID 须传字符串，非空时为 1–20 位数字
  * - starCode 与 uid 至少一个非空
  */
 export function normalizeProfile(input: unknown): Result<Publisher> {
@@ -64,8 +64,9 @@ export function normalizeProfile(input: unknown): Result<Publisher> {
 
   const uidRaw = input.uid ?? "";
   let uid: string;
-  if (typeof uidRaw === "number" && Number.isInteger(uidRaw) && uidRaw >= 0) uid = String(uidRaw);
-  else if (typeof uidRaw === "string") uid = stripControlChars(uidRaw).trim();
+  if (typeof uidRaw === "number" && Number.isSafeInteger(uidRaw) && uidRaw >= 0) uid = String(uidRaw);
+  else if (typeof uidRaw === "string") uid = uidRaw.trim();
+  else if (typeof uidRaw === "number") return invalid("uid", "UID 应为非负安全整数，长 UID 请用数字字符串");
   else return invalid("uid", "UID 只能填数字");
   if (uid && !UID_RE.test(uid)) return invalid("uid", `UID 只能填数字，长度 1–${LIMITS.uidMax} 位`);
 

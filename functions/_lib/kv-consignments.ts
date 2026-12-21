@@ -126,21 +126,39 @@ function latest(a: Pick<Listing, "updatedAt" | "id">, b: Pick<Listing, "updatedA
   return b.updatedAt - a.updatedAt || (a.id > b.id ? -1 : a.id < b.id ? 1 : 0);
 }
 
+// 快照和玩家事件都按公开字段重新组装，避免旧数据中的管理凭据进入共享缓存。
+const entryFields = ['itemId', 'quantityMin', 'quantityMax', 'priceMin', 'priceMax', 'stars', 'size', 'sizeTag',
+  'shiny', 'xianyuPrice', 'xianyuUrl'] as const;
+
+function pick<T extends object, K extends keyof T>(source: T, keys: readonly K[]): Pick<T, K> {
+  const result = {} as Pick<T, K>;
+  for (const key of keys) if (Object.hasOwn(source, key)) result[key] = source[key];
+  return result;
+}
+
+function publicListing({ id, period, profile, entry, createdAt, updatedAt }: Listing): Listing {
+  return { id, period, createdAt, updatedAt, profile: pick(profile, ['nick', 'uid', 'starCode']), entry: pick(entry, entryFields) };
+}
+
 async function publicListings(kv: MarketStore, period: string) {
   const [snapshot, local, hidden] = await Promise.all([
     readSnapshot<Listings>(kv, "consignments", period), players(kv, period), soldOut(kv, period),
   ]);
   for (const id of local.withdrawn) hidden.add(id);
   const byId = new Map<string, Listing>();
-  for (const { id, period: day, profile, entry, createdAt, updatedAt } of snapshot ?? []) {
-    if (day === period && !hidden.has(id)) byId.set(id, { id, period, profile, entry, createdAt, updatedAt });
+  for (const listing of snapshot ?? []) {
+    if (listing.period === period && !hidden.has(listing.id)) byId.set(listing.id, publicListing(listing));
   }
-  for (const [id, row] of local.rows) if (!hidden.has(id)) byId.set(id, row.listing);
+  for (const [id, row] of local.rows) if (!hidden.has(id)) byId.set(id, publicListing(row.listing));
   return Array.from(byId.values()).sort(latest);
 }
 
+export function kvAllConsignments(kv: MarketStore, period: string, ctx?: MarketContext) {
+  return marketView(ctx, 'consignments', period, () => publicListings(kv, period));
+}
+
 export async function kvConsignmentView(kv: MarketStore, period: string, ctx?: MarketContext) {
-  const listings = await marketView(ctx, 'consignments', period, () => publicListings(kv, period));
+  const listings = await kvAllConsignments(kv, period, ctx);
   const buckets = new Map<string, Listings>();
   for (const listing of listings) {
     const { itemId, sizeTag, shiny } = listing.entry;
