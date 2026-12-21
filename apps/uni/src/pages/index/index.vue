@@ -4,7 +4,7 @@ import { onHide, onLoad, onShow, onUnload } from "@dcloudio/uni-app";
 import { homeNavigation } from "../../../../../src/lib/navigation";
 import { IMPORT_ORIGIN } from "../../../../../src/lib/journal-backup";
 import { SITE_NAME } from "../../../../../src/lib/site";
-import HomeTimeline from "../../components/HomeTimeline.vue";
+import BirthdayCalendar from "../../components/BirthdayCalendar.vue";
 import WikiButton from "../../components/WikiButton.vue";
 import WikiIcon from "../../components/WikiIcon.vue";
 import WikiImage from "../../components/WikiImage.vue";
@@ -18,17 +18,13 @@ import { warmHome } from "../../shared/preload";
 import { collectionProgress, collectionScore, type HomeData } from "../../shared/home";
 import { scrollToAnchor } from "../../shared/links";
 import { pageOptions } from "../../shared/routes";
-import { isCollected } from "../../shared/journal";
-import { remainingSeasonCreatures, type SeasonPreview } from "./season-preview";
 
-const leavingHref = "/creatures/?leaving=1&missing=1";
 const shell = ref<{ openJournal(section: "backup"): void; openSearch(): void }>();
 function search() { shell.value?.openSearch(); }
 function exportJournal() { shell.value?.openJournal("backup"); }
-const home = ref<HomeData & { seasonPreview?: SeasonPreview }>();
+const home = ref<HomeData>();
 const failed = ref(false);
 const now = ref(Date.now());
-const remaining = computed(() => remainingSeasonCreatures(home.value?.seasonPreview, now.value, id => isCollected("creatures", id)));
 const journalImport = ref<string>();
 const star = asset("official/star-brown.png");
 let anchor = "";
@@ -49,10 +45,7 @@ async function load() {
   try {
     const data = await loadVersionedData<HomeData>("home");
     home.value = data;
-    // 旧活动链接由日程轴承接，小程序页面选择器不能直接查询子组件内的行。
-    const calendar = anchor === "homeEventsSection" || data.milestones?.some(item => item.id === anchor)
-      || data.activities.some(item => item.id === anchor);
-    scrollToAnchor(calendar ? "homeCalendar" : anchor);
+    scrollToAnchor(anchor === "homeEventsSection" ? "homeCalendar" : anchor);
   } catch { failed.value = true; }
 }
 
@@ -125,7 +118,6 @@ onShareTimeline(() => shareTimeline(shareOptions));
 
     <view v-if="failed" class="wiki-row"><text>首页数据加载失败</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
     <template v-else-if="home">
-      <view id="homeCalendar"><HomeTimeline :home="home" :now="now" /></view>
       <section id="collection" class="wiki-section">
         <view id="wikiProgressSection" class="progress-storybook-board">
           <view class="section-head progress-section-head">
@@ -139,10 +131,6 @@ onShareTimeline(() => shareTimeline(shareOptions));
               <span class="progress-export-label">导出<span class="progress-export-extra">手账进度</span></span>
             </WikiButton>
           </view>
-          <WikiLink v-if="remaining !== undefined" class="home-leaving" :href="leavingHref">
-            <text>换季将离开的常规生物</text>
-            <text>{{ remaining ? remaining + ' 种未标记' : '已全部标记' }} ›</text>
-          </WikiLink>
           <view class="progress-grid progress-grid-compact">
             <WikiLink v-for="entry in dashboard" :key="entry.category" :href="entry.href" class="progress-item-card">
               <view class="progress-ring" :style="{ '--p': entry.percent + '%' }"><span class="progress-ring-label">{{ entry.percent }}%</span></view>
@@ -161,6 +149,7 @@ onShareTimeline(() => shareTimeline(shareOptions));
           </view>
         </view>
       </section>
+      <view id="homeCalendar"><BirthdayCalendar :birthdays="home.birthdays" :now="now" /></view>
     </template>
   </WikiShell>
 </template>

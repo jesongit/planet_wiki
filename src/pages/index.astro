@@ -1,7 +1,7 @@
 ---
 import { homeNavigation } from "@/lib/navigation";
 import CollectionScore from "@/components/CollectionScore.astro";
-import Timeline from "@/components/Timeline.astro";
+import BirthdayCalendar from "@/components/BirthdayCalendar.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import "@/styles/home.css";
 import "../../apps/uni/src/styles/home.css";
@@ -21,7 +21,7 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
 
 <BaseLayout
   title={SITE_NAME}
-  description="查找《星布谷地》的动物捕捉条件、烹饪食谱、家具与服装套组，查看活动日程与友邻生日。"
+  description="查找《星布谷地》的动物捕捉条件、烹饪食谱、家具与服装套组，查看友邻生日月历。"
 >
   <h1 class="sr-only">{SITE_NAME}</h1>
 
@@ -42,8 +42,6 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
       ))}
     </div>
   </nav>
-
-  <div id="homeCalendar"><Timeline /></div>
 
   <section class="wiki-section" id="wikiProgressSection">
     <div class="progress-storybook-board" data-collection-dashboard>
@@ -75,7 +73,6 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
           >
         </button>
       </div>
-      <a class="home-leaving" href="/creatures/?leaving=1&missing=1">换季生物 · 查看生物图鉴 ›</a>
       <div class="progress-grid progress-grid-compact">
         {dashMetrics.map((m) => (
           <a
@@ -108,5 +105,6 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
       </div>
     </div>
   </section>
+  <div id="homeCalendar"><BirthdayCalendar /></div>
 
 </BaseLayout>

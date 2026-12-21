@@ -1,71 +1,62 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { birthdayOnTimeline, currentCalendarMonth, nextMonthBirthdays } from '../../../src/lib/timeline-calendar.ts';
-import { remainingSeasonCreatures } from '../src/pages/index/season-preview.ts';
+import { birthdayCalendar, calendarToday, weekdays } from '../../../src/lib/birthday-calendar.ts';
 import { searchWiki } from '../src/shared/search.ts';
 import { homeNavigation } from '../../../src/lib/navigation.ts';
 
 const winter = Date.parse('2026-12-15T00:00:00+08:00');
-const feb = { month: 2, day: 9, npcId: 1008 };
-const dec = { month: 12, day: 8 };
+const feb = { month: 2, day: 9, npcId: 1008, name: '甲' };
+const dec = { month: 12, day: 8, npcId: 1009, name: '乙' };
 
-test('生日预告跳过空月，按北京时间自然日跨年，保留同日所有友邻', () => {
-  const same = { ...feb, npcId: 9999 };
-  const birthdays = [dec, { month: 3, day: 2 }, feb, same];
-  const startMs = Date.parse('2027-02-08T16:00:00Z');
-  assert.deepEqual(nextMonthBirthdays(birthdays, winter), { next: [feb, same], startMs, days: 56 });
-  assert.equal(nextMonthBirthdays(birthdays, winter - 1).days, 57);
-  assert.equal(nextMonthBirthdays(birthdays, Date.parse('2026-12-31T16:00:00Z')).days, 39);
+test('按北京时间切换今天，跨年翻月，周一开头并补全每周', () => {
+  const midnight = Date.parse('2026-12-31T16:00:00Z');
+  const previous = birthdayCalendar([feb, dec], midnight - 1);
+  const next = birthdayCalendar([feb, dec], midnight);
+  assert.equal(previous.cells.find(c => c.today).day, 31);
+  assert.equal(next.cells.find(c => c.today).day, 1);
+  assert.equal(previous.monthId + 1, next.monthId);
+  assert.equal(next.year, 2027);
+  assert.equal(next.month, 1);
+  assert.equal(next.friends.length, 0);
+  assert.equal(weekdays[next.cells.findIndex(c => c.today)], '五');
+  assert.equal(next.cells.length % 7, 0);
+  const back = birthdayCalendar([feb, dec], midnight, next.monthId - 1);
+  assert.equal(back.cells.some(c => c.today), false);
+  assert.deepEqual(back.friends, previous.friends);
 });
 
-test('本月未到或今天生日只放在月轴，次日零点才出现下一次预告', () => {
-  const start = Date.parse('2027-02-09T00:00:00+08:00');
-  for (const now of [start - 1, start, start + 86_399_999]) {
-    assert.equal(nextMonthBirthdays([dec, feb], now), undefined);
-    assert.equal(birthdayOnTimeline(feb, currentCalendarMonth(now), now).status, now < start ? 'upcoming' : 'active');
+test('保留同日所有友邻、姓名和独立跳转地址，空日期不显示生日', () => {
+  const calendar = birthdayCalendar([dec, { ...feb, npcId: 9999, name: '丙' }, feb], winter, calendarToday(winter).monthId + 2);
+  assert.equal(calendar.cells.length, 28);
+  assert.deepEqual(calendar.cells[8].friends.map(b => b.href), ['/neighbors/1008/', '/neighbors/9999/']);
+  assert.deepEqual(calendar.friends.map(b => b.label), ['2月9日 · 甲生日', '2月9日 · 丙生日']);
+  assert.equal(calendar.cells.filter(c => c.friends.length).length, 1);
+});
+
+test('无效日期不顺延，闰日只在闰年出现', () => {
+  const dates = [0, 29, 30, 31, 10.5].map(day => ({ ...feb, day }));
+  for (const year of [2000, 2027, 2028, 2100]) {
+    const calendar = birthdayCalendar(dates, winter, year * 12 + 1);
+    assert.equal(calendar.friends.length, [2000, 2028].includes(year) ? 1 : 0);
   }
-  assert.deepEqual(nextMonthBirthdays([feb, dec], start + 86_400_000).next, [dec]);
 });
 
-test('忽略无效日期，闰日不顺延，跨世纪查找下一闰年', () => {
-  const leap = { month: 2, day: 29 };
-  const invalid = [{}, { month: 13, day: 1 }, { month: 2, day: 30 }, { month: 2, day: 0 }, { month: 4, day: 31 }];
-  assert.equal(nextMonthBirthdays([], winter), undefined);
-  assert.equal(nextMonthBirthdays(invalid, winter), undefined);
-  const now = Date.parse('2100-02-01T00:00:00+08:00');
-  assert.equal(birthdayOnTimeline(leap, currentCalendarMonth(now), now), undefined);
-  assert.equal(nextMonthBirthdays([...invalid, leap], Date.parse('2096-03-01')).startMs, Date.parse('2104-02-29T00:00:00+08:00'));
-});
-
-test('首页按换季整点切换未标记数，旧版、空清单和范围外不误报', () => {
-  const end = '2027-02-25T06:00:00+08:00';
-  const preview = {
-    calendar: [{ season: '冬季', start: '2026-12-04T06:00:00+08:00', endExclusive: end },
-      { season: '春季', start: end, endExclusive: '2027-05-31T06:00:00+08:00' }],
-    leaving: { 冬季: [10, 11], 春季: [10] },
-  };
-  const marked = id => id === 10;
-  assert.equal(remainingSeasonCreatures(undefined, winter, marked), undefined);
-  assert.equal(remainingSeasonCreatures(preview, Date.parse(end) - 1, marked), 1);
-  assert.equal(remainingSeasonCreatures(preview, Date.parse(end), marked), 0);
-  assert.equal(remainingSeasonCreatures(preview, Date.parse('2028-01-01'), marked), undefined);
-  preview.leaving.冬季 = [];
-  assert.equal(remainingSeasonCreatures(preview, winter, marked), undefined);
-});
-
-test('进度看板的换季缺口直达生物图鉴双筛选，保留搜索和手账按钮', () => {
+test('首页只展示生日月历，标记进度在前，保留搜索和手账按钮', () => {
   const home = readFileSync(new URL('../src/pages/index/index.vue', import.meta.url), 'utf8');
   const astro = readFileSync(new URL('../../../src/pages/index.astro', import.meta.url), 'utf8');
   for (const page of [home, astro]) {
     assert.match(page, /home-directory-title[\s\S]*?其他[\s\S]*?homeNavigation/);
-    assert.doesNotMatch(page, /更多导航|home-guide-links?|const guides =/);
-    assert.match(page, /progress-storybook-board[\s\S]*?class="home-leaving"[\s\S]*?progress-grid-compact/);
+    assert.doesNotMatch(page, /更多导航|home-guide-links?|const guides =|home-leaving|seasonPreview|leaving=1|HomeTimeline|Timeline\.astro/);
+    assert.match(page, /progress-storybook-board[\s\S]*?progress-grid-compact[\s\S]*?id="homeCalendar"><BirthdayCalendar/);
   }
-  assert.match(astro, /class="home-leaving" href="\/creatures\/\?leaving=1&missing=1"/);
-  assert.match(home, /const leavingHref = "\/creatures\/\?leaving=1&missing=1"/);
-  assert.match(home, /<WikiLink\b[^>]*v-if="remaining !== undefined"[^>]*class="home-leaving"[^>]*:href="leavingHref"/);
-  assert.match(home, /remaining \? remaining \+ ' 种未标记' : '已全部标记'/);
+  for (const path of ['../src/components/BirthdayCalendar.vue', '../../../src/components/BirthdayCalendar.astro']) {
+    const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+    assert.match(source, /birthdayCalendar\(/);
+    assert.match(source, /cell.friends/);
+    assert.match(source, /friend.href/);
+    assert.doesNotMatch(source, /activities|milestones|timeline/);
+  }
   assert.match(home, /<WikiButton\b[^>]*class="home-quick-search"[^>]*@click="search"/);
   assert.match(home, /<WikiButton\b[^>]*aria-label="导出手账进度"[^>]*@click="exportJournal"/);
 });

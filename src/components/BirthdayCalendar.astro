@@ -1,0 +1,26 @@
+---
+import { asset, load } from '@/lib/wiki';
+import { birthdayCalendar, weekdays } from '@/lib/birthday-calendar';
+const birthdays = load('neighbors').flatMap(({ name, npcId, avatar, birthday }) => birthday ? [{ name, npcId, avatar, ...birthday }] : []);
+const calendar = birthdayCalendar(birthdays, Date.now());
+---
+<section class="home-calendar" aria-labelledby="calendar-title">
+  <div class="birthday-head">
+    <h2 id="calendar-title" class="home-directory-title"><img class="official-star-bullet" src="/assets/official/star-brown.png" alt="" />友邻生日月历</h2>
+    <span class="birthday-month">{calendar.year}年{calendar.month}月</span>
+  </div>
+  <div class="birthday-grid">
+    {weekdays.map(day => <span class="birthday-weekday">{day}</span>)}
+    {calendar.cells.map(cell => (
+      <div class:list={['birthday-cell', { 'is-blank': !cell.day, 'is-today': cell.today, 'has-birthday': cell.friends.length }]}>
+        {cell.day && <span class="birthday-number" aria-current={cell.today ? 'date' : undefined}>{cell.day}</span>}
+        {cell.friends.map(friend => (
+          <a class="birthday-friend" href={friend.href} title={friend.label} aria-label={friend.label}>
+            {friend.avatar && <img class="birthday-avatar" src={asset(friend.avatar)} alt="" loading="lazy" />}
+            <span class:list={{ 'birthday-name': friend.avatar }}>{friend.name}</span>
+          </a>
+        ))}
+      </div>
+    ))}
+  </div>
+</section>

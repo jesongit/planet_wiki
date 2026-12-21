@@ -1,14 +1,6 @@
 /* 微信把语义标签映射成 view 或 text，使用同一组类补齐标签选择器的样式。 */
 .progress-storybook-board .progress-section-head { margin: 0; }
-.home-next-birthday { font-size: 13px; color: var(--ink-muted); }
-.home-next-birthday .timeline-birthday-name { line-height: 36px; padding: 0 6px; color: var(--ink); }
-.home-leaving {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px;
-  width: fit-content; max-width: 100%; box-sizing: border-box; min-height: 36px; margin-top: 8px; padding: 4px 12px;
-  border-radius: 12px; color: var(--ink); background: var(--green-soft); font-size: 13px; font-weight: 700;
-}
-.home-leaving + .progress-grid { margin-top: 8px; }
-.home-leaving:focus-visible, .home-quick-search:focus-visible { outline: 2px solid var(--blue-book); }
+.home-quick-search:focus-visible { outline: 2px solid var(--blue-book); }
 @media (min-width: 761px) {
   .home-directory .home-directory-groups { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr); }
 }
@@ -27,25 +19,7 @@
     border-radius: 24px; background: var(--paper-card); color: var(--ink); font-size: 14px; font-weight: 800; line-height: 1.5;
   }
   .home-search-hint { color: var(--ink-muted); font-size: 12px; font-weight: 500; }
-  .home-leaving { width: 100%; justify-content: space-between; padding-inline: 8px; }
 }
-
-.timeline-birthdays-title { margin: 0; font-size: 11.5px; font-weight: 700; color: var(--ink-muted); }
-.timeline-birthday-name { font-weight: 800; color: var(--ink); }
-.timeline-tick-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--blue-book); }
-.timeline-tick-label { font-weight: 800; }
-.timeline-birthday-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: currentColor; }
-.home-calendar .birthday-ended { --birthday-color: var(--ink-muted); }
-.home-calendar .birthday-active { --birthday-color: var(--green-dark); }
-.home-calendar .birthday-upcoming { --birthday-color: var(--blue-book); }
-.theme-night .home-calendar .birthday-active { --birthday-color: #a9e6bf; }
-.theme-night .home-calendar .birthday-upcoming { --birthday-color: #b4c8ff; }
-.home-calendar .timeline-birthday-chip.birthday-active {
-  border-color: var(--birthday-color);
-  background: color-mix(in srgb, var(--birthday-color) 11%, var(--paper-card));
-}
-.birthday-active .timeline-birthday-dot { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 23%, transparent); }
-
 
 @media (max-width: 640px) {
   .progress-ring-label { position: relative; z-index: 1; font-size: 11.5px; font-weight: 900; color: var(--ink); }
