@@ -14,9 +14,14 @@ export async function onRequestGet(ctx: Context) {
   if (image) {
     try {
       // 图片只走固定的公开镜像，不转发访客的请求头、查询参数或凭据。
-      const source = await fetch('https://xdata.pid.im' + path.slice(5), { redirect: 'error', signal: AbortSignal.timeout(12000) });
+      const source = await fetch('https://xdata.pid.im' + path.slice(5), {
+        redirect: 'follow', headers: { accept: 'image/webp' }, signal: AbortSignal.timeout(12000),
+      });
       if (source.status === 404) return new Response(null, { status: 404 });
-      if (!source.ok || source.redirected || Number(source.headers.get('content-length')) > 4194304) return unavailable();
+      const declaredSize = Number(source.headers.get('content-length'));
+      const sourceOrigin = source.url ? new URL(source.url).origin : undefined;
+      if (!source.ok || (sourceOrigin && sourceOrigin !== 'https://xdata.pid.im')
+        || (Number.isFinite(declaredSize) && declaredSize > 4194304)) return unavailable();
       const body = await source.arrayBuffer();
       if (!body.byteLength || body.byteLength > 4194304) return unavailable();
       const hash = await crypto.subtle.digest('SHA-256', body);

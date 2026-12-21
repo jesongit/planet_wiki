@@ -95,8 +95,8 @@ test('图片地址限制、内容校验和访客参数隔离', async t => {
   const request = t.mock.method(globalThis,'fetch',async (url,opts) => {
     assert.equal(new URL(url).origin,origin);
     assert.equal(new URL(url).search,'');
-    assert.equal(opts.headers,undefined);
-    assert.equal(opts.redirect,'error');
+    assert.equal(opts.redirect,'follow');
+    assert.deepEqual(opts.headers,{accept:'image/webp'});
     return new Response(raw);
   });
   assert.equal(await (await route(null,'/data'+path+'?token=a')).text(),raw);
