@@ -181,7 +181,8 @@ async function buildStaticPages(stage1) {
 
   // 使用当前源码渲染正文和分享信息，避免 H5 与 Astro 各自维护同一批静态模板。
   const { build } = await import("astro");
-  await build({ root, outDir: astroOutput, logLevel: "warn" });
+  // 无脚本回退仅从 head 提取样式链接，避免菜品详情等小体积样式内联后丢失。
+  await build({ root, outDir: astroOutput, logLevel: "warn", build: { inlineStylesheets: "never" } });
   const files = await outputFiles(astroOutput);
   const targets = await catalogTargets(files);
   const htmlFiles = files.filter(file => file.endsWith(".html") &&

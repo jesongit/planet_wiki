@@ -5,7 +5,7 @@ import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc';
 import { readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { setImmediate } from 'node:timers/promises';
-import { computed, ref, watch, reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import '../../../scripts/build-wiki-data.mjs';
 const { buildVersionedModel } = await import('../../../scripts/wiki-data-model.mjs');
 
@@ -15,7 +15,7 @@ const travel = model.starseaTravel;
 const hooks = registerHooks({ resolve(name, context, next) {
   if (context.parentURL?.includes('/apps/uni/src/shared/')) {
     const stub = source => ({ shortCircuit: true, url: `data:text/javascript,${encodeURIComponent(source)}` });
-    if (name === './market-api.ts') return stub('export const journalShareValue=null,postJournalShare=null');
+    if (name === './market-api.ts') return stub('export const journalShareValue=null,journalBackupValue=null,postJournalBackup=null');
     if (name === './http') return stub('export const fetchJson=path=>globalThis.islandFetch(path)');
     if (name === './data-cache' || name === './performance') return next(name + '.ts', context);
   }
@@ -125,25 +125,27 @@ test('生物跨岛选星、重复取消和焕彩降级，确认期间切岛或�
   journal.toggleCreatureStar(a.id, 3);
 });
 
-test('实际星级组件长按 3 秒才设焕彩，抬手、滑动、中断、切岛和隐藏页面均撤销计时', async () => {
-  const code = parse(src('components/IslandCreatureStars')).descriptor.scriptSetup.content
-    .replace(/^import .*$/gm, '').replace(/\/\/ #ifdef H5[\s\S]*?\/\/ #endif/g, '');
-  const props = reactive({ item: byId(41011) });
-  let timer, hide, unmount, toasts = 0;
-  uni.showToast = ({ title }) => { assert.equal(title, '已标记焕彩'); toasts++; };
-  const bindings = { computed, ref, watch, creatureLevel: journal.creatureLevel, chooseIslandStar,
-    defineProps: () => props, defineOptions() {}, onHide: f => { hide = f; }, onBeforeUnmount: f => { unmount = f; },
-    setTimeout: (fn, ms) => { assert.equal(ms, 3000); return timer = fn; }, clearTimeout: () => { timer = undefined; } };
-  const actions = new Function(...Object.keys(bindings), stripTypeScriptTypes(code) + '\nreturn {touchStart,touchCancel,choose,label}')(...Object.values(bindings));
-  const begin = () => actions.touchStart({ touches: [{}] });
-  for (const stop of [actions.touchCancel, hide, unmount, () => actions.touchStart({ touches: [{}, {}] }), () => { props.item = byId(41001); }]) {
-    begin(); assert.ok(timer); stop(); assert.equal(timer, undefined);
+test('星海三星后通过共用 MAX 星标点亮焕彩，切岛不串号，点普通星级需确认降星', async () => {
+  const props = reactive({ item: byId(41001) });
+  function setup(name, componentProps, expose) {
+    const code = parse(src('components/' + name)).descriptor.scriptSetup.content.replace(/^import .*$/gm, '');
+    const bindings = { computed, creatureLevel: journal.creatureLevel, toggleCreatureStar: journal.toggleCreatureStar,
+      chooseIslandStar, defineProps: () => componentProps, defineOptions() {} };
+    return new Function(...Object.keys(bindings), stripTypeScriptTypes(code) + '\nreturn ' + expose)(...Object.values(bindings));
   }
-  begin(); await actions.choose(1); assert.equal(timer, undefined);
-  assert.equal(journal.creatureLevel(props.item.id), 1);
-  begin(); await timer(); assert.equal(journal.creatureLevel(props.item.id), 4);
+  const actions = setup('IslandCreatureStars', props, '{choose,label,current}');
+  const badge = setup('RatingBadge', { kind: 'creatures', get id() { return props.item.id; } }, '{level,unlock}');
+  await actions.choose(3);
+  assert.equal(badge.level.value, 3);
+  badge.unlock();
+  assert.equal(actions.current.value, 4);
   assert.match(actions.label(2), /已焕彩，改为普通 2 星/);
-  begin(); assert.equal(timer, undefined); assert.equal(toasts, 1);
+  props.item = byId(41011);
+  assert.equal(badge.level.value, journal.creatureLevel(41011));
+  assert.equal(journal.creatureLevel(41001), 4);
+  props.item = byId(41001);
+  uni.showModal = async () => ({ confirm: false });
+  await actions.choose(1); assert.equal(actions.current.value, 4);
   uni.showModal = async () => ({ confirm: true });
   await actions.choose(1); assert.equal(journal.creatureLevel(props.item.id), 1);
   await actions.choose(1); assert.equal(journal.creatureLevel(props.item.id), 0);
@@ -204,7 +206,8 @@ test('主包旅行数据压缩增量小于 2 KiB，三个入口去掉物品跳�
   assert.match(src(pages[2]), /starseaIslandHref\(island.id\)/);
   assert.match(src('components/IslandResourceTags'), /<IslandCreatureStars [\s\S]*@click.stop="toggleIslandMark\(item\)"/);
   const animal = src('components/IslandCreatureStars');
-  assert.match(animal, /@touchstart="touchStart" @touchmove="touchCancel" @touchend="touchCancel" @touchcancel="touchCancel"/);
+  assert.match(animal, /<RatingBadge v-if="item.id" kind="creatures" :id="item.id"/);
+  assert.match(src('components/RatingBadge'), /v-if="level >= 3"[\s\S]*@click.stop.prevent="unlock"/);
   assert.match(animal, /CREATURE_STAR_LEVELS"[\s\S]*@click.stop="choose\(level\)"/);
   const fallback = readFileSync(new URL('../../../src/components/IslandResourceTags.astro', import.meta.url), 'utf8');
   assert.doesNotMatch(fallback, /href|<a\b/);

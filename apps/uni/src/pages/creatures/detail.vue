@@ -37,11 +37,12 @@ void load();
 </script>
 
 <template>
-  <WikiDialog v-if="!useId" panel="creature" :title="animal?.name || '生物详情'" @close="emit('close')">
-  <view class="creature-page">
-    <view class="detail-top"><strong>生物图鉴</strong>
+  <WikiDialog v-if="!useId" panel="creature" panel-class="catalog-detail-dialog" :title="animal?.name || '生物详情'" @close="emit('close')">
+  <view class="creature-page catalog-detail-frame">
+    <view class="catalog-detail-head"><strong>生物图鉴</strong>
       <WikiButton class="icon-btn" aria-label="关闭生物详情" @click="emit('close')">✕</WikiButton>
     </view>
+    <view :key="animal?.id" class="catalog-detail-scroll">
     <text v-if="loading">正在读取动物详情…</text>
     <view v-else-if="error">
       <text>{{ error }}</text>
@@ -136,14 +137,13 @@ void load();
         </view>
       </section>
     </template>
+    </view>
   </view>
   </WikiDialog>
   <ItemUsesDialog v-if="useId" :id="useId" @close="useId = 0" />
 </template>
 
 <style scoped>
-.creature-page { padding: 0 14px 16px; overflow-wrap: anywhere; }
-.detail-top { position: sticky; top: 0; z-index: 5; background: var(--paper-card); display: flex; align-items: center; justify-content: space-between; padding: 8px 0; }
 .creature-page .detail-hero-sheet { padding: 0; box-shadow: none; border: 0; }
 .creature-page .detail-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .creature-page .detail-hero-media { padding: 8px; }

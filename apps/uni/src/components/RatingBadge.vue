@@ -23,7 +23,7 @@ function unlock() {
 <template>
   <WikiButton v-if="level >= 3" class="rating-badge" :class="{ unlocked: level === 4 }"
     :aria-pressed="level === 4" :aria-label="`${level === 4 ? '已解锁' : '解锁'}${badge.label}`"
-    :title="level === 4 ? `取消 ${badge.label}` : `点击解锁 ${badge.label}`" @click.stop="unlock">
+    :title="level === 4 ? `取消 ${badge.label}` : `点击解锁 ${badge.label}`" @click.stop.prevent="unlock">
     <WikiImage class="rating-badge-image" :src="asset(badge.icon)" alt="" mode="aspectFit" />
   </WikiButton>
 </template>

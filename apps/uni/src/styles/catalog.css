@@ -11,6 +11,29 @@
 .catalog-all-link { margin-top: 8px; align-self: start; }
 .catalog-list .card-head-right .filter-quick-link { margin: 0; padding: 0 7px; font-size: 11px; line-height: 27px; white-space: nowrap; }
 .catalog-icon { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* 让滚动轨道留在标题栏与底部圆角之间。 */
+.wiki-modal-backdrop .wiki-modal.catalog-detail-dialog { overflow: hidden; }
+.catalog-detail-frame {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: 86vh;
+  padding: 0 14px 16px;
+  overflow-wrap: anywhere;
+}
+.catalog-detail-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; }
+.catalog-detail-scroll {
+  min-height: 0;
+  margin-right: -8px;
+  padding-right: 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* #ifdef H5 */
+dialog[data-panel].catalog-detail-dialog { overflow: hidden; }
+.catalog-detail-frame { max-height: 86dvh; }
+/* #endif */
 .catalog-price-icon { width: 14px; height: 14px; flex: none; object-fit: contain; }
 .cooking-filters .filter-group-label { padding-left: 0; }
 .cooking-filters .filter-group-label::before { content: none; }

@@ -252,7 +252,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       <WikiButton class="status-retry btn btn-sm" @click="load">重试</WikiButton>
     </view>
     <view v-else-if="!seasonPending && !visible.length" class="status">没有符合条件的动物</view>
-    <view class="grid compact-grid">
+    <view class="grid compact-grid creature-list-grid">
       <CatalogCard v-for="animal in rendered" :key="animal.id" :name="animal.name" :icon="animal.icon"
         :tier="creatureQuality(animal.codexStarScores)?.tier" :tier-label="animal.cat" :href="creatureDetailUrl(animal.id)" inline-link @follow="openDetail(animal.id)">
         <template #portrait><CreaturePortrait @open="openDetail" :tier="creatureQuality(animal.codexStarScores)?.tier" :id="animal.id" :name="animal.name" :icon="animal.icon" /></template>

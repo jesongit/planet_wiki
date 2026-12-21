@@ -34,9 +34,9 @@ const ingredients = computed(() => props.groups.map(group => ({
 <template>
   <view class="recipe-slots">
     <view class="recipe-metrics" aria-live="polite" :aria-label="'按' + star + '星熟练度估算'">
-      <view class="metric"><text>售价</text><strong>{{ estimate ? formatCookingPrice(estimate.price) : '—' }}</strong></view>
-      <view class="metric"><text>利润</text><strong :class="estimate && (estimate.profit < 0 ? 'loss' : 'gain')">{{ estimate ? formatCookingProfit(estimate.profit) : '—' }}</strong></view>
-      <view class="metric"><text>每点力气</text><strong>{{ estimate?.coinsPerStamina === undefined ? '—' : formatCookingPrice(estimate.coinsPerStamina) }}</strong></view>
+      <view class="metric kv-item"><text class="kv-label">售价</text><strong>{{ estimate ? formatCookingPrice(estimate.price) : '—' }}</strong></view>
+      <view class="metric kv-item"><text class="kv-label">利润</text><strong :class="estimate && (estimate.profit < 0 ? 'loss' : 'gain')">{{ estimate ? formatCookingProfit(estimate.profit) : '—' }}</strong></view>
+      <view class="metric kv-item"><text class="kv-label">每点力气</text><strong>{{ estimate?.coinsPerStamina === undefined ? '—' : formatCookingPrice(estimate.coinsPerStamina) }}</strong></view>
     </view>
     <view class="recipe-summary" :title="recipe.summary">
       <text v-for="(rule, index) in requirements" :key="index">{{ rule }}</text>
@@ -59,9 +59,9 @@ const ingredients = computed(() => props.groups.map(group => ({
 
 <style scoped>
 .recipe-slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; font-size: 12px; line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.recipe-metrics, .recipe-summary { white-space: nowrap; overflow-x: auto; }
-.recipe-metrics { display: flex; justify-content: space-between; gap: 5px; padding-top: 6px; border-top: 1px solid var(--line-soft); }
-.metric { display: flex; align-items: baseline; gap: 3px; }
+.recipe-summary { flex-wrap: wrap; overflow-wrap: anywhere; }
+.recipe-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0; }
+.metric { display: flex; flex-direction: column; padding: 8px 10px; overflow-wrap: anywhere; }
 .metric strong { color: var(--ink); font-size: 14px; }
 .metric .gain { color: var(--green-dark); }
 .metric .loss { color: var(--coral-ink); }
@@ -74,6 +74,9 @@ const ingredients = computed(() => props.groups.map(group => ({
 .cooking-ingredient :deep(.market-input:disabled) { appearance: none; opacity: 1; cursor: default; }
 .ingredient-price { display: flex; align-items: center; gap: 2px; margin-left: auto; color: var(--ink-2); white-space: nowrap; }
 .slot-coin { width: 14px; height: 14px; }
+@media (max-width: 440px) {
+  .ingredient-list { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 360px) {
   .metric strong { font-size: 12px; }
   .recipe-summary { font-size: 11px; }

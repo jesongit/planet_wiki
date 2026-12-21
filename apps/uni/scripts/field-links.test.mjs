@@ -54,7 +54,7 @@ test('碎木反查对齐家具数量和守耕稻草人的碎木用量', () => {
   assert.equal(furniture[1411], 10);
 });
 
-test('三处工具仅在原页首次展开或直达后挂载，原路由与分享继续使用同一组件', () => {
+test('菜肴图鉴移除熟练度下拉，攻略直达和分享仍可用，其他工具按需展开', () => {
   for (const [path, slug, original, title] of [
     ['gardening/flowers', 'hair', '杂交路线', '染发花材'], ['cooking/index', 'cooking', '<RecipeCard', '烹饪熟练度'],
     ['guides/decoration', 'homes', '设计分类', '房屋升级与评分'],
@@ -62,11 +62,16 @@ test('三处工具仅在原页首次展开或直达后挂载，原路由与分�
     const source = page(path);
     assert.ok(source.includes(original));
     assert.ok(!source.includes(`href="/guides/${slug}/"`));
-    assert.ok(source.includes(`@click="toolOpen = !toolOpen">${title}`));
     assert.ok(source.includes(`tool === "${slug}"`));
     assert.ok(source.includes(`tool: toolOpen.value ? "${slug}" : undefined`));
-    assert.match(source, /v-if="toolOpen !== undefined" v-show="toolOpen"/);
-    assert.ok(source.includes(`<GuideTools kind="${slug}" embedded`));
+    if (slug === 'cooking') {
+      assert.doesNotMatch(source, /烹饪熟练度|toolOpen = !toolOpen/);
+      assert.match(source, /<GuideTools v-if="toolOpen" kind="cooking" embedded/);
+    } else {
+      assert.ok(source.includes(`@click="toolOpen = !toolOpen">${title}`));
+      assert.match(source, /v-if="toolOpen !== undefined" v-show="toolOpen"/);
+      assert.ok(source.includes(`<GuideTools kind="${slug}" embedded`));
+    }
     if (slug === 'hair') assert.match(source, /@select="showFlower"/);
     if (slug === 'cooking') assert.match(source, /@open="showRecipe"/);
     const legacy = page(`field/${slug}`);

@@ -77,7 +77,7 @@ const lookupIds = page === "all" ? undefined : cards.map(({ id }) => `${id} ${di
     ))}
   </details>
 
-  <div class="grid compact-grid" data-creature-cards data-catalog-cards>
+  <div class="grid compact-grid creature-list-grid" data-creature-cards data-catalog-cards>
     {visibleCards.map((a) => {
       const weatherLimited = Boolean(a.weather && a.weather !== "任意天气");
       const seasonLimited = Boolean(a.season && !/全年|任意|未知/.test(a.season));

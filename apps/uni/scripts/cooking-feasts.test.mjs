@@ -84,7 +84,7 @@ test('盛宴弹窗保留已选食材、星级实时售价和排序，普通卡�
     searchTerms: query => query ? [query] : [], matchesTerms: ([term], name) => name.includes(term), facetMatches: (q, v) => q === v,
     useCatalogFeed: (_, visible, page, size) => ({ locate: index => { page.value = Math.floor(index / size) + 1; calls.push(visible.value[index].id); }, afterRender: cb => cb() }),
     scrollToAnchor: anchor => calls.push(anchor) };
-  const vm = Function(...Object.keys(deps), stripTypeScriptTypes(script) + '\nreturn { data, prices, choose, dish, showRecipe, preview, keyword, filters, page, visible };')(...Object.values(deps));
+  const vm = Function(...Object.keys(deps), stripTypeScriptTypes(script) + '\nreturn { data, prices, choose, dish, showRecipe, preview, previousDishes, keyword, filters, page, visible };')(...Object.values(deps));
   vm.data.value = { recipes: rows };
   vm.prices.value = { ingredientPrices: { 1: 3, 2: 7 }, ingredientBuyback: { 1: 2, 2: 5 }, proficiencyBonuses: [0, 1000, 1500, 2000] };
   const estimate = () => vm.dish(dish.id).estimate.value;
@@ -100,7 +100,15 @@ test('盛宴弹窗保留已选食材、星级实时售价和排序，普通卡�
   assert.deepEqual(calls, []);
   assert.equal(vm.preview.value.id, 2140027);
   vm.showRecipe(2110115);
-  assert.equal(vm.preview.value.id, 2140027);
+  assert.equal(vm.preview.value.id, 2110115);
+  vm.showRecipe(-1);
+  assert.equal(vm.preview.value.id, 2110115);
+  vm.showRecipe(dish.id);
+  assert.equal(vm.preview.value.id, dish.id);
+  vm.showRecipe(2140027);
+  assert.deepEqual(vm.previousDishes.value, []);
+  vm.showRecipe(dish.id);
+  assert.deepEqual(vm.previousDishes.value, [2140027]);
   assert.equal(vm.keyword.value, dish.name);
   assert.equal(vm.filters.value.appliance, dish.appliance);
   assert.equal(vm.filters.value.sort, 'recipeId:asc');
@@ -109,4 +117,20 @@ test('盛宴弹窗保留已选食材、星级实时售价和排序，普通卡�
   assert.doesNotMatch(source, /fieldCooking|estimatePrice|拾光收藏|progress\.done/);
   assert.match(source, /<\/CatalogFilters>\s*<CatalogRewards kind="cooking" \/>/);
   assert.match(source, /<RecipeCard preview/);
+});
+
+test('菜肴列表只显示摘要和星级，详情按需计算选材并支持进阶跳转', () => {
+  const card = readFileSync(new URL('../src/components/RecipeCard.vue', import.meta.url), 'utf8');
+  const list = source.match(/<RecipeCard v-for=[\s\S]*?\/>/)[0];
+  assert.doesNotMatch(list, /:groups|:estimate|@choose/);
+  assert.match(list, /@open="showRecipe"/);
+  assert.match(card, /inline-link @follow="\$emit\('open', recipe.id\)"/);
+  assert.match(card, /<RecipeSlots v-if="preview && groups"/);
+  assert.match(card, /<CookingStars :id="recipe.id"/);
+  assert.match(card, /<ItemUsesButton .*:id="recipe.productId"/);
+  assert.match(source, /<RecipeCard preview related[\s\S]*?@open="showRecipe"/);
+  assert.match(source, /showRecipe\(visible.value\[index\].id\)/);
+  const astro = readFileSync(new URL('../../../src/pages/cooking/index.astro', import.meta.url), 'utf8');
+  assert.doesNotMatch(astro.match(/<Card\s[\s\S]*?<\/Card>/)[0], /recipe.summary|进阶物|进阶来源/);
+  assert.match(astro, /role="dialog"[\s\S]*?进阶物[\s\S]*?进阶来源/);
 });

@@ -108,7 +108,10 @@ async function load() {
     if (value.ingredientBuyback) prices.value = value;
   }).catch(() => { prices.value = undefined; });
   const index = visible.value.findIndex(recipe => "recipe-" + recipe.id === anchor);
-  if (index !== -1) locate(index);
+  if (index !== -1) {
+    locate(index);
+    showRecipe(visible.value[index].id);
+  }
   if (anchor.startsWith("food-")) foodsOpen.value = true;
   afterRender(() => scrollToAnchor(anchor, owner));
 }
@@ -119,12 +122,18 @@ function go(next: number) {
 }
 
 // 仅在展开或从旧分享进入时读取熟练度说明。
-const toolOpen = ref<boolean>();
+const toolOpen = ref(false);
 
 const previewId = ref(0);
+const previousDishes = ref<number[]>([]);
 const preview = computed(() => recipes.value.find(row => row.id === previewId.value));
 function showRecipe(id: number) {
-  if (!preview.value && recipes.value.some(row => row.id === id)) previewId.value = id;
+  if (id === previewId.value || !recipes.value.some(row => row.id === id)) return;
+  const index = previousDishes.value.indexOf(id);
+  if (!previewId.value) previousDishes.value = [];
+  else if (index >= 0) previousDishes.value.splice(index);
+  else previousDishes.value.push(previewId.value);
+  previewId.value = id;
 }
 
 onLoad(options => {
@@ -149,15 +158,10 @@ onShareTimeline(() => shareTimeline(shareOptions()));
   <WikiShell active="/cooking/" codex>
       <h1 class="sr-only">烹饪菜谱</h1>
       <CatalogFilters id="cooking-filters" v-model:query="keyword" v-model:values="filters" kind="cooking" :cards="cards" :total="recipes.length" :shown="visible.length">
-        <template #tools>
-          <WikiButton class="filter-quick-link" :aria-expanded="!!toolOpen" @click="toolOpen = !toolOpen">烹饪熟练度 {{ toolOpen ? '▴' : '▾' }}</WikiButton>
-        </template>
         <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="visible.length" top @change="go" />
       </CatalogFilters>
       <CatalogRewards kind="cooking" />
-      <view v-if="toolOpen !== undefined" v-show="toolOpen">
-        <GuideTools kind="cooking" embedded />
-      </view>
+      <GuideTools v-if="toolOpen" kind="cooking" embedded />
       <view v-if="foods.length" id="other-food-stamina" class="staples-drawer other-food-drawer">
         <WikiButton type="button" class="staples-head" :class="{ 'is-open': foodsOpen }" :aria-expanded="foodsOpen" @click="foodsOpen = !foodsOpen">
           <WikiImage class="official-star-bullet" :src="star" alt="" mode="aspectFit" />
@@ -176,16 +180,22 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       <template v-else>
         <view class="grid compact-grid cooking-grid">
           <RecipeCard v-for="recipe in rendered" :id="'recipe-' + recipe.id" :key="recipe.id" :recipe="recipe"
-            :star="proficiency(recipe.id) || 1" :groups="dish(recipe.id).groups.value" :estimate="dish(recipe.id).estimate.value"
-            @choose="(slot, index) => choose(recipe.id, slot, index)" @open="showRecipe" />
+            @open="showRecipe" @uses="useId = $event" />
         </view>
         <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="visible.length" @change="go" />
       </template>
-      <WikiDialog v-if="preview" panel="recipe" :title="preview.name" @close="previewId = 0">
-        <view class="recipe-preview compact-grid cooking-grid">
-          <WikiButton class="icon-btn" aria-label="关闭菜肴卡片" @click="previewId = 0">✕</WikiButton>
-          <RecipeCard preview :recipe="preview" :star="proficiency(preview.id) || 1" :groups="dish(preview.id).groups.value"
-            :estimate="dish(preview.id).estimate.value" @choose="(slot, index) => choose(previewId, slot, index)" />
+      <WikiDialog v-if="preview && !useId" panel="recipe" panel-class="catalog-detail-dialog" :title="preview.name" @close="previewId = 0">
+        <view class="catalog-detail-frame">
+          <view class="catalog-detail-head">
+            <WikiButton v-if="previousDishes.length" class="icon-btn" aria-label="返回上一道菜" @click="showRecipe(previousDishes[previousDishes.length - 1])">‹</WikiButton>
+            <strong>菜肴图鉴</strong>
+            <WikiButton class="icon-btn" aria-label="关闭菜肴详情" @click="previewId = 0">✕</WikiButton>
+          </view>
+          <view :key="preview.id" class="catalog-detail-scroll">
+            <RecipeCard preview related :recipe="preview" :star="proficiency(preview.id) || 1" :groups="dish(preview.id).groups.value"
+              :estimate="dish(preview.id).estimate.value" @choose="(slot, index) => choose(previewId, slot, index)"
+              @open="showRecipe" @uses="useId = $event" />
+          </view>
         </view>
       </WikiDialog>
       <ItemUsesDialog v-if="useId" :id="useId" @close="useId = 0" />
@@ -193,7 +203,8 @@ onShareTimeline(() => shareTimeline(shareOptions()));
 </template>
 
 <style scoped>
-.compact-grid.cooking-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 312px), 1fr)); align-items: start; }
-.recipe-preview { display: grid; gap: 4px; padding: 8px 12px 12px; }
-.recipe-preview .icon-btn { justify-self: end; margin: 0; }
+.compact-grid.cooking-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 312px), 1fr)); }
+.catalog-detail-head strong { flex: 1; }
+.catalog-detail-head .icon-btn { margin: 0; }
+.catalog-detail-scroll :deep(.recipe-card) { height: auto; padding: 6px 4px 0; box-shadow: none; border: 0; border-radius: 0; }
 </style>

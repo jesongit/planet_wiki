@@ -122,9 +122,10 @@ for (const [id, material] of Object.entries(materialsById)) {
   )}
 
   <div class="grid compact-grid cooking-grid">
-    {recipeCards.map(({ recipe, quality, effects, stamina, dishStyles, source, attributes }) => (
+    {recipeCards.map(({ recipe, quality, effects, stamina, dishStyles, attributes }) => (
       <Card
         id={`recipe-${recipe.id}`}
+        href={`#dish-${recipe.id}`}
         title={recipe.name}
         path={recipe.icon}
         thumbSize="md"
@@ -142,18 +143,25 @@ for (const [id, material] of Object.entries(materialsById)) {
           {recipe.taste && <span class="tag tag-xs">{recipe.taste}</span>}
         </Fragment>
         <Actions slot="head-right" kind="cooking" id={recipe.id} inline showOnLoad />
-
-        <p class="compact-recipe-line">{recipe.summary || "自定义食材探索"}</p>
-        {recipe.advances.length > 0 && <p class="compact-recipe-line">
-          进阶物：{recipe.advances.map(target => <span> {target.name} </span>)}
-        </p>}
-        {recipe.origins.length > 0 && <p class="compact-recipe-line">
-          进阶来源：{recipe.origins.map(target => <span> {target.name} </span>)}
-        </p>}
-        {source && <p class="card-source-line recipe-source">{source}</p>}
       </Card>
     ))}
   </div>
+  {recipeCards.map(({ recipe, source }) => (
+    <section class="dish-detail" id={`dish-${recipe.id}`} role="dialog" aria-label={recipe.name}>
+      <div class="dish-sheet">
+        <a class="icon-btn" aria-label="关闭菜肴详情" href={`#recipe-${recipe.id}`}>✕</a>
+        <strong>{recipe.name}</strong>
+        <p class="compact-recipe-line">{recipe.summary || "自定义食材探索"}</p>
+        {recipe.advances.length > 0 && <p class="compact-recipe-line">
+          进阶物：{recipe.advances.map(target => <a href={`#dish-${target.id}`}> {target.name} </a>)}
+        </p>}
+        {recipe.origins.length > 0 && <p class="compact-recipe-line">
+          进阶来源：{recipe.origins.map(target => <a href={`#dish-${target.id}`}> {target.name} </a>)}
+        </p>}
+        {source && <p class="card-source-line recipe-source">{source}</p>}
+      </div>
+    </section>
+  ))}
 </BaseLayout>
 
 <style>
@@ -161,8 +169,25 @@ for (const [id, material] of Object.entries(materialsById)) {
     .compact-grid.cooking-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 
-  .cooking-grid :global(.recipe-source) {
-    margin-top: auto;
+  .dish-detail { display: none; }
+  .dish-detail:target {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    background: rgb(34 28 22 / 46%);
+  }
+  .dish-sheet {
+    width: min(32rem, 92vw);
+    max-height: 85vh;
+    overflow: auto;
+    padding: 16px;
+    background: var(--paper-card);
+    border-radius: 18px;
+  }
+  .dish-sheet .icon-btn { float: right; }
+  .dish-sheet .compact-recipe-line, .dish-sheet .recipe-source {
     white-space: normal;
     overflow-wrap: anywhere;
   }

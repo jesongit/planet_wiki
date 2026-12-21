@@ -4298,6 +4298,19 @@ a.card-title-row:hover .card-title {
   flex: 1;
 }
 
+.compact-grid.creature-list-grid .card-sub-tags {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.creature-list-grid .card-sub-tags::-webkit-scrollbar { display: none; }
+.creature-list-grid .card-sub-tags .tag.tag-xs {
+  flex: none;
+  max-width: none;
+  white-space: nowrap;
+}
+
 .card-head-right {
   flex-shrink: 0;
 }
