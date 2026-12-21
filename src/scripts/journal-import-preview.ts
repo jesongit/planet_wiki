@@ -1,5 +1,6 @@
 import { BackupError, effectiveCookingStar, effectiveCreatureStar, labels, mergeJournalBackup, type JournalBackup } from "../lib/journal-backup";
 import { button, el, reload, restore, state } from "./journal";
+import { profileText } from "./journal-backup-client";
 
 function membership<T>(current: Map<T, unknown>, incoming: Map<T, unknown>) {
   let added = 0;
@@ -100,25 +101,18 @@ function comparison(backup: JournalBackup) {
   return content;
 }
 
-export async function restoreWithPreview(backup: JournalBackup, { autoWhenEmpty = false, merge = false } = {}) {
+export async function restoreWithPreview(backup: JournalBackup, checkUid?: () => void) {
   reload();
-  const hasData = Object.keys(state.creatureStars).length || Object.keys(state.cookingStars).length
-    || Object.values(state.collected).some(ids => ids.length > 0);
   const dialog = document.querySelector<HTMLDialogElement>('dialog[data-panel="backup-confirm"]')!;
   if (dialog.open) throw new BackupError("请先完成当前的导入确认");
-  if (autoWhenEmpty && !hasData) {
-    restore(backup);
-    return true;
-  }
 
   const root = dialog.querySelector<HTMLElement>("[data-panel-content]")!;
-  dialog.querySelector<HTMLElement>(".journal-panel-hint")!.textContent = merge
-    ? "合并图鉴标记与星级，同一条目以备份为准。材料清单留在本设备。"
-    : "导入会替换本设备的图鉴标记与星级。材料清单留在本设备。";
+  dialog.querySelector<HTMLElement>(".journal-panel-hint")!.textContent =
+    (backup.profile ? `备份来源　${profileText(backup.profile)}。` : '') + "合并图鉴标记，同一条目取较高星级。保留本机焕彩、用户信息和制作清单。";
   const version = el("p", `项目数据版本　${document.documentElement.dataset.projectVersion ?? "未知"} → ${backup.dataVersion ?? "旧备份未记录"}`);
   version.className = "journal-panel-hint backup-compare-version";
   const summary = el("div");
-  const result = () => merge ? mergeJournalBackup(state, backup) : backup;
+  const result = () => mergeJournalBackup(state, backup);
   const draw = () => summary.replaceChildren(...comparison(result()));
   draw();
   const status = el("p");
@@ -128,8 +122,9 @@ export async function restoreWithPreview(backup: JournalBackup, { autoWhenEmpty 
   const cancel = button("取消", () => dialog.close());
   cancel.className = "btn btn-secondary btn-sm";
   cancel.autofocus = true;
-  const apply = button(merge ? "确认合并" : "确认导入", () => {
+  const apply = button("确认合并", () => {
     try {
+      checkUid?.();
       restore(result());
       dialog.close("imported");
     } catch (error) {

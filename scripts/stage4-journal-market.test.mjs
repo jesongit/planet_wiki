@@ -13,6 +13,7 @@ import { consignmentCatalog, getConsignmentPriceRange } from "../src/lib/consign
 import * as crops from "../functions/api/market/crops/index.ts";
 import * as shop from "../functions/api/market/shop/index.ts";
 import * as share from "../functions/api/journal-share/index.ts";
+import * as uidBackup from "../functions/api/journal-backup/index.ts";
 import { onRequestGet as stateHandler } from "../functions/api/market/state.ts";
 import { onRequestPost as sessionHandler } from "../functions/api/mp/session.ts";
 import { signMpSession, verifyMpSession } from "../functions/_lib/mp-session.ts";
@@ -55,7 +56,7 @@ const hooks = registerHooks({
     }
     if (file.pathname.endsWith("/JournalPanel.vue")) {
       source = source.match(/<script setup lang="ts">([\s\S]*?)<\/script>/)[1]
-        + "\nexport { pending, preview, mode, importProfile, importCraftBag, message, previewInput, cancelImport, confirmImport, readFile, chooseBackupFile };";
+        + "\nexport { pending, preview, mode, importProfile, importCraftBag, message, previewInput, cancelImport, confirmImport, profile, syncBackup };";
       source = 'const defineProps = <T>() => ({ metrics: [] }) as T;\n'
         + 'const defineEmits = <T>() => (...args: unknown[]) => {};\n' + source;
     }
@@ -152,6 +153,30 @@ function localStores(t) {
   t.after(() => { delete globalThis.window; delete globalThis.localStorage; delete globalThis.uni; });
   return { web, mini, failOn: key => { failKey = key; }, uni };
 }
+
+test('备份身份只自动填入唯一发布人，编辑后独立保存', t => {
+  const { web, mini } = localStores(t);
+  const empty = { nick: '', starCode: '', uid: '' };
+  const first = { nick: '甲', starCode: '', uid: '001' };
+  const second = { nick: '乙', starCode: 'B', uid: '002' };
+  for (const [client, store, encode] of [[h5Profile, web, JSON.stringify], [mpProfile, mini, structuredClone]]) {
+    assert.deepEqual(client.readJournalProfile(), empty);
+    const history = rows => store.set('pp_wiki_market_profiles', encode(rows));
+    history([first]);
+    assert.deepEqual(client.readJournalProfile(), first);
+    client.saveMarketProfile({ ...first, nick: '改名' });
+    assert.deepEqual(client.readJournalProfile(), { ...first, nick: '改名' });
+    history([first, second]);
+    assert.deepEqual(client.readJournalProfile(), empty);
+    assert.ok(client.saveJournalProfile(first));
+    assert.equal(client.readMarketProfile().nick, '改名');
+    client.saveMarketProfile(second);
+    assert.deepEqual(client.readJournalProfile(), first);
+    history([second]);
+    assert.ok(client.saveJournalProfile(empty));
+    assert.deepEqual(client.readJournalProfile(), empty);
+  }
+});
 
 test("下线分组从旧本地记录和 V3/V4/V5 文件与链接中移除，保留其余进度且不回写原记录", async t => {
   const { web, mini } = localStores(t);
@@ -371,7 +396,7 @@ test("双端文件和链接预览、取消、合并、覆盖与写入回滚", as
     if (panel.readFile) {
       panel.readFile({ target: { files: [{ size: 512, text: async () => JSON.stringify(v5) }] } });
       await new Promise(resolve => setImmediate(resolve));
-    } else await panel.chooseBackupFile("merge");
+    } else await panel.previewInput(JSON.stringify(v5));
     assert.deepEqual(plain(panel.pending.value), migratedV5);
     assert.deepEqual(plain(panel.preview.value.collections.find(row => row.label === webCodec.labels.creatures)),
       { label: "动物", current: 3, incoming: 4, added: 1, removed: 0 });
@@ -430,6 +455,7 @@ const handlers = new Map([
   ["GET /api/market/shop", shop.onRequestGet], ["POST /api/market/shop", shop.onRequestPost],
   ["GET /api/market/state", stateHandler],
   ["GET /api/journal-share", share.onRequestGet], ["POST /api/journal-share", share.onRequestPost],
+  ["GET /api/journal-backup", uidBackup.onRequestGet], ["POST /api/journal-backup", uidBackup.onRequestPost],
   ["POST /api/mp/session", sessionHandler],
 ]);
 const lastProduct = { itemId: 226, name: "星海种子", icon: null, price: 30, tabs: ["种子 & 花卉"] };
@@ -523,11 +549,17 @@ function localMarket(t, { d1 = false } = {}) {
       if (init.method === "POST") {
         assert.equal(pathname, "/api/links");
         assert.equal(init.headers.Authorization, "Bearer " + env.SLINK_ADMIN_TOKEN);
-        const { url, length } = JSON.parse(init.body);
-        assert.equal(length, 6);
-        const code = "J" + String(++codeNumber).padStart(5, "0");
-        links.set(code, url);
-        return Response.json({ code }, { status: 201 });
+        const body = JSON.parse(init.body);
+        const { length, group, code: requestedCode } = body;
+        const target = new URL(body.url).href;
+        const code = requestedCode ?? "J" + String(++codeNumber).padStart(5, "0");
+        if (requestedCode) assert.equal(group, "xbgd");
+        else assert.equal(length, 6);
+        const key = group ? `${group}/${code}` : code;
+        if (links.has(key) && links.get(key) !== target) return new Response(null, { status: 409 });
+        const reused = links.has(key);
+        links.set(key, target);
+        return Response.json({ code, group, url: target, reused }, { status: reused ? 200 : 201 });
       }
       assert.equal(init.method, "HEAD");
       const location = links.get(pathname.slice(1));
@@ -644,25 +676,25 @@ test('生产手账与市场按 IP 分开限流，超限不创建短链，换窗�
   const { env, request, links, db } = localMarket(t, { d1: true });
   delete env.MARKET_DEV;
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-07T08:00:10Z') });
-  const backup = await webCodec.encodeBackup(v5);
-  const share = headers => request('/api/journal-share', { method: 'POST', headers, body: backup });
+  const backup = await webCodec.encodeBackup({ ...v6, profile: { nick: '', starCode: '', uid: '12345' } });
+  const share = headers => request('/api/journal-backup', { method: 'POST', headers, body: backup });
   for (let i = 0; i < 20; ++i) assert.equal((await share(webHeaders)).status, 200);
   await errorCode(share(webHeaders), 429, 'RATE_LIMITED');
-  assert.equal(links.size, 20);
+  assert.equal(links.size, 1);
   assert.equal(db.limits.size, 1);
   assert.equal((await share({ ...webHeaders, 'cf-connecting-ip': '192.0.2.2' })).status, 200);
   assert.equal((await request('/api/market/crops', { method: 'POST', headers: webHeaders,
     body: { profile: { uid: '12345' }, entries: [{ cropId: 101, price: 25 }] } })).status, 201);
   t.mock.timers.tick(RATE_LIMIT_WINDOW_MS);
   assert.equal((await share(webHeaders)).status, 200);
-  assert.equal(links.size, 22);
+  assert.equal(links.size, 1);
 });
 
 test('手账分享缺少 D1 或限流写入失败时不创建短链，也不泄露原始错误', async t => {
   const { request, env, links } = localMarket(t);
   delete env.MARKET_DEV;
-  const body = await webCodec.encodeBackup(v5);
-  const create = () => request('/api/journal-share', { method: 'POST', headers: webHeaders, body });
+  const body = await webCodec.encodeBackup({ ...v6, profile: { nick: '', starCode: '', uid: '12345' } });
+  const create = () => request('/api/journal-backup', { method: 'POST', headers: webHeaders, body });
   delete env.DB;
   await errorCode(create(), 503, 'NOT_CONFIGURED');
   const db = createD1Mock(t);
@@ -678,10 +710,69 @@ test('手账分享缺少 D1 或限流写入失败时不创建短链，也不泄�
   assert.equal(links.size, 0);
 });
 
+test('按 UID 多端更新，保留网站独有进度、焕彩、合并分组、旧清单和同名数字旧码', async t => {
+  const { request, links, db } = localMarket(t, { d1: true });
+  const uid = v6.profile.uid;
+  const post = async data => request('/api/journal-backup', { method: 'POST', headers: webHeaders, body: await webCodec.encodeBackup(data) });
+  const load = async () => webCodec.decodeBackup((await (await request('/api/journal-backup?uid=' + uid)).json()).token);
+  const old = await webCodec.encodeBackup(v5);
+  links.set(uid, webCodec.importLink(old));
+  await errorCode(request('/api/journal-backup?uid=' + uid), 404, 'BACKUP_NOT_FOUND');
+  await errorCode(request('/api/journal-backup?code=' + uid), 400, 'INVALID_UID');
+  await errorCode(request('/api/journal-backup?uid=1&uid=2'), 400, 'INVALID_UID');
+  await errorCode(post(v5), 400, 'INVALID_BACKUP');
+  const full = { ...v6, collected: { ...v6.collected, flowers: ['30'] } };
+  assert.deepEqual(await (await post(full)).json(), { code: uid, link: webCodec.shortLink(uid) });
+  const target = links.get(`xbgd/${uid}`);
+  assert.match(webCodec.importValue(new URL(target)), webCodec.REF_PATTERN);
+  const partial = { version: 6, profile: { uid, nick: '', starCode: '' }, scope: ['creatures', 'flowers'],
+    mergeOnly: ['flowers'], collected: { creatures: ['2'], flowers: ['40'] }, creatureStars: { 2: 3 }, cookingStars: {} };
+  assert.equal((await post(partial)).status, 200);
+  assert.equal(links.get(`xbgd/${uid}`), target);
+  assert.equal(db.shares.size, 1);
+  const saved = await load();
+  assert.deepEqual(saved.creatureStars, { 1: 4, 2: 3 });
+  assert.deepEqual(saved.collected.flowers, ['30', '40']);
+  assert.deepEqual(saved.collected.titles, v6.collected.titles);
+  assert.deepEqual(saved.craftBag, v6.craftBag);
+  assert.deepEqual(saved.profile, partial.profile);
+  assert.equal((await post({ ...partial, scope: [], mergeOnly: [], collected: {}, creatureStars: {} })).status, 200);
+  assert.deepEqual((await load()).collected, saved.collected);
+  await errorCode(request('/api/journal-backup?uid=123'), 404, 'BACKUP_NOT_FOUND');
+  assert.deepEqual(await (await request('/api/journal-share?code=' + uid)).json(), { token: old });
+});
+
+test('UID 上传遇到短链冲突、错误回执、并发写入或过期时不误报成功', async t => {
+  const { request, env } = localMarket(t, { d1: true });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-07T08:00:10Z') });
+  const send = async nick => request('/api/journal-backup', { method: 'POST', headers: webHeaders,
+    body: await webCodec.encodeBackup({ ...v6, profile: { ...v6.profile, nick } }) });
+  const read = () => request('/api/journal-backup?uid=' + v6.profile.uid);
+  const slink = env.SLINK.fetch;
+  assert.equal((await send('旧档')).status, 200);
+  env.SLINK.fetch = async () => new Response(null, { status: 409 });
+  await errorCode(send('冲突'), 409, 'SHORT_CAPACITY');
+  env.SLINK.fetch = async () => Response.json({ code: '123' });
+  await errorCode(send('错误回执'), 502, 'SHORT_UNAVAILABLE');
+  const nick = async () => (await webCodec.decodeBackup((await (await read()).json()).token)).profile.nick;
+  assert.equal(await nick(), '旧档');
+  env.SLINK.fetch = async (...args) => {
+    env.SLINK.fetch = slink;
+    assert.equal((await send('另一台设备')).status, 200);
+    return slink(...args);
+  };
+  await errorCode(send('过时写入'), 409, 'BACKUP_CHANGED');
+  assert.equal(await nick(), '另一台设备');
+  t.mock.timers.tick(30 * 86400000);
+  await errorCode(read(), 404, 'BACKUP_NOT_FOUND');
+  assert.equal((await send('恢复')).status, 200);
+  assert.equal(await nick(), '恢复');
+});
+
 test('D1-only 支持小备份、大备份和空库读取，忽略旧 KV ref', async t => {
   const { request, env, links, db } = localMarket(t, { d1: true });
   delete env.KV;
-  const small = await webCodec.encodeBackup(v5);
+  const small = await webCodec.encodeBackup({ ...v6, profile: { nick: '', starCode: '', uid: '12345' } });
   const smallResponse = await request('/api/journal-share', { method: 'POST', headers: webHeaders, body: small });
   assert.equal(smallResponse.status, 200);
 
@@ -757,7 +848,7 @@ test('远程预览仅放行周期查询，禁止有写入副作用的请求，�
     request: new Request('https://example.test/api/' + path, { method }), next: () => Response.json({ ok: true }) });
   for (const target of [config, production]) assert.equal(request(target, 'POST', 'market/shop').status, 200);
   assert.equal(request(preview, 'GET', 'market/state').status, 200);
-  for (const [method, path] of [['GET', 'market/shop'], ['POST', 'market/state'], ['POST', 'journal-share'],
+  for (const [method, path] of [['GET', 'market/shop'], ['POST', 'market/state'], ['POST', 'journal-share'], ['POST', 'journal-backup'], ['GET', 'journal-backup'],
      ['POST', 'market/crops'], ['PATCH', 'market/consignments/1'], ['DELETE', 'market/consignments/1']]) {
     const response = request(preview, method, path);
     assert.equal(response.status, 503);
@@ -811,7 +902,7 @@ test("H5 与小程序拒绝不符合分页格式的商店响应，重试后只�
   }
 });
 
-test("双端真实 Functions 联测，含报价冲突、周期、D1 快照、微信重登和分享码", async t => {
+test("双端真实 Functions 联测，含报价冲突、周期、D1 快照、微信重登和 UID 手账", async t => {
   const { uni } = localStores(t);
   const { request, env, kv, links, db } = localMarket(t, { d1: true });
   t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-07T04:30:00Z") });
@@ -825,6 +916,7 @@ test("双端真实 Functions 联测，含报价冲突、周期、D1 快照、微
   };
   uni.request = async ({ url, method, header, data }) => {
     const path = new URL(url).pathname + new URL(url).search;
+    if (path === '/data/manifest.json') return { statusCode: 200, data: { dataVersion: '1799978' } };
     const headers = { ...miniHeaders, ...header };
     if (rejectOnce && headers.Authorization) {
       rejectOnce = false;
@@ -952,21 +1044,33 @@ test("双端真实 Functions 联测，含报价冲突、周期、D1 快照、微
   await errorCode(request("/api/journal-share", { method: "POST", body: "zAbcd", headers: { Authorization: "Bearer " + forged } }),
     401, "INVALID_SESSION");
 
-  const code = await mp.createShareCode(v6);
-  assert.match(code, /^[\w-]{6}$/);
-  assert.deepEqual(await h5.resolveShareInput(code), v6);
-  await mpPanel.previewInput(code);
+  const code = await mp.uploadJournalBackup(v6);
+  assert.equal(code, v6.profile.uid);
+  assert.deepEqual(await h5.resolveUidBackup(code), v6);
+  assert.deepEqual(await h5.resolveShareInput(webCodec.shortLink(code)), v6);
+  links.set(code, webCodec.importLink(await webCodec.encodeBackup(v5)));
+  assert.deepEqual(await mp.resolveShareInput(`${webCodec.SHORT_ORIGIN}/${code}`), migratedV5);
+  assert.deepEqual(await mp.resolveUidBackup(code), v6);
+  mpPanel.profile.value = { ...v6.profile };
+  await mpPanel.syncBackup();
+  mpPanel.profile.value.uid = '000456';
+  assert.equal(mpPanel.profile.value.nick, '');
+  assert.equal(mpPanel.profile.value.starCode, '');
+  const beforeSwitch = plain(mp.state);
+  mpPanel.confirmImport();
+  assert.deepEqual(plain(mp.state), beforeSwitch);
+  mpPanel.profile.value = { ...v6.profile };
+  await mpPanel.syncBackup();
   mpPanel.confirmImport();
   assert.equal(mp.state.cookingStars[10], 4);
-  links.set("OldV3X", webCodec.importLink(zlibToken(JSON.stringify(packedV3))));
-  assert.deepEqual(await mp.resolveShareInput("OldV3X"), migrated);
+  await assert.rejects(mp.resolveUidBackup('OldV3X'), /UID/);
   const large = { ...v6, collected: { ...v5.collected, furniture: Array.from({ length: 350 }, (_, i) =>
     createHash("sha256").update(String(i)).digest("hex")) } };
-  const largeCode = await h5.createShareCode(large);
-  const ref = webCodec.importValue(new URL(links.get(largeCode)));
+  const largeCode = await h5.uploadJournalBackup(large);
+  const ref = webCodec.importValue(new URL(links.get(`xbgd/${largeCode}`)));
   assert.match(ref, webCodec.REF_PATTERN);
   assert.ok(db.shares.has(ref));
-  assert.deepEqual(await mp.resolveShareInput(largeCode), large);
+  assert.deepEqual(await mp.resolveUidBackup(largeCode), large);
   assert.deepEqual(await h5.resolveShareInput(ref), large);
   assert.deepEqual(await mp.resolveShareInput(webCodec.importLink(ref)), large);
   const longLink = webCodec.importLink(miniCodec.encodeMiniBackup(large));
@@ -1015,8 +1119,8 @@ test("微信会话限流按用户，浏览器 IP 限流和生产密钥检查保�
   assert.equal((await write(auth(second))).status, 201);
   t.mock.timers.tick(RATE_LIMIT_WINDOW_MS);
   assert.equal((await write(auth(token))).status, 201);
-  const backup = await webCodec.encodeBackup(v5);
-  const writeShare = headers => request("/api/journal-share", { method: "POST", body: backup, headers });
+  const backup = await webCodec.encodeBackup({ ...v6, profile: { nick: '', starCode: '', uid: '12345' } });
+  const writeShare = headers => request("/api/journal-backup", { method: "POST", body: backup, headers });
   for (let i = 0; i < 20; i++) assert.equal((await writeShare(auth(token))).status, 200);
   await errorCode(writeShare(auth(token)), 429, "RATE_LIMITED");
   assert.equal((await writeShare(auth(second))).status, 200);

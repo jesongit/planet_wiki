@@ -5,6 +5,7 @@ import { identityKey } from "../../../../../functions/_lib/merge";
 import { LIMITS, normalizeProfile } from "../../../../../functions/_lib/validate";
 import type { Publisher } from "../../../../../functions/_lib/types";
 import { readMarketProfile, saveMarketProfile } from "../../shared/market-profile";
+import { marketHistoryKey as historyKey } from '../../../../../src/lib/journal-profile.ts';
 import WikiButton from "../../components/WikiButton.vue";
 import MarketInput from "../../components/MarketInput.vue";
 
@@ -16,7 +17,6 @@ const starCode = ref<InstanceType<typeof MarketInput>>();
 const uid = ref<InstanceType<typeof MarketInput>>();
 const hint = ref("");
 const invalid = ref("");
-const historyKey = "pp_wiki_market_profiles";
 function readHistory(): Publisher[] {
   try {
     let raw: unknown;

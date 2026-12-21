@@ -1,57 +1,50 @@
 import {
-  BackupError, CODE_PATTERN, IMPORT_ORIGIN, JOURNAL_VERSION, REF_PATTERN, SHARE_ENDPOINT,
-  decodeBackup, encodeBackup, importLink, importValue,
+  BACKUP_ENDPOINT, BackupError, IMPORT_ORIGIN, JOURNAL_VERSION, SHARE_ENDPOINT,
+  decodeBackup, encodeBackup, importValue, labels, type JournalProfile,
 } from "../lib/journal-backup";
+import { journalBackupClient } from "./journal-backup-client";
 import { state, toast } from "./journal";
 import { restoreWithPreview } from "./journal-import-preview";
 
-export function snapshot() {
+function snapshot(profile: JournalProfile) {
   const dataVersion = document.documentElement.dataset.projectVersion;
   const { collected, creatureStars, cookingStars } = state;
-  return { version: JOURNAL_VERSION, dataVersion, collected, creatureStars, cookingStars };
+  const hasProgress = Object.values(collected).some(ids => ids.length);
+  return { version: JOURNAL_VERSION, dataVersion, profile: { ...profile }, ...(hasProgress
+    ? { scope: Object.keys(labels), collected, creatureStars, cookingStars }
+    : { scope: [], collected: {}, creatureStars: {}, cookingStars: {} }) };
 }
 
-async function shareRequest(query: string, options?: RequestInit) {
+async function backupRequest(path: string, options?: RequestInit) {
   let response: Response;
   try {
-    response = await fetch(SHARE_ENDPOINT + query, { signal: AbortSignal.timeout(30_000), ...options });
+    response = await fetch(path, { signal: AbortSignal.timeout(30_000), cache: "no-store", ...options });
   } catch {
-    throw new BackupError("暂时无法连接分享码服务，请稍后重试");
+    throw new BackupError("暂时无法连接备份服务，请稍后重试");
   }
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) {
-    const unavailable = response.status === 404 || response.status === 405 || response.ok;
-    throw new BackupError(result?.error?.message || (unavailable
-      ? "当前站点未启用分享码接口，可以使用导入链接"
-      : `分享码服务请求失败（HTTP ${response.status}）`));
+    throw new BackupError(result?.error?.message || `备份服务请求失败（HTTP ${response.status}）`);
   }
   return result;
 }
 
-export async function makeImportLink() {
-  return importLink(await encodeBackup(snapshot()));
+const client = journalBackupClient({
+  encodeBackup, decodeBackup,
+  importLinkValue: value => importValue(new URL(value)),
+  postJournalBackup: token => backupRequest(BACKUP_ENDPOINT, { method: "POST", body: token }),
+  journalBackupValue: query => backupRequest(`${BACKUP_ENDPOINT}?${new URLSearchParams(query)}`),
+  journalShareValue: query => backupRequest(`${SHARE_ENDPOINT}?${new URLSearchParams(query)}`),
+});
+
+export function uploadJournalBackup(profile: JournalProfile) {
+  return client.uploadJournalBackup(snapshot(profile));
 }
 
-export async function createShareCode() {
-  const token = await encodeBackup(snapshot());
-  const { code } = await shareRequest("", { method: "POST", body: token });
-  if (typeof code !== "string" || !CODE_PATTERN.test(code)) {
-    throw new BackupError("分享码服务返回了无效的分享码");
-  }
-  return code;
-}
-
-async function backupFromToken(value: string) {
-  if (!REF_PATTERN.test(value)) return decodeBackup(value);
-  const { token } = await shareRequest(`?ref=${encodeURIComponent(value)}`);
-  if (typeof token !== "string") throw new BackupError("没有找到分享码对应的备份");
-  return decodeBackup(token);
-}
-
-export async function importShareCode(code: string, merge = false) {
-  const { token } = await shareRequest(`?code=${encodeURIComponent(code)}`);
-  if (typeof token !== "string") throw new BackupError("没有找到分享码对应的备份");
-  return restoreWithPreview(await backupFromToken(token), { merge });
+export async function syncJournalBackup(uid: string, checkUid: () => void) {
+  const backup = await client.resolveUidBackup(uid);
+  checkUid();
+  return restoreWithPreview(backup, checkUid);
 }
 
 export function showImportError(error: unknown) {
@@ -63,8 +56,8 @@ export async function importFromAddress() {
   if (url.pathname !== "/" || !url.searchParams.has("import")) return;
   const samePage = new URL(url.pathname + url.search + url.hash, IMPORT_ORIGIN);
   try {
-    const backup = await backupFromToken(importValue(samePage) ?? "");
-    if (await restoreWithPreview(backup, { autoWhenEmpty: true })) toast("已恢复手账备份");
+    const backup = await client.resolveShareInput(samePage.href);
+    if (await restoreWithPreview(backup)) toast("已合并手账备份");
     if (url.searchParams.get("import") === "z") url.hash = "";
     url.searchParams.delete("import");
     window.history.replaceState(window.history.state, "", url);

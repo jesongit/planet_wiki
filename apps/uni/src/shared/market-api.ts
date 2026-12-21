@@ -1,7 +1,7 @@
 import type { ConsignmentInput, ConsignmentSizeTag } from "../../../../src/lib/consignment.ts";
 import type { CropConflict } from "../../../../functions/_lib/merge.ts";
 import type { CropPost, CropPriceEntry, MarketChannel, MarketState, PeriodInfo, Publisher, ShopItem, ShopPost } from "../../../../functions/_lib/types.ts";
-import { SHARE_ENDPOINT } from "../../../../src/lib/journal-backup.ts";
+import { BACKUP_ENDPOINT, SHARE_ENDPOINT } from "../../../../src/lib/journal-backup.ts";
 import { isShopPage } from "../../../../src/lib/shop-page-shape.ts";
 import { marketRead, snapshot, invalidateMarkets } from './market-cache.ts';
 import { API_BASE } from "../config/env.ts";
@@ -153,8 +153,13 @@ export function journalShareValue(query: { code: string } | { ref: string }) {
   return send<{ token: string }>(`${SHARE_ENDPOINT}?${key}=${encodeURIComponent(value)}`, "GET");
 }
 
-export function postJournalShare(token: string) {
-  return write<{ code: string }>(SHARE_ENDPOINT, token);
+export function journalBackupValue(query: { uid: string } | { ref: string }) {
+  const [key, value] = Object.entries(query)[0];
+  return send<{ token: string }>(`${BACKUP_ENDPOINT}?${key}=${encodeURIComponent(value)}`, "GET");
+}
+
+export function postJournalBackup(token: string) {
+  return write<{ code: string; link: string }>(BACKUP_ENDPOINT, token);
 }
 
 const consignmentsPath = "/api/market/consignments";

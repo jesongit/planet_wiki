@@ -1,8 +1,36 @@
 import type { MarketChannel, Publisher } from "../../../../functions/_lib/types.ts";
+import { journalProfile, journalProfileKey, marketHistoryKey } from '../../../../src/lib/journal-profile.ts';
 
 export const marketProfileKey = "pp_wiki_market_profile";
 const key = marketProfileKey;
 const empty: Publisher = { nick: "", starCode: "", uid: "" };
+
+function readLocal(name: string): unknown {
+  try {
+    // #ifdef H5
+    return JSON.parse(localStorage.getItem(name) ?? 'null');
+    // #endif
+    // #ifndef H5
+    return uni.getStorageSync(name);
+    // #endif
+  } catch { return undefined; }
+}
+
+export function readJournalProfile() {
+  return journalProfile(readLocal(journalProfileKey), readMarketProfile(), readLocal(marketHistoryKey));
+}
+
+export function saveJournalProfile({ nick, starCode, uid }: Publisher) {
+  try {
+    // #ifdef H5
+    localStorage.setItem(journalProfileKey, JSON.stringify({ nick, starCode, uid }));
+    // #endif
+    // #ifndef H5
+    uni.setStorageSync(journalProfileKey, { nick, starCode, uid });
+    // #endif
+    return true;
+  } catch { return false; }
+}
 
 export function readMarketProfile(): Publisher {
   try {

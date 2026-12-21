@@ -121,6 +121,42 @@ select.market-input {
   font-weight: 700;
   color: var(--ink-muted);
 }
+.market-profile.backup-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 4px;
+}
+.backup-profile .market-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.backup-profile .market-field-label {
+  flex: 0 0 46px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.backup-profile .market-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+.backup-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+.backup-actions .btn-storybook {
+  flex: 1;
+  height: 40px;
+  margin: 0;
+  padding: 0 8px;
+  font-size: 14px;
+}
+.backup-actions .btn-storybook[disabled] { opacity: .65; cursor: not-allowed; }
 .market-hint,
 .market-history {
   flex-basis: 100%;

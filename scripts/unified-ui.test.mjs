@@ -68,7 +68,7 @@ test('微信插槽中的图标与实景图有明确尺寸，移动导航保留�
   assert.match(read('dist-mp-weixin/components/WikiShell.wxml'), /mobile-drawer-tools[\s\S]*切换主题/);
 });
 
-test('图鉴只保留一组筛选，花卉保留收集，备份保留分享码输入', () => {
+test('图鉴只保留一组筛选，花卉保留收集，备份只保留用户信息操作', () => {
   for (const file of list(src).filter(f => f.endsWith('.vue'))) {
     assert.doesNotMatch(read(src + file), /<FilterPicker\b|#advanced\b|catalog-extra-tools/, file);
   }
@@ -77,8 +77,9 @@ test('图鉴只保留一组筛选，花卉保留收集，备份保留分享码�
   assert.match(flowers, /<flower-card\b/);
   assert.match(read('dist-mp-weixin/components/FlowerCard.wxml'), /<collect-button\b/);
   const panel = read('dist-mp-weixin/components/JournalPanel.wxml');
-  assert.doesNotMatch(panel, /粘贴导入链接|journal-input/);
-  assert.match(panel, /<backup-input\b/);
+  assert.doesNotMatch(panel, /粘贴导入链接|journal-input|backup-input|分享码/);
+  assert.match(panel, /上传备份/);
+  assert.match(panel, /同步备份/);
 });
 
 test('搜索结果超过每组上限时可继续展开', () => {

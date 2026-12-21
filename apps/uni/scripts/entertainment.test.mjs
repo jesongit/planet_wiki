@@ -18,7 +18,7 @@ const root = new URL('../../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 const hooks = registerHooks({ resolve(name, context, next) {
   if (context.parentURL?.endsWith('/shared/journal.ts') && name === './market-api.ts') {
-    return { shortCircuit: true, url: 'data:text/javascript,export const journalShareValue=null,postJournalShare=null' };
+    return { shortCircuit: true, url: 'data:text/javascript,export const journalShareValue=null,journalBackupValue=null,postJournalBackup=null' };
   }
   if (context.parentURL?.endsWith('/shared/item-collection.ts') && name === './journal') return next('./journal.ts', context);
   return next(name, context);

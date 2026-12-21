@@ -1,7 +1,9 @@
 import { state, button, el, copy, dataset, save, toast, quantity } from "./journal";
-import { BackupError, CODE_PATTERN, JOURNAL_VERSION, MAX_BACKUP_BYTES, SHARE_CODE_LENGTH, parseBackup } from "../lib/journal-backup";
-import { createShareCode, importShareCode, makeImportLink, showImportError, snapshot } from "./journal-import";
-import { restoreWithPreview } from "./journal-import-preview";
+import { BackupError, shortLink, validJournalProfile } from "../lib/journal-backup";
+import { uploadNotice } from "./journal-backup-client";
+import { syncJournalBackup, uploadJournalBackup, showImportError } from "./journal-import";
+import { readProfile, readHistory } from "./market-shared";
+import { journalProfile, journalProfileKey } from '../lib/journal-profile';
 import { asset } from "../lib/asset-url";
 import { catalogSearchHref } from "../lib/catalog-search";
 import { materialsShareText } from "../lib/wiki-share-text";
@@ -101,133 +103,78 @@ export async function materials(root: HTMLElement) {
   );
 }
 
-function shareCodeForm(...fileActions: HTMLButtonElement[]) {
-  const input = el("input");
-  input.type = "text";
-  input.maxLength = SHARE_CODE_LENGTH;
-  input.autocomplete = "one-time-code";
-  input.autocapitalize = "off";
-  input.spellcheck = false;
-  input.setAttribute("aria-label", "输入或粘贴六位分享码");
-
-  // 用原生输入控件接收光标、键盘和粘贴事件，六格只负责外观。
-  const slots = Array.from({ length: SHARE_CODE_LENGTH }, () => el("span"));
-  const field = el("div");
-  field.className = "backup-code-field";
-  const cells = el("div");
-  cells.className = "backup-code-cells";
-  cells.setAttribute("aria-hidden", "true");
-  cells.append(...slots);
-  field.append(input, cells);
-
-  const merge = styledBtn("合并分享码", "secondary", () => void importCode(true));
-  const submit = el("button", "导入分享码");
-  submit.type = "submit";
-  submit.className = "btn btn-primary btn-sm";
-  let importing = false;
-  let pastedCode = false;
-  function sync() {
-    const code = input.value;
-    const last = slots.length - 1;
-    const active = Math.min(input.selectionStart ?? code.length, last);
-    slots.forEach((slot, index) => {
-      slot.textContent = index === last ? code.slice(index) : (code[index] ?? "");
-      slot.toggleAttribute("data-active", index === active);
-    });
-    cells.toggleAttribute("data-long-code", code.length > SHARE_CODE_LENGTH);
-    submit.disabled = importing || (!pastedCode && code.length < SHARE_CODE_LENGTH) || !CODE_PATTERN.test(code);
-    merge.disabled = submit.disabled;
-  }
-  input.oninput = () => {
-    pastedCode = false;
-    const clean = input.value.replace(/[^A-Za-z0-9_-]/g, "");
-    if (input.value !== clean) input.value = clean;
-    sync();
-  };
-  input.onpaste = event => {
-    const code = event.clipboardData?.getData("text/plain").trim();
-    if (!code || !CODE_PATTERN.test(code)) return;
-    // 服务可能复用其他长度的旧码，粘贴时保留完整内容。
-    event.preventDefault();
-    input.value = code;
-    pastedCode = true;
-    sync();
-  };
-  for (const event of ["focus", "select", "keyup", "click"]) input.addEventListener(event, sync);
-  sync();
-
-  const form = el("form");
-  form.className = "backup-code-form";
-  form.append(field, controls(...fileActions, merge, submit));
-  form.onsubmit = event => {
-    event.preventDefault();
-    void importCode(false);
-  };
-  async function importCode(merge: boolean) {
-    if (submit.disabled) return;
-    importing = true;
-    sync();
-    try {
-      if (await importShareCode(input.value, merge)) toast(merge ? "已合并手账备份" : "已恢复手账备份");
-    } catch (error) {
-      showImportError(error);
-    } finally {
-      importing = false;
-      sync();
-    }
-  }
-  return form;
+function readBackupProfile() {
+  let saved: unknown;
+  try { saved = JSON.parse(localStorage.getItem(journalProfileKey) ?? 'null'); } catch { /* 无可用记录 */ }
+  return journalProfile(saved, readProfile(), readHistory());
 }
 
 export function backup(root: HTMLElement) {
-  const download = styledBtn("下载备份", "secondary", () => {
-    const link = el("a");
-    const json = JSON.stringify(snapshot(), null, 2);
-    link.href = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-    link.download = `planet-wiki-v${JOURNAL_VERSION}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  const profile = readBackupProfile();
+  let boundUid = profile.uid;
+  const fields = (["nick", "starCode", "uid"] as const).map(name => {
+    const label = el("label");
+    label.className = "market-field";
+    const title = el("span", name === "nick" ? "昵称" : name === "starCode" ? "星空码" : "UID");
+    title.className = "market-field-label";
+    const input = el("input");
+    input.type = "text";
+    input.className = "market-input";
+    input.placeholder = name === "uid" ? "必填，1–20 位数字" : "选填";
+    if (name === "uid") input.inputMode = "numeric";
+    input.value = profile[name];
+    input.maxLength = name === "nick" ? 16 : name === "starCode" ? 32 : 20;
+    input.setAttribute("data-backup-profile", name);
+    label.append(title, input);
+    return input;
   });
-  const generateLink = styledBtn("生成导入链接", "secondary", () => copyGenerated(generateLink, makeImportLink));
-  const generateCode = styledBtn("生成分享码", "primary", () => copyGenerated(generateCode, createShareCode));
-  async function copyGenerated(trigger: HTMLButtonElement, generate: () => Promise<string>) {
-    trigger.disabled = true;
-    try {
-      await copy(generate());
-    } catch (error) {
-      showImportError(error);
-    } finally {
-      trigger.disabled = false;
+  const readFields = () => ({ nick: fields[0].value.trim(), starCode: fields[1].value.trim(), uid: fields[2].value });
+  for (const input of fields) input.oninput = () => {
+    if (input !== fields[2]) boundUid = fields[2].value;
+    else if (boundUid && boundUid !== fields[2].value) {
+      fields[0].value = fields[1].value = boundUid = "";
     }
-  }
-  const exportButtons = controls(download, generateLink, generateCode);
-  exportButtons.classList.add("backup-export-controls");
-  const fileInput = el("input");
-  fileInput.type = "file";
-  fileInput.accept = ".json,application/json";
-  fileInput.hidden = true;
-  let mergeFileOnSelect = false;
-  function pickBackup(merge: boolean) {
-    mergeFileOnSelect = merge;
-    fileInput.click();
-  }
-  const mergeFile = styledBtn("合并备份", "secondary", () => pickBackup(true));
-  const importFile = styledBtn("导入备份", "secondary", () => pickBackup(false));
-  fileInput.onchange = async () => {
-    const file = fileInput.files?.[0];
-    const merge = mergeFileOnSelect;
-    fileInput.value = "";
-    if (!file) return;
-    mergeFile.disabled = importFile.disabled = true;
-    try {
-      if (file.size > MAX_BACKUP_BYTES) throw new BackupError("备份文件太大，无法导入");
-      const backup = parseBackup(await file.text());
-      if (await restoreWithPreview(backup, { merge })) toast(merge ? "已合并手账备份" : "已恢复手账备份");
-    } catch (error) {
-      showImportError(error);
-    } finally {
-      mergeFile.disabled = importFile.disabled = false;
-    }
+    try { localStorage.setItem(journalProfileKey, JSON.stringify(readFields())); }
+    catch { toast('本机无法保存用户信息'); }
   };
-  root.replaceChildren(exportButtons, shareCodeForm(mergeFile, importFile), fileInput);
+  async function run(uid: string, action: (checkUid: () => void) => Promise<void>) {
+    const checkUid = () => {
+      if (!root.contains(fields[2]) || !root.closest('dialog[open]') || readFields().uid !== uid || readBackupProfile().uid !== uid) {
+        throw new BackupError("备份面板已关闭或本机 UID 已变更，请重新打开核对");
+      }
+    };
+    boundUid = uid;
+    const controls = [...fields, upload, sync];
+    for (const control of controls) control.disabled = true;
+    try {
+      checkUid();
+      await action(checkUid);
+    } catch (error) { showImportError(error); }
+    finally { for (const control of controls) control.disabled = false; }
+  }
+  const upload = styledBtn("上传备份", "primary", async () => {
+    const current = readFields();
+    if (!validJournalProfile(current)) { toast("UID 为 1–20 位数字，昵称和星空码可留空"); return; }
+    if (!window.confirm(uploadNotice(current))) return;
+    await run(current.uid, async checkUid => {
+      const uid = await uploadJournalBackup(current);
+      checkUid();
+      await copy(shortLink(uid));
+    });
+  });
+  const sync = styledBtn("同步备份", "secondary", async () => {
+    const value = readFields().uid;
+    if (!/^\d{1,20}$/.test(value)) { toast("请填写有效的 UID"); return; }
+    await run(value, async checkUid => {
+      if (await syncJournalBackup(value, checkUid)) toast("已合并手账备份");
+    });
+  });
+  const profileBox = el("div");
+  profileBox.className = "market-profile backup-profile";
+  profileBox.append(...fields.map(field => field.parentElement!));
+  upload.className = "btn-storybook btn-storybook-yellow";
+  sync.className = "btn-storybook";
+  const actions = controls(upload, sync);
+  actions.className = "backup-actions";
+  root.replaceChildren(profileBox, actions);
 }

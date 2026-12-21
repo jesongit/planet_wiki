@@ -1,11 +1,12 @@
 import { reactive, toRaw } from "vue";
 import {
-  BackupError, CODE_PATTERN, COOKING_STAR_LEVELS, CREATURE_STAR_LEVELS, JOURNAL_VERSION, REF_PATTERN, SHARE_CODE_LENGTH, TOKEN_PATTERN,
+  BackupError, COOKING_STAR_LEVELS, CREATURE_STAR_LEVELS, JOURNAL_VERSION,
   applyJournalBackup, effectiveCookingStar, effectiveCreatureStar, validJournalProfile, type JournalProfile,
-  activeCollections, labels, parseBackup, validJournalField, type CookingStar, type CreatureStar, type Journal, type JournalBackup,
+  activeCollections, labels, validJournalField, type CookingStar, type CreatureStar, type Journal, type JournalBackup,
 } from "../../../../src/lib/journal-backup.ts";
+import { journalBackupClient } from "../../../../src/scripts/journal-backup-client.ts";
 import { decodeBackup, encodeBackup, importLinkValue } from "./journal-backup-codec.ts";
-import { journalShareValue, postJournalShare } from "./market-api.ts";
+import { journalBackupValue, journalShareValue, postJournalBackup } from "./market-api.ts";
 
 import { marketProfileKey } from "./market-profile.ts";
 
@@ -148,7 +149,7 @@ export function journalSnapshot(dataVersion?: string, options: { profile?: Journ
   if (options.profile) {
     const { nick, starCode, uid } = options.profile;
     const profile = { nick: nick.trim(), starCode: starCode.trim(), uid: uid.trim() };
-    if (!validJournalProfile(profile)) throw new BackupError("请核对昵称（1–16 字）、星空码（1–32 位字母、数字、- 或 _）和 UID（1–20 位数字）");
+    if (!validJournalProfile(profile)) throw new BackupError("请核对 UID（1–20 位数字），昵称和星空码可以留空");
     snapshot.profile = profile;
   }
   if (options.includeCraftBag) snapshot.craftBag = { ...state.craftBag };
@@ -240,26 +241,9 @@ export function summarizeBackup(current: Journal, incoming: JournalBackup) {
   return { collections, stars, changes, totals: [progress, starTotals("creatures", "生物星级（星）"), starTotals("cooking", "菜肴熟练度（星）")] };
 }
 
-export async function resolveShareInput(input: string) {
-  const value = input.trim();
-  if (value.startsWith("{") || value.startsWith("[")) return parseBackup(value);
-
-  let token = value;
-  if (/^https?:\/\//i.test(value)) {
-    token = importLinkValue(value) ?? "";
-  } else if (CODE_PATTERN.test(value) && (value.length === SHARE_CODE_LENGTH || !TOKEN_PATTERN.test(value))) {
-    ({ token } = await journalShareValue({ code: value }));
-  }
-  if (REF_PATTERN.test(token)) ({ token } = await journalShareValue({ ref: token }));
-  if (!TOKEN_PATTERN.test(token)) throw new BackupError("请输入有效的导入链接、分享码或 JSON 备份");
-  return decodeBackup(token);
-}
-
-export async function createShareCode(backup: JournalBackup) {
-  const { code } = await postJournalShare(await encodeBackup(backup));
-  if (typeof code !== "string" || !CODE_PATTERN.test(code)) throw new BackupError("分享码服务返回了无效的分享码");
-  return code;
-}
+export const { uploadJournalBackup, resolveUidBackup, resolveLegacyShareCode, resolveShareInput } = journalBackupClient({
+  decodeBackup, encodeBackup, importLinkValue, journalBackupValue, journalShareValue, postJournalBackup,
+});
 
 export const isCollected = (kind: string, id: string | number) =>
   collection(kind).has(String(id));
