@@ -102,7 +102,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       <article v-for="neighbor in rendered" :key="neighbor.npcId" class="card card-hover neighbor-card">
         <WikiLink class="neighbor-card-head" :class="{ 'has-letters': hasLetters(neighbor) }" inline :href="'/neighbors/?id=' + neighbor.npcId" aria-haspopup="dialog" @follow="openDetail(neighbor.npcId)">
           <view class="neighbor-avatar-frame">
-            <WikiImage v-if="neighbor.avatar" loading="lazy" class="neighbor-portrait" :src="asset(neighbor.avatar)" alt="" mode="aspectFit" />
+            <WikiImage v-if="neighbor.avatar" loading="lazy" class="neighbor-portrait" :src="asset(neighbor.avatar)" :alt="neighbor.name + '的头像'" mode="aspectFit" />
             <text v-else class="neighbor-avatar-fallback">{{ neighbor.name.slice(0, 1) }}</text>
           </view>
           <view class="neighbor-heading">

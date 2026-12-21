@@ -33,6 +33,19 @@ onLaunch(() => {
   reloadJournal();
   loadTheme();
   // #ifdef H5
+  // UniApp 在挂载和异步加载套组时会写入导航栏短标题。仅在当前静态页面恢复完整标题。
+  const title = document.querySelector('title');
+  const seoTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content;
+  // 离线访问其他路由时，Service Worker 会复用首页外壳，此时保留 UniApp 的页面标题。
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  const pathname = canonical && new URL(canonical.href).pathname;
+  if (title && seoTitle && pathname === location.pathname) {
+    const restoreTitle = () => {
+      if (location.pathname === pathname && document.title !== seoTitle) document.title = seoTitle;
+    };
+    restoreTitle();
+    new MutationObserver(restoreTitle).observe(title, { childList: true, characterData: true, subtree: true });
+  }
   window.addEventListener("storage", reloadJournal);
   window.addEventListener("pageshow", reloadJournal);
   // #endif

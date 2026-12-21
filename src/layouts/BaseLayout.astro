@@ -9,6 +9,7 @@ import ProgressBoot from "@/components/ProgressBoot.astro";
 import { codexSections, sections, navigation, isNavLinkCurrent } from "@/lib/navigation";
 import { asset, load } from "@/lib/wiki";
 import { SITE_NAME } from "@/lib/site";
+import { pageSeo } from "@/lib/page-seo";
 import { marketCatalogVersion } from "@/lib/market-catalog";
 
 interface Props {
@@ -18,6 +19,8 @@ interface Props {
   noindex?: boolean;
   ogImage?: string;
   jsonLd?: object | object[];
+  itemNames?: string[];
+  article?: boolean;
   activeNav?: string;
   heading?: string;
   subtitle?: string;
@@ -27,7 +30,8 @@ interface Props {
 
 const {
   title,
-  description,
+  description: summary,
+  itemNames = [],
   canonicalPath = Astro.url.pathname,
   ogImage,
   jsonLd,
@@ -37,12 +41,26 @@ const {
 const activeCodex = codexSections.find(([, , href]) => isNavLinkCurrent(href, activeNav))?.[0];
 
 const canonical = new URL(canonicalPath, Astro.site);
-const fullTitle = title === SITE_NAME ? SITE_NAME : `${title} · ${SITE_NAME}`;
+const { fullTitle, description, label } = pageSeo(canonicalPath, title, summary, itemNames);
+const shareImage = new URL(asset(ogImage || 'assets/pwa/site-logo-512.png')!, Astro.site).href;
 const parents = sections.filter(
   ([, path]) => path === "/" || (canonicalPath.startsWith(path) && path !== canonicalPath),
 );
-const crumbs = [...parents, [heading, canonicalPath]];
+const crumbs = [...parents, [label || heading, canonicalPath]];
 const structured = [...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
+const home = canonicalPath === '/';
+const collection = itemNames.length > 0 || title.endsWith('图鉴') || canonicalPath.endsWith('/sets/')
+  || ['/cooking/', '/neighbors/', '/guides/', '/achievements/'].includes(canonicalPath);
+structured.push({
+  '@context': 'https://schema.org',
+  '@type': home ? 'WebSite' : Astro.props.article ? 'Article' : collection ? 'CollectionPage' : 'WebPage',
+  name: home ? SITE_NAME : fullTitle, url: canonical.href, description, inLanguage: 'zh-CN',
+  ...(Astro.props.article && { headline: heading, image: shareImage }),
+  ...(itemNames.length && { mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: itemNames.map((name, i) => ({ '@type': 'ListItem', position: i + 1, name })),
+  } }),
+});
 if (parents.length && canonicalPath !== "/")
   structured.push({
     "@context": "https://schema.org",
@@ -92,13 +110,12 @@ const panels = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={SITE_NAME} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={Astro.props.article ? 'article' : 'website'} />
     <meta property="og:locale" content="zh_CN" />
-    <meta
-      property="og:image"
-      content={new URL(asset(ogImage || "assets/official/brand-wordmark-v3.png.webp")!, Astro.site)}
-    />
-    {structured.length > 0 && (
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:alt" content={ogImage ? heading : SITE_NAME} />
+    <meta name="twitter:card" content="summary" />
+    {!Astro.props.noindex && canonicalPath !== '/404.html' && (
       <script
         is:inline
         type="application/ld+json"

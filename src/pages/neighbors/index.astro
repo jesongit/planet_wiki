@@ -39,7 +39,7 @@ const rows = buildFilterRows("neighbors", neighbors.map(({ encounterArea }) => (
           <div class="neighbor-card-head">
             <span class="neighbor-avatar-frame">
               {av ? (
-                <img loading="lazy" decoding="async" src={av} alt="" />
+                <img loading="lazy" decoding="async" src={av} alt={`${n.name}的头像`} />
               ) : (
                 <span class="neighbor-avatar-fallback" aria-hidden="true">{n.name.slice(0, 1)}</span>
               )}

@@ -169,7 +169,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
         </WikiButton>
         <view v-if="foodsOpen" class="staples-grid">
           <view v-for="food in foods" :id="'food-' + food.id" :key="food.id" class="staple-mini-card">
-            <view v-if="food.icon" class="thumb-box thumb-sm"><WikiImage loading="lazy" class="catalog-icon" :src="asset(food.icon)" alt="" mode="aspectFit" /></view>
+            <view v-if="food.icon" class="thumb-box thumb-sm"><WikiImage loading="lazy" class="catalog-icon" :src="asset(food.icon)" :alt="food.name" mode="aspectFit" /></view>
             <view class="staple-info"><strong>{{ food.name }}</strong> <text class="tag tag-xs" :class="tagTone('stamina')">{{ food.points }} 力气</text></view>
             <ItemUsesButton :id="food.id" @open="useId = $event" />
           </view>

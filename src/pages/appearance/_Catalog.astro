@@ -23,6 +23,7 @@ const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).jo
 <BaseLayout
   activeNav={'/appearance/'}
   noindex={page === "all"}
+  itemNames={page === 'all' ? [] : visibleCards.map(({ item }) => item.name)}
   title="外观图鉴"
   description="查询外观分类、套组及获取来源。"
 >

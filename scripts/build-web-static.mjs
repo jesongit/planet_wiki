@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { execFileSync } from 'node:child_process';
 import { appendFile, cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,7 +36,7 @@ function staticPage(path, html) {
   const footer = html.match(/<footer class="official-bottom-bar">[\s\S]*?<\/footer>/)?.[0]
     .replace('class="official-bottom-bar"', 'class="site-footer official-bottom-bar"');
   const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? html;
-  const metadata = head.match(/<title>[\s\S]*?<\/title>|<meta (?:name="description"|property="og:[^"]+"|name="robots"|http-equiv="refresh")[^>]*>|<link rel="canonical"[^>]*>/g) ?? [];
+  const metadata = head.match(/<title>[\s\S]*?<\/title>|<meta (?:name="(?:description|twitter:card|robots)"|property="og:[^"]+"|http-equiv="refresh")[^>]*>|<link rel="canonical"[^>]*>|<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/g) ?? [];
   if (path === "/404.html" && !metadata.some(tag => tag.includes('name="robots"'))) {
     metadata.push('<meta name="robots" content="noindex">');
   }
@@ -168,6 +169,34 @@ async function appendCatalogRedirects(targets) {
   if (added.length) await appendFile(path, `\n${added.join('\n')}\n`);
 }
 
+// 仅依据资料快照和页面源码的真实修改日期，避免每次部署刷新所有 lastmod。
+async function sitemapDates() {
+  const { dataVersion } = JSON.parse(await readFile(join(publicDir, 'data/meta.json'), 'utf8'));
+  const snapshot = dataVersion.generatedAt?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  const dates = new Map();
+  try {
+    // 浅克隆的边界提交会把全部文件显示为新增，排除这类无父提交记录。
+    const history = execFileSync('git', ['log', '--min-parents=1', '--format=@%cs', '--name-only', '--', 'src/pages', 'public/data'],
+      { cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+    let date;
+    for (const line of history.split(/\r?\n/)) {
+      if (line.startsWith('@')) date = line.slice(1);
+      else if (line && !dates.has(line)) dates.set(line, date);
+    }
+  } catch {
+    console.warn('无法读取 Git 历史，站点地图使用资料快照日期');
+  }
+  return url => {
+    const path = new URL(url).pathname;
+    const [, section, slug] = path.split('/');
+    const page = path.replace(/\/page\/\d+\/$/, '/page/[page]/').replace(/\/sets\/\d+\/$/, '/sets/[id]/');
+    const inputs = [`src/pages${page}index.astro`, `src/pages${page.slice(0, -1)}.astro`,
+      `src/pages/${section}/_Catalog.astro`, `public/data/${section}.json`];
+    if (section === 'guides' && slug) inputs.push('src/pages/guides/[slug].astro', `public/data/field/${slug}.json`);
+    return [snapshot, ...inputs.map(key => dates.get(key))].filter(Boolean).sort().at(-1);
+  };
+}
+
 async function buildStaticPages(stage1) {
   const index = await readFile(join(viteOutput, "index.html"), "utf8");
   const entryScripts = (index.match(scripts) ?? []).filter(tag => /\bsrc=/.test(tag));
@@ -239,8 +268,12 @@ async function buildStaticPages(stage1) {
   }
   const sitemapPath = join(output, "sitemap-0.xml");
   const sitemap = await readFile(sitemapPath, "utf8");
-  await writeFile(sitemapPath, sitemap.replace(/<url><loc>([^<]+)<\/loc>[\s\S]*?<\/url>/g, (entry, url) =>
-    excludedFromSitemap.has(url) ? "" : entry));
+  const lastModified = await sitemapDates();
+  await writeFile(sitemapPath, sitemap.replace(/<url><loc>([^<]+)<\/loc>[\s\S]*?<\/url>/g, (entry, url) => {
+    if (excludedFromSitemap.has(url)) return '';
+    const date = lastModified(url);
+    return date ? entry.replace('</loc>', `</loc><lastmod>${date}</lastmod>`) : entry;
+  }));
   copyFirstIcons(output);
   await rewritePngOutput(output, await outputFiles(output));
   if (!stage1) await appendCatalogRedirects(targets);

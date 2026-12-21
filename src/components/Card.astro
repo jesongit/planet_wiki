@@ -58,7 +58,7 @@ const placeholderText = title.trim().slice(0, thumbSize === "sm" ? 1 : 2);
     <Tag class="card-title-row card-heading" href={href}>
       {path && (
         <span class:list={["thumb-box", `thumb-${thumbSize}`, { "card-tier-orb": isIconCore }]} data-icon-tier={tier}>
-          <Pic path={path} alt="" />
+          <Pic path={path} alt={cover ? '' : title} />
         </span>
       )}
       {hasPlaceholder && (

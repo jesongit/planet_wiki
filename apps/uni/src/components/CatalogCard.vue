@@ -25,7 +25,7 @@ const tagTonesDefault = ["tag-blue", "tag-gold", "tag-green", "tag-purple", "tag
       <WikiLink :href="href" :inline="inlineLink" class="card-title-row card-heading" @follow="$emit('follow')">
         <view v-if="!$slots.portrait && (icon || (!cover && !hidePlaceholder))" class="catalog-thumb-wrap">
           <view class="thumb-box" :class="['thumb-' + (thumbSize ?? 'md'), icon ? 'card-tier-orb' : 'thumb-placeholder']" :data-icon-tier="icon ? tier : undefined">
-            <WikiImage loading="lazy" v-if="icon" class="catalog-icon" :src="asset(icon)" alt="" mode="aspectFit" />
+            <WikiImage loading="lazy" v-if="icon" class="catalog-icon" :src="asset(icon)" :alt="cover ? '' : name" mode="aspectFit" />
             <text v-if="!icon" class="thumb-placeholder-text" :data-chars="Math.min(name.length, 2)">{{ name.slice(0, 2) }}</text>
           </view>
           <slot name="icon-badge" />

@@ -18,6 +18,7 @@ const itemIds = page === "all" ? undefined : cards.map(({ item }) => item.id).jo
 <BaseLayout
   activeNav={'/furniture/'}
   noindex={page === "all"}
+  itemNames={page === 'all' ? [] : visibleCards.map(({ item }) => item.name)}
   title="家具图鉴"
   description="按分类、小类、颜色或材质查找家具，查看套组、制作材料和获取来源。"
 >

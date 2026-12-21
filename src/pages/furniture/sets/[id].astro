@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { setSummary } from '@/lib/page-seo';
 import { load, asset } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
 import Pic from "@/components/Pic.astro";
@@ -24,7 +25,7 @@ const items = new Map(load("furniture").items.map((i) => [i.id, i] as const));
   title={s.name + " · 家具套组"}
   heading={s.name}
   activeNav="/furniture/sets/"
-  description={s.desc || s.name + "套组成员一览"}
+  description={setSummary('家具', s)}
   ogImage={s.icon}
 >
   <article class="detail-sheet set-hero-sheet">

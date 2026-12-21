@@ -28,6 +28,7 @@ const lookupIds = page === "all" ? undefined : cards.map(({ id }) => `${id} ${di
 <BaseLayout
   activeNav="/creatures/"
   noindex={page === "all"}
+  itemNames={page === 'all' ? [] : visibleCards.map(a => a.name)}
   title="动物图鉴"
   description="按地区、生境、时段、天气和季节查找动物与捕捉方式。"
 >

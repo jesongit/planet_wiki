@@ -16,7 +16,7 @@ const catalog = guide.slug === 'season' ? { label: '生物图鉴', anchor: 'seas
 const { note, cards, links } = catalog ? { note: '', cards: [], links: [] } : guideContent(guide.slug);
 const related = fieldGroups.flatMap(group => group.guides).filter(g => g.group === guide.group && g.slug !== guide.slug && !links.some(([, url]) => url === g.href));
 ---
-<BaseLayout title={guide.title} description={`星布谷地${guide.title}。${guide.summary}`} canonicalPath={catalog ? guide.entryHref.split('?')[0] : guide.href} noindex={!!catalog}>
+<BaseLayout article={!catalog} title={guide.title} description={`星布谷地${guide.title}。${guide.summary}`} canonicalPath={catalog ? guide.entryHref.split('?')[0] : guide.href} noindex={!!catalog}>
   {catalog ? (
     <p class="fg-text">{guide.title}已移至{catalog.label}。<a class="fg-link" href={`${guide.entryHref}#${catalog.anchor}`}>前往{catalog.label}查看</a></p>
   ) : (

@@ -27,6 +27,7 @@ const filterRows = buildFilterRows("shop", shopProducts.map(({ shelf, quality })
 <BaseLayout
   activeNav="/shop/"
   noindex={page === "all"}
+  itemNames={page === 'all' ? [] : visibleProducts.map(item => item.name)}
   title="格连商店"
   description="按名称、货架和品质查阅商店商品及配置参考单价。"
 >

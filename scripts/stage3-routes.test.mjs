@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import { legacyOrigin, resolveLegacyPath, stage3Routes, splitHref, toLegacyUrl } from "../apps/uni/src/shared/routes.ts";
 import { wateringRows } from "../apps/uni/src/shared/gardening.ts";
@@ -253,6 +253,45 @@ test('禁用脚本的来信入口与本人折叠信件在列表内对应', async
     assert.ok(section, String(npcId));
     assert.equal(section.match(/<details\b/g)?.length, new Set(letters.map(l => JSON.stringify([l.title, l.body]))).size);
     assert.doesNotMatch(section, /<details[^>]*\bopen\b/);
+  }
+});
+
+test('所有可索引页面的标题、摘要、分享信息、结构化数据和更新时间一致', async () => {
+  const sitemap = await read('dist-h5/sitemap-0.xml');
+  const titles = new Set();
+  const descriptions = new Set();
+  const urls = [...sitemap.matchAll(/<url><loc>([^<]+)<\/loc>(.*?)<\/url>/g)];
+  assert.ok(urls.length > 0);
+  for (const [, url, metadata] of urls) {
+    const path = new URL(url).pathname;
+    assert.match(metadata, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/, path);
+    const html = await read(`dist-h5${path}index.html`);
+    const head = html.split('</head>')[0];
+    const title = head.match(/<title>([^<]+)<\/title>/)?.[1];
+    const description = head.match(/name="description" content="([^"]+)"/)?.[1];
+    assert.match(title, /^星布谷地.+｜星布谷星笺$/, path);
+    assert.match(description, /星布谷地/, path);
+    assert.ok(!titles.has(title) && !descriptions.has(description), path);
+    titles.add(title);
+    descriptions.add(description);
+    assert.ok(head.includes(`property="og:title" content="${title}"`), path);
+    assert.ok(head.includes(`property="og:description" content="${description}"`), path);
+    assert.ok(head.includes(`rel="canonical" href="${url}"`), path);
+    assert.match(head, /name="twitter:card" content="summary"/, path);
+    const image = new URL(head.match(/property="og:image" content="([^"]+)"/)[1]);
+    await access('dist-h5' + image.pathname);
+    const schema = JSON.parse(head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '[]');
+    const page = schema.find(item => item.url === url);
+    assert.ok(page, path);
+    if (path === '/') assert.equal(page['@type'], 'WebSite');
+    else assert.equal(schema.find(item => item['@type'] === 'BreadcrumbList')?.itemListElement.at(-1).item, url);
+    if (/^\/(creatures|shop|appearance|furniture)\/(page\/\d+\/)?$/.test(path)) {
+      const items = page.mainEntity.itemListElement;
+      const cards = html.split(/<div\b[^>]*\bdata-catalog-cards\b[^>]*>/)[1] ?? '';
+      assert.equal(items.length, (cards.match(/<article\b/g) ?? []).length, path);
+      assert.ok(items.length && description.includes(items[0].name), path);
+      assert.match(cards, /<img [^>]*alt="[^"]+"/, path);
+    }
   }
 });
 

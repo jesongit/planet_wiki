@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { setSummary } from '@/lib/page-seo';
 import { load } from "@/lib/wiki";
 import Card from "@/components/Card.astro";
 import Pic from "@/components/Pic.astro";
@@ -31,7 +32,7 @@ const members = s.members.map((member) => ({
   title={s.name + " · 服装套组"}
   heading={s.name}
   activeNav="/appearance/sets/"
-  description={s.desc || s.name + "套组成员一览"}
+  description={setSummary('服装', s)}
   ogImage={s.icon}
 >
   <article class="detail-sheet set-hero-sheet">
