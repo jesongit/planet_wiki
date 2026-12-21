@@ -20,6 +20,8 @@
     },
     "production": {
       "compatibility_date": "2026-11-01",
+      // 首次切换所在的各频道周期内兼读旧 KV 投稿，换期后自动停止。
+      "vars": { "MARKET_D1_REQUIRED": "1", "MARKET_KV_TRANSITION": "1" },
       "d1_databases": [
         { "binding": "DB", "database_name": "xbgsz", "database_id": "e148479e-0b74-45e6-a607-d005a9b40626" }
       ],

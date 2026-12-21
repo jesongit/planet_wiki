@@ -4,7 +4,7 @@ import type { MarketContext } from './types.ts';
 const ttl = 60;
 const active = new Map<string, Set<{ invalid: boolean }>>();
 function key(ctx: MarketContext, channel: string, period: string) {
-  return new URL(`/__market_public/v1/${channel}/${period}`, ctx.request.url).href;
+  return new URL(`/__market_public/v2/${channel}/${period}`, ctx.request.url).href;
 }
 
 export async function clearMarketView(ctx: MarketContext, channel: string, period: string) {
@@ -12,7 +12,7 @@ export async function clearMarketView(ctx: MarketContext, channel: string, perio
   const url = key(ctx, channel, period);
   for (const token of active.get(url) ?? []) token.invalid = true;
   try { await (await caches.open('market-public-v1')).delete(url); }
-  catch { /* 缓存失效失败不影响已成功的 KV 写入，旧视图到期后自动淘汰。 */ }
+  catch { /* 缓存失效失败不影响已成功的写入，旧视图到期后自动淘汰。 */ }
 }
 
 export async function marketView<T>(ctx: MarketContext | undefined, channel: string, period: string, load: () => Promise<T>): Promise<T> {

@@ -1,10 +1,10 @@
-import type { KVNamespace } from "@cloudflare/workers-types";
+import { D1Market, type MarketStore } from './market-d1.ts';
 import { nameSearchQuery } from "../../src/scripts/search-query.ts";
 import { PERSONAL_SHOP_SHELF, type CatalogIndex } from "./catalog.ts";
 import { randomId } from "./crypto.ts";
 import { marketView } from "./market-edge.ts";
 import { HttpError } from "./http.ts";
-import { authorizeMarketWrite, readPlayerValues, readSnapshot, requireMarketKV } from "./market-kv.ts";
+import { authorizeMarketWrite, playerPrefix, readPlayerValues, readSnapshot, requireMarketKV } from "./market-kv.ts";
 import { identityKey, mergePost, type ExistingPost, type MarketItem, type MarketSubmission } from "./merge.ts";
 import { cropPeriod, shopPeriod } from "./period.ts";
 import { requireCatalog } from "./pipeline.ts";
@@ -15,7 +15,6 @@ type PlayerChange = Post & { changeId: string };
 type Snapshot = { posts: Post[]; totals: { posts: number; items: number } };
 const retainedLimit = 100;
 const pageSize = 24;
-const playerPrefix = (channel: MarketChannel, period: string) => `market:player:v1:${channel}:${period}:`;
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 
 export async function prepareKvRankedWrite(ctx: MarketContext) {
@@ -24,10 +23,10 @@ export async function prepareKvRankedWrite(ctx: MarketContext) {
 }
 
 // 每次玩家发布只记录本次变动的条目。按身份和条目时间合并，避免旧快照回写其他商品。
-async function loadRanked(kv: KVNamespace, channel: MarketChannel, period: string, catalog: CatalogIndex) {
+async function loadRanked(kv: MarketStore, channel: MarketChannel, period: string, catalog: CatalogIndex) {
   const [snapshot, players] = await Promise.all([
     readSnapshot<Snapshot>(kv, channel, period),
-    readPlayerValues<PlayerChange>(kv, playerPrefix(channel, period)),
+    readPlayerValues<PlayerChange>(kv, channel, period),
   ]);
   const states = new Map<string, ExistingPost & { items: Map<number, MarketItem> }>();
   function add(post: Post) {
@@ -56,8 +55,8 @@ async function loadRanked(kv: KVNamespace, channel: MarketChannel, period: strin
     }
   }
   snapshot?.posts.forEach(add);
-  // 同毫秒的并发发布按稳定顺序处理，不依赖 KV 列举顺序。
-  players.sort((a, b) => a.updatedAt - b.updatedAt || compare(a.changeId, b.changeId)).forEach(add);
+  // 同毫秒保持 readPlayerValues 的事件顺序，让 D1 的新投稿覆盖同时间的旧 KV 值。
+  players.sort((a, b) => a.updatedAt - b.updatedAt).forEach(add);
   return { states, snapshot };
 }
 
@@ -149,7 +148,7 @@ export async function readKvRanked(ctx: MarketContext, channel: MarketChannel) {
   }
 }
 
-export async function writeKvRanked(kv: KVNamespace, catalog: CatalogIndex, channel: MarketChannel,
+export async function writeKvRanked(kv: MarketStore, catalog: CatalogIndex, channel: MarketChannel,
   current: PeriodInfo, submission: MarketSubmission, mode: "interactive" | "confirmed") {
   const { period } = current;
   const resetAt = Date.parse(current.resetAt);
@@ -178,9 +177,10 @@ export async function writeKvRanked(kv: KVNamespace, catalog: CatalogIndex, chan
     ensureOpen();
     const change: PlayerChange = { ...toPost(channel, period, owner, changes), changeId: randomId() };
     const text = JSON.stringify(change);
-    const metadata = new TextEncoder().encode(text).byteLength <= 960 ? change : undefined;
-    await kv.put(playerPrefix(channel, period) + change.changeId, text,
-      { expiration: Math.ceil(resetAt / 1000) + 120, metadata });
+    const bucket = playerPrefix(channel, period);
+    if (kv instanceof D1Market) await kv.append(bucket, change.changeId, text, resetAt + 120000);
+    else await kv.put(bucket + change.changeId, text, { expiration: Math.ceil(resetAt / 1000) + 120,
+      metadata: new TextEncoder().encode(text).byteLength <= 960 ? change : undefined });
   }
   return { post: toPost(channel, period, owner, retained) };
 }

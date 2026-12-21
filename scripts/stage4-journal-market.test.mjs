@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { DatabaseSync } from 'node:sqlite';
+import { D1Market, saveSnapshot } from '../functions/_lib/market-d1.ts';
 import { registerHooks, stripTypeScriptTypes } from "node:module";
 import test from "node:test";
 import { deflateSync } from "node:zlib";
@@ -445,43 +447,34 @@ const catalog = {
   ] },
 };
 
-function createD1Mock() {
-  const shares = new Map();
-  const limits = new Map();
-  function statement(sql, args) {
-    return {
-      bind(...values) { args = values; return this; },
-      async first() {
-        if (sql.includes('INSERT INTO journal_rate_limit_v1')) {
-          const [actor, expires, max] = args;
-          const current = limits.get(actor);
-          if (!current) { limits.set(actor, { hits: 1, expires }); return { hits: 1 }; }
-          if (current.hits < max) { current.hits++; return { hits: current.hits }; }
-          return null;
-        }
-        if (sql.includes('SELECT token FROM journal_share_v1')) {
-          const [ref, now] = args;
-          const row = shares.get(ref);
-          return row && row.expires > now ? { token: row.token } : null;
-        }
-        return null;
-      },
-      async run() {
-        if (sql.includes('INSERT INTO journal_share_v1')) {
-          const [ref, token, expires] = args;
-          shares.set(ref, { token, expires });
-        } else if (sql.includes('DELETE FROM journal_rate_limit_v1')) {
-          const [now] = args;
-          for (const [key, value] of limits) if (value.expires <= now) limits.delete(key);
-        }
-        return { success: true };
-      },
-    };
+function createD1Mock(t) {
+  // 生产手账和市场共用 DB 绑定，按实际建表脚本验证两套查询及限流互不干扰。
+  const sql = new DatabaseSync(':memory:');
+  t.after(() => sql.close());
+  for (const path of ['../functions/_lib/journal-share.sql', './market-d1.sql']) {
+    sql.exec(readFileSync(new URL(path, import.meta.url), 'utf8'));
   }
   return {
-    prepare(sql) { return statement(sql, []); },
-    shares,
-    limits,
+    prepare(query) {
+      const stmt = sql.prepare(query);
+      return { bind(...args) {
+        const run = () => ({results:stmt.all(...args), meta:{rows_read:0}, success:true});
+        return { run, all:run, first(column) {
+          const row = stmt.get(...args);
+          return (column ? row?.[column] : row) ?? null;
+        } };
+      } };
+    },
+    batch(statements) {
+      sql.exec('BEGIN');
+      try {
+        const rows = statements.map(stmt => stmt.run());
+        sql.exec('COMMIT');
+        return rows;
+      } catch (error) { sql.exec('ROLLBACK'); throw error; }
+    },
+    get shares() { return new Set(sql.prepare('SELECT ref FROM journal_share_v1').all().map(r=>r.ref)); },
+    get limits() { return new Set(sql.prepare('SELECT actor FROM journal_rate_limit_v1').all().map(r=>r.actor)); },
   };
 }
 
@@ -491,7 +484,7 @@ function localMarket(t, { d1 = false } = {}) {
   const kv = new Map();
   const metadata = new Map();
   const links = new Map();
-  const db = d1 ? createD1Mock() : undefined;
+  const db = d1 ? createD1Mock(t) : undefined;
   let codeNumber = 0;
   function read(key, type) {
     if (!kv.has(key)) return null;
@@ -632,6 +625,21 @@ test('并发商店请求只共享成功的目录，不复用失败的在途 ASSE
   assert.doesNotMatch(JSON.stringify(logs), /test-private-value/);
 });
 
+test('生产市场保留 D1、KV 绑定和专用同步路由，预览不连接生产存储', async () => {
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const { production, preview } = JSON.parse(config.replace(/^\s*\/\/.*$/gm, '')).env;
+  assert.equal(production.vars.MARKET_D1_REQUIRED, '1');
+  assert.ok(production.d1_databases.some(db => db.binding === 'DB'));
+  assert.ok(production.kv_namespaces.some(kv => kv.binding === 'KV'));
+  assert.equal(preview.vars.PREVIEW_API_LOCKED, '1');
+  assert.deepEqual(preview.d1_databases, []);
+  assert.deepEqual(preview.kv_namespaces, []);
+  const upload = await import('../functions/api/market/sync/[channel]/[period].ts');
+  const status = await import('../functions/api/market/sync/status.ts');
+  assert.equal(typeof upload.onRequestPut, 'function');
+  assert.equal(typeof status.onRequestGet, 'function');
+});
+
 test('生产手账与市场按 IP 分开限流，超限不创建短链，换窗口恢复', async t => {
   const { env, request, links, db } = localMarket(t, { d1: true });
   delete env.MARKET_DEV;
@@ -657,7 +665,7 @@ test('手账分享缺少 D1 或限流写入失败时不创建短链，也不泄�
   const create = () => request('/api/journal-share', { method: 'POST', headers: webHeaders, body });
   delete env.DB;
   await errorCode(create(), 503, 'NOT_CONFIGURED');
-  const db = createD1Mock();
+  const db = createD1Mock(t);
   env.DB = db;
   const logs = [];
   t.mock.method(console, 'error', (...args) => logs.push(args));
@@ -803,7 +811,7 @@ test("H5 与小程序拒绝不符合分页格式的商店响应，重试后只�
   }
 });
 
-test("双端真实 Functions 联测，含报价冲突、周期、KV 快照、微信重登和分享码", async t => {
+test("双端真实 Functions 联测，含报价冲突、周期、D1 快照、微信重登和分享码", async t => {
   const { uni } = localStores(t);
   const { request, env, kv, links, db } = localMarket(t, { d1: true });
   t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-07T04:30:00Z") });
@@ -878,9 +886,9 @@ test("双端真实 Functions 联测，含报价冲突、周期、KV 快照、微
     assert.deepEqual((await h5Market.fetchShopPage({ q })).itemIds, []);
   }
   kv.set('journal-backup:untouched', 'keep');
-  const changes = [...kv.keys()].filter(key => key.startsWith(`market:player:v1:shop:${firstShopPage.period}:`));
-  assert.equal(changes.length, 3);
-  assert.ok(changes.some(key => Buffer.byteLength(kv.get(key)) > 1024));
+  const changes = await new D1Market(db).events(`market:player:v1:shop:${firstShopPage.period}:`);
+  assert.equal(changes.size, 3);
+  assert.ok([...changes.values()].some(change => Buffer.byteLength(JSON.stringify(change)) > 1024));
   const beforeRefresh = new Map(kv);
   assert.equal((await mpMarket.fetchShopPage({ fresh: true })).matchedItems, 26);
   assert.deepEqual(kv, beforeRefresh);
@@ -923,10 +931,9 @@ test("双端真实 Functions 联测，含报价冲突、周期、KV 快照、微
   assert.equal((await h5Market.consignmentIndex(true)).groups[0].count, 5);
 
   // 另一端发来的插件快照应能与玩家发布合并，手动刷新跳过客户端缓存。
-  const snapshotKey = `market:public:v1:crops:${periods.crop.period}`;
   const snapshot = { posts: [{ ...post, id: 'snapshot', profile: { ...profile, uid: '300' },
     entries: [{ cropId: 101, price: 70, updatedAt: Date.now() }] }], totals: { posts: 1, items: 1 } };
-  kv.set(snapshotKey, JSON.stringify(snapshot));
+  await saveSnapshot(db, 'crops', periods.crop.period, Date.parse(periods.crop.resetAt), JSON.stringify(snapshot));
   const refreshed = await mpMarket.marketList('crops', true);
   assert.equal(refreshed.posts.length, 3);
   assert.equal(refreshed.posts.find(row => row.id === 'snapshot').entries[0].price, 70);
@@ -967,7 +974,7 @@ test("双端真实 Functions 联测，含报价冲突、周期、KV 快照、微
   assert.deepEqual(await h5.resolveShareInput(longLink), large);
 
   // 插件快照与两端玩家记录共存。读取与换期都不改动原始快照。
-  assert.deepEqual(JSON.parse(kv.get(snapshotKey)), snapshot);
+  assert.deepEqual(await new D1Market(db).snapshot('crops', periods.crop.period), snapshot);
   t.mock.timers.setTime(Date.parse("2026-12-07T12:01:00Z"));
   assert.deepEqual((await h5Market.marketList("crops")).posts, []);
   assert.equal((await mpMarket.marketState()).crop.period, "2026-12-07-2");

@@ -43,6 +43,10 @@
 !/scripts/stage3-routes.test.mjs
 !/scripts/stage4-journal-market.test.mjs
 !/scripts/kv-*.test.mjs
+!/scripts/market-d1.sql
+!/scripts/market-d1.test.mjs
+!/scripts/market-sync.test.mjs
+!/scripts/market-transition.test.mjs
 !/scripts/share-text.test.mjs
 !/scripts/starsea-unlock.test.mjs
 !/scripts/decoration.test.mjs
