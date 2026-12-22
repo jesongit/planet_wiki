@@ -30,10 +30,8 @@ const star = asset("official/star-brown.png");
 let anchor = "";
 let timer: ReturnType<typeof setInterval> | undefined;
 
-const metrics = computed(() => home.value ? [...home.value.homepageMetrics, {
-  category: "achievement-tiers", key: "achievement-tiers", label: "成就档位", shortLabel: "成就档位",
-  href: "/achievements/", total: home.value.meta.counts.achievementTiers,
-}] : []);
+// 首页总进度不计成就档位，成就进度在成就页单独统计。
+const metrics = computed(() => home.value?.homepageMetrics ?? []);
 const dashboard = computed(() => metrics.value.map(entry => {
   const done = collectionProgress(entry);
   return { ...entry, done, percent: entry.total ? Math.round(done * 100 / entry.total) : 0, score: collectionScore(entry) };

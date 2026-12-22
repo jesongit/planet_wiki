@@ -5,16 +5,12 @@ import BirthdayCalendar from "@/components/BirthdayCalendar.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import "@/styles/home.css";
 import "../../apps/uni/src/styles/home.css";
-import { load, asset } from "@/lib/wiki";
+import { asset } from "@/lib/wiki";
 import { homepageMetrics } from "@/lib/codex-homepage";
 import { SITE_NAME } from "@/lib/site";
 
-const { counts } = load("meta");
-
-const dashMetrics = [
-  ...homepageMetrics(),
-  { href: "/achievements/", label: "成就档位", shortLabel: "成就档位", key: "achievement-tiers", total: counts.achievementTiers, ids: undefined, aliases: undefined, scores: undefined },
-];
+// 首页总进度不计成就档位，成就进度在 /achievements/ 页面单独统计。
+const dashMetrics = homepageMetrics();
 
 const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
 ---
