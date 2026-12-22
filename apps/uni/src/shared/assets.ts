@@ -1,12 +1,11 @@
 import optimizedAssets from "../../../../src/lib/optimized-assets.json" with { type: "json" };
 import { ASSET_BASE, DATA_BASE } from "../config/env.ts";
-import { releaseImage } from './runtime-release.ts';
+import { iconPath } from "../../../../src/lib/icon-path.ts";
 
 const optimizedImages: Record<string, string | undefined> = optimizedAssets.images;
 
 export function assetPath(path: string) {
-  if (releaseImage.test(path)) return path;
-  const url = "/assets/" + path.replace(/^\/?(?:assets\/)?/, "");
+  const url = iconPath(path);
   // H5 发布阶段会把脚本内的 PNG 映射键改为 .png.webp，版本化 JSON 仍保留原路径。
   return optimizedImages[url] ?? (url.endsWith('.png') ? optimizedImages[url + '.webp'] : undefined) ?? url;
 }

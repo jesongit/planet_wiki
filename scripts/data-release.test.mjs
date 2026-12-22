@@ -5,6 +5,7 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { deflateRawSync } from 'node:zlib';
+import { iconPath } from '../src/lib/icon-path.ts';
 import { calculatorRows } from '../apps/uni/src/shared/cooking-calculator.ts';
 import { estimateCookingValue } from '../src/lib/cooking-value.ts';
 
@@ -555,4 +556,17 @@ test('离线和服务器错误直接失败，旧清单 410 只刷新一次，内
     assert.equal(calls.filter(path => path === expired).length, Number(message === 'HTTP 410'));
     assert.equal(await api.loadVersionedData('home'), home);
   }
+});
+
+test('下拉选项和已选图片保留资料路径，静态图只补一次前缀', () => {
+  for (const level of ['standard', 'thumb', 'hd']) {
+    const url = `/data/images/${level}/4/${'a'.repeat(64)}.webp`;
+    assert.equal(iconPath(url), url);
+  }
+  const legacy = '/data/releases/12/assets/standalone/1.png';
+  assert.equal(iconPath(legacy), legacy);
+  for (const prefix of ['', '/', 'assets/', '/assets/']) {
+    assert.equal(iconPath(prefix + 'standalone/1.png'), '/assets/standalone/1.png');
+  }
+  assert.equal(iconPath('/data/private'), '/assets/data/private');
 });

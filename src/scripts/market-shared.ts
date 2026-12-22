@@ -1,4 +1,5 @@
 // 互助频道（今日菜价 / 格连商店）前端共用模块。
+import { iconPath } from "../lib/icon-path.ts";
 import type { MarketCatalog } from "@/lib/market-catalog";
 import { itemQuality, type IconTier } from "../lib/catalog-quality";
 import type { ConsignmentInput } from "../lib/consignment";
@@ -550,7 +551,7 @@ export function loadCatalog(version: string): Promise<MarketCatalog> {
 
 /** 目录里的图标路径（如 assets/standalone/x.png）转成站内 URL。 */
 export function iconUrl(icon: string | null | undefined) {
-  return icon ? "/assets/" + icon.replace(/^\/?(?:assets\/)?/, "") : undefined;
+  return icon ? iconPath(icon) : undefined;
 }
 
 export function escapeHtml(text: string) {

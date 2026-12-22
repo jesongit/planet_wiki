@@ -12,7 +12,7 @@ export function validRelease({ planetSchema, releaseSequence: n, releaseBase }: 
 
 // 与导出器的图片引用规则一致。只改数据中的完整路径，固定界面素材继续走应用自己的映射。
 const image = /^\/?(assets\/(?!moleres\/)(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.(?:png|jpe?g|webp|gif|avif))$/;
-export const releaseImage = /^\/data\/images\/(?:standard|thumb|hd)\/[a-f0-9]\/[a-f0-9]{64}\.webp$|^\/data\/releases\/[1-9]\d*\/assets\/(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.(?:png|jpe?g|webp|gif|avif)$/;
+export { releaseImage } from "../../../../src/lib/icon-path.ts";
 
 // 原对象可能仍在等待微信写盘校验，不得修改它，也不能把版本前缀写进内容寻址缓存。
 export function releaseImages<T>(data: T, base: string): T {
