@@ -159,7 +159,7 @@ test("页面所需的跨数据关联在构建期完成", () => {
   const home = readVersion("home");
   assert.ok(home.codexHubEntries.length && home.navigation.some(group => group.links.some(([, href]) => href === "/guides/decoration/")));
   assert.deepEqual(Object.fromEntries(home.codexHubEntries.map(({ category, total }) => [category, total])), {
-    creatures: 317, "crop-variants": 85, flowers: 93, cooking: 157, furniture: 953, appearance: 684, materials: 40,
+    creatures: 317, "crop-variants": 85, flowers: 93, cooking: 157, furniture: 965, appearance: 690, materials: 40,
   });
   assert.ok(home.announcement.entries.length && home.birthdays.some(birthday => birthday.name === "鹊可"));
   const travel = readVersion("starseaTravel");
