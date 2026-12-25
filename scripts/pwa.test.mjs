@@ -57,7 +57,12 @@ test('PWA 版本匹配最终缩略图清单、首页和所有代码分片', () =
   for (const path of guides) {
     const href = `/guides/${path.split('/').pop().slice(0, -5)}/`;
     assert.ok(!config.hashes[path]);
-    const redirect = ['/guides/season/', '/guides/uses/', '/guides/friends/'].includes(href);
+    // 换季清单已下线：数据仍随包分发，但不再有对应页面路由。
+    if (href === '/guides/season/') {
+      assert.equal(config.routes[href], undefined, href);
+      continue;
+    }
+    const redirect = ['/guides/uses/', '/guides/friends/'].includes(href);
     assert.deepEqual(dependencies(config, href).filter(url => url.includes('/field/')), redirect ? [] : [path], href);
     assert.ok(!dependencies(config, '/guides/').includes(path));
   }
@@ -166,7 +171,6 @@ test('只预缓存首页，访问或首次直达图鉴后才能离线重开，�
   }
   // 旧分享只加载跳转壳。首次查看目标图鉴及其工具后，断网仍能重放完整访问链。
   for (const [key, from, target] of [
-    ['season', '/guides/season/?missing=1', '/creatures/?season=current&missing=1'],
     ['uses', '/guides/uses/?id=30104', '/gathering/?tool=uses&id=30104'],
     ['friends', '/guides/friends/?id=1005&q=背包满了', '/neighbors/?id=1005&q=背包满了#letters'],
   ]) {

@@ -1,5 +1,4 @@
 const topics = [
-  ['season', '换季清单', '查换季后会离开的生物，筛选手账里还没收集的种类。', '万象收藏'],
   ['uses', '物品用途', '用手里的食材和材料反查菜谱与可制作的家具。', '万象收藏'],
   ['cooking', '烹饪熟练度', '对照熟练度阶段，查看烹饪时解锁的能力。', '种植烹饪'],
   ['luca', '露卡树成长', '按星系和等级查找下一次解锁的功能与奖励。', '家园搭配'],
@@ -18,7 +17,6 @@ export type FieldSlug = typeof topics[number][0];
 export type FieldKey = `field${Capitalize<FieldSlug>}`;
 // href 保留静态页、旧分享和分包注册，目录和搜索统一使用 entryHref。
 const embedded: Partial<Record<FieldSlug, string>> = {
-  season: '/creatures/?season=current',
   uses: '/gathering/?tool=uses',
   friends: '/neighbors/',
   cooking: '/cooking/?tool=cooking',
@@ -34,8 +32,8 @@ export const fieldGuides = topics.map(([slug, title, summary, group]) => ({
   key: `field${slug[0].toUpperCase()}${slug.slice(1)}` as FieldKey,
 }));
 
-// 换季、用途和来信在相应图鉴或档案内操作，露卡树与登记奖励归入「其他」。
-const directory = fieldGuides.filter(({ slug }) => !['season', 'uses', 'friends', 'luca', 'recorder'].includes(slug));
+// 用途和来信在相应图鉴或档案内操作，露卡树与登记奖励归入「其他」。
+const directory = fieldGuides.filter(({ slug }) => !['uses', 'friends', 'luca', 'recorder'].includes(slug));
 function group(title: typeof topics[number][3], links: [string, string][]) {
   return { title, guides: directory.filter(guide => guide.group === title), links };
 }

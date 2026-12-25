@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('../../../', import.meta.url));
 const guides = new Map(fieldGuides.map(g => [g.slug, guideContent(g.slug, root)]));
 
 test('静态专题与目录、SEO 和公开路径一致', () => {
-  assert.equal(guides.size, 13);
+  assert.equal(guides.size, 12);
   const index = read('src/pages/guides/index.astro');
   const page = read('src/pages/guides/[slug].astro');
   const interactive = read('apps/uni/src/pages/field/index.vue');
@@ -24,7 +24,7 @@ test('静态专题与目录、SEO 和公开路径一致', () => {
     return guides.map(guide => guide.slug);
   });
   assert.equal(grouped.length, 8);
-  assert.deepEqual(grouped.sort(), [...guides.keys()].filter(slug => !['season', 'uses', 'friends', 'luca', 'recorder'].includes(slug)).sort());
+  assert.deepEqual(grouped.sort(), [...guides.keys()].filter(slug => !['uses', 'friends', 'luca', 'recorder'].includes(slug)).sort());
   assert.match(page, /getStaticPaths/);
   assert.match(page, /const related = fieldGroups\.flatMap/);
   assert.match(page, /canonicalPath=\{catalog \? guide\.entryHref\.split\('\?'\)\[0\] : guide\.href\} noindex=\{!!catalog\}/);
@@ -32,7 +32,7 @@ test('静态专题与目录、SEO 和公开路径一致', () => {
   assert.match(page, /href=\{`\$\{guide.entryHref\}#\$\{catalog.anchor\}`\}/);
   assert.match(page, /\{catalog \? \([\s\S]*?前往[\s\S]*?\) : \(\s*<article/);
   for (const source of [index, page]) {
-    assert.match(source, /<BaseLayout title=.+description=/);
+    assert.match(source, /<BaseLayout\b[^>]*title=[^>]*description=/);
     assert.doesNotMatch(source, /set:html|client:only/);
   }
   for (const { slug, title, href } of fieldGuides) {
@@ -48,11 +48,11 @@ test('静态专题与目录、SEO 和公开路径一致', () => {
   }
 });
 
-test('无脚本的换季清单、物品用途示例及奖励在相应图鉴中展开', () => {
+test('无脚本的物品用途示例及奖励在相应图鉴中展开，换季清单不再出现在生物图鉴', () => {
   const creatures = read('src/pages/creatures/_Catalog.astro');
   assert.match(read('src/pages/creatures/[id].astro'), /getStaticPaths\(\)\s*\{[^}]*return \[\];/);
   const filters = read('src/components/FilterBarSkeleton.astro');
-  assert.match(creatures, /guideContent\('season'\)[\s\S]*?<details id="season-calendar"[\s\S]*?season\.cards\.map/);
+  assert.doesNotMatch(creatures, /season-calendar|guideContent\('season'\)/);
   assert.match(creatures, /\/gathering\/\?tool=uses&id=41001#item-uses/);
   assert.match(filters, /kind === 'gathering' \? guideContent\('uses'\)[\s\S]*?<details id="item-uses"[\s\S]*?uses\.cards\.map/);
   assert.match(filters, /catalogRewards\(kind\)[\s\S]*?<details id="catalog-rewards"[\s\S]*?rewards\.map/);
@@ -71,10 +71,8 @@ test('无脚本的换季清单、物品用途示例及奖励在相应图鉴中�
   assert.doesNotMatch(JSON.stringify(guides.get('recorder')), /收集数量|分类|沐雪季/);
 });
 
-test('禁用脚本时可查换季与材料、核算成长、兑换和费用', () => {
+test('禁用脚本时可查材料与物品示例、核算成长、兑换和费用', () => {
   const text = slug => JSON.stringify(guides.get(slug));
-  assert.match(text('season'), /冬季结束后离开 · 34 种/);
-  assert.match(text('season'), /2027-02-25 06:00/);
   assert.match(text('uses'), /三色锦鲤 · 19 道菜/);
   assert.match(text('uses'), /碎木 · 0 道菜 · 99 件家具/);
   assert.match(text('luca'), /40 级，已列出的奖励合计 800 露芽/);

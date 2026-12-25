@@ -6,19 +6,18 @@ import { wateringRows } from "../apps/uni/src/shared/gardening.ts";
 
 import { fieldGuides, fieldGroups } from '../src/lib/field-guides.ts';
 
-test('目录工具直达内嵌页，13 个旧专题链接仍可独立往返', () => {
+test('目录工具直达内嵌页，12 个旧专题链接仍可独立往返', () => {
   const tools = {
-    season: ['/creatures/?season=current', '/pages/creatures/index?season=current'],
     uses: ['/gathering/?tool=uses', '/pages/gathering/index?tool=uses'],
     friends: ['/neighbors/', '/pages/neighbors/index'],
     cooking: ['/cooking/?tool=cooking', '/pages/cooking/index?tool=cooking'],
     hair: ['/gardening/flowers/?tool=hair', '/pages/gardening/flowers?tool=hair'],
     homes: ['/guides/decoration/?tool=homes', '/pages/guides/decoration?tool=homes'],
   };
-  assert.equal(fieldGuides.length, 13);
+  assert.equal(fieldGuides.length, 12);
   const listed = fieldGroups.flatMap(group => group.guides.map(g => g.slug)).sort();
   assert.equal(listed.length, 8);
-  assert.deepEqual(listed, fieldGuides.map(g => g.slug).filter(slug => !['season', 'uses', 'friends', 'luca', 'recorder'].includes(slug)).sort());
+  assert.deepEqual(listed, fieldGuides.map(g => g.slug).filter(slug => !['uses', 'friends', 'luca', 'recorder'].includes(slug)).sort());
   for (const { slug, href, entryHref } of fieldGuides) {
     const legacy = `/pages/field/${slug}`;
     assert.equal(href, `/guides/${slug}/`);
@@ -29,6 +28,9 @@ test('目录工具直达内嵌页，13 个旧专题链接仍可独立往返', ()
     assert.equal(resolveLegacyPath(web), uni);
     assert.equal(toLegacyUrl(uni), web);
   }
+  // 换季清单已下线：旧专题链接不再进入目录与工具映射，仅兼容页直连。
+  assert.ok(!fieldGuides.some(({ slug }) => slug === 'season'));
+  assert.equal(toLegacyUrl('/pages/field/season'), undefined);
 });
 
 const root = new URL("../", import.meta.url);
@@ -40,7 +42,7 @@ const h5Files = await htmlFiles("dist-h5/");
 const rendered = "apps/uni/dist/static-astro/";
 
 test('网页并行加载当前页脚本和入口清单，静态图片仅在禁用脚本时出现', async () => {
-  for (const path of ['', 'guides/', 'guides/season/', 'guides/uses/', 'guides/friends/', 'entertainment/', 'appearance/sets/',
+  for (const path of ['', 'guides/', 'guides/uses/', 'guides/friends/', 'entertainment/', 'appearance/sets/',
     'furniture/', 'creatures/', 'cooking/', 'gardening/cultivation/', 'mutual/', 'neighbors/']) {
     const html = await read(`dist-h5/${path}index.html`);
     const [head, body] = html.split('<body>');
@@ -219,12 +221,11 @@ test('娱乐用具静态页完整呈现分类、标记筛选、正式名称与�
 });
 
 const catalogAliases = [
-  ['/guides/season/', '/creatures/', '?season=current', 'season-calendar'],
   ['/guides/uses/', '/gathering/', '?tool=uses', 'item-uses'],
   ['/guides/friends/', '/neighbors/', '', 'neighbor-list'],
 ];
 
-test('旧换季、用途与来信页保留参数跳转，静态正文直达对应图鉴或档案，规范地址不含查询参数', async () => {
+test('旧用途与来信页保留参数跳转，静态正文直达对应图鉴或档案，规范地址不含查询参数', async () => {
   for (const [alias, catalog, query, anchor] of catalogAliases) {
     for (const base of [rendered, 'dist-h5/']) {
       const [oldPage, target] = await Promise.all([alias, catalog].map(path => read(base + path.slice(1) + 'index.html')));

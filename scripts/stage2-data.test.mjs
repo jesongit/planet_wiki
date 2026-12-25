@@ -294,7 +294,6 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
   assert.doesNotMatch(JSON.stringify([home, index]), /兑换码|福利|\/guides\/codes\/|homeCodesDesk|home-code-|ms-code-end/);
   const site = read(data, 'search-index.json');
   const embedded = {
-    fieldSeason: '/creatures/?season=current',
     fieldUses: '/gathering/?tool=uses',
     fieldFriends: '/neighbors/',
     fieldCooking: '/cooking/?tool=cooking',
@@ -302,7 +301,6 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
     fieldHomes: '/guides/decoration/?tool=homes',
   };
   for (const [keyword, href, uniPath] of [
-    ['换季清单', embedded.fieldSeason, '/pages/creatures/index?season=current'],
     ['物品用途', embedded.fieldUses, '/pages/gathering/index?tool=uses'],
     ...['友邻来信', '全部来信', '搜索全部来信'].map(name => [name, embedded.fieldFriends, '/pages/neighbors/index']),
     ...['记录员奖励', '记录员等级与奖励', '记录员登记奖励'].map(name => [name, '/guides/recorder/', '/pages/field/recorder']),
@@ -316,7 +314,10 @@ test("搜索索引覆盖各大类，三色锦鲤可用首字母或全拼检索",
   assert.equal(topics.length, 13);
   for (const links of [index.map(entry => entry.href), site.rows.map(row => row[2])]) {
     assert.ok(!links.some(href => href.startsWith('/guides/codes/')));
+    // 换季清单已下线：搜索与站内链接不再出现旧专题页或换季参数。
+    assert.ok(!links.some(href => href.includes('season=') || href === '/guides/season/'), '换季链接已下线');
     for (const key of topics) {
+      if (key === 'fieldSeason') continue; // 数据仍随包发布，供图鉴奖励与经济指南使用；无独立页面。
       const legacy = `/guides/${key.slice(5).toLowerCase()}/`;
       const href = embedded[key] ?? legacy;
       assert.equal(links.includes(href), key !== 'fieldCodes', href);

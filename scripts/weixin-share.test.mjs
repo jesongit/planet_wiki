@@ -41,20 +41,22 @@ test('嵌入工具只允许所在页的准确工具名，专题定位只允许�
   }
 });
 
-test('换季和用途状态仅在对应原页和兼容页分享，采集物品 ID 必须和用途工具一起出现', () => {
+test('换季状态只在兼容页保留未标记参数，普通图鉴只带 now 和标记，采集物品 ID 必须和用途工具一起出现', () => {
   function check(route, query, expected) {
     const page = { path: '/pages/' + route, title: '图鉴', query: { ...privateQuery, ...query } };
     assert.equal(shareTimeline(page).query, expected);
     assert.equal(shareCard(page).path, page.path + (expected ? '?' + expected : ''));
   }
-  for (const route of ['creatures/index', 'field/season']) {
-    for (const season of ['current', 'spring', 'summer', 'autumn', 'winter']) {
-      check(route, { season, leaving: '1', missing: 0, s1: 1, tool: 'uses', id: 10 }, `season=${season}&leaving=1&missing=0&s1=1`);
-    }
-    for (const value of ['Winter', 'winter&uid=1', 'fall', '2', '00', 'true', '1#x']) {
-      check(route, { season: value, leaving: value, missing: value, s1: value }, '');
-    }
+  for (const season of ['current', 'spring', 'summer', 'autumn', 'winter']) {
+    check('field/season', { season, leaving: '1', missing: 0, s1: 1 }, 'missing=0');
+    check('creatures/index', { season, leaving: '1', missing: 0, s1: 1 }, 'missing=0');
   }
+  for (const value of ['Winter', 'winter&uid=1', 'fall', '2', '00', 'true', '1#x']) {
+    check('field/season', { season: value, leaving: value, missing: value, s1: value }, '');
+    check('creatures/index', { season: value, leaving: value, missing: value, s1: value }, '');
+  }
+  check('field/season', { missing: 1, leaving: '1', s1: 1 }, 'missing=1');
+  check('creatures/index', { now: 1, missing: 1 }, 'now=1&missing=1');
   check('gathering/index', { view: 'all', tool: 'uses', id: 30104, season: 'summer', s1: 1 }, 'view=all&tool=uses&id=30104');
   for (const id of [undefined, 0, '01', -1, '1234567890123456', '1&uid=2']) check('gathering/index', { tool: 'uses', id }, 'tool=uses');
   for (const tool of [undefined, 'Uses', 'uses&uid=2', 'hair']) check('gathering/index', { tool, id: 1 }, '');
@@ -80,8 +82,8 @@ test('按路由保留频道、分页与定位参数，拒绝跨页参数和外�
     ['mutual/index', { 'market-tab': 'consignments', id: 1 }, 'market-tab=consignments'],
     ['mutual/index', { 'market-tab': 'shop&uid=1' }, ''],
     ['creatures/index', { page: 'all', now: 1 }, 'page=all&now=1'],
-    ['creatures/index', { page: 2, now: 1, leaving: 0, missing: '1', s1: 1 }, 'page=2&now=1&leaving=0&missing=1&s1=1'],
-    ['creatures/index', { leaving: '1', missing: 0 }, 'leaving=1&missing=0'],
+    ['creatures/index', { page: 2, now: 1, leaving: 0, missing: '1', s1: 1 }, 'page=2&now=1&missing=1'],
+    ['creatures/index', { leaving: '1', missing: 0 }, 'missing=0'],
     ['creatures/index', { leaving: 2, missing: '1&uid=3' }, ''],
     ['neighbors/index', { id: 1005, anchor: 'letters' }, 'id=1005&anchor=letters'],
     ['neighbors/index', { id: 1005, anchor: 'letters#1' }, 'id=1005'],
@@ -90,7 +92,7 @@ test('按路由保留频道、分页与定位参数，拒绝跨页参数和外�
     ['field/voyage', { pool: 7, id: 9, item: 3 }, 'pool=7'],
     ['guides/appraisal', { item: '41001', pool: 4, id: 5 }, 'item=41001'],
     ['field/hair', { tool: 'hair' }, ''],
-    ['field/season', { leaving: 1, missing: 0, s1: 1 }, 'leaving=1&missing=0&s1=1'],
+    ['field/season', { leaving: 1, missing: 0, s1: 1 }, 'missing=0'],
     ['field/season', { leaving: '1&uid=1', missing: 2, s1: 'yes' }, ''],
     ['field/uses', { id: 60342, leaving: 1 }, 'id=60342'],
     ['field/economy', { id: '41001' }, 'id=41001'],

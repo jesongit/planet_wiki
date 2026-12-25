@@ -47,27 +47,11 @@ export function catalogRewards(kind: string, root = process.cwd()): Card[] {
 
 // Build only the useful no-script view. The interactive page fetches its own versioned file.
 export function guideContent(slug: FieldSlug, root = process.cwd()): Guide {
-  function read<T>(topic: FieldSlug): T {
+  // 季节数据仍随包发布（鱼类售价等指南引用），但换季清单专题已下线，不属 FieldSlug。
+  function read<T>(topic: FieldSlug | 'season'): T {
     return JSON.parse(readFileSync(`${root}/public/data/field/${topic}.json`, 'utf8'));
   }
   switch (slug) {
-    case 'season': {
-      const { calendar, creatures, leaving, s1Note } = read<{
-        calendar: { season: string; start: string; endExclusive: string }[];
-        creatures: (Named & { id: number; s1?: boolean })[];
-        leaving: Record<string, number[]>; s1Note: string;
-      }>(slug);
-      return {
-        note: `以下时刻均为北京时间，结束时刻起切换季节。换季名单仅列常规地区。${s1Note}`,
-        cards: [
-          { title: '生态季日历', lines: calendar.map(c => `${c.season} · ${date(c.start)} 至 ${date(c.endExclusive)}`) },
-          ...Object.entries(leaving).map(([season, ids]) => {
-            const list = creatures.filter(c => !c.s1 && ids.includes(c.id));
-            return { title: `${season}结束后离开 · ${list.length} 种`, lines: [names(list) || '本次换季没有离开的常规生物。'] };
-          }),
-        ], links: [['动物图鉴', '/creatures/'], ['星屿登陆', '/guides/islets/']],
-      };
-    }
     case 'uses': {
       const { items, recipes, furniture } = read<{
         items: Record<string, Named & { recipes: Record<string, number[]>; furniture: Record<string, number> }>;

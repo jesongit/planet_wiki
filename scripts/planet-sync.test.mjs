@@ -115,7 +115,7 @@ test('本地签名样本走完 59 张表、整版分片、手账与市场校验'
   const kv=memory();
   await publish(kv,entry,bundle);
   const m=await (await route(kv,'/data/manifest.json')).json();
-  assert.equal(Object.keys(m.fileHashes).length,65);
+  assert.equal(Object.keys(m.fileHashes).length,66);
   for(const name of Object.values(m.files).flat()) {
     const response=await route(kv,`${m.basePath}/${name}`);
     assert.equal(sha(await response.text()),m.fileHashes[name]);
@@ -124,7 +124,7 @@ test('本地签名样本走完 59 张表、整版分片、手账与市场校验'
   const metrics=load('home').homepageMetrics;
   assert.equal(metrics.reduce((n,x)=>n+x.total,0),2329);
   assert.equal(metrics.flatMap(r=>Object.values(JSON.parse(r.scores))).reduce((n,v)=>n+(Array.isArray(v)?v.at(-1):v),0),49479);
-  assert.equal(load('searchIndex').length,5708);
+  assert.equal(load('searchIndex').length,5707);
   assert.equal((await marketData(kv,'consignment')).items.length,895);
   const market=await marketData(kv,'market');
   assert.equal(market.crops.crops.length,13);

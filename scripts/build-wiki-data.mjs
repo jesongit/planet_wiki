@@ -69,14 +69,20 @@ export function emitVersioned(model, inputs) {
     const filename = `field/${slug}.json`;
     const guide = JSON.parse(inputs.get(filename));
     files[key] = emit(filename, guide);
-    if (slug === 'season') {
-      const { calendar, creatures, leaving } = guide;
-      const regular = new Set(creatures.filter(row => !row.s1).map(row => row.id));
-      datasets.home.seasonPreview = {
-        calendar, leaving: Object.fromEntries(Object.entries(leaving).map(([season, ids]) =>
-          [season, ids.filter(id => regular.has(id))])),
-      };
-    }
+  }
+  // 换季清单专题已下线；季节数据仍随包发布，供图鉴奖励与首页摘要使用。
+  // 本地构建从 public/data 读取，KV 管道则直接传入 model.fieldSeason。
+  const seasonInput = inputs.get('field/season.json');
+  const seasonGuide = seasonInput ? JSON.parse(seasonInput) : model.fieldSeason;
+  if (!seasonGuide) throw new Error('缺少季节数据 field/season.json');
+  files.fieldSeason = emit('field/season.json', seasonGuide);
+  {
+    const { calendar, creatures, leaving } = seasonGuide;
+    const regular = new Set(creatures.filter(row => !row.s1).map(row => row.id));
+    datasets.home.seasonPreview = {
+      calendar, leaving: Object.fromEntries(Object.entries(leaving).map(([season, ids]) =>
+        [season, ids.filter(id => regular.has(id))])),
+    };
   }
   for (const [key, data] of Object.entries(datasets)) {
     const filename = `${({ cultivation: "gardening/cultivation", cookingValue: "guides/cooking-value", decoration: "guides/decoration" })[key] ?? key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase())}.json`;

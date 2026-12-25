@@ -42,17 +42,29 @@ type Collected = (id: number) => boolean;
 type CreatureFilters = Partial<Record<CreatureDimension, string>> & {
   keyword?: string;
   collect?: string;
+  // 星级按手账标记进度筛选：1/2/3 星，3 星含焕彩，4 仅焕彩。
+  creatureStar?: string;
 };
 
 export const creatureDisplayNumber = (animal: Creature) => animal.creatureDisplayNumber
   ? String(animal.creatureDisplayNumber.number).padStart(3, "0")
   : undefined;
 
-export function filterCreatures(creatures: Creature[], filters: CreatureFilters, collected: Collected = () => false) {
+// 3 星选项同时覆盖焕彩（焕彩积分按三星计），「4」只筛焕彩。
+export function creatureStarMatches(want: string, star: number) {
+  return want === "3" ? star === 3 || star === 4 : star === Number(want);
+}
+
+export function filterCreatures(
+  creatures: Creature[], filters: CreatureFilters, collected: Collected = () => false,
+  starOf: (id: number) => number = () => 0,
+) {
   const terms = searchTerms(filters.keyword ?? "");
   const dimensions = (Object.keys(creatureDimensions) as CreatureDimension[]).filter(key => filters[key]);
   return creatures.filter(animal => {
     if (filters.collect && !facetMatches(filters.collect, collected(animal.id) ? "done" : "missing")) return false;
+    if (filters.creatureStar && !filters.creatureStar.split("、").filter(Boolean)
+      .some(want => creatureStarMatches(want, starOf(animal.id)))) return false;
     if (!matchesTerms(terms, animal.name, animal.en, animal.id, creatureDisplayNumber(animal), animal.creatureDisplayNumber?.number)) return false;
     return dimensions.every(key => {
       const value = creatureDimensions[key].value(animal);

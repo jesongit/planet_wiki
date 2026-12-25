@@ -1,5 +1,5 @@
 import { all, collected, el, state } from "./journal";
-import { effectiveCookingStar } from "../lib/journal-backup";
+import { effectiveCookingStar, effectiveCreatureStar } from "../lib/journal-backup";
 import { searchQuery } from "./search-query";
 import { catalogPageSize, compareCatalogNames } from "../lib/catalog-page";
 import { catalogSearchQuery } from "../lib/catalog-search";
@@ -842,6 +842,15 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
       let matchesPills = true;
       for (const [key, values] of selectedPills) {
         if (key === "collect") continue;
+        if (key === "creatureStar") {
+          // 星级是手账进度而非卡片属性：按有效星级匹配，3 星档位含焕彩，「4」仅焕彩。
+          const star = effectiveCreatureStar(isCollected(card), state.creatureStars[ds.id ?? ""]);
+          if (![...values].some((value) => value === "3" ? star === 3 || star === 4 : star === Number(value))) {
+            matchesPills = false;
+            break;
+          }
+          continue;
+        }
         const raw = ds[key] || "";
         if (key === "season" && (!raw || raw.includes("全年") || raw.includes("任意"))) continue;
         if (!raw.split("、").some((value) => values.has(value))) {
@@ -867,7 +876,8 @@ export function filters(root: HTMLElement, inputValue?: string, cardsSource?: HT
   });
   document.addEventListener("journalchange", () => {
     // pageshow reloads journal state after fragment navigation. Keep the selected page.
-    if (selectedPills.get("collect")?.size === 1 || nowOnly || sortField === "missing" || sortField === "proficiency") update(true);
+    if (selectedPills.get("collect")?.size === 1 || selectedPills.get("creatureStar")?.size
+      || nowOnly || sortField === "missing" || sortField === "proficiency") update(true);
   });
   pillGroupSyncers.forEach((sync) => sync());
   syncSortPills();

@@ -12,6 +12,8 @@ const friendFile = 'field/friends.json';
 test('微信只把公开来信压入友邻分包，主包与专题分包均不重复收录', async () => {
   const { splitFieldStarter } = await import('./starter-data.mjs');
   const files = Object.fromEntries(fieldGuides.map(({ key, slug }) => [key, `field/${slug}.json`]));
+  // 换季清单专题已下线，但季节数据仍随主包内置，供图鉴奖励使用。
+  files.fieldSeason = 'field/season.json';
   const contents = new Map(Object.values(files).map(name => [name, readFileSync(`public/data/${name}`)]));
   const { main, field, neighbors } = splitFieldStarter({ files }, contents);
   assert.deepEqual(Object.keys(main).sort(), mainGuides);

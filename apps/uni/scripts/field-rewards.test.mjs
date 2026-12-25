@@ -161,7 +161,7 @@ test('单组点击只切换一项奖励，支持全部档位和已集齐时的�
 
 test('作物和花材按别名去重，菜品按配方 ID，家具服饰按物品 ID，非生物不请求奇季', async () => {
   for (const [kind, id, total, alias] of [['crop-variants', '50156', 85, '30214'], ['flowers', '50194', 93, '50195'],
-    ['cooking', '2110024', 157], ['furniture', '1101', 953], ['appearance', '21500', 684]]) {
+    ['cooking', '2110024', 157], ['furniture', '1101', 965], ['appearance', '21500', 690]]) {
     const calls = [];
     const tool = mount(kind, async key => { calls.push(key); return data[key]; });
     await tool.load();

@@ -10,8 +10,7 @@ export function getStaticPaths() {
 interface Props { guide: typeof fieldGuides[number] }
 const { guide } = Astro.props;
 // 旧分享由互动端携带查询参数跳转。静态壳不能使用 refresh 覆盖物品 ID 等参数。
-const catalog = guide.slug === 'season' ? { label: '生物图鉴', anchor: 'season-calendar' }
-  : guide.slug === 'uses' ? { label: '采集图鉴', anchor: 'item-uses' }
+const catalog = guide.slug === 'uses' ? { label: '采集图鉴', anchor: 'item-uses' }
   : guide.slug === 'friends' ? { label: '友邻档案', anchor: 'neighbor-list' } : undefined;
 const { note, cards, links } = catalog ? { note: '', cards: [], links: [] } : guideContent(guide.slug);
 const related = fieldGroups.flatMap(group => group.guides).filter(g => g.group === guide.group && g.slug !== guide.slug && !links.some(([, url]) => url === g.href));

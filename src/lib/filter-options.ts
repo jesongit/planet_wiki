@@ -93,6 +93,19 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
     });
   }
 
+  // 生物按手账标记的星级进度筛选：4 表示焕彩，3 星档位同时包含焕彩。
+  if (kind === "creatures") {
+    rows.push({
+      dim: "creatureStar",
+      label: "星级",
+      aria: "星级",
+      many: false,
+      pills: [all,
+        { val: "1", label: "1星" }, { val: "2", label: "2星" },
+        { val: "3", label: "3星（含焕彩）" }, { val: "4", label: "焕彩" }],
+    });
+  }
+
   if (opts.sort === false || noSortKinds.has(kind)) return rows;
 
   const sortOptions: Array<{ field: string; label: string; dir: "asc" | "desc"; toggleable: boolean }> = [

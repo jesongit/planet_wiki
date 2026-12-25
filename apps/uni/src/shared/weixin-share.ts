@@ -20,7 +20,7 @@ function publicQuery({ path, query = {} }: SharePage) {
   }
   if (path.startsWith("/pages/mutual/")) add("market-tab", /^(crops|shop|consignments)$/);
   const positiveId = /^[1-9]\d{0,14}$/;
-  if (/^\/pages\/(creatures|neighbors)\/index$/.test(path) && positiveId.test(String(query.id)) && !query.season && !query.letters) {
+  if (/^\/pages\/(creatures|neighbors)\/index$/.test(path) && positiveId.test(String(query.id)) && !query.letters) {
     add('id', positiveId);
     if (path === '/pages/neighbors/index') add('anchor', /^letters$/);
     return pairs.join('&');
@@ -42,10 +42,9 @@ function publicQuery({ path, query = {} }: SharePage) {
   }
   if (/^\/pages\/(creatures|shop|appearance|furniture)\/index$/.test(path)) add("page", /^(all|[1-9]\d{0,4})$/);
   if (path === '/pages/creatures/index') add('now', /^1$/);
-  if (path === '/pages/creatures/index' || path === '/pages/field/season') {
-    add('season', /^(current|spring|summer|autumn|winter)$/);
-    for (const key of ['leaving', 'missing', 's1']) add(key, /^[01]$/);
-  }
+  // 换季清单已下线：兼容页只透传旧链接里的未标记参数。
+  if (path === '/pages/field/season') add('missing', /^[01]$/);
+  if (path === '/pages/creatures/index') add('missing', /^[01]$/);
   if (path === "/pages/appearance/index" || path === "/pages/furniture/index") add("focus", /^[1-9]\d{0,14}$/);
   if (path === "/pages/starsea-travel/index") add("anchor", /^island-\d+$/);
   if (path === "/pages/gardening/cultivation") add("anchor", /^flowers$/);

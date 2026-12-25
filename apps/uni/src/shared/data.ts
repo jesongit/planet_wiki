@@ -7,7 +7,8 @@ import type { FieldKey } from '../../../../src/lib/field-guides';
 import type { SupplementalCatalogKind } from "../../../../src/lib/supplemental-catalogs";
 
 type ChunkKind = "furniture" | "appearance";
-export type DataKey = FieldKey | "home" | "searchIndex" | "creatures" | "cooking" | "neighbors" | "gardening"
+// fieldSeason 数据仍随包发布（图鉴奖励使用），但不再有独立专题页，故不属 FieldKey。
+export type DataKey = FieldKey | "fieldSeason" | "home" | "searchIndex" | "creatures" | "cooking" | "neighbors" | "gardening"
   | "achievements" | "events" | "world" | "shop" | "furnitureSets" | "furnitureIndex"
   | "appearanceSets" | "appearanceIndex" | "starseaTravel" | "cultivation" | "cookingValue" | "decoration"
   | "consignmentCatalog" | "actions" | "bazaar-shop" | "design-cards" | "loomix-shopping" | SupplementalCatalogKind;
