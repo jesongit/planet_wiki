@@ -2,12 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { origin, sha, schemaHash, latest, readSnapshot } from './planet/source.mjs';
-import { publish } from './planet/sync.mjs';
+import { sha, schemaHash, latest, readSnapshot } from './planet/source.mjs';
+import { publish, imageIndex, directoryCache } from './planet/sync.mjs';
+import { getBytes } from '../functions/_lib/distributor.ts';
 import { active, marketData, recordKey, blobKey } from '../functions/_lib/site-data.ts';
 import { onRequestGet } from '../functions/data/[[path]].ts';
 
 const sample = new URL('../../planet-data/work/site-120.json', import.meta.url);
+const origin = 'https://cdn.pid.im';
+const mirror = 'https://cdn.posase.net/sub';
+const other = 'https://r2.pid.im';
+const dir = '/projects/data/data-6/';
 function fixture(data = {}) {
   const {privateKey, publicKey} = generateKeyPairSync('ed25519');
   const key = publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('base64');
@@ -16,7 +21,7 @@ function fixture(data = {}) {
   const paths = new Map();
   const file = (name, obj) => {
     const body = JSON.stringify(obj);
-    paths.set(`/releases/data-6/${name}`, body);
+    paths.set(dir + 'json/' + name, body);
     return {sha256:sha(body), size:Buffer.byteLength(body)};
   };
   const files = Object.fromEntries(Object.entries(data).map(([k,v]) => [k, file(k,v)]));
@@ -26,19 +31,40 @@ function fixture(data = {}) {
   }]));
   const extra = {size:1,tag:'data-6',sha256:sha('')};
   const entry = {...meta, sequence:6, schemaSha256:schemaHash, branches, history:{...extra,name:'history.json'}, packages:{...extra,name:'index-packages.json'}};
-  function encode() {
-    const raw = Buffer.from(JSON.stringify(entry));
-    paths.set('/planet-data.json',JSON.stringify({payload:raw.toString('base64'),signature:sign(null,raw,privateKey).toString('base64')}));
+  function envelope(value) {
+    const raw = Buffer.from(JSON.stringify(value));
+    return JSON.stringify({key_id:sha(Buffer.from(key,'base64')).slice(0,16),payload:raw.toString('base64'),signature:sign(null,raw,privateKey).toString('base64')});
+  }
+  const nodes = [other,mirror].map((root,i) => ({id:'n'+i,enabled:true,priority:2-i,type:'agent',projects:['data'],endpoints:{dual:root}}));
+  function encode(planet = envelope(entry), revision = 2) {
+    paths.set(dir+'planet-data.json',planet);
+    const files = [...paths].filter(([name]) => name.startsWith(dir) && name !== dir+'manifest.json')
+      .map(([name,text])=>({path:name.slice(dir.length),size:Buffer.byteLength(text),sha256:sha(text)}));
+    const version = {project:'data',version:'data-6',revision:1};
+    const manifest = {schema_version:1,...version,files};
+    const latest = {...version,path:'projects/data/data-6/r1.json',sha256:sha(JSON.stringify(manifest))};
+    paths.set(dir+'manifest.json',envelope(manifest));
+    paths.set('/api/v1/'+latest.path,envelope(manifest));
+    const list = {revision,nodes};
+    paths.set('/api/v1/nodes.json',envelope(list));
+    paths.set('/api/v1/projects.json',envelope({revision,nodes_sha256:sha(JSON.stringify(list)),projects:[{id:'data',enabled:true,latest}]}));
+    for (const n of nodes) paths.set(n.endpoints.dual+'/status.json', JSON.stringify({id:n.id,projects:{data:latest}}));
   }
   encode();
+  const calls = [];
   const request = async (url,opts) => {
-    assert.equal(new URL(url).origin, origin);
-    assert.equal(opts.redirect, 'error');
-    const text = paths.get(new URL(url).pathname);
-    assert.ok(text, url);
-    return new Response(text);
+    calls.push(url);
+    assert.equal(opts.redirect, 'manual');
+    assert.equal(opts.credentials, 'omit');
+    assert.equal(opts.headers, undefined);
+    assert.ok(opts.signal);
+    const root = [origin,mirror,other].find(r=>url.startsWith(r+'/'));
+    assert.ok(root,url);
+    const text = paths.get(url) ?? paths.get(url.slice(root.length));
+    if (text instanceof Error) throw text;
+    return text ? new Response(text) : new Response(null,{status:404});
   };
-  return { request, entry, paths, encode, key };
+  return { options:{request,key,planetKey:key,bootstrap:[origin]}, entry, paths, encode, envelope, calls, nodes };
 }
 function memory() {
   const map = new Map();
@@ -54,20 +80,20 @@ function memory() {
 const route = (KV,path) => onRequestGet({env:{KV},request:new Request('https://test.invalid'+path),next:()=>new Response('static')});
 
 test('只信任原始签名字节、固定版本与同一数据清单', async () => {
-  const {request, entry, paths, encode, key} = fixture({'../bad.json':{}});
-  const signed = await latest(request,key);
+  const {options, entry, paths, encode} = fixture({'../bad.json':{}});
+  const signed = await latest(options);
   assert.equal(signed.sequence, 6);
-  await assert.rejects(readSnapshot(signed,request), /集合/);
-  paths.set('/releases/data-6/manifest.json','{}');
-  await assert.rejects(readSnapshot(signed,request), /摘要/);
-  const invalid = JSON.parse(paths.get('/planet-data.json'));
+  await assert.rejects(readSnapshot(signed), /集合/);
+  paths.set(dir+'json/manifest.json','{}');
+  await assert.rejects(readSnapshot(signed), /校验失败/);
+  const invalid = JSON.parse(paths.get(dir+'planet-data.json'));
   invalid.payload = Buffer.from('{}').toString('base64');
-  paths.set('/planet-data.json',JSON.stringify(invalid));
-  await assert.rejects(latest(request,key), /签名/);
+  encode(JSON.stringify(invalid));
+  await assert.rejects(latest(options), /签名/);
   entry.schemaVersion='1.1.0'; encode();
-  await assert.rejects(latest(request,key), /1.1.0/);
+  await assert.rejects(latest(options), /1.1.0/);
   entry.schemaVersion='1.2.0'; entry.schemaSha256=sha('unknown'); encode();
-  await assert.rejects(latest(request,key), /规范/);
+  await assert.rejects(latest(options), /规范/);
 });
 
 test('中断、旧序号、同序号不同内容不能替换最后可用版', async () => {
@@ -89,27 +115,106 @@ test('中断、旧序号、同序号不同内容不能替换最后可用版', as
   assert.equal((await route(kv,'/data/v/0123456789/home.json')).status,503);
 });
 
-test('图片地址限制、内容校验和访客参数隔离', async t => {
-  const raw = 'webp';
-  const path='/images/standard/4/'+sha(raw)+'.webp';
-  const request = t.mock.method(globalThis,'fetch',async (url,opts) => {
-    assert.equal(new URL(url).origin,origin);
-    assert.equal(new URL(url).search,'');
-    assert.equal(opts.redirect,'follow');
-    assert.deepEqual(opts.headers,{accept:'image/webp'});
-    return new Response(raw);
-  });
-  assert.equal(await (await route(null,'/data'+path+'?token=a')).text(),raw);
-  assert.equal((await route(null,'/data'+path.replace(sha(raw),sha('wrong')))).status,503);
-  await route(null,'/data/images/hd/a/other.png');
-  assert.equal(request.mock.callCount(),2);
+test('分发签名、目录配对、持久化与回退保护', async () => {
+  const {options,paths,encode,nodes}=fixture();
+  const kv=memory();
+  const load=async()=>latest({...options,...await directoryCache(kv,'.')});
+  const {source}=await load();
+  assert.deepEqual(source.online,[mirror,other]);
+  const original=paths.get('/api/v1/nodes.json');
+  paths.set('/api/v1/nodes.json',original.replace(/"key_id":"[^"]+"/,'"key_id":"wrong"'));
+  await assert.rejects(load(), /公钥/);
+  encode(undefined,1);
+  await assert.rejects(load(),/回退/);
+  paths.set('/api/v1/nodes.json',original);
+  await assert.rejects(load(),/不匹配/);
+  nodes[1].enabled=false;
+  encode();
+  await assert.rejects(load(),/冲突/);
+  encode(undefined,3);
+  assert.deepEqual((await load()).source.online,[other]);
+});
+
+test('选择最高修订，不混用入口，拒绝同修订冲突和错误清单', async () => {
+  const {options,paths,encode,nodes}=fixture();
+  options.bootstrap.push(other);
+  const keep=()=>{for (const p of ['/api/v1/nodes.json','/api/v1/projects.json']) paths.set(other+p,paths.get(p));};
+  keep();
+  encode(undefined,3);
+  assert.equal((await latest(options)).source.state.revision,3);
+  keep();
+  nodes[0].priority=9;
+  encode(undefined,3);
+  await assert.rejects(latest(options),/冲突/);
+  options.bootstrap=[origin];
+  paths.set(dir+'manifest.json',paths.get('/api/v1/nodes.json'));
+  paths.set('/api/v1/projects/data/data-6/r1.json',paths.get('/api/v1/nodes.json'));
+  await assert.rejects(latest(options),/清单/);
+});
+
+test('跳过过期状态，支持中心清单，同修订重试超时、截断及错误摘要', async () => {
+  const {options,paths,calls}=fixture();
+  const status=paths.get(mirror+'/status.json');
+  paths.set(mirror+'/status.json',status.replace('"revision":1','"revision":0'));
+  paths.delete(dir+'manifest.json');
+  assert.deepEqual((await latest(options)).source.online,[other]);
+  assert.ok(calls.includes(origin+'/api/v1/projects/data/data-6/r1.json'));
+  paths.set(mirror+'/status.json',status);
+  const name=dir+'planet-data.json';
+  for (const failed of [new Error('timeout'),'short','x'.repeat(paths.get(name).length)]) {
+    calls.length=0;
+    paths.set(mirror+name,failed);
+    assert.equal((await latest(options)).sequence,6);
+    assert.deepEqual(calls.slice(-2),[mirror+name,other+name]);
+  }
+  paths.set(other+name,'short');
+  await assert.rejects(latest(options),/校验失败/);
+});
+
+test('不跟随重定向，按 Retry-After 暂停限流节点，拒绝越界文件', async () => {
+  const root='https://limited.pid.im';
+  const redirect=async (_, opts) => {
+    assert.equal(opts.redirect,'manual');
+    return Response.redirect('https://example.org/');
+  };
+  await assert.rejects(getBytes(root,'a',1,redirect),/302/);
+  await assert.rejects(getBytes(root,'b',1,async()=>new Response('ab')),/过大/);
+  await assert.rejects(getBytes(root,'c',1,async()=>new Response(null,{status:429,headers:{'Retry-After':'60'}})),/429/);
+  await assert.rejects(getBytes(root,'c',1,redirect),/限流/);
+});
+
+test('图片只取已验签的路径，跨镜像校验大小、摘要，隔离访客参数', async t => {
+  const {options,paths,calls,encode}=fixture();
+  const raw='webp', hash=sha(raw), path='4/'+hash+'.webp';
+  const levels=['standard','thumb','hd'];
+  for (const level of levels) paths.set(dir+'images-'+level+'/'+path,raw);
+  encode();
+  const entry=await latest(options);
+  const images=imageIndex(entry.source,{files:{id:Object.fromEntries(levels.map(k=>[k,path]))}});
+  const kv=memory();
+  const manifest={releaseSequence:6,planetSchema:'1.2.0',hash:'0123456789',marketHash:sha('{}'),fileHashes:{}};
+  await publish(kv,entry,{manifest,market:'{}',images});
+  calls.length=0;
+  t.mock.method(globalThis,'fetch',options.request);
+  for (const level of levels) {
+    const name=dir+'images-'+level+'/'+path;
+    const url='/data/images/'+level+'/'+path;
+    paths.set(mirror+name,'fake');
+    assert.equal(await (await route(kv,url+'?token=a')).text(),raw);
+    assert.equal(calls.at(-1),other+name);
+    paths.set(other+name,'short');
+    assert.equal((await route(kv,url)).status,503);
+    const count=calls.length;
+    assert.equal((await route(kv,url.replace(hash,sha('wrong')))).status,404);
+    assert.equal(calls.length,count);
+  }
 });
 
 test('本地签名样本走完 59 张表、整版分片、手账与市场校验', {skip: !existsSync(sample)}, async () => {
   const source=JSON.parse(readFileSync(sample));
-  const {request,key,paths}=fixture(source);
-  const entry=await latest(request,key);
-  const data=await readSnapshot(entry,request);
+  const {options,paths}=fixture(source);
+  const entry=await latest(options);
+  const data=await readSnapshot(entry);
   const {project}=await import('./planet/project.mjs');
   const bundle=project(entry,data);
   const kv=memory();
@@ -129,6 +234,6 @@ test('本地签名样本走完 59 张表、整版分片、手账与市场校验'
   const market=await marketData(kv,'market');
   assert.equal(market.crops.crops.length,13);
   assert.deepEqual(await (await route(kv,m.releaseBase+'/data/market/catalog.json')).json(),market);
-  paths.set('/releases/data-6/assets/images.json','{}');
-  await assert.rejects(readSnapshot(entry,request),/校验失败/);
+  paths.set(dir+'json/assets/images.json','{}');
+  await assert.rejects(readSnapshot(entry),/校验失败/);
 });

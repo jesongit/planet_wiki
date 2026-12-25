@@ -1,4 +1,5 @@
 import type { KVNamespace } from '@cloudflare/workers-types';
+import { directory, getBytes, imageKey, ready, type ImageSource } from '../_lib/distributor.ts';
 import { active, hashKey, readBytes, recordKey, type Snapshot } from '../_lib/site-data.ts';
 
 type Context = { env: { KV?: KVNamespace }; request: Request; next: () => Promise<Response> };
@@ -10,24 +11,10 @@ function json(bytes: ArrayBuffer | string, immutable = false) {
 }
 export async function onRequestGet(ctx: Context) {
   const path = new URL(ctx.request.url).pathname;
-  const image = /^\/data\/images\/(?:standard|thumb|hd)\/[a-f0-9]\/([a-f0-9]{64})\.webp$/.exec(path);
+  const image = /^\/data\/images\/(standard|thumb|hd)\/([a-f0-9])\/([a-f0-9]{64})\.webp$/.exec(path);
   if (image) {
-    try {
-      // 图片只走固定的公开镜像，不转发访客的请求头、查询参数或凭据。
-      const source = await fetch('https://xdata.pid.im' + path.slice(5), {
-        redirect: 'follow', headers: { accept: 'image/webp' }, signal: AbortSignal.timeout(12000),
-      });
-      if (source.status === 404) return new Response(null, { status: 404 });
-      const declaredSize = Number(source.headers.get('content-length'));
-      const sourceOrigin = source.url ? new URL(source.url).origin : undefined;
-      if (!source.ok || (sourceOrigin && sourceOrigin !== 'https://xdata.pid.im')
-        || (Number.isFinite(declaredSize) && declaredSize > 4194304)) return unavailable();
-      const body = await source.arrayBuffer();
-      if (!body.byteLength || body.byteLength > 4194304) return unavailable();
-      const hash = await crypto.subtle.digest('SHA-256', body);
-      if (Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2,'0')).join('') !== image[1]) return unavailable();
-      return new Response(body, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
-    } catch { return unavailable(); }
+    try { return await serveImage(ctx.env.KV, image[1], image[2], image[3]); }
+    catch { return unavailable(); }
   }
   const kv = ctx.env.KV;
   if (!kv) return ctx.next();
@@ -56,4 +43,42 @@ export async function onRequestGet(ctx: Context) {
     // 清单读取失败交给客户端的已验证缓存。不可把旧数据作为指定版本返回。
     return unavailable();
   }
+}
+
+async function picture(body: Uint8Array<ArrayBuffer>, hash: string, size?: number) {
+  if (!body.length || (size !== undefined && body.length !== size)) throw Error('图片长度不符');
+  const digest = await crypto.subtle.digest('SHA-256', body);
+  if (Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('') !== hash) throw Error('图片摘要不符');
+  return new Response(body, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
+}
+
+// 同一批图片复用短时就绪结果。失败时立即重新探测，跨修订绝不复用。
+const confirmed = new Map<string, { digest: string; until: number }>();
+async function serveImage(kv: KVNamespace | undefined, level: string, prefix: string, hash: string) {
+  const snapshot = await active(kv);
+  if (!kv || !snapshot) return unavailable();
+  const n = snapshot.manifest.releaseSequence;
+  const source = await kv.get<ImageSource>(imageKey(n), 'json');
+  const path = `${prefix}/${hash}.webp`;
+  // 旧 KV 快照没有分发清单，兼容代码先于资料上线的窗口。
+  if (!source && n <= 7) return picture(await getBytes('https://xdata.pid.im', `images/${level}/${path}`, 4194304), hash);
+  if (!source || source.ref.version !== `data-${n}`) return unavailable();
+  const dir = directory(source.ref);
+  const bucket = source.buckets[level + '/' + prefix];
+  if (!bucket) return new Response(null, {status:404});
+  const sizes = JSON.parse(new TextDecoder().decode(await readBytes(kv, bucket)));
+  const size = sizes[hash];
+  if (!Number.isSafeInteger(size) || size < 1 || size > 4194304) return new Response(null, {status:404});
+  for (const mirror of source.mirrors) {
+    try {
+      const prior = confirmed.get(mirror.root);
+      if (prior?.digest !== source.ref.sha256 || prior.until <= Date.now()) {
+        if (!await ready(mirror, source.ref)) continue;
+        confirmed.set(mirror.root, {digest:source.ref.sha256, until:Date.now()+30000});
+      }
+      const body = await getBytes(mirror.root, dir + `images-${level}/${path}`, size);
+      return await picture(body, hash, size);
+    } catch { confirmed.delete(mirror.root); }
+  }
+  return unavailable();
 }

@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto';
+import { check, discover, parse, sha, signed } from './distributor.mjs';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import Ajv from 'ajv/dist/2020.js';
 
-export const origin = 'https://xdata.pid.im';
-export const sha = input => createHash('sha256').update(input).digest('hex');
+export { check, sha };
 const contract = name => readFileSync(new URL(`contract/${name}`, import.meta.url));
 const publicKey = contract('signing.pub').toString().trim();
 const schema = contract('catalog.schema.json');
@@ -14,45 +13,22 @@ const validEntry = ajv.compile(JSON.parse(contract('manifest.schema.json')));
 const catalog = JSON.parse(schema);
 const validCatalog = ajv.compile(catalog);
 const MiB = 1024 ** 2;
-const parse = bytes => JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-export function check(ok, message) { if (!ok) throw Error(message); }
-function decode(text, limit) {
-  check(typeof text === 'string' && text.length <= limit, '签名字段无效');
-  const bytes = Buffer.from(text, 'base64');
-  check(bytes.toString('base64') === text, 'Base64 编码不规范');
-  return bytes;
-}
-async function get(path, limit, request) {
-  const response = await request(origin + path, { redirect: 'error', signal: AbortSignal.timeout(30000), cache: 'no-store' });
-  check(response.status === 200 && !response.redirected && response.body, `R2 请求失败 ${response.status} ${path}`);
-  let size = 0;
-  const parts = [];
-  for await (const part of response.body) {
-    size += part.length;
-    check(size <= limit, `文件过大 ${path}`);
-    parts.push(part);
-  }
-  return Buffer.concat(parts);
-}
-export async function latest(request = fetch, signingKey = publicKey) {
-  const entry = parse(await get('/planet-data.json', 65536, request));
-  const payload = decode(entry.payload, 65536);
-  const key = await crypto.subtle.importKey('raw', decode(signingKey, 44), 'Ed25519', false, ['verify']);
-  check(await crypto.subtle.verify('Ed25519', key, decode(entry.signature, 88), payload), 'R2 入口签名不匹配');
-  const info = parse(payload);
+export async function latest(options = {}) {
+  const source = await discover(options);
+  const { value: info, hash: id } = signed(await source.download('planet-data.json', 65536), options.planetKey ?? publicKey);
+  check(source.state.ref.version === `data-${info.sequence}`, '分发版本和资料序号不匹配');
   check(info.schemaVersion === catalog.version, `已验签 data-${info.sequence}，线上结构 ${info.schemaVersion}，需要 ${catalog.version}`);
   check(validEntry(info) && Number.isSafeInteger(info.sequence) && info.schemaSha256 === schemaHash,
     '入口结构或公开规范摘要不匹配');
-  return { ...info, id: sha(payload) };
+  return { ...info, id, source };
 }
 export function validateData(data) {
   check(validCatalog(data), `领域数据无效 ${ajv.errorsText(validCatalog.errors)}`);
   return data;
 }
-export async function readSnapshot(entry, request = fetch) {
-  const prefix = `/releases/data-${entry.sequence}/`;
-  const raw = await get(prefix + 'manifest.json', MiB, request);
-  check(sha(raw) === entry.branches.data.sha256, '清单摘要不匹配');
+export async function readSnapshot(entry) {
+  const {download} = entry.source;
+  const raw = await download('json/manifest.json', MiB, entry.branches.data);
   const { files, schemaVersion, sourceId, game } = parse(raw);
   check(schemaVersion === entry.schemaVersion && sourceId === entry.sourceId && isDeepStrictEqual(game, entry.game), '清单和签名来源不一致');
   const paths = Object.keys(catalog.properties);
@@ -66,9 +42,7 @@ export async function readSnapshot(entry, request = fetch) {
   async function load() {
     while (paths.length) {
       const name = paths.pop();
-      const { size, sha256 } = files[name];
-      const bytes = await get(prefix + name, size, request);
-      check(bytes.length === size && sha(bytes) === sha256, `文件校验失败 ${name}`);
+      const bytes = await download('json/' + name, files[name].size, files[name]);
       data[name] = parse(bytes);
     }
   }

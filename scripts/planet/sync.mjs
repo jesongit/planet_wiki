@@ -1,11 +1,34 @@
 import { parseArgs } from 'node:util';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { check, latest, readSnapshot, sha } from './source.mjs';
+import { imageKey } from '../../functions/_lib/distributor.ts';
 import { currentKey, prefix, hashKey, recordKey, blobKey } from '../../functions/_lib/site-data.ts';
 
+// 分桶保存已验签清单中的图片大小。路径自带摘要，无需在每次请求时下载整份分发清单。
+export function imageIndex(source, images) {
+  const groups = new Map();
+  for (const row of Object.values(images.files)) {
+    for (const level of ['standard', 'thumb', 'hd']) {
+      const path = row[level];
+      const file = source.files.get(`images-${level}/${path}`);
+      check(file && file.sha256 === path.slice(2, -5) && file.size <= 4194304, `图片不在分发清单或描述无效 ${path}`);
+      const bucket = level + '/' + path[0];
+      if (!groups.has(bucket)) groups.set(bucket, {});
+      groups.get(bucket)[file.sha256] = file.size;
+    }
+  }
+  const blobs = new Map(), buckets = {};
+  for (const [name, sizes] of groups) {
+    const text = JSON.stringify(sizes);
+    buckets[name] = sha(text);
+    blobs.set(buckets[name], text);
+  }
+  return { blobs, routes: { ref: source.state.ref, mirrors: source.mirrors, buckets } };
+}
+
 // 只有已验签和转换成功的候选能进入写入路径。先上传内容并回读，最后追加就绪记录。
-export async function publish(store, entry, { manifest, contents, market }) {
+export async function publish(store, entry, { manifest, contents, market, images }) {
   const n = entry.sequence;
   const head = await store.first(prefix + 'ready:');
   const key = recordKey(n);
@@ -16,7 +39,7 @@ export async function publish(store, entry, { manifest, contents, market }) {
   const index = hashKey(manifest.hash);
   const sequence = await store.get(index);
   check(!sequence || sequence === String(n), '分片地址冲突');
-  const blobs = new Map([[manifest.marketHash, market]]);
+  const blobs = new Map([[manifest.marketHash, market], ...(images?.blobs ?? [])]);
   for (const [name, hash] of Object.entries(manifest.fileHashes)) blobs.set(hash, contents.get(name));
   let written = 0;
   const jobs = [...blobs];
@@ -40,6 +63,12 @@ export async function publish(store, entry, { manifest, contents, market }) {
   check(!current || current >= key, '已有更新版本');
   const prior = await store.get(key);
   check(!prior || prior === record, '数据序号冲突');
+  if (images) {
+    const name = imageKey(n);
+    const routes = JSON.stringify(images.routes);
+    if (await store.get(name) !== routes) await store.put(name, routes);
+    check(await store.get(name) === routes, '图片索引尚未就绪');
+  }
   if (!prior) await store.put(key, record);
   check(await store.get(key) === record, '就绪记录未通过回读');
   const active = await store.get(currentKey);
@@ -72,17 +101,49 @@ export async function saveLocal(folder, entry, bundle) {
   const map = new Map();
   await publish({ get: key => map.get(key), put: (key,value) => map.set(key,value), first: () => undefined }, entry, bundle);
   await mkdir(folder, {recursive:true});
-  await writeFile(resolve(folder,'kv.json'), JSON.stringify([...map].map(([key,value]) => ({key,value}))));
+  await replaceFile(resolve(folder,'kv.json'), JSON.stringify([...map].map(([key,value]) => ({key,value}))));
+}
+async function replaceFile(path, text) {
+  const tmp = path + '.' + process.pid + '.tmp';
+  await writeFile(tmp, text);
+  await rename(tmp, path);
+}
+const stateKey = 'planet:distributor:directory';
+export async function directoryCache(store, folder) {
+  const path = resolve(folder, 'directory.json');
+  const raw = store ? await store.get(stateKey) : await readFile(path, 'utf8').catch(e => {
+    if (e.code !== 'ENOENT') throw e;
+  });
+  return {
+    previous: raw ? JSON.parse(raw) : undefined,
+    async remember(state) {
+      const text = JSON.stringify(state);
+      if (text === raw) return;
+      if (store) {
+        await store.put(stateKey, text);
+        check(await store.get(stateKey) === text, '分发目录未通过回读');
+      } else {
+        await mkdir(folder, {recursive:true});
+        await replaceFile(path, text);
+      }
+    },
+  };
 }
 if (import.meta.main) {
   const { values } = parseArgs({ options: { publish: { type: 'boolean' }, check: { type: 'boolean' } } });
-  const entry = await latest();
+  const folder = '.planet-audit/site-data';
+  const store = values.publish && !values.check ? cloudStore() : undefined;
+  const entry = await latest(await directoryCache(store, folder));
+  const {state, online} = entry.source;
+  console.log(`分发目录 r${state.revision} / ${state.ref.version} r${state.ref.revision} / ${state.ref.sha256} / ${online.join(', ')}`);
   console.log(`已验签 data-${entry.sequence} / ${entry.schemaVersion} / ${entry.sourceId}`);
   if (!values.check) {
     const { project } = await import('./project.mjs');
-    const bundle = project(entry, await readSnapshot(entry));
+    const data = await readSnapshot(entry);
+    const bundle = project(entry, data);
+    bundle.images = imageIndex(entry.source, data['assets/images.json']);
     console.log(`网站数据 ${bundle.manifest.hash}，${bundle.contents.size} 份分片`);
-    if (values.publish) console.log(await publish(cloudStore(), entry, bundle));
-    else await saveLocal('.planet-audit/site-data', entry, bundle);
+    if (store) console.log(await publish(store, entry, bundle));
+    else await saveLocal(folder, entry, bundle);
   }
 }
