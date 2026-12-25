@@ -12,7 +12,9 @@ export function getStaticPaths() {
   return [];
 }
 
-const { animal: a } = Astro.props;
+// 空路径 stub：Astro 会把 props 推断成 never，这里显式还原数据形状。
+type CreatureRow = (typeof import("../../../public/data/creatures.json"))[number];
+const { animal: a } = Astro.props as { animal: CreatureRow };
 const allCreatures = load("creatures");
 const summary =
   [

@@ -13,7 +13,10 @@ export function getStaticPaths() {
   return [];
 }
 
-const { neighbor: n, letters } = Astro.props;
+// 空路径 stub：Astro 会把 props 推断成 never，这里显式还原数据形状。
+type NeighborRow = (typeof import("../../../public/data/neighbors.json"))[number];
+type LetterItem = { id: number; title: string; body: string; label: string };
+const { neighbor: n, letters } = Astro.props as { neighbor: NeighborRow; letters: LetterItem[] };
 const av = avatar(n.npcId);
 const encounter = neighborEncounters[n.npcId];
 const encounterIsland = encounter?.islandId ? load("world").islands.find(({ id }) => id === encounter.islandId) : undefined;

@@ -140,7 +140,7 @@ const firstIsland = maps[0]?.points[0]?.id;
       for (const map of maps) map.hidden = map.dataset.travelMap !== region;
       for (const choice of regions) choice.checked = choice.value === region;
       for (const panel of encounters) panel.hidden = panel.dataset.travelEncounters !== region;
-      if (atlas.querySelector('.travel-products[hidden] [aria-pressed="true"]')) mark();
+      if (atlas!.querySelector('.travel-products[hidden] [aria-pressed="true"]')) mark();
       for (const panel of details) panel.hidden = panel !== detail;
       for (const link of links) {
         if (`island-${link.dataset.travelSelect}` === detail.id) link.setAttribute("aria-current", "true");
