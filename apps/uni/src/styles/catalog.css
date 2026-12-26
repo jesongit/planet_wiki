@@ -10,6 +10,36 @@
 .catalog-extra .chip.active { background: var(--yellow); color: #493c2e; }
 .catalog-all-link { margin-top: 8px; align-self: start; }
 .catalog-list .card-head-right .filter-quick-link { margin: 0; padding: 0 7px; font-size: 11px; line-height: 27px; white-space: nowrap; }
+.catalog-filter-panel .view-toggle { margin: 0; flex: none; }
+.view-symbol {
+  width: 13px; height: 12px; background: repeating-linear-gradient(currentColor 0 2px, transparent 2px 5px);
+}
+.view-symbol.as-grid {
+  width: 5px; height: 5px; margin: 0 7px 7px 0; background: currentColor;
+  box-shadow: 7px 0, 0 7px, 7px 7px;
+}
+.value-note { margin: 8px 2px; color: var(--ink-2); font-size: 12px; line-height: 1.6; }
+.grid.compact-grid.value-list { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.value-list .catalog-card .card-head { flex-wrap: wrap; }
+.value-list .catalog-card .card-head-right { margin-left: auto; }
+.value-list .catalog-card .card-heading { min-width: 0; flex: 1 1 175px; }
+.value-list .catalog-card .card-sub-tags .tag { white-space: normal; overflow-wrap: anywhere; }
+@media (min-width: 861px) {
+  .value-list .card.catalog-card {
+    display: grid; grid-template-columns: minmax(0, 1fr) 45%; align-items: center; column-gap: 16px;
+  }
+  .value-list .catalog-card .recipe-slots, .value-list .catalog-card .acquire-line,
+  .value-list .catalog-card .mat-list { grid-column: 1 / -1; }
+  .value-list .catalog-card .ingredient-list { grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
+}
+@media (min-width: 1141px) {
+  .value-list .card.catalog-card { grid-template-columns: minmax(0, 1fr) 32% 35%; }
+  .value-list .catalog-card .card-head { grid-area: 1 / 1 / 3 / 2; }
+  .value-list .catalog-card .craft-metrics { grid-area: 1 / 3 / 3 / 4; }
+  .value-list .catalog-card .recipe-slots { grid-area: 1 / 2 / 3 / 3; }
+  .value-list .catalog-card .mat-list, .value-list .catalog-card .acquire-line { grid-column: 2; }
+  .value-list .catalog-card .acquire-line { margin: 0; }
+}
 .catalog-icon { display: block; width: 100%; height: 100%; object-fit: contain; }
 /* 让滚动轨道留在标题栏与底部圆角之间。 */
 .wiki-modal-backdrop .wiki-modal.catalog-detail-dialog { overflow: hidden; }
@@ -80,7 +110,7 @@ dialog[data-panel].catalog-detail-dialog { overflow: hidden; }
 @media (max-width: 760px) {
   .catalog-filter-panel .filter-search-row { flex-wrap: wrap; }
   .catalog-filter-panel .filter-search-box { min-width: 0; }
-  .catalog-filter-panel .filter-quick-tools { min-width: 0; flex-wrap: wrap; }
+  .catalog-filter-panel .filter-quick-tools { min-width: 0; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
   .catalog-filter-panel .filter-group-pills.is-many { max-height: 79px; overflow-y: auto; }
   .catalog-filter-panel .filter-pill, .catalog-filter-panel .filter-collapse-btn,
   .catalog-filter-panel .filter-reset-btn, .catalog-filter-panel .filter-now-btn { margin: 0; }

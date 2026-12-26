@@ -119,13 +119,15 @@ test('盛宴弹窗保留已选食材、星级实时售价和排序，普通卡�
   assert.match(source, /<RecipeCard preview/);
 });
 
-test('菜肴列表只显示摘要和星级，详情按需计算选材并支持进阶跳转', () => {
+test('菜肴卡片只显示摘要和星级，列表和详情共用选材估价并支持进阶跳转', () => {
   const card = readFileSync(new URL('../src/components/RecipeCard.vue', import.meta.url), 'utf8');
   const list = source.match(/<RecipeCard v-for=[\s\S]*?\/>/)[0];
-  assert.doesNotMatch(list, /:groups|:estimate|@choose/);
+  assert.match(list, /:groups="list \? dish\(recipe.id\).groups.value : undefined"/);
+  assert.match(list, /:estimate="list \? dish\(recipe.id\).estimate.value : undefined"/);
+  assert.match(list, /@choose=.*choose\(recipe.id, slot, index\)/);
   assert.match(list, /@open="showRecipe"/);
   assert.match(card, /inline-link @follow="\$emit\('open', recipe.id\)"/);
-  assert.match(card, /<RecipeSlots v-if="preview && groups"/);
+  assert.match(card, /<RecipeSlots v-if="groups"/);
   assert.match(card, /<CookingStars :id="recipe.id"/);
   assert.match(card, /<ItemUsesButton .*:id="recipe.productId"/);
   assert.match(source, /<RecipeCard preview related[\s\S]*?@open="showRecipe"/);

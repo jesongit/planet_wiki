@@ -110,6 +110,10 @@ export function project(entry, data) {
   const base = Object.fromEntries(Object.entries(local.files).map(([k,v]) => [k, Array.isArray(v) ? v.map(read) : read(v)]));
   const ctx = context(data, base, revision);
   const { furniture, appearance, shop, consignmentCatalog, ...supplemental } = catalog(ctx);
+  // 已发布的 data-8 及之前的分片不可重写。后续版本把成品和材料单价随索引一起发布。
+  if (entry.sequence > 8) {
+    furniture.prices = Object.fromEntries(data['economy/item-values.json'].map(row => [row.itemId, row.valueField14]));
+  }
   const model = { ...life(ctx), furniture, appearance, shop, consignmentCatalog, ...supplemental };
   const topics = world(ctx, model);
   const inputs = new Map();

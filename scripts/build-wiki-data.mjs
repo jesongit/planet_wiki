@@ -88,7 +88,7 @@ export function emitVersioned(model, inputs) {
     const filename = `${({ cultivation: "gardening/cultivation", cookingValue: "guides/cooking-value", decoration: "guides/decoration" })[key] ?? key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase())}.json`;
     files[key] = emit(filename, data);
   }
-  for (const [kind, { sets, items }] of [["furniture", furniture], ["appearance", appearance]]) {
+  for (const [kind, { sets, items, prices }] of [["furniture", furniture], ["appearance", appearance]]) {
     const outside = new Set(items.filter(item => !item.inHomepageCodex).map(item => item.id));
     files[kind + "Sets"] = emit(`${kind}-sets.json`, sets.map(set => ({
       ...set, outsideCount: set.members.filter(({ id }) => outside.has(id)).length,
@@ -98,7 +98,9 @@ export function emitVersioned(model, inputs) {
         decorQualityRank, inHomepageCodex, catalogRank, filterValues, propertyTags, acquire, acquirePending, daily, shopTitle, mats }, i) =>
         ({ id, name, en, icon, tag, tag2, category, catalogCategory, group, source, craftable, setId, setName,
           decorQualityRank, inHomepageCodex, catalogRank, filterValues, propertyTags, acquire, acquirePending, daily, shopTitle,
-          mats: craftable ? mats : undefined, chunk: Math.floor(i / chunkSize) })));
+          price: prices?.[id],
+          mats: !craftable ? undefined : prices ? mats?.map(mat => ({ ...mat, price: prices[mat.id] })) : mats,
+          chunk: Math.floor(i / chunkSize) })));
     files[kind + "Chunks"] = [];
     for (let offset = 0; offset < items.length; offset += chunkSize) {
       const name = `${kind}-chunk-${offset / chunkSize}.json`;

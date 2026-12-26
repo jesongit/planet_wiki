@@ -37,6 +37,7 @@ function choose(id: number, slot: number, index: number) {
 }
 const failed = ref("");
 const keyword = ref("");
+const list = ref(false);
 const useId = ref(0);
 const filters = ref<Record<string, string>>({});
 let anchor = "";
@@ -76,7 +77,7 @@ const visible = computed(() => {
   const active = Object.entries(dimensions).filter(([, value]) => value);
   const [field, dir] = (sort ?? "").split(":");
   const direction = dir === "desc" ? -1 : 1;
-  const metric = field === "value" ? "coinsPerStamina" : field === "price" || field === "profit" ? field : undefined;
+  const metric = field === "value" ? "coinsPerStamina" : field === "price" || field === "cost" || field === "profit" || field === "profitRate" ? field : undefined;
   return recipes.value.filter((recipe, index) => {
     return (!terms.length || matchesTerms(terms, recipe.name, recipe.en, recipe.id, recipe.productId, recipe.appliance,
       ...recipe.nameVariants.map(v => v.name), ...recipe.ingredients.flatMap(slot => slot.options.map(item => item.name)))) &&
@@ -140,6 +141,7 @@ onLoad(options => {
   const params = pageOptions(options);
   if (params.tool === "cooking") toolOpen.value = true;
   keyword.value = params.q ?? "";
+  list.value = params.layout === "list";
   anchor = params.anchor ?? "";
   load();
 });
@@ -157,7 +159,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
 <template>
   <WikiShell active="/cooking/" codex>
       <h1 class="sr-only">烹饪菜谱</h1>
-      <CatalogFilters id="cooking-filters" v-model:query="keyword" v-model:values="filters" kind="cooking" :cards="cards" :total="recipes.length" :shown="visible.length">
+      <CatalogFilters id="cooking-filters" v-model:list="list" v-model:query="keyword" v-model:values="filters" kind="cooking" :cards="cards" :total="recipes.length" :shown="visible.length">
         <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="visible.length" top @change="go" />
       </CatalogFilters>
       <CatalogRewards kind="cooking" />
@@ -178,8 +180,11 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       <view v-if="failed" class="wiki-row"><text>{{ failed }}</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
       <text v-else-if="!data" class="wiki-muted">正在读取菜谱…</text>
       <template v-else>
-        <view class="grid compact-grid cooking-grid">
+        <view v-if="list && visible.length" class="value-note">每点力气的售价越低，补充体力越划算。利润率按利润除以成本计算，未标记按 1 星估算。</view>
+        <view class="grid compact-grid cooking-grid" :class="{ 'value-list': list }">
           <RecipeCard v-for="recipe in rendered" :id="'recipe-' + recipe.id" :key="recipe.id" :recipe="recipe"
+            :star="list ? proficiency(recipe.id) || 1 : undefined" :groups="list ? dish(recipe.id).groups.value : undefined"
+            :estimate="list ? dish(recipe.id).estimate.value : undefined" @choose="(slot, index) => choose(recipe.id, slot, index)"
             @open="showRecipe" @uses="useId = $event" />
         </view>
         <WikiPager v-if="!mobile" :page="page" :pages="pages" :total="visible.length" @change="go" />
@@ -203,7 +208,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
 </template>
 
 <style scoped>
-.compact-grid.cooking-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 312px), 1fr)); }
+.compact-grid.cooking-grid:not(.value-list) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 312px), 1fr)); }
 .catalog-detail-head strong { flex: 1; }
 .catalog-detail-head .icon-btn { margin: 0; }
 .catalog-detail-scroll :deep(.recipe-card) { height: auto; padding: 6px 4px 0; box-shadow: none; border: 0; border-radius: 0; }

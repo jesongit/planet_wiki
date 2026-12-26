@@ -35,6 +35,7 @@ export interface CatalogItem extends ItemSummary {
   catalogCategory?: string;
   group?: string;
   craftable?: boolean;
+  price?: number;
   setId: number | null;
   setName: string;
   decorQualityRank?: number;
@@ -57,7 +58,7 @@ export interface CatalogDetail extends ItemSummary {
   cardSource?: string;
   prodSource?: string;
   tvPage?: string;
-  mats?: { id: number; name: string; qty: number; icon?: string | null }[];
+  mats?: { id: number; name: string; qty: number; price?: number; icon?: string | null }[];
   questSources?: { taskId: number; qty: number }[];
   questTitles?: { id: number; title: string }[];
   neighborSources?: { npcId: number; label: string; href: string; sourceText: string }[];

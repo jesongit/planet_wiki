@@ -17,8 +17,41 @@ export function estimateCookingValue(
     cost,
     price,
     profit: price - cost,
+    profitRate: (price - cost) / cost,
     coinsPerStamina: stamina !== undefined && stamina > 0 ? price / stamina : undefined,
   };
+}
+
+type Furniture = {
+  id: number; price?: number; craftable?: boolean;
+  mats?: { id: number; qty: number; price?: number }[];
+};
+
+export function furnitureValue(item: Furniture, prices?: Record<number, number | undefined>) {
+  const price = item.price ?? prices?.[item.id];
+  let cost: number | undefined;
+  if (item.craftable && item.mats?.length) {
+    cost = 0;
+    for (const mat of item.mats) {
+      const unit = mat.price ?? prices?.[mat.id];
+      if (unit === undefined || !(mat.qty > 0)) {
+        cost = undefined;
+        break;
+      }
+      cost += unit * mat.qty;
+    }
+  }
+  const profit = price !== undefined && cost !== undefined ? price - cost : undefined;
+  return { craftable: !!item.craftable, price, cost, profit, profitRate: profit !== undefined && cost ? profit / cost : undefined };
+}
+
+export function compareFurnitureValues(
+  a: ReturnType<typeof furnitureValue>, b: ReturnType<typeof furnitureValue>,
+  field: "price" | "cost" | "profit" | "profitRate", direction: number,
+) {
+  // 缺价的配方也排在不可制作之前，升降序仅影响有值条目。
+  if (field !== "price" && a.craftable !== b.craftable) return a.craftable ? -1 : 1;
+  return compareCookingValues(a[field], b[field], direction);
 }
 
 export function compareCookingValues(left: number | undefined, right: number | undefined, direction: number) {

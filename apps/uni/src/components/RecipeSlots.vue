@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { type estimateCookingValue, formatCookingPrice, formatCookingProfit } from '../../../../src/lib/cooking-value';
+import { formatCookingPrice } from '../../../../src/lib/cooking-value';
 import type { recipeIngredients } from '../shared/cooking-calculator';
 import type { Recipe } from '../shared/cooking';
 import { asset } from '../shared/assets';
@@ -8,8 +8,8 @@ import IndexPicker from './IndexPicker.vue';
 import WikiImage from './WikiImage.vue';
 
 const props = defineProps<{
-  recipe: Recipe & { feastCategory?: string }; star: number;
-  groups: ReturnType<typeof recipeIngredients>; estimate?: ReturnType<typeof estimateCookingValue>;
+  recipe: Recipe & { feastCategory?: string };
+  groups: ReturnType<typeof recipeIngredients>;
 }>();
 defineEmits<{ choose: [slot: number, index: number] }>();
 const coin = asset('standalone/58952.png');
@@ -33,11 +33,6 @@ const ingredients = computed(() => props.groups.map(group => ({
 
 <template>
   <view class="recipe-slots">
-    <view class="recipe-metrics" aria-live="polite" :aria-label="'按' + star + '星熟练度估算'">
-      <view class="metric kv-item"><text class="kv-label">售价</text><strong>{{ estimate ? formatCookingPrice(estimate.price) : '—' }}</strong></view>
-      <view class="metric kv-item"><text class="kv-label">利润</text><strong :class="estimate && (estimate.profit < 0 ? 'loss' : 'gain')">{{ estimate ? formatCookingProfit(estimate.profit) : '—' }}</strong></view>
-      <view class="metric kv-item"><text class="kv-label">每点力气</text><strong>{{ estimate?.coinsPerStamina === undefined ? '—' : formatCookingPrice(estimate.coinsPerStamina) }}</strong></view>
-    </view>
     <view class="recipe-summary" :title="recipe.summary">
       <text v-for="(rule, index) in requirements" :key="index">{{ rule }}</text>
     </view>
@@ -59,13 +54,7 @@ const ingredients = computed(() => props.groups.map(group => ({
 
 <style scoped>
 .recipe-slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; font-size: 12px; line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.recipe-summary { flex-wrap: wrap; overflow-wrap: anywhere; }
-.recipe-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0; }
-.metric { display: flex; flex-direction: column; padding: 8px 10px; overflow-wrap: anywhere; }
-.metric strong { color: var(--ink); font-size: 14px; }
-.metric .gain { color: var(--green-dark); }
-.metric .loss { color: var(--coral-ink); }
-.recipe-summary { display: flex; gap: 5px; color: var(--ink); }
+.recipe-summary { display: flex; flex-wrap: wrap; overflow-wrap: anywhere; gap: 5px; color: var(--ink); }
 .ingredient-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .cooking-ingredient { display: flex; align-items: center; gap: 3px; min-width: 0; min-height: 34px; padding: 0 7px; border-radius: var(--radius-pill); color: var(--ink); background: var(--paper-soft); box-shadow: inset 0 0 0 1.5px var(--line-soft); }
 .cooking-ingredient:focus-within { background: var(--paper-card); box-shadow: inset 0 0 0 2px var(--yellow-hover); }
@@ -78,7 +67,6 @@ const ingredients = computed(() => props.groups.map(group => ({
   .ingredient-list { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 360px) {
-  .metric strong { font-size: 12px; }
   .recipe-summary { font-size: 11px; }
   .cooking-ingredient { padding: 0 5px; gap: 2px; }
 }

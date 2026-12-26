@@ -13,6 +13,7 @@ import {
   shopSortOptions,
   tvShoppingSortOptions,
   cookingValueSortOptions,
+  craftValueSortOptions,
   cookingProficiencySort,
 } from "./filter-config";
 
@@ -122,6 +123,7 @@ export function buildFilterRows(kind: string, cards: OptionCard[], opts: BuildFi
     sortOptions.push({ field: "missing", label: "标记", dir: "asc", toggleable: true });
   }
   if (kind === "cooking") sortOptions.push(cookingProficiencySort, ...cookingValueSortOptions);
+  if (kind === "furniture") sortOptions.push(...craftValueSortOptions);
   const options = kind === "shop" ? shopSortOptions : kind === "tv-shopping" ? tvShoppingSortOptions : sortOptions;
   rows.push({
     dim: "sort",

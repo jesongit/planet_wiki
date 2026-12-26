@@ -8,6 +8,9 @@ import { pillDimensions } from "../../../../src/lib/filter-config";
 import CatalogFilters from "./CatalogFilters.vue";
 import CatalogRewards from "./CatalogRewards.vue";
 import WikiIcon from "./WikiIcon.vue";
+import CraftMetrics from "./CraftMetrics.vue";
+import { furnitureValue, compareFurnitureValues } from "../../../../src/lib/cooking-value";
+import starterPrices from "../../../../src/data/furniture-prices.json";
 import CatalogCard from "./CatalogCard.vue";
 import CatalogItemSummary from "./CatalogItemSummary.vue";
 import CollectButton from "./CollectButton.vue";
@@ -19,7 +22,7 @@ import {
   catalogCategory, catalogFacets, catalogOrder, catalogTags, catalogTitles,
   type CatalogItem, type CatalogKind,
 } from "../shared/catalog";
-import { catalogError, loadVersionedData } from "../shared/data";
+import { catalogError, loadManifest, loadVersionedData } from "../shared/data";
 import { isCollected } from "../shared/journal";
 import { scrollToAnchor } from "../shared/links";
 import { facetMatches } from "../shared/filters";
@@ -35,6 +38,9 @@ const items = shallowRef<CatalogItem[]>();
 const failed = ref("");
 const page = ref<CatalogPage>(options.page === "all" ? "all" : Math.max(1, Number(options.page) || 1));
 const keyword = ref(options.q ?? "");
+const list = ref(kind === "furniture" && options.layout === "list");
+const prices = shallowRef<Record<number, number>>();
+const estimates = computed(() => new Map((items.value ?? []).map(item => [item.id, furnitureValue(item, prices.value)])));
 const facetKeys = kind === "furniture" ? pillDimensions.furniture : ["category", "quality", "group"];
 // 旧分享链接只在初始化时转换，后续筛选与翻页都使用同一份值。
 const legacySort: Record<string, string> = { 名称: "name:asc", 品质: "quality:desc", 物品编号: "itemId:asc", 未收藏优先: "missing:asc" };
@@ -64,6 +70,9 @@ const matching = computed(() => {
   if (!field || field === "id") return matched; // 索引载入时已按 catalogOrder 排序。
   const direction = dir === "desc" ? -1 : 1;
   return matched.sort((a, b) => {
+    if (kind === "furniture" && (field === "price" || field === "cost" || field === "profit" || field === "profitRate")) {
+      return compareFurnitureValues(estimates.value.get(a.id)!, estimates.value.get(b.id)!, field, direction) || catalogOrder(a, b);
+    }
     if (field === "name") return direction * a.name.localeCompare(b.name, "zh-CN") || catalogOrder(a, b);
     if (field === "quality") return direction * ((a.decorQualityRank ?? -1) - (b.decorQualityRank ?? -1)) || catalogOrder(a, b);
     if (field === "missing") return direction * (Number(isCollected(kind, a.id)) - Number(isCollected(kind, b.id))) || catalogOrder(a, b);
@@ -79,7 +88,7 @@ const quantities = computed(() => new Map(rendered.value.filter(item => item.cra
 watch([keyword, selection], () => { if (page.value !== "all") page.value = 1; }, { flush: "sync" });
 
 function pageHref(next: CatalogPage) {
-  const query = [["q", keyword.value],
+  const query = [["q", keyword.value], ["layout", list.value ? "list" : ""],
     ...Object.entries(selection.value).map(([key, value]) => [key === "tag" || key === "source" ? key : `filter-${key}`, value])]
     .filter(([, value]) => value).map(([key, value]) => key + "=" + encodeURIComponent(value)).join("&");
   return catalogPageHref(kind, next) + (query ? "?" + query : "");
@@ -88,7 +97,15 @@ function pageHref(next: CatalogPage) {
 async function load() {
   failed.value = "";
   await loadVersionedData<CatalogItem[]>(kind === "furniture" ? "furnitureIndex" : "appearanceIndex").then(
-    rows => { items.value = [...rows].sort(catalogOrder); }, error => { failed.value = catalogError(error, "图鉴加载失败"); },
+    async rows => {
+      if (kind === "furniture") {
+        const manifest = await loadManifest();
+        // 已发布的旧索引不含单价。仅在对应资料或内置静态图鉴上使用随包价表。
+        if (!manifest.releaseBase || (manifest.releaseSequence === starterPrices.releaseSequence &&
+            manifest.dataVersion === String(starterPrices.dataRevision))) prices.value = starterPrices.prices;
+      }
+      items.value = [...rows].sort(catalogOrder);
+    }, error => { failed.value = catalogError(error, "图鉴加载失败"); },
   );
   const focus = Number(options.focus ?? /^item-(\d+)$/.exec(options.anchor ?? "")?.[1]);
   if (!focus || !items.value) return;
@@ -110,7 +127,7 @@ load();
 <template>
   <WikiShell :active="baseHref" codex>
       <h1 class="sr-only">{{ title }}图鉴</h1>
-      <CatalogFilters v-model:query="keyword" v-model:values="selection" :kind="kind" :cards="cards"
+      <CatalogFilters v-model:list="list" v-model:query="keyword" v-model:values="selection" :kind="kind" :cards="cards"
         :total="items?.length ?? 0" :shown="matching.length">
         <template #tools>
           <WikiLink v-if="kind === 'furniture'" class="filter-quick-link guide-quick-link" href="/guides/decoration/">家装设计</WikiLink>
@@ -127,7 +144,8 @@ load();
       <text v-else-if="!items" class="wiki-muted">正在读取图鉴…</text>
       <template v-else>
         <view v-if="!matching.length" class="wiki-muted">没有符合条件的条目</view>
-        <view class="grid compact-grid catalog-grid" :class="{ 'furniture-grid': kind === 'furniture' }">
+        <view v-if="list && matching.length" class="value-note">成本按材料的基础售价合计，利润率为利润除以成本。缺少报价时显示“—”。</view>
+        <view class="grid compact-grid catalog-grid" :class="{ 'furniture-grid': kind === 'furniture', 'value-list': list }">
           <view v-for="item in rendered" :id="'item-' + item.id" :key="item.id" class="catalog-entry">
             <CatalogCard :name="item.name" :icon="item.icon" :tier="itemQuality(item.decorQualityRank)?.tier"
               :tier-label="kind === 'furniture' ? item.group : catalogCategory(item)">
@@ -147,6 +165,7 @@ load();
                   <CollectButton :kind="kind" :id="item.id" />
                 </div>
               </template>
+              <CraftMetrics v-if="list" :estimate="estimates.get(item.id)" :unavailable="!item.craftable" />
               <CatalogItemSummary :item="item" :kind="kind" />
             </CatalogCard>
           </view>

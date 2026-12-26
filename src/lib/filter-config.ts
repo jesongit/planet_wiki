@@ -72,9 +72,14 @@ export const shopSortOptions = [
   { field: "price", label: "价格", dir: "asc", toggleable: true },
 ] as const;
 export const tvShoppingSortOptions = shopSortOptions.filter(({ field }) => field !== "quality");
-export const cookingValueSortOptions = [
+export const craftValueSortOptions = [
   { field: "price", label: "价格", dir: "desc", toggleable: true },
+  { field: "cost", label: "成本", dir: "desc", toggleable: true },
   { field: "profit", label: "利润", dir: "desc", toggleable: true },
+  { field: "profitRate", label: "利润率", dir: "desc", toggleable: true },
+] as const;
+export const cookingValueSortOptions = [
+  ...craftValueSortOptions,
   { field: "value", label: "性价比", dir: "desc", toggleable: true },
 ] as const;
 export const cookingProficiencySort = { field: "proficiency", label: "熟练度", dir: "desc", toggleable: true } as const;

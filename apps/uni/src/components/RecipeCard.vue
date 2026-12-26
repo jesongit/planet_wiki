@@ -7,6 +7,7 @@ import CatalogCard from "./CatalogCard.vue";
 import CookingStars from "./CookingStars.vue";
 import ItemUsesButton from "./ItemUsesButton.vue";
 import RatingBadge from "./RatingBadge.vue";
+import CraftMetrics from "./CraftMetrics.vue";
 import RecipeSlots from "./RecipeSlots.vue";
 import type { Recipe } from '../shared/cooking';
 import type { linkFeasts } from '../../../../src/lib/cooking-relations';
@@ -42,8 +43,9 @@ const dishStyles = (recipe: Recipe) => recipe.dishTags?.join("、") || recipe.ca
       <span v-if="qualityLabel(recipe)" class="tag tag-xs" :class="tagTone('quality')">{{ qualityLabel(recipe) }}</span>
       <span v-if="recipe.taste" class="tag tag-xs" :class="tagTone('taste')">{{ recipe.taste }}</span>
     </template>
-    <RecipeSlots v-if="preview && groups" :recipe="recipe" :star="star || 1"
-      :groups="groups" :estimate="estimate"
+    <CraftMetrics v-if="groups" cooking :estimate="estimate" :star="star || 1" />
+    <RecipeSlots v-if="groups" :recipe="recipe"
+      :groups="groups"
       @choose="(slot, index) => $emit('choose', slot, index)" />
     <view v-if="related && recipe.advances.length" class="recipe-links">
       <text>进阶物：</text>

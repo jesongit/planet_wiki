@@ -226,6 +226,16 @@ test('本地签名样本走完 59 张表、整版分片、手账与市场校验'
     assert.equal(sha(await response.text()),m.fileHashes[name]);
   }
   const load=k=>JSON.parse(bundle.contents.get(m.files[k]));
+  // 旧版分片保持不变，新版价格只写入家具索引，随所属版本一起切换。
+  assert.equal(load('furnitureIndex').some(row => 'price' in row), false);
+  const next = project({ ...entry, sequence: 9 }, data);
+  const furniture = JSON.parse(next.contents.get(next.manifest.files.furnitureIndex));
+  const prices = new Map(data['economy/item-values.json'].map(row => [row.itemId, row.valueField14]));
+  for (const row of furniture) {
+    assert.equal(row.price, prices.get(row.id));
+    for (const mat of row.mats ?? []) assert.equal(mat.price, prices.get(mat.id));
+  }
+  assert.deepEqual(next.contents.get(m.files.appearanceIndex), bundle.contents.get(m.files.appearanceIndex));
   const metrics=load('home').homepageMetrics;
   assert.equal(metrics.reduce((n,x)=>n+x.total,0),2329);
   assert.equal(metrics.flatMap(r=>Object.values(JSON.parse(r.scores))).reduce((n,v)=>n+(Array.isArray(v)?v.at(-1):v),0),49479);

@@ -9,6 +9,7 @@ import SearchField from "./SearchField.vue";
 defineOptions({ options: { virtualHost: true } });
 const props = defineProps<{ kind: string; cards: OptionCard[]; total: number; shown: number }>();
 const query = defineModel<string>("query", { required: true });
+const list = defineModel<boolean>("list");
 const draft = ref(query.value);
 watch(query, value => { draft.value = value; });
 const values = defineModel<Record<string, string>>("values", { required: true });
@@ -32,7 +33,7 @@ const rows = computed(() => {
   }
   return rows;
 });
-const canCollapse = computed(() => ["appearance", "furniture", "shop"].includes(props.kind) || rows.value.length > 3);
+const canCollapse = computed(() => ["appearance", "furniture", "cooking", "shop"].includes(props.kind) || rows.value.length > 3);
 const showRows = computed(() => !canCollapse.value || expanded.value);
 const mountRows = computed(() => {
   // #ifdef MP-WEIXIN
@@ -63,6 +64,10 @@ function reset() {
         :placeholder="placeholders[kind] ?? '输入关键词筛选...'" clearable :active="Boolean(query)" @submit="query = $event" />
       <div v-if="!searchOnlyKinds.has(kind)" class="filter-quick-tools">
         <slot name="tools" />
+        <WikiButton v-if="kind === 'cooking' || kind === 'furniture'" type="button" class="filter-collapse-btn view-toggle"
+          :title="list ? '切换为卡片视图' : '切换为列表视图'" @click="list = !list">
+          <text class="view-symbol" :class="{ 'as-grid': list }" aria-hidden="true" />{{ list ? '卡片' : '列表' }}
+        </WikiButton>
         <WikiButton v-if="canCollapse" type="button" class="filter-collapse-btn" :class="{ 'has-active': !expanded && activeCount }"
           :aria-expanded="expanded" @click="expanded = !expanded">
           {{ expanded ? '收起筛选 ▴' : activeCount ? `展开筛选 (${activeCount}) ▾` : '展开筛选 ▾' }}
