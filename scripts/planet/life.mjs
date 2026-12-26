@@ -29,7 +29,7 @@ function research(entry) {
   };
 }
 
-export function life({ data, base, image, entity, revision, official }) {
+export function life({ data, base, image, entity, revision, official, schemaVersion }) {
   const rows = key => data[`${key}.json`] ?? [];
   const icon = id => id ? image(id) : '';
   const entries = index(rows('collection/entries').map(entity));
@@ -105,7 +105,7 @@ export function life({ data, base, image, entity, revision, official }) {
     ingredientBuyback, ingredientPrices,
   };
   const cooking = {
-    recipes: makeRecipes(rows, base.cooking?.recipes ?? [], item, icon, revision, membership, entries, suite, facts),
+    recipes: makeRecipes(rows, base.cooking?.recipes ?? [], item, icon, revision, membership, entries, suite, facts, schemaVersion),
     otherFoods: rows('cooking/stamina').map(x => ({ ...x, dataRevision: revision, icon: icon(item(x.id).image) })),
     starLevels: base.cooking?.starLevels ?? [1, 2, 3, 4], proficiencyBonuses,
   };
@@ -114,7 +114,9 @@ export function life({ data, base, image, entity, revision, official }) {
   return { creatures, cooking, cookingValue, neighbors, gardening, cultivation: routes(gardening) };
 }
 
-function makeRecipes(rows, baseline, item, icon, revision, membership, entries, suite, facts) {
+function makeRecipes(rows, baseline, item, icon, revision, membership, entries, suite, facts, schemaVersion) {
+  const recipes = rows('cooking/recipes');
+  const ids = new Set(recipes.map(r => r.id));
   const choices = index(rows('cooking/ingredients'), 'condition');
   const previous = index(baseline);
   const options = index(baseline.flatMap(x => (x.ingredients ?? []).flatMap(y => y.options ?? [])), 'itemId');
@@ -123,7 +125,10 @@ function makeRecipes(rows, baseline, item, icon, revision, membership, entries, 
     return { itemId, name: x.name ?? label ?? String(itemId), icon: icon(x.image),
       source: x.obtain || x.method || '来源待补录', candidate: Boolean(options.get(itemId)?.candidate) };
   }
-  return ordered(rows('cooking/recipes'), baseline).map(x => {
+  return ordered(recipes, baseline).map(x => {
+    if (x.advanceRecipeId != null && (x.advanceRecipeId === x.id || !ids.has(x.advanceRecipeId))) {
+      throw Error(`菜谱进阶引用无效 ${x.id} → ${x.advanceRecipeId}`);
+    }
     const old = previous.get(x.id);
     const record = membership('cooking', x.id, x.productId);
     const entry = entries.get(x.productId);
@@ -161,6 +166,7 @@ function makeRecipes(rows, baseline, item, icon, revision, membership, entries, 
     const sum = list => list.reduce((n, y) => n + y.qty, 0);
     return {
       id: x.id, productId: x.productId, name: x.name, en: x.en ?? '', recipeItem: x.itemName ?? '', type: x.type,
+      advanceRecipeId: x.advanceRecipeId ?? (schemaVersion === '1.3.0' ? null : undefined),
       typeCn: types[x.type] ?? x.type, appliance: x.appliance ?? '', obtain: x.obtain ?? '', desc: x.description ?? '',
       icon: icon(x.image), iconBig: icon(x.largeImage), shareRecipeId: x.shareRecipe?.id ?? null, shareRecipe: x.shareRecipe,
       summary, exactText: quantityText(exact), conds, exact, ingredients,

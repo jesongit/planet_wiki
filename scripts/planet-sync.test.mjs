@@ -13,11 +13,11 @@ const origin = 'https://cdn.pid.im';
 const mirror = 'https://cdn.posase.net/sub';
 const other = 'https://r2.pid.im';
 const dir = '/projects/data/data-6/';
-function fixture(data = {}) {
+function fixture(data = {}, schemaVersion = '1.2.0') {
   const {privateKey, publicKey} = generateKeyPairSync('ed25519');
   const key = publicKey.export({format:'der',type:'spki'}).subarray(-32).toString('base64');
   const game = { revision:'1829668', dataRevision:1831493, branch:'live_1.0' };
-  const meta = { game, schemaVersion:'1.2.0', sourceId:'test' };
+  const meta = { game, schemaVersion, sourceId:'test' };
   const paths = new Map();
   const file = (name, obj) => {
     const body = JSON.stringify(obj);
@@ -30,7 +30,8 @@ function fixture(data = {}) {
     commit:'1'.repeat(40), index:k==='data'?'manifest.json':'index.json', sha256:manifest.sha256,
   }]));
   const extra = {size:1,tag:'data-6',sha256:sha('')};
-  const entry = {...meta, sequence:6, schemaSha256:schemaHash, branches, history:{...extra,name:'history.json'}, packages:{...extra,name:'index-packages.json'}};
+  const entry = {...meta, sequence:6, schemaSha256:schemaVersion === '1.2.0' ? schemaHash :
+    sha(readFileSync(new URL('./planet/contract/1.3.0/catalog.schema.json', import.meta.url))), branches, history:{...extra,name:'history.json'}, packages:{...extra,name:'index-packages.json'}};
   function envelope(value) {
     const raw = Buffer.from(JSON.stringify(value));
     return JSON.stringify({key_id:sha(Buffer.from(key,'base64')).slice(0,16),payload:raw.toString('base64'),signature:sign(null,raw,privateKey).toString('base64')});
@@ -349,4 +350,29 @@ test('本地签名样本走完 59 张表、整版分片、手账与市场校验'
   assert.deepEqual(await (await route(kv,m.releaseBase+'/data/market/catalog.json')).json(),market);
   paths.set(dir+'json/assets/images.json','{}');
   await assert.rejects(readSnapshot(entry),/校验失败/);
+});
+
+test('1.3 签名资料中的菜谱进阶同步到整表及精简索引，不能混用旧规范', {skip: !existsSync(sample)}, async () => {
+  const source = JSON.parse(readFileSync(sample));
+  source['assets/images.json'].schemaVersion = '1.3.0';
+  const recipes = source['cooking/recipes.json'];
+  const egg = recipes.find(r => r.id === 2110091);
+  egg.advanceRecipeId = 2110052;
+  const { options, entry, encode } = fixture(source, '1.3.0');
+  const signed = await latest(options);
+  const data = await readSnapshot(signed);
+  const { project } = await import('./planet/project.mjs');
+  const bundle = project(signed, data);
+  const kv = memory();
+  await publish(kv, signed, bundle);
+  const m = await (await route(kv, '/data/manifest.json')).json();
+  assert.equal(m.planetSchema, '1.3.0');
+  for (const file of [m.files.cooking, m.files.cookingIndex]) {
+    const { recipes } = await (await route(kv, m.basePath + '/' + file)).json();
+    assert.equal(recipes.find(r => r.id === egg.id).advanceRecipeId, 2110052);
+    assert.ok(recipes.every(r => r.id === egg.id || r.advanceRecipeId === null));
+  }
+  entry.schemaSha256 = schemaHash;
+  encode();
+  await assert.rejects(latest(options), /规范/);
 });

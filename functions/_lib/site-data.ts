@@ -27,7 +27,7 @@ export async function active(kv?: KVNamespace): Promise<Snapshot | undefined> {
   const cached = recent.get(kv);
   if (cached && cached.until > Date.now()) return cached.value;
   const value = await kv.get<Snapshot>(currentKey, 'json') ?? undefined;
-  if (value && (value.manifest.planetSchema !== '1.2.0' || !Number.isSafeInteger(value.manifest.releaseSequence))) throw Error('当前资料尚未就绪');
+  if (value && (!['1.2.0', '1.3.0'].includes(value.manifest.planetSchema) || !Number.isSafeInteger(value.manifest.releaseSequence))) throw Error('当前资料尚未就绪');
   if (cached?.value && (!value || value.manifest.releaseSequence < cached.value.manifest.releaseSequence)) return cached.value;
   recent.set(kv, { value, until: Date.now() + 30000 });
   return value;

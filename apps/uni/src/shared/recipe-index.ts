@@ -14,10 +14,10 @@ export function buildRecipeIndex(data: CookingData) {
   const recipes = data.recipes.map((r: Recipe) => {
     const { id, productId, name, en, category, typeCn, appliance, obtain, summary, source, exactText, desc,
       icon, iconBig, regionFlavor, taste, clientTierCn, dishTags, dishTagsMeatVeg, rewardGroupsText, baseStamina,
-      productQualityRank, price, inHomepageCodex, codexFacts } = r;
+      productQualityRank, price, inHomepageCodex, codexFacts, advanceRecipeId } = r;
     return { id, productId, name, en, category, typeCn, appliance, obtain, summary, source, exactText, desc,
       icon, iconBig, regionFlavor, taste, clientTierCn, dishTags, dishTagsMeatVeg, rewardGroupsText, baseStamina,
-      productQualityRank, price, inHomepageCodex, codexFacts,
+      productQualityRank, price, inHomepageCodex, codexFacts, advanceRecipeId,
       nameVariants: r.nameVariants.map(({ name }) => ({ name })), effects: r.effects.map(({ name }) => ({ name })),
       ingredients: r.ingredients.map(({ options, ...slot }) => ({ ...slot, group: optionGroup(options) })),
     };

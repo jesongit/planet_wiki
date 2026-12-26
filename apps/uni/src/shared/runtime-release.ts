@@ -5,7 +5,7 @@ export interface Release {
 }
 
 export function validRelease({ planetSchema, releaseSequence: n, releaseBase }: Release) {
-  if (planetSchema !== undefined && (planetSchema !== '1.2.0' || !n)) return false;
+  if (planetSchema !== undefined && (!['1.2.0', '1.3.0'].includes(planetSchema) || !n)) return false;
   if (n === undefined && releaseBase === undefined) return true;
   return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 && releaseBase === `/data/releases/${n}`;
 }

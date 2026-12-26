@@ -13,7 +13,7 @@ import { resolveLegacyPath, toLegacyUrl } from '../src/shared/routes.ts';
 
 const source = readFileSync(new URL('../src/pages/cooking/index.vue', import.meta.url), 'utf8');
 
-test('12 款蓝色饮品与 4 款紫色产物可双向定位，缺失或品质变化时隐藏关联', () => {
+test('旧版饮品的双向关联和同类盛宴保留，缺少目标时隐藏关联', () => {
   const cards = linkFeasts(recipes);
   const expected = {
     漫香果麦奶: ['绚烂果汁', '恬恬米果酿', '禾夏果一杯', '塔法果一杯', '树果一号派对'],
@@ -21,17 +21,44 @@ test('12 款蓝色饮品与 4 款紫色产物可双向定位，缺失或品质�
     绵绵麦奶: ['禾夏米麦奶', '禾夏果米酿', '甘蔬米酪'],
     莓莓花乳: ['花果罐罐奶'],
   };
-  assert.equal(cards.filter(row => row.origins.length || row.advances.length === 2).length, 16);
   for (const [name, sources] of Object.entries(expected)) {
     const product = cards.find(row => row.name === name);
-    assert.deepEqual(product.origins.map(row => row.name), sources);
+    assert.deepEqual(product.origins.map(row => row.name).sort(), sources.sort());
     for (const ref of product.origins) {
       const base = recipes.find(row => row.id === ref.id);
       assert.deepEqual(cards.find(row => row.id === base.id).advances, [{ id: product.id, name }, { id: 2140027, name: '奇迹盛宴畅饮桶' }]);
       assert.equal(linkFeasts([base])[0].advances.length, 0);
-      assert.equal(linkFeasts([base, { ...product, productQualityRank: 1 }])[0].advances.length, 0);
     }
   }
+});
+
+test('旧版快照全部 43 条进阶均可双向跳转，包含跨菜类、同品质及多来源', () => {
+  const cards = linkFeasts(recipes);
+  const pairs = cards.flatMap(r => r.advances.filter(t => t.id !== r.feast?.id).map(t => [r.id, t.id]));
+  assert.equal(pairs.length, 43);
+  assert.equal(new Set(pairs.map(([, target]) => target)).size, 23);
+  assert.deepEqual(pairs.sort(), cards.flatMap(r => r.origins.map(s => [s.id, r.id])).sort());
+  const dish = name => cards.find(r => r.name === name);
+  assert.deepEqual(dish('肉饼蒸蛋').advances.map(r => r.name), ['胡萝卜炖肉', '奇迹盛宴瓦罐汤']);
+  assert.deepEqual(dish('胡萝卜炖肉').origins.map(r => r.name), ['肉饼蒸蛋']);
+  assert.deepEqual(dish('多果流彩捞饭').origins.map(r => r.name).sort(), ['谷物粥', '菠萝烩饭'].sort());
+});
+
+test('新版按配方编号更新，支持连续进阶与多个来源，不恢复旧关系或生成悬空链接', () => {
+  const rows = [
+    { id: 2110091, name: '甲', productId: 1, advanceRecipeId: 8 },
+    { id: 2110077, name: '乙', productId: 8, advanceRecipeId: 8 },
+    { id: 8, name: '丙', productId: 9, advanceRecipeId: 9 },
+    { id: 9, name: '丁', productId: 10, advanceRecipeId: null },
+  ];
+  const [a, b, c, d] = linkFeasts(rows);
+  assert.deepEqual(a.advances, [{ id: 8, name: '丙' }]);
+  assert.deepEqual(b.advances, a.advances);
+  assert.deepEqual(c.origins.map(x => x.name), ['甲', '乙']);
+  assert.deepEqual(c.advances, [{ id: 9, name: '丁' }]);
+  assert.deepEqual(d.origins, a.advances);
+  assert.deepEqual(linkFeasts(rows.slice(0, 2))[0].advances, []);
+  assert.ok(linkFeasts(rows.map(r => ({ ...r, advanceRecipeId: null }))).every(r => !r.advances.length && !r.origins.length));
 });
 
 test('每张卡仅关联同菜类的盛宴，按成品查配方，链接与当前图鉴一致', () => {
