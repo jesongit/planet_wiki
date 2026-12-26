@@ -1,5 +1,5 @@
 import type { KVNamespace } from '@cloudflare/workers-types';
-import { directory, getBytes, imageKey, ready, type ImageSource } from '../_lib/distributor.ts';
+import { directory, getBytes, imageDirectory, imageKey, MissingFile, type ImageSource } from '../_lib/distributor.ts';
 import { active, hashKey, readBytes, recordKey, type Snapshot } from '../_lib/site-data.ts';
 
 type Context = { env: { KV?: KVNamespace }; request: Request; next: () => Promise<Response> };
@@ -52,8 +52,8 @@ async function picture(body: Uint8Array<ArrayBuffer>, hash: string, size?: numbe
   return new Response(body, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
 }
 
-// 同一批图片复用短时就绪结果。失败时立即重新探测，跨修订绝不复用。
-const confirmed = new Map<string, { digest: string; until: number }>();
+// 同一批图片复用短时就绪结果。节点已移除缓存目录时本次请求就重新探测。
+const confirmed = new Map<string, { id: string; digest: string; dir: string; until: number }>();
 async function serveImage(kv: KVNamespace | undefined, level: string, prefix: string, hash: string) {
   const snapshot = await active(kv);
   if (!kv || !snapshot) return unavailable();
@@ -71,13 +71,30 @@ async function serveImage(kv: KVNamespace | undefined, level: string, prefix: st
   if (!Number.isSafeInteger(size) || size < 1 || size > 4194304) return new Response(null, {status:404});
   for (const mirror of source.mirrors) {
     try {
+      const read = async (base: string) => {
+        try {
+          const body = await getBytes(mirror.root, base + `images-${level}/${path}`, size);
+          return await picture(body, hash, size);
+        } catch (error) {
+          if (!(error instanceof MissingFile)) throw error;
+        }
+      };
       const prior = confirmed.get(mirror.root);
-      if (prior?.digest !== source.ref.sha256 || prior.until <= Date.now()) {
-        if (!await ready(mirror, source.ref)) continue;
-        confirmed.set(mirror.root, {digest:source.ref.sha256, until:Date.now()+30000});
+      const cached = prior?.digest === source.ref.sha256 && prior.id === mirror.id && prior.until > Date.now() ? prior.dir : undefined;
+      if (cached) {
+        const hit = await read(cached);
+        if (hit) return hit;
+        confirmed.delete(mirror.root);
       }
-      const body = await getBytes(mirror.root, dir + `images-${level}/${path}`, size);
-      return await picture(body, hash, size);
+      const current = await imageDirectory(mirror, source.ref);
+      if (!current) continue;
+      confirmed.set(mirror.root, {id:mirror.id, digest:source.ref.sha256, dir:current, until:Date.now()+30000});
+      // 新版可能不再包含这张旧图，此时仅回查原版的固定路径。每个目录最多请求一次。
+      for (const base of new Set([current, dir])) {
+        if (base === cached) continue;
+        const hit = await read(base);
+        if (hit) return hit;
+      }
     } catch { confirmed.delete(mirror.root); }
   }
   return unavailable();

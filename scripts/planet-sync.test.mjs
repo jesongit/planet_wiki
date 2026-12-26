@@ -253,6 +253,66 @@ test('图片只取已验签的路径，跨镜像校验大小、摘要，隔离�
   }
 });
 
+test('图片在镜像先升级期间可复用同一文件，资料同步仍须严格匹配原签名版本', async t => {
+  const {options,paths,calls,encode,nodes} = fixture();
+  nodes[0].enabled = false;
+  const raw = 'webp', hash = sha(raw), path = '4/'+hash+'.webp';
+  const levels = ['standard','thumb','hd'];
+  for (const level of levels) paths.set(dir+'images-'+level+'/'+path,raw);
+  encode();
+  const entry = await latest(options);
+  const images = imageIndex(entry.source,{files:{id:Object.fromEntries(levels.map(k=>[k,path]))}});
+  const kv = memory();
+  const manifest = {releaseSequence:6,planetSchema:'1.2.0',hash:'0123456789',marketHash:sha('{}'),fileHashes:{}};
+  await publish(kv,entry,{manifest,market:'{}',images});
+  const status = mirror+'/status.json';
+  const change = (data, id=nodes[1].id) => paths.set(status,JSON.stringify({id,projects:{data}}));
+  const next = {project:'data',version:'data-7',revision:2,sha256:sha('seven'),path:'projects/data/data-7/r2.json'};
+  const name = 'images-standard/'+path, oldFile = dir+name, newFile = '/projects/data/data-7/'+name;
+  const url = '/data/images/standard/'+path;
+  let now = Date.now();
+  t.mock.method(Date,'now',()=>now);
+  t.mock.method(globalThis,'fetch',options.request);
+  assert.equal((await route(kv,url)).status,200);
+  change(next);
+  paths.delete(oldFile);
+  paths.set(newFile,raw);
+  calls.length = 0;
+  assert.equal(await (await route(kv,url+'?url=https://example.org/')).text(),raw);
+  assert.deepEqual(calls,[mirror+oldFile,status,mirror+newFile]);
+  calls.length = 0;
+  assert.equal((await route(kv,url)).status,200);
+  assert.deepEqual(calls,[mirror+newFile]);
+  await assert.rejects(latest(options),/没有就绪/);
+  // 新版删除旧图，节点保留旧目录时仍可按原路径读取。
+  paths.delete(newFile);
+  paths.set(oldFile,raw);
+  assert.equal(await (await route(kv,url)).text(),raw);
+  // 新版同名文件损坏时终止本镜像，不能用原目录掩盖校验失败。
+  for (const bad of ['fake','abc','oversize']) {
+    paths.set(newFile,bad);
+    assert.equal((await route(kv,url)).status,503);
+    assert.equal(calls.at(-1),mirror+newFile);
+  }
+  const ref = entry.source.state.ref;
+  change({...ref,revision:2,path:'projects/data/data-6/r2.json',sha256:sha('two')});
+  assert.equal(await (await route(kv,url)).text(),raw);
+  await assert.rejects(latest(options),/没有就绪/);
+  now += 30001;
+  for (const [target,id] of [[next,'other'], [{...next,project:'other'}], [{...next,revision:0}],
+    [{...next,path:'https://example.org/file'}], [{...next,sha256:'bad'}], [{...ref,sha256:sha('conflict')}],
+    [{...next,version:'data-5',path:'projects/data/data-5/r2.json'}],
+    [{...next,version:'data-9007199254740992',path:'projects/data/data-9007199254740992/r2.json'}]]) {
+    change(target,id);
+    calls.length = 0;
+    assert.equal((await route(kv,url)).status,503);
+    assert.deepEqual(calls,[status]);
+  }
+  calls.length = 0;
+  assert.equal((await route(kv,url.replace(hash,sha('unknown')))).status,404);
+  assert.equal(calls.length,0);
+});
+
 test('本地签名样本走完 59 张表、整版分片、手账与市场校验', {skip: !existsSync(sample)}, async () => {
   const source=JSON.parse(readFileSync(sample));
   const {options,paths}=fixture(source);
