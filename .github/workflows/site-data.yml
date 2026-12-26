@@ -7,15 +7,21 @@ on:
         type: boolean
         default: false
   repository_dispatch:
+    # 在 planet_wiki 仓库变量设置 PLANET_AUTO_SYNC=1 后启用。删除或改为 0 即暂停自动发布。
+    # Distributor 用 PLANET_WIKI_DISPATCH_TOKEN 发送 client_payload（version、revision、sha256）。
+    # 首次验收核对同步日志、线上 /data/manifest.json 的 releaseSequence、dataVersion、hash、planetSchema 和变更条目。
     types: [planet-data-ready]
 permissions:
   contents: read
-concurrency:
-  group: planet-site-data
-  cancel-in-progress: false
 jobs:
   sync:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'repository_dispatch' && vars.PLANET_AUTO_SYNC == '1'))
+    concurrency:
+      group: planet-site-data
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment: site-data
     timeout-minutes: 15
@@ -33,7 +39,7 @@ jobs:
       - run: node --test scripts/planet-*.test.mjs
       - if: github.event_name == 'workflow_dispatch' && !inputs.publish
         run: pnpm sync:data
-      - if: inputs.publish || (github.event_name == 'repository_dispatch' && vars.PLANET_AUTO_SYNC == '1')
+      - if: inputs.publish || github.event_name == 'repository_dispatch'
         run: pnpm sync:data --publish
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

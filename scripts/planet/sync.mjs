@@ -129,11 +129,41 @@ export async function directoryCache(store, folder) {
     },
   };
 }
-if (import.meta.main) {
-  const { values } = parseArgs({ options: { publish: { type: 'boolean' }, check: { type: 'boolean' } } });
+// 通知只限定目标。入口、节点和文件均由站点独立验签、探测，禁止按通知拼接下载地址。
+export async function dispatchEntry(store, event, options = {}) {
+  const payload = event?.client_payload;
+  const {version, revision, sha256} = payload ?? {};
+  const n = typeof version === 'string' && /^data-[1-9]\d*$/.test(version) && Number(version.slice(5));
+  check(event?.action === 'planet-data-ready' && Number.isSafeInteger(n) &&
+    Number.isSafeInteger(revision) && revision > 0 && typeof sha256 === 'string' &&
+    /^[a-f0-9]{64}$/.test(sha256) && Object.keys(payload).length === 3, '无效的资料就绪通知');
+
+  const active = await store.get(currentKey);
+  if (active && JSON.parse(active).manifest.releaseSequence >= n) return;
+  // 先只读旧目录，避免 discover 在通知匹配前持久化新状态。
+  const { previous, remember } = await directoryCache(store, '.');
+  const entry = await latest({ ...options, previous });
+  const { state, online, mirrors } = entry.source;
+  const ref = state.ref;
+  if (entry.sequence > n || (ref.version === version && ref.revision > revision)) return;
+  check(ref.version === version && ref.revision === revision && ref.sha256 === sha256,
+    '通知与已验签的资料版本、修订或摘要不符');
+  check(mirrors.some(m => m.id === 'xdata' && m.root === 'https://r2.pid.im' && online.includes(m.root)),
+    'R2 尚未就绪');
+  await remember(state);
+  return entry;
+}
+
+async function sync(values) {
   const folder = '.planet-audit/site-data';
   const store = values.publish && !values.check ? cloudStore() : undefined;
-  const entry = await latest(await directoryCache(store, folder));
+  const entry = store && process.env.GITHUB_EVENT_NAME === 'repository_dispatch'
+    ? await dispatchEntry(store, JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8')))
+    : await latest(await directoryCache(store, folder));
+  if (!entry) {
+    console.log('资料已发布或通知已过期，跳过本次同步');
+    return;
+  }
   const {state, online} = entry.source;
   console.log(`分发目录 r${state.revision} / ${state.ref.version} r${state.ref.revision} / ${state.ref.sha256} / ${online.join(', ')}`);
   console.log(`已验签 data-${entry.sequence} / ${entry.schemaVersion} / ${entry.sourceId}`);
@@ -146,4 +176,8 @@ if (import.meta.main) {
     if (store) console.log(await publish(store, entry, bundle));
     else await saveLocal(folder, entry, bundle);
   }
+}
+if (import.meta.main) {
+  const { values } = parseArgs({ options: { publish: { type: 'boolean' }, check: { type: 'boolean' } } });
+  await sync(values);
 }

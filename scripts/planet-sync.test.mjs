@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { sha, schemaHash, latest, readSnapshot } from './planet/source.mjs';
-import { publish, imageIndex, directoryCache } from './planet/sync.mjs';
+import { publish, imageIndex, directoryCache, dispatchEntry } from './planet/sync.mjs';
 import { getBytes } from '../functions/_lib/distributor.ts';
-import { active, marketData, recordKey, blobKey } from '../functions/_lib/site-data.ts';
+import { active, marketData, recordKey, blobKey, currentKey } from '../functions/_lib/site-data.ts';
 import { onRequestGet } from '../functions/data/[[path]].ts';
 
 const sample = new URL('../../planet-data/work/site-120.json', import.meta.url);
@@ -133,6 +133,49 @@ test('分发签名、目录配对、持久化与回退保护', async () => {
   await assert.rejects(load(),/冲突/);
   encode(undefined,3);
   assert.deepEqual((await load()).source.online,[other]);
+});
+
+test('发布通知仅接受 GitHub 事件中的精确版本、修订和摘要，已发布与过期通知不写 KV', async () => {
+  const { options, calls } = fixture();
+  const kv = memory();
+  const payload = { version:'data-6', revision:1, sha256:sha('manifest') };
+  const run = (client_payload, action = 'planet-data-ready') => dispatchEntry(kv, { action, client_payload }, options);
+  for (const bad of [undefined, null, {}, {...payload, version:'data-06'}, {...payload, version:'data-6;exit'},
+    {...payload, version:'data-9007199254740992'}, {...payload, revision:'1'}, {...payload, revision:0},
+    {...payload, sha256:'A'.repeat(64)}, {...payload, url:other}]) {
+    await assert.rejects(run(bad), /无效的资料就绪通知/);
+  }
+  await assert.rejects(run(payload, 'other'), /无效的资料就绪通知/);
+  assert.equal(kv.map.size, 0);
+  const active = JSON.stringify({manifest:{releaseSequence:6}});
+  kv.map.set(currentKey, active);
+  for (const version of ['data-5','data-6']) assert.equal(await run({...payload,version}), undefined);
+  assert.deepEqual([...kv.map], [[currentKey, active]]);
+  assert.equal(calls.length, 0);
+});
+
+test('通知须匹配已验签的最新目标和 R2 就绪状态，其他镜像不能代替 R2 触发发布', async () => {
+  const { options, nodes, paths, encode } = fixture();
+  const kv = memory();
+  const {version,revision,sha256} = JSON.parse(paths.get(other+'/status.json')).projects.data;
+  const run = changes => dispatchEntry(kv, {
+    action:'planet-data-ready', repository:{}, sender:{}, client_payload:{version,revision,sha256,...changes},
+  }, options);
+  assert.equal(await run({version:'data-5'}), undefined);
+  for (const bad of [{version:'data-7'}, {revision:2}, {sha256:sha('other')}]) {
+    await assert.rejects(run(bad), /通知与已验签/);
+  }
+  await assert.rejects(run(), /R2 尚未就绪/);
+  nodes[0].id = 'xdata';
+  encode();
+  const status = paths.get(other+'/status.json');
+  paths.set(other+'/status.json',status.replace(sha256,sha('other')));
+  await assert.rejects(run(), /R2 尚未就绪/);
+  assert.equal(kv.map.size, 0);
+  paths.set(other+'/status.json',status);
+  const entry = await run();
+  assert.equal(entry.sequence, 6);
+  assert.deepEqual((await directoryCache(kv,'.')).previous, entry.source.state);
 });
 
 test('选择最高修订，不混用入口，拒绝同修订冲突和错误清单', async () => {
