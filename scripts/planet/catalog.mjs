@@ -343,7 +343,7 @@ export function catalog(ctx) {
   const roads = byId((data['items/furniture.json'] ?? []).filter(row => row.group === '道路解锁'));
   const ground = group(data['items/ground-designs.json'] ?? [], row => {
     const old = identity(oldGround.get(row.id), row);
-    const itemId = row.itemId ?? (old?.category === row.category && roads.has(old?.itemId) ? old.itemId : undefined);
+    const itemId = row.itemId ?? (ctx.schemaVersion !== '1.4.0' && old?.category === row.category && roads.has(old?.itemId) ? old.itemId : undefined);
     groundIds.set(row.id, itemId);
     return itemId;
   });

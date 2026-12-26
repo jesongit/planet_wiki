@@ -143,7 +143,6 @@ function seasonData({ data, image }, field) {
   const { name, subtitle, passName, passDescription, volumes, chapters, images } = data['activities/season.json'];
   const quests = index(data['activities/quests.json']);
   const same = name === field.season;
-  const links = new Map([[100102, [1000040, 12]], [100201, [1000041, 1019]], [100202, [1000056, 1008]]]);
   return { name, subtitle, passName, passDesc: passDescription, volumes, images: imageRows({ images }, image),
     souvenirs: same ? { season: name, currency: { name: field.currency.name }, totalCost: field.totalCost } : undefined,
     chapters: chapters.map(({ taskIds, cardImage, photoImage, ...chapter }) => {
@@ -151,11 +150,11 @@ function seasonData({ data, image }, field) {
         const title = quests.get(id)?.title?.trim();
         return title ? [{ id, title }] : [];
       });
-      const [task, npc] = links.get(chapter.id) ?? [];
+      // 仅关联同季任务标题中唯一命中的纪念礼友邻。
       const matches = same ? field.routes.filter(r => questTitles.some(q => q.title.includes(r.name))) : [];
       const route = matches[0];
-      const souvenir = matches.length === 1 && route.npcId === npc && questTitles.some(q => q.id === task && q.title.includes(route.name))
-        ? { npcId: npc, name: route.name, totalCost: route.totalCost, levelCount: route.levels.length } : undefined;
+      const souvenir = matches.length === 1
+        ? { npcId: route.npcId, name: route.name, totalCost: route.totalCost, levelCount: route.levels.length } : undefined;
       return { ...chapter, cardImage: image(cardImage), photoImage: image(photoImage), questTitles, souvenir };
     }),
   };
@@ -192,7 +191,7 @@ function progression({ data, base, revision }) {
     return { id, level, name, indoor: indoor?.replaceAll('*', '×'), outdoor: outdoor?.replaceAll('*', '×'),
       requiredScore: scoreThreshold ?? null, cost, cumulativeCost: totalCost };
   });
-  const fieldHomes = { dataRevision: revision, currency: base.fieldHomes.currency, totalCost, levels, criteria: data['world/homes.json'].criteria, notes: base.fieldHomes.notes };
+  const fieldHomes = { dataRevision: revision, currency: data['items/currencies.json'].find(r => r.id === 200002)?.name ?? base.fieldHomes.currency, totalCost, levels, criteria: data['world/homes.json'].criteria, notes: base.fieldHomes.notes };
   const mail = groups(data['characters/letters.json'], 'npcId');
   const residents = data['characters/neighbors.json'].flatMap(({ id: npcId, name }) => mail.has(npcId) ? [{ npcId, name,
     letters: mail.get(npcId).map(({ id, title, body }) => ({ id, title, body })) }] : []);
@@ -257,13 +256,14 @@ function cookingFields({ data, base, revision, official }, catalog) {
   return { fieldCooking, fieldUses };
 }
 
-function economy({ data, base, revision }, catalog) {
+function economy({ data, base, revision, schemaVersion }, catalog) {
   const old = base.fieldEconomy;
   const fishPrices = Object.fromEntries(data['economy/market.json'].filter(r => r.category === '鱼').map(r => [r.id, r.basePrice]));
-  // The client currency table only covers part of the site's exchange guide.
-  const currencies = index(old.currencies);
+  // 旧版仅提供部分货币。新版仅保留仍有对应物品的攻略说明。
+  const annotations = index(old.currencies);
+  const currencies = schemaVersion === '1.4.0' ? new Map() : new Map(annotations);
   for (const { id, name, description } of data['items/currencies.json']) {
-    const prior = currencies.get(id);
+    const prior = annotations.get(id);
     currencies.set(id, { id, name, desc: description, sources: prior?.sources ?? [], uses: prior?.uses ?? [] });
   }
   const wardrobe = data['economy/wardrobe.json'];
@@ -276,7 +276,7 @@ function economy({ data, base, revision }, catalog) {
       const conditional = conditions.some(c => c.type === 'SHOP_SALE_CONDITION_TRACKER_GOAL_DONE');
       return [id, groupId, ref?.[2] ?? i + 1, conditional ? ref?.[3] ?? null : null, conditional ? ref?.[4] ?? null : null];
     });
-    return { itemId, name: prior?.name ?? catalog.get(itemId)?.name ?? `物品 ${itemId}`, price: Math.min(...rows.map(r => r.price)), offers };
+    return { itemId, name: rows[0]?.name ?? catalog.get(itemId)?.name ?? prior?.name ?? `物品 ${itemId}`, price: Math.min(...rows.map(r => r.price)), offers };
   }).sort((a, b) => a.itemId - b.itemId);
   return { dataRevision: revision, currencies: [...currencies.values()], fishPrices, wardrobe: { currencyId, items } };
 }
@@ -293,15 +293,15 @@ function voyage({ data, base, revision, official }, catalog) {
     const prior = previous.get(poolId);
     const sameSet = prior?.kind === kind && prior.setId === setId;
     const members = new Set(data[`items/${kind}-sets.json`].find(s => s.id === setId)?.memberIds);
-    const offers = (rows.get(groupId) ?? []).filter(r => r.currencyId === currencyId).map(({ row, itemId, quantity, price }) => {
+    const offers = (rows.get(groupId) ?? []).filter(r => r.currencyId === currencyId).map(({ row, itemId, quantity, price, memberId: configured, name: currentName }) => {
       const old = sameSet && prior.offers.find(o => o.itemId === itemId);
-      const memberId = members.has(itemId) ? itemId : old?.memberId;
-      const name = catalog.get(itemId)?.name ?? old?.name ?? `物品 ${itemId}`;
+      const memberId = members.has(itemId) ? itemId : configured === undefined ? old?.memberId : configured;
+      const name = currentName ?? catalog.get(itemId)?.name ?? old?.name ?? `物品 ${itemId}`;
       const offer = { row, itemId, name, qty: quantity, price };
       if (members.has(memberId)) {
         offer.memberId = memberId;
         offer.tracked = !!official(kind, memberId);
-        if (itemId !== memberId) offer.memberName = catalog.get(memberId)?.name ?? old.memberName;
+        if (itemId !== memberId) offer.memberName = catalog.get(memberId)?.name ?? old?.memberName;
       }
       return offer;
     });

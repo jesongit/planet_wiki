@@ -70,7 +70,7 @@ test("实际菜谱中肉、蛋、奶按购买价，种植和采集按收购价�
         const price = base * (100 + percent) / 100;
         assert.equal(estimate.cost, total);
         assert.equal(estimate.price, price);
-        assert.equal(estimate.coinsPerStamina, price / 10);
+        assert.equal(estimate.coinsPerStamina, total / 10);
         assert.equal(estimate.profit, price - total);
         if (price < total) assert.equal(formatCookingProfit(estimate.profit), String(Number((price - total).toFixed(2))));
       }
@@ -80,6 +80,7 @@ test("实际菜谱中肉、蛋、奶按购买价，种植和采集按收购价�
     const changed = estimateCookingValue(10, [milk.slots[0].options[0], fruit], 0);
     assert.equal(changed.price, 2 + fruit.price);
     assert.equal(changed.cost, 10 + fruit.price);
+    assert.equal(changed.coinsPerStamina, (10 + fruit.price) / 10);
     assert.equal(changed.profit, -8);
   }
 });

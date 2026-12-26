@@ -237,7 +237,7 @@ test('运行时分片校验失败保留旧快照，成功后离线可读并拒�
   saved.set(path, Response.json(old));
   const oldFile = old.basePath + '/' + old.files.creatures;
   saved.set(oldFile, Response.json([]));
-  const next = { ...old, releaseSequence: 6, releaseBase: '/data/releases/6', planetSchema:'1.3.0', hash:'0123456789', basePath:'/data/v/0123456789' };
+  const next = { ...old, releaseSequence: 6, releaseBase: '/data/releases/6', planetSchema:'1.4.0', hash:'0123456789', basePath:'/data/v/0123456789' };
   let live = next, broken = true;
   const { request } = worker(url => {
     if (url.startsWith(path)) return Response.json(live);

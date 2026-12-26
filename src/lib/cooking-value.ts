@@ -18,7 +18,7 @@ export function estimateCookingValue(
     price,
     profit: price - cost,
     profitRate: (price - cost) / cost,
-    coinsPerStamina: stamina !== undefined && stamina > 0 ? price / stamina : undefined,
+    coinsPerStamina: stamina !== undefined && stamina > 0 ? cost / stamina : undefined,
   };
 }
 

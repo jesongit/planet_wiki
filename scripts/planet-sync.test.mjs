@@ -31,7 +31,7 @@ function fixture(data = {}, schemaVersion = '1.2.0') {
   }]));
   const extra = {size:1,tag:'data-6',sha256:sha('')};
   const entry = {...meta, sequence:6, schemaSha256:schemaVersion === '1.2.0' ? schemaHash :
-    sha(readFileSync(new URL('./planet/contract/1.3.0/catalog.schema.json', import.meta.url))), branches, history:{...extra,name:'history.json'}, packages:{...extra,name:'index-packages.json'}};
+    sha(readFileSync(new URL(`./planet/contract/${schemaVersion}/catalog.schema.json`, import.meta.url))), branches, history:{...extra,name:'history.json'}, packages:{...extra,name:'index-packages.json'}};
   function envelope(value) {
     const raw = Buffer.from(JSON.stringify(value));
     return JSON.stringify({key_id:sha(Buffer.from(key,'base64')).slice(0,16),payload:raw.toString('base64'),signature:sign(null,raw,privateKey).toString('base64')});
@@ -375,4 +375,36 @@ test('1.3 签名资料中的菜谱进阶同步到整表及精简索引，不能�
   entry.schemaSha256 = schemaHash;
   encode();
   await assert.rejects(latest(options), /规范/);
+});
+
+test('1.4 客户端专题、唤舟商品和道路解锁经签名读取，拒绝历史专题混入', {skip: !existsSync(sample)}, async () => {
+  const version = '1.4.0';
+  const source = JSON.parse(readFileSync(sample));
+  source['assets/images.json'].schemaVersion = version;
+  for (const name of ['activities/souvenirs', 'world/luca', 'world/homes', 'items/hair', 'economy/voyage']) {
+    const data = source[name + '.json'];
+    data.source = 'client';
+    delete data.sourceRevision;
+  }
+  for (const level of source['world/luca.json'].levels) {
+    for (const unlock of level.unlocks) unlock.description = '本次解锁说明';
+  }
+  for (const offer of source['economy/voyage-offers.json'].offers) {
+    offer.name = '当前商品名';
+    offer.memberId = null;
+  }
+  source['items/ground-designs.json'][0].itemId = 999991;
+  const signed = await latest(fixture(source, version).options);
+  const data = await readSnapshot(signed);
+  const { project } = await import('./planet/project.mjs');
+  const bundle = project(signed, data);
+  const read = key => JSON.parse(bundle.contents.get(key + '.json'));
+  assert.equal(bundle.manifest.planetSchema, version);
+  assert.equal(read('field/luca').levels[0].unlocks[0].description, '本次解锁说明');
+  assert.equal(read('field/voyage').pools[0].offers[0].name, '当前商品名');
+  assert.equal(read('ground-designs')[0].itemId, 999991);
+  assert.ok(read('cooking').recipes.every(row => row.advanceRecipeId === null));
+  source['world/luca.json'].source = 'supplement';
+  const bad = await latest(fixture(source, version).options);
+  await assert.rejects(readSnapshot(bad));
 });

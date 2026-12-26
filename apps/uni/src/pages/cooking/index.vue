@@ -180,7 +180,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       <view v-if="failed" class="wiki-row"><text>{{ failed }}</text><WikiButton class="wiki-button" @click="load">重试</WikiButton></view>
       <text v-else-if="!data" class="wiki-muted">正在读取菜谱…</text>
       <template v-else>
-        <view v-if="list && visible.length" class="value-note">每点力气的售价越低，补充体力越划算。利润率按利润除以成本计算，未标记按 1 星估算。</view>
+        <view v-if="list && visible.length" class="value-note">每点力气按食材总成本除以恢复力气计算，越低越划算。利润率为利润除以成本，未标记熟练度时按 1 星估算售价。</view>
         <view class="grid compact-grid cooking-grid" :class="{ 'value-list': list }">
           <RecipeCard v-for="recipe in rendered" :id="'recipe-' + recipe.id" :key="recipe.id" :recipe="recipe"
             :star="list ? proficiency(recipe.id) || 1 : undefined" :groups="list ? dish(recipe.id).groups.value : undefined"

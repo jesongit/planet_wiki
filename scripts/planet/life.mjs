@@ -166,7 +166,7 @@ function makeRecipes(rows, baseline, item, icon, revision, membership, entries, 
     const sum = list => list.reduce((n, y) => n + y.qty, 0);
     return {
       id: x.id, productId: x.productId, name: x.name, en: x.en ?? '', recipeItem: x.itemName ?? '', type: x.type,
-      advanceRecipeId: x.advanceRecipeId ?? (schemaVersion === '1.3.0' ? null : undefined),
+      advanceRecipeId: x.advanceRecipeId ?? (['1.3.0', '1.4.0'].includes(schemaVersion) ? null : undefined),
       typeCn: types[x.type] ?? x.type, appliance: x.appliance ?? '', obtain: x.obtain ?? '', desc: x.description ?? '',
       icon: icon(x.image), iconBig: icon(x.largeImage), shareRecipeId: x.shareRecipe?.id ?? null, shareRecipe: x.shareRecipe,
       summary, exactText: quantityText(exact), conds, exact, ingredients,

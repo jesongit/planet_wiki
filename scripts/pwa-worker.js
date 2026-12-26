@@ -59,7 +59,7 @@ async function parseManifest(response) {
       !m.fileHashes || !Object.entries(m.files).every(([key, value]) => key.endsWith('Chunks') ? Array.isArray(value) : typeof value === 'string') ||
       !Object.values(m.files).flat().every(name => typeof name === 'string' && /^(?:[\w-]+\/)*[\w-]+\.json$/.test(name) &&
         typeof m.fileHashes[name] === 'string' && /^[a-f0-9]{64}$/.test(m.fileHashes[name]))) return;
-  if (m.planetSchema !== undefined && (!['1.2.0', '1.3.0'].includes(m.planetSchema) || !m.releaseSequence)) return;
+  if (m.planetSchema !== undefined && (!['1.2.0', '1.3.0', '1.4.0'].includes(m.planetSchema) || !m.releaseSequence)) return;
   if (m.releaseSequence !== undefined || m.releaseBase !== undefined) {
     if (!Number.isSafeInteger(m.releaseSequence) || m.releaseSequence < 1 || m.releaseBase !== `/data/releases/${m.releaseSequence}`) return;
   }

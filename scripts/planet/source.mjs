@@ -8,7 +8,7 @@ const contract = name => readFileSync(new URL(`contract/${name}`, import.meta.ur
 const publicKey = contract('signing.pub').toString().trim();
 const ajv = new Ajv({ strict: false, ownProperties: true });
 // 按签名声明的版本选择固定规范，旧版清单和分片仍用原始规范严格校验。
-const contracts = new Map(['', '1.3.0/'].map(folder => {
+const contracts = new Map(['', '1.3.0/', '1.4.0/'].map(folder => {
   const schema = contract(folder + 'catalog.schema.json');
   const catalog = JSON.parse(schema);
   const manifest = JSON.parse(contract(folder + 'manifest.schema.json'));

@@ -28,6 +28,11 @@ test('选材按默认食材或用户选择估价，区分成本和收购价，�
   assert.equal(estimate(undefined, 0).price, 20);
   assert.equal(estimate({ 1: 0 }, 0).profit, -8);
   assert.equal(estimate({ 1: 0 }, 0).profitRate, -0.2);
+  assert.equal(estimate(undefined, 0).coinsPerStamina, 0.5);
+  assert.equal(estimate({ 1: 0 }, 0).coinsPerStamina, 1);
+  for (const points of [undefined, 0, -1]) {
+    assert.equal(estimateCookingValue(points, [{ cost: 20, baseValue: 4 }], 0).coinsPerStamina, undefined);
+  }
   assert.equal(estimate({ 1: 0 }, 2500).coinsPerStamina, 1);
   const items = [undefined, 0, -8, 0, 8, undefined].map((value, i) => ({ value, i }));
   const order = dir => [...items].sort((a, b) => compareCookingValues(a.value, b.value, dir)).map(item => item.i);
