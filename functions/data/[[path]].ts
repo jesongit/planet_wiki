@@ -1,5 +1,5 @@
 import type { KVNamespace } from '@cloudflare/workers-types';
-import { directory, getBytes, imageDirectory, imageKey, MissingFile, type ImageSource } from '../_lib/distributor.ts';
+import { directory, getBytes, imageDirectory, imageKey, objectPath, readyGroups, MissingFile, type ImageSource } from '../_lib/distributor.ts';
 import { active, hashKey, readBytes, recordKey, type Snapshot } from '../_lib/site-data.ts';
 
 type Context = { env: { KV?: KVNamespace }; request: Request; next: () => Promise<Response> };
@@ -63,12 +63,28 @@ async function serveImage(kv: KVNamespace | undefined, level: string, prefix: st
   // 旧 KV 快照没有分发清单，兼容代码先于资料上线的窗口。
   if (!source && n <= 7) return picture(await getBytes('https://xdata.pid.im', `images/${level}/${path}`, 4194304), hash);
   if (!source || source.ref.version !== `data-${n}`) return unavailable();
-  const dir = directory(source.ref);
+  const dir = directory(source.ref, source.protocol);
   const bucket = source.buckets[level + '/' + prefix];
   if (!bucket) return new Response(null, {status:404});
   const sizes = JSON.parse(new TextDecoder().decode(await readBytes(kv, bucket)));
   const size = sizes[hash];
   if (!Number.isSafeInteger(size) || size < 1 || size > 4194304) return new Response(null, {status:404});
+  if (source.protocol === 2) {
+    const group = 'online-' + level;
+    for (const mirror of source.mirrors) {
+      const key = group + '/' + mirror.root;
+      try {
+        const prior = confirmed.get(key);
+        if (prior?.digest !== source.ref.sha256 || prior.id !== mirror.id || prior.until <= Date.now()) {
+          if (!(await readyGroups(mirror, source.ref, fetch, true)).includes(group)) continue;
+          confirmed.set(key, {id:mirror.id, digest:source.ref.sha256, dir, until:Date.now()+30000});
+        }
+        return await picture(await getBytes(mirror.root, objectPath(hash), size), hash, size);
+      } catch { confirmed.delete(key); }
+    }
+    return unavailable();
+  }
+  // 仅兼容切换前已发布的 KV 路由，v2 失败不得回退到旧协议。
   for (const mirror of source.mirrors) {
     try {
       const read = async (base: string) => {

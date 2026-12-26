@@ -12,7 +12,7 @@ export function imageIndex(source, images) {
     for (const level of ['standard', 'thumb', 'hd']) {
       const path = row[level];
       const file = source.files.get(`images-${level}/${path}`);
-      check(file && file.sha256 === path.slice(2, -5) && file.size <= 4194304, `图片不在分发清单或描述无效 ${path}`);
+      check(file?.group === `online-${level}` && file.sha256 === path.slice(2, -5) && file.size <= 4194304, `图片不在分发清单或描述无效 ${path}`);
       const bucket = level + '/' + path[0];
       if (!groups.has(bucket)) groups.set(bucket, {});
       groups.get(bucket)[file.sha256] = file.size;
@@ -24,7 +24,7 @@ export function imageIndex(source, images) {
     buckets[name] = sha(text);
     blobs.set(buckets[name], text);
   }
-  return { blobs, routes: { ref: source.state.ref, mirrors: source.mirrors, buckets } };
+  return { blobs, routes: { protocol: source.state.protocol, ref: source.state.ref, mirrors: source.mirrors, buckets } };
 }
 
 // 只有已验签和转换成功的候选能进入写入路径。先上传内容并回读，最后追加就绪记录。
@@ -108,12 +108,13 @@ async function replaceFile(path, text) {
   await writeFile(tmp, text);
   await rename(tmp, path);
 }
-const stateKey = 'planet:distributor:directory';
+const stateKey = 'planet:distributor:directory:v2';
 export async function directoryCache(store, folder) {
-  const path = resolve(folder, 'directory.json');
-  const raw = store ? await store.get(stateKey) : await readFile(path, 'utf8').catch(e => {
+  const path = resolve(folder, 'directory-v2.json');
+  const read = (key, file) => store ? store.get(key) : readFile(file, 'utf8').catch(e => {
     if (e.code !== 'ENOENT') throw e;
   });
+  const raw = await read(stateKey, path) ?? await read('planet:distributor:directory', resolve(folder, 'directory.json'));
   return {
     previous: raw ? JSON.parse(raw) : undefined,
     async remember(state) {
@@ -136,7 +137,8 @@ export async function dispatchEntry(store, event, options = {}) {
   const n = typeof version === 'string' && /^data-[1-9]\d*$/.test(version) && Number(version.slice(5));
   check(event?.action === 'planet-data-ready' && Number.isSafeInteger(n) &&
     Number.isSafeInteger(revision) && revision > 0 && typeof sha256 === 'string' &&
-    /^[a-f0-9]{64}$/.test(sha256) && Object.keys(payload).length === 3, '无效的资料就绪通知');
+    /^[a-f0-9]{64}$/.test(sha256) && payload.protocol === 2 && payload.project === 'data' &&
+    Object.keys(payload).length === 5, '无效的资料就绪通知');
 
   const active = await store.get(currentKey);
   if (active && JSON.parse(active).manifest.releaseSequence >= n) return;
@@ -165,7 +167,7 @@ async function sync(values) {
     return;
   }
   const {state, online} = entry.source;
-  console.log(`分发目录 r${state.revision} / ${state.ref.version} r${state.ref.revision} / ${state.ref.sha256} / ${online.join(', ')}`);
+  console.log(`分发目录 v2 r${state.revision} / ${state.ref.version} r${state.ref.revision} / ${state.ref.sha256} / ${online.join(', ')}`);
   console.log(`已验签 data-${entry.sequence} / ${entry.schemaVersion} / ${entry.sourceId}`);
   if (!values.check) {
     const { project } = await import('./project.mjs');

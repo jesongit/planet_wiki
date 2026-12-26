@@ -8,7 +8,7 @@ on:
         default: false
   repository_dispatch:
     # 在 planet_wiki 仓库变量设置 PLANET_AUTO_SYNC=1 后启用。删除或改为 0 即暂停自动发布。
-    # Distributor 用 PLANET_WIKI_DISPATCH_TOKEN 发送 client_payload（version、revision、sha256）。
+    # Distributor 用 PLANET_WIKI_DISPATCH_TOKEN 发送 client_payload（protocol=2、project=data、version、revision、sha256）。
     # 首次验收核对同步日志、线上 /data/manifest.json 的 releaseSequence、dataVersion、hash、planetSchema 和变更条目。
     types: [planet-data-ready]
 permissions:
