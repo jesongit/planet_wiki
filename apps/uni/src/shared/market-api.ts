@@ -4,6 +4,7 @@ import type { CropPost, CropPriceEntry, MarketChannel, MarketState, PeriodInfo, 
 import { BACKUP_ENDPOINT, SHARE_ENDPOINT } from "../../../../src/lib/journal-backup.ts";
 import { isShopPage } from "../../../../src/lib/shop-page-shape.ts";
 import { marketRead, snapshot, invalidateMarkets } from './market-cache.ts';
+import { holdUpdates } from "./updates.ts";
 import { API_BASE } from "../config/env.ts";
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
@@ -18,7 +19,13 @@ export class MarketApiError extends Error {
   }
 }
 
-async function send<T>(path: string, method: Method, body?: unknown, token?: string): Promise<T> {
+function send<T>(path: string, method: Method, body?: unknown, token?: string) {
+  if (method === "GET") return request<T>(path, method, body, token);
+  const release = holdUpdates();
+  return request<T>(path, method, body, token).finally(release);
+}
+
+async function request<T>(path: string, method: Method, body?: unknown, token?: string): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = typeof body === "string" ? "text/plain" : "application/json";
   if (token) headers.Authorization = "Bearer " + token;

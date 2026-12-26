@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { applyUpdate, install, postponed, promptEvent, showInstall, updateReady } from '../shared/pwa';
+import { canCheck, checkUpdates, install, promptEvent, showInstall } from '../shared/pwa';
 import WikiDialog from './WikiDialog.vue';
 
 defineEmits<{ backup: [] }>();
@@ -11,7 +11,7 @@ const android = /Android/i.test(navigator.userAgent);
 
 <template>
   <button v-if="showInstall" class="wiki-button" type="button" @click="guide = true">安装到桌面</button>
-  <button v-if="updateReady && postponed" class="wiki-button" type="button" @click="postponed = false">查看更新</button>
+  <button v-if="canCheck" class="wiki-button" type="button" @click="checkUpdates(true)">检查更新</button>
   <WikiDialog v-if="guide && showInstall" title="安装星布谷星笺" panel="install" panel-class="pwa-guide" @close="guide = false">
     <div class="wiki-stack">
       <strong class="wiki-heading">安装星布谷星笺</strong>
@@ -27,14 +27,8 @@ const android = /Android/i.test(navigator.userAgent);
       </div>
     </div>
   </WikiDialog>
-  <aside v-if="updateReady && !postponed" class="pwa-update wiki-panel wiki-row" role="status">
-    <span>有新版本，请先保存当前编辑。</span>
-    <button class="wiki-button" type="button" @click="postponed = true">稍后</button>
-    <button class="wiki-button wiki-button-active" type="button" @click="applyUpdate">更新并刷新</button>
-  </aside>
 </template>
 
 <style>
 .wiki-shell .pwa-guide { max-width: min(420px, 90vw); color: var(--ink); background: var(--paper-card); border: 1px solid var(--line-soft); border-radius: 18px; padding: 20px; line-height: 1.6; text-align: left; }
-.pwa-update { position: fixed; z-index: 1000; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: calc(100vw - 28px); color: var(--ink); font-size: 14px; }
 </style>

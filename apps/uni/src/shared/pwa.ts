@@ -1,5 +1,8 @@
 import { ref, shallowRef } from 'vue';
 
+import { whenSafe } from './updates';
+import { checkCatalogUpdate } from './data';
+
 interface InstallEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -8,10 +11,35 @@ const display = matchMedia('(display-mode: standalone)');
 export const showInstall = ref(!!document.querySelector('link[rel="manifest"]') && !display.matches &&
   !(navigator as Navigator & { standalone?: boolean }).standalone);
 export const promptEvent = shallowRef<InstallEvent>();
-export const updateReady = ref(false);
-export const postponed = ref(false);
-let waiting: ServiceWorker | null = null;
-let applying = false;
+export const canCheck = !!document.querySelector('link[rel="manifest"]');
+let registration: ServiceWorkerRegistration | undefined;
+let checking: Promise<string> | undefined;
+let refreshing = false;
+
+export function refreshPage() {
+  whenSafe(() => {
+    if (refreshing) return;
+    // 节点切换期间即使先后拿到不同版本，也不连续刷新。
+    try {
+      const key = 'starnote-last-refresh';
+      if (Date.now() - Number(sessionStorage.getItem(key)) < 15000) return;
+      sessionStorage.setItem(key, String(Date.now()));
+    } catch { /* 禁用存储时仍可切版。 */ }
+    refreshing = true;
+    location.reload();
+  });
+}
+
+export async function checkUpdates(manual = false) {
+  const title = await (checking ??= Promise.all([
+    registration?.update().then(() => true, () => false) ?? Promise.resolve(!('serviceWorker' in navigator)),
+    checkCatalogUpdate(),
+  ]).then(([ok, data]) => {
+    if (!ok || data === undefined || !navigator.onLine) return '暂时无法确认更新';
+    return data || registration?.installing || registration?.waiting ? '正在更新' : '已是最新版本';
+  }).finally(() => { checking = undefined; }));
+  if (manual && !refreshing) uni.showToast({ title, icon: 'none' });
+}
 
 export async function install() {
   const prompt = promptEvent.value;
@@ -21,34 +49,16 @@ export async function install() {
   if ((await prompt.userChoice).outcome === 'accepted') showInstall.value = false;
 }
 
-export function applyUpdate() {
-  if (!waiting || waiting.state === 'activated') return location.reload();
-  applying = true;
-  waiting.postMessage('apply-update');
-}
-
 async function register() {
   const workers = navigator.serviceWorker;
   const firstVisit = !workers.controller;
+  let controlled = !firstVisit;
   workers.addEventListener('controllerchange', () => {
-    if (applying) location.reload();
-    else if (waiting) waiting = null; // Another tab upgraded. Keep this editor open.
+    if (!workers.controller) return;
+    if (controlled) refreshPage();
+    controlled = true;
   });
-  const registration = await workers.register('/sw.js', { updateViaCache: 'none' });
-  function check() {
-    if (registration.waiting && workers.controller) {
-      waiting = registration.waiting;
-      updateReady.value = true;
-      postponed.value = false;
-    }
-  }
-  function watchInstall() {
-    registration.installing?.addEventListener('statechange', check);
-  }
-  registration.addEventListener('updatefound', watchInstall);
-  watchInstall();
-  check();
-  window.addEventListener('online', () => registration.update().catch(() => {}));
+  registration = await workers.register('/sw.js', { updateViaCache: 'none' });
   if (!firstVisit) return;
   const ready = await workers.ready;
   // An initial deep link may finish loading before the worker can intercept it.
@@ -63,7 +73,7 @@ async function register() {
   if (document.readyState !== 'complete') window.addEventListener('load', () => warm(performance.getEntriesByType('resource')), { once: true });
 }
 
-if (document.querySelector('link[rel="manifest"]')) {
+if (canCheck) {
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
     promptEvent.value = event as InstallEvent;

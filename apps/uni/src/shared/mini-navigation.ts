@@ -56,6 +56,10 @@ export async function openMiniPage({ path, query, url }: Destination, menu = fal
     }
   } catch (error) {
     console.warn('页面跳转失败', error);
+    if (path !== '/pages/index/index') {
+      try { await uni.reLaunch({ url: '/pages/index/index' }); return; }
+      catch { /* 首页也不可用时停止跳转。 */ }
+    }
     uni.showToast({ title: '页面跳转失败，请重试', icon: 'none' });
   } finally {
     pending = false;

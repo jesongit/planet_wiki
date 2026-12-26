@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import { onLoad } from "@dcloudio/uni-app";
+import { returnHome } from "../../shared/updates";
 import WikiImage from "../../components/WikiImage.vue";
 import WikiLink from "../../components/WikiLink.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
+
+onLoad(returnHome);
 
 // #ifdef MP-WEIXIN
 import { onShareAppMessage } from "@dcloudio/uni-app";

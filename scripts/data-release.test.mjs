@@ -570,3 +570,42 @@ test('下拉选项和已选图片保留资料路径，静态图只补一次前�
   }
   assert.equal(iconPath('/data/private'), '/assets/data/private');
 });
+
+test('新版首页可读取后才通知切换，前台并发检查只触发一次', async () => {
+  const next = { ...b, releaseSequence: 9, releaseBase: '/data/releases/9' };
+  let ready = false;
+  const { api } = await start(path => {
+    if (path === root) return a;
+    if (path.startsWith(root + '?foreground=')) return next;
+    if (ready && path === b.basePath + '/home.json') return { title: '新版' };
+    return missing(path);
+  });
+  const actions = [];
+  api.startCatalogSession(activate => actions.push(activate), assert.fail);
+  assert.equal(await api.checkCatalogUpdate(), undefined);
+  assert.equal(actions.length, 0);
+  ready = true;
+  assert.deepEqual(await Promise.all([api.checkCatalogUpdate(), api.checkCatalogUpdate()]), [true, true]);
+  assert.equal(actions.length, 1);
+  assert.equal((await api.loadManifest()).hash, a.hash);
+  actions[0]();
+  assert.equal((await api.loadManifest()).hash, b.hash);
+  assert.equal(await api.checkCatalogUpdate(), false);
+});
+
+test('编辑和提交完成并回到前台后只执行优先级最高的更新', async () => {
+  const { setUpdateVisible, holdUpdates, whenSafe } = await import('../apps/uni/src/shared/updates.ts');
+  const actions = [];
+  const close = holdUpdates(), finish = holdUpdates();
+  whenSafe(() => actions.push('reload'));
+  whenSafe(() => actions.push('home'), 1);
+  close();
+  assert.deepEqual(actions, []);
+  setUpdateVisible(false);
+  finish();
+  whenSafe(() => actions.push('app'), 2);
+  whenSafe(() => actions.push('reload'));
+  assert.deepEqual(actions, []);
+  setUpdateVisible(true);
+  assert.deepEqual(actions, ['app']);
+});

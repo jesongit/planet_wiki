@@ -197,9 +197,9 @@ function download(m: Manifest, name: string) {
 // Stage replacements in the background and publish the next snapshot for cold start.
 function refresh(current: Manifest, query = "") {
   if (checking) return checking;
-  checking = fetchManifest(query).then(next => {
+  checking = fetchManifest(query).then(async next => {
     if (next.releaseBase) {
-      announce(current, next);
+      await announce(current, next);
       throw new CatalogUpdated();
     }
     return next;
@@ -232,11 +232,13 @@ async function stage(current: Manifest, next: Manifest) {
   recordPerf("data:updated");
 }
 
-let notify: (() => void) | undefined;
-let foreground: Promise<void> | undefined;
+let notify: ((activate: () => void) => void) | undefined;
+let unavailable: (() => void) | undefined;
+let foreground: Promise<boolean | undefined> | undefined;
 let announced = 0;
 
-export function startCatalogSession(onUpdate: () => void) {
+export function startCatalogSession(onUpdate: NonNullable<typeof notify>, onUnavailable: () => void) {
+  unavailable = onUnavailable;
   notify = onUpdate;
   void loadManifest().catch(() => {});
 }
@@ -245,21 +247,33 @@ function newer(current: Manifest, next: Manifest) {
   return (next.releaseSequence ?? 0) > (current.releaseSequence ?? 0);
 }
 
-function announce(current: Manifest, next: Manifest) {
-  if (!newer(current, next) || next.releaseSequence! <= announced) return;
+async function announce(current: Manifest, next: Manifest) {
+  if (!notify || !newer(current, next)) return false;
+  if (next.releaseSequence! <= announced) return true;
+  // 切换前确认首页可用。微信 reLaunch 不重建 JS 环境，须同时切换会话清单。
+  await loadFile(next, next.files.home);
+  if (next.releaseSequence! <= announced) return true;
   announced = next.releaseSequence!;
-  notify?.();
+  notify(() => {
+    versions.clear();
+    requests.delete("market-directory");
+    requests.set("manifest", Promise.resolve(next));
+    latest = next;
+    initThumbnails(next);
+    void cache?.save({ current: next }).catch(() => {});
+  });
+  return true;
 }
 
 // 不把探测到的版本写入正在展示的分组或缩略图。刷新或重启后才整体切换。
 export function checkCatalogUpdate() {
   return foreground ??= loadManifest().then(async current => {
     const next = await fetchManifest(`?foreground=${Date.now()}`, true);
-    announce(current, next);
-  }).catch(() => recordPerf('data:refresh-failed')).finally(() => { foreground = undefined; });
+    return announce(current, next);
+  }).catch(() => { recordPerf('data:refresh-failed'); return undefined; }).finally(() => { foreground = undefined; });
 }
 
-// 微信冷启动优先使用线上发布。慢网先显示上次快照或包内资料，迟到的版本仅提示重启。
+// 微信冷启动优先使用线上发布。慢网先显示上次快照或包内资料，迟到的版本验证首页后再切换。
 async function startupManifest(local: Manifest) {
   const pending = fetchManifest('', true).catch(() => undefined);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -268,7 +282,7 @@ async function startupManifest(local: Manifest) {
   })]);
   clearTimeout(timer);
   if (!live) {
-    void pending.then(next => { if (next) announce(local, next); });
+    void pending.then(next => { if (next) void announce(local, next).catch(() => {}); });
     return local;
   }
   if (local.releaseBase && !newer(local, live)) return local;
@@ -359,6 +373,9 @@ class CatalogUpdated extends Error {
   }
 }
 export function catalogError(error: unknown, fallback: string) {
+  if (error instanceof CatalogUpdated || (error instanceof Error && /^HTTP (404|410) · \/data\/v\//.test(error.message))) {
+    unavailable?.();
+  }
   return error instanceof CatalogUpdated ? error.message : fallback;
 }
 

@@ -152,6 +152,8 @@ async function install() {
     await caches.delete(current);
     throw failure.reason;
   }
+  // 校验通过后自动接管。是否重载由各标签页根据编辑状态决定。
+  await self.skipWaiting();
 }
 self.addEventListener('install', event => event.waitUntil(install()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
@@ -222,7 +224,6 @@ async function asset(url, type, extend) {
 }
 
 self.addEventListener('message', event => {
-  if (event.data === 'apply-update') event.waitUntil(self.skipWaiting());
   // On first install the initial requests predate clients.claim(). Re-fetch only
   // public, already requested files, never copying request credentials or headers.
   if (Array.isArray(event.data?.warm)) event.waitUntil((async () => {
@@ -251,12 +252,12 @@ function offline() {
 async function navigate(request, path) {
   try {
     const response = await fetch(request);
-    if (!publicResponse(response) || !response.headers.get('content-type')?.includes('text/html')) return response;
-    // Check every H5 document, including the online-only market and query links.
-    // Keep the browser's original location but never store navigation responses.
-    const tag = await releaseTag(response);
-    if (!tag || tag === marker) return response;
-    return await caches.match('/', { cacheName: current }) || response;
+    // 新页面自带本次构建的资源地址，不让旧首页遮住线上更新。
+    if (response.status === 404 || response.status === 410 || response.status >= 500) {
+      if (path !== '/' && path !== '/index.html') return Response.redirect(self.location.origin + '/', 302);
+      return await caches.match('/', { cacheName: current }) || offline();
+    }
+    return response;
   } catch {
     const pattern = path.replace(/\/?$/, '/').replace(/\/page\/(?:\d+|all)\/$/, '/page/:page/').replace(/\/\d+\/$/, '/:id/');
     const required = !path.includes(':') && CONFIG.dependencies[CONFIG.routes[pattern]];

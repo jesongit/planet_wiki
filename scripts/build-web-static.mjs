@@ -95,6 +95,37 @@ async function routeHints() {
   };
 }
 
+// 内联在入口资源之前，主脚本失效时仍能执行，忽略图片、字体及预加载失败。
+function guardStartup() {
+  let failed = false;
+  const mounted = () => document.querySelector('.wiki-shell');
+  function recover() {
+    if (failed) return;
+    failed = true;
+    if (navigator.onLine && location.pathname !== '/' && location.pathname !== '/index.html') {
+      location.replace('/');
+      return;
+    }
+    const show = () => {
+      const panel = document.createElement('main');
+      panel.style.cssText = 'max-width:30em;margin:15vh auto;padding:1rem;color:#126365;background:white';
+      panel.textContent = navigator.onLine ? '页面加载失败，请稍后重试。' : '暂时离线，请联网后重试。';
+      const button = document.createElement('button');
+      button.textContent = '重新加载';
+      button.onclick = () => location.reload();
+      panel.append(button);
+      document.body.replaceChildren(panel);
+    };
+    if (document.body) show();
+    else document.addEventListener('DOMContentLoaded', show, { once: true });
+  }
+  window.addEventListener('error', ({ target }) => {
+    if (target?.matches?.('script[type=module][src^="/assets/"],link[rel=stylesheet][href^="/assets/"]') && !mounted()) recover();
+  }, true);
+  window.addEventListener('vite:preloadError', () => { if (!mounted()) recover(); });
+  setTimeout(() => { if (!mounted()) recover(); }, 20000);
+}
+
 function shell(page, release, resources) {
   return `<!doctype html>
 <html lang="zh-CN" data-theme="day">
@@ -107,6 +138,7 @@ function shell(page, release, resources) {
   <meta name="theme-color" content="#126365">
   <link rel="preload" as="fetch" href="/data/manifest.json" crossorigin="anonymous">
   ${page.metadata}
+  <script>(${guardStartup.toString()})();</script>
   ${resources}
   <noscript>${page.fallbackStyles}
     <style>

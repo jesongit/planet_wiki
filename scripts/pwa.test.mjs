@@ -89,14 +89,17 @@ test('不拦截授权、查询资源、跨域、写操作和市场接口', () =>
   assert.equal(request('/assets/a.png', { headers: new Headers({ authorization: 'secret' }) }), undefined);
 });
 
-test('更新等待期间按原地址使用同版入口，离线市场和未收录页面明确失败', async () => {
+test('联网优先新入口，失效地址回首页，离线市场和未收录页面明确失败', async () => {
   const navigation = { mode: 'navigate' };
   const online = worker(() => new Response('<meta name="wiki-release" content="future">', { headers: { 'Content-Type': 'text/html' } }));
   for (const path of ['/creatures/?now=1', '/mutual/', '/?import=secret']) {
-    assert.equal(await (await online.request(path, navigation)).text(), 'old shell');
+    assert.match(await (await online.request(path, navigation)).text(), /future/);
   }
   const missing = worker(() => new Response('missing', { status: 404 }));
-  assert.equal((await missing.request('/missing/', navigation)).status, 404);
+  const redirect = await missing.request('/missing/', navigation);
+  assert.equal(redirect.status, 302);
+  assert.equal(redirect.headers.get('location'), origin + '/');
+  assert.equal(await (await missing.request('/', navigation)).text(), 'old shell');
   const offline = worker(() => { throw Error('offline'); });
   assert.equal((await offline.request('/creatures/?now=1', navigation)).status, 200);
   for (const path of ['/missing/', '/mutual/']) assert.equal((await offline.request(path, navigation)).status, 503);
@@ -188,8 +191,6 @@ test('只预缓存首页，访问或首次直达图鉴后才能离线重开，�
     for (const href of [from, target]) assert.equal((await navigate(href)).status, 200, href);
     assert.equal((await request(tool)).status, 200, tool);
   }
-  assert.equal(updates, 0);
-  await lifecycle('message', 'apply-update');
   assert.equal(updates, 1);
 });
 
@@ -208,7 +209,11 @@ test('升级失败或等待版被替换，不会误删仍在编辑的旧页分�
   const chunk = '/assets/old.js';
   await (await storage.open('starnote-A')).put(origin + chunk, new Response('old module'));
   await worker(fail, storage, 'A').lifecycle('activate');
-  await assert.rejects(worker(fail, storage, 'B').lifecycle('install'), /Unavailable core/);
+  const broken = worker(fail, storage, 'B');
+  let activated = false;
+  broken.self.skipWaiting = async () => { activated = true; };
+  await assert.rejects(broken.lifecycle('install'), /Unavailable core/);
+  assert.equal(activated, false);
   assert.equal(entries.has('starnote-B'), false);
   await storage.open('starnote-waiting');
   await storage.open('unrelated-app');

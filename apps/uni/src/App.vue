@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { startCatalogSession, checkCatalogUpdate } from './shared/data';
-import { onLaunch, onShow } from "@dcloudio/uni-app";
+import { onHide, onLaunch, onShow } from "@dcloudio/uni-app";
 import { reloadJournal } from "./shared/journal";
 import { loadTheme } from "./shared/theme";
 
@@ -9,21 +9,58 @@ import { trackCatalogs } from './shared/preload';
 import { performanceSnapshot } from './shared/performance';
 // #endif
 
-let firstShow = true;
+import { returnHome, setUpdateVisible, whenSafe } from './shared/updates';
+// #ifdef H5
+import { checkUpdates, refreshPage } from './shared/pwa';
+// #endif
+// #ifdef MP-WEIXIN
+import { onPageNotFound } from '@dcloudio/uni-app';
+onPageNotFound(({ path }) => {
+  if (path !== 'pages/index/index') returnHome();
+});
+// #endif
+
+let lastCheck = Date.now();
+let timer: ReturnType<typeof setInterval> | undefined;
+function check() {
+  lastCheck = Date.now();
+  // #ifdef H5
+  void checkUpdates();
+  // #endif
+  // #ifdef MP-WEIXIN
+  void checkCatalogUpdate();
+  // #endif
+}
 onShow(() => {
-  if (!firstShow) void checkCatalogUpdate();
-  firstShow = false;
+  setUpdateVisible(true);
+  if (Date.now() - lastCheck >= 5 * 60_000) check();
+  timer ??= setInterval(check, 15 * 60_000);
+});
+onHide(() => {
+  setUpdateVisible(false);
+  clearInterval(timer);
+  timer = undefined;
 });
 onLaunch(() => {
-  startCatalogSession(() => {
+  startCatalogSession(activate => {
     // #ifdef H5
-    uni.showToast({ title: '图鉴已更新，刷新页面后查看', icon: 'none', duration: 3500 });
+    refreshPage();
     // #endif
-    // #ifndef H5
-    uni.showToast({ title: '图鉴已更新，重启小程序后查看', icon: 'none', duration: 3500 });
+    // #ifdef MP-WEIXIN
+    whenSafe(() => {
+      activate();
+      uni.reLaunch({ url: '/pages/index/index' }).catch(() => uni.showToast({ title: '请重新打开小程序', icon: 'none' }));
+    });
     // #endif
-  });
-  uni.onNetworkStatusChange(({ isConnected }) => { if (isConnected) void checkCatalogUpdate(); });
+  }, returnHome);
+  // #ifdef H5
+  window.addEventListener("online", check);
+  // #endif
+  // #ifdef MP-WEIXIN
+  uni.onNetworkStatusChange(({ isConnected }) => { if (isConnected) check(); });
+  const manager = uni.getUpdateManager?.();
+  manager?.onUpdateReady(() => whenSafe(() => manager.applyUpdate(), 2));
+  // #endif
   // #ifndef H5
   trackCatalogs();
   // Expose only bounded, local diagnostics for the WeChat developer console.
@@ -46,6 +83,8 @@ onLaunch(() => {
     restoreTitle();
     new MutationObserver(restoreTitle).observe(title, { childList: true, characterData: true, subtree: true });
   }
+  // 路由模块失效时直接回首页。普通接口和图片错误由对应组件处理。
+  getApp<{ $router?: { onError(handler: () => void): void } }>()?.$router?.onError(returnHome);
   window.addEventListener("storage", reloadJournal);
   window.addEventListener("pageshow", reloadJournal);
   // #endif

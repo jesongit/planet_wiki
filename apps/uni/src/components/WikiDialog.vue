@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, provide, ref } from 'vue';
+import { holdUpdates } from '../shared/updates';
+import { onMounted, onScopeDispose, provide, ref } from 'vue';
 import CardPreview from './CardPreview.vue';
 import { provideCardPreview } from '../shared/card-preview';
 provide('insideWikiDialog', true);
@@ -7,6 +8,7 @@ const current = provideCardPreview();
 
 defineOptions({ options: { virtualHost: true } });
 const props = defineProps<{ panel: string; title: string; busy?: boolean; drawer?: boolean; panelClass?: string; previewHref?: string }>();
+if (/^(market-|crop-replace|backup|materials|progress)/.test(props.panel)) onScopeDispose(holdUpdates());
 const emit = defineEmits<{ close: [] }>();
 // #ifdef H5
 const dialog = ref<HTMLDialogElement>();
