@@ -28,7 +28,7 @@ const shownMethods = methods.slice(1);
     <WikiImage class="official-star-bullet" :src="asset('official/star-brown.png')" alt="" /><h2 class="section-title">种植作物</h2>
     <span class="portal-count-pill">{{ methods.length }} 种排布</span>
   </div></header>
-  <section id="layouts" class="staples-drawer" :class="{ 'seeds-drawer layouts-drawer': !expanded }">
+  <section :id="expanded ? 'crop-layouts' : 'layouts'" class="staples-drawer" :class="{ 'seeds-drawer layouts-drawer': !expanded }">
     <WikiButton v-if="!expanded" type="button" class="staples-head" :aria-expanded="open" @click="open = !open">
       <WikiImage class="official-star-bullet" :src="asset('official/star-brown.png')" mode="aspectFit" />
       <strong>种植排布攻略</strong><text class="portal-count-pill">{{ methods.length }} 种排布</text>

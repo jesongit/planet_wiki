@@ -30,6 +30,7 @@ function cultivation(anchor) {
     onShareTimeline: callback => { hooks.timeline = callback; },
     shareCard: options => options, shareTimeline: options => options,
     asset: path => path, pageOptions: () => ({ anchor }), onLoad: callback => callback(),
+    catalogError: (_, message) => message,
     history: { replaceState() {} }, scrollToAnchor: id => scroll.push(id),
     useCatalogBatch: () => ({ afterRender: callback => callback() }),
     loadVersionedData: () => new Promise((resolve, reject) => calls.push({ resolve, reject })),
@@ -42,7 +43,7 @@ function cultivation(anchor) {
 }
 
 test('作物入口不请求花卉，切换复用请求，过期的花种定位不会打断作物页', async () => {
-  for (const anchor of [undefined, 'crops', 'all-exotic']) {
+  for (const anchor of [undefined, 'crops', 'all-exotic', 'layouts']) {
     const page = cultivation(anchor);
     assert.equal(page.calls.length, 0);
     assert.deepEqual(page.scroll, anchor ? [anchor] : []);
@@ -59,6 +60,20 @@ test('作物入口不请求花卉，切换复用请求，过期的花种定位�
   page.calls[0].resolve([{ species: '玫瑰' }]);
   await nextTick();
   assert.deepEqual(page.scroll, []);
+});
+
+test('种植培育合并作物与花卉，原分享和花卉图鉴入口直达杂交路线', () => {
+  const template = component('pages/gardening/cultivation').template.content;
+  assert.match(template, /种植培育.*杂交路线/);
+  const [plant, routes] = template.split('<section v-else id="flowers"');
+  assert.match(plant, /<CropLayouts expanded \/>[\s\S]+培育花卉/);
+  assert.doesNotMatch(plant, /route-filter/);
+  assert.match(routes, /route-filter/);
+  for (const anchor of ['flowers', 'flower-routes']) {
+    const page = cultivation(anchor);
+    assert.equal(page.tab.value, 'flowers');
+    assert.equal(page.calls.length, 1);
+  }
 });
 
 test('花种深链加载失败后重试仍可定位', async () => {

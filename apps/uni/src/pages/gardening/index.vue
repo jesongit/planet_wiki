@@ -52,7 +52,7 @@ onShareTimeline(() => shareTimeline(shareOptions));
           肥料、浇水档位与种植提示 <text class="staples-toggle-hint">{{ notesOpen ? "收起" : "展开" }} ▾</text>
         </WikiButton>
         <view v-if="notesOpen" class="layouts-body">
-          <WikiLink href="/gardening/cultivation/#flower-routes" class="wiki-link">种植培育 →</WikiLink>
+          <WikiLink href="/gardening/cultivation/" class="wiki-link">种植培育 →</WikiLink>
           <view class="detail-sheet wiki-stack">
             <text class="wiki-heading" role="heading" aria-level="2">肥料</text>
             <view v-for="fertilizer in garden.fertilizers" :key="fertilizer.itemId">

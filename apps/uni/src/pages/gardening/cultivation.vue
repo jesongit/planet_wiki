@@ -8,7 +8,7 @@ import CatalogCard from "../../components/CatalogCard.vue";
 import CropLayouts from "../../components/CropLayouts.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
-import { loadVersionedData } from "./data";
+import { catalogError, loadVersionedData } from "./data";
 import { flowerGrowingGuide, flowerName, type Flower } from "../../shared/gardening";
 import { pageOptions } from "../../shared/routes";
 import { scrollToAnchor } from "../../shared/links";
@@ -78,7 +78,8 @@ async function loadFlowers() {
   status.value = "loading";
   try {
     routes.value = await loadVersionedData<typeof routes.value>("cultivation");
-  } catch {
+  } catch (error) {
+    if (tab.value === "flowers") catalogError(error, "杂交路线加载失败");
     status.value = "failed";
     return;
   }
@@ -101,12 +102,12 @@ function switchTab(value: string) {
 onLoad(options => {
   const { anchor } = pageOptions(options);
   if (!anchor) return;
-  if (anchor === "crops" || anchor === "all-exotic") {
+  if (["crops", "all-exotic", "layouts"].includes(anchor)) {
     scrollToAnchor(anchor);
     return;
   }
   tab.value = "flowers";
-  flowerAnchor = anchor;
+  flowerAnchor = anchor === "flowers" || anchor === "flower-routes" ? "" : anchor;
   void loadFlowers();
 });
 
@@ -129,17 +130,13 @@ onShareTimeline(() => shareTimeline(shareOptions()));
   <WikiShell active="/gardening/cultivation/">
     <h1 class="sr-only">种植培育</h1>
     <div class="cultivation-switcher"><div class="guide-switcher" role="group" aria-label="培育指南">
-      <WikiButton v-for="[key, label] in [['crops', '培育作物'], ['flowers', '培育花卉']]" :key="key" type="button"
+      <WikiButton v-for="[key, label] in [['crops', '种植培育'], ['flowers', '杂交路线']]" :key="key" type="button"
         class="guide-switcher-tab" :class="{ 'is-selected': tab === key }" :aria-pressed="tab === key" @click="switchTab(key)">{{ label }}</WikiButton>
     </div></div>
-    <section v-if="tab === 'crops'" id="crops" class="cultivation-section"><CropLayouts expanded /></section>
-    <section v-else id="flowers" class="cultivation-section">
-      <header class="detail-sheet cultivation-title"><div class="section-title-group">
-        <WikiImage class="official-star-bullet" :src="star" alt="" /><h2 class="section-title">培育花卉</h2>
-        <span class="portal-count-pill">{{ routes.length }} 种花卉 · {{ routes.reduce((sum, group) => sum + group.routes.length, 0) }} 条杂交路线</span>
-      </div></header>
+    <section v-if="tab === 'crops'" id="crops" class="cultivation-section">
+      <CropLayouts expanded />
       <section id="layouts" class="staples-drawer layouts-drawer flower-guide">
-        <header class="staples-head"><WikiImage class="official-star-bullet" :src="star" alt="" /><h2 class="flower-title">花卉种植技巧</h2></header>
+        <header class="staples-head"><WikiImage class="official-star-bullet" :src="star" alt="" /><h2 class="flower-title">培育花卉</h2></header>
         <div class="layouts-body">
           <div class="layouts-overview">
             <div class="layouts-formulas" aria-label="种植要点">
@@ -166,6 +163,12 @@ onShareTimeline(() => shareTimeline(shareOptions()));
           <view class="route-notes"><view v-for="tip in flowerGrowingGuide" :key="tip">{{ tip }}</view></view>
         </div>
       </section>
+    </section>
+    <section v-else id="flowers" class="cultivation-section">
+      <header class="detail-sheet cultivation-title"><div class="section-title-group">
+        <WikiImage class="official-star-bullet" :src="star" alt="" /><h2 class="section-title">杂交路线</h2>
+        <span v-if="status === 'ready'" class="portal-count-pill">{{ routes.length }} 种花卉 · {{ routes.reduce((sum, group) => sum + group.routes.length, 0) }} 条杂交路线</span>
+      </div></header>
       <div id="flower-routes" class="route-filter filter-group-pills" role="group" aria-label="按花种筛选杂交路线">
         <input v-model="keyword" class="wiki-input" placeholder="搜索花卉杂交路线" aria-label="搜索花卉杂交路线" />
         <WikiButton v-for="name in ['', ...routes.map(group => group.species)]" :key="name" type="button" class="filter-pill"
@@ -282,7 +285,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
   .flower-orb { display: grid; place-items: center; }
   .flower-orb .flower-image { width: 27px; height: 27px; object-fit: contain; }
 
-  .flower-guide { scroll-margin-top: 84px; }
+  .flower-guide { margin-top: 12px; scroll-margin-top: 84px; }
   .flower-guide .staples-head {
     margin: 0;
     padding: 9px 14px;
