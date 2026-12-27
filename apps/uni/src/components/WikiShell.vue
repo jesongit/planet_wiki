@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, onMounted, onUnmounted, ref, watch } from "vue";
 import { CODEX_NAV_LABEL, isNavGroupActive, isNavLinkCurrent, mobileNavigation, navigation } from "../../../../src/lib/navigation";
-import { SITE_NAME } from "../../../../src/lib/site";
+import { FRIEND_LINKS, SITE_NAME } from "../../../../src/lib/site";
 import { asset } from "../shared/assets";
 import { loadManifest, loadVersionedData } from "../shared/data";
 import type { CollectionMetric, HomeData } from "../shared/home";
@@ -190,6 +190,7 @@ onMounted(() => watch(theme, value => {
         <nav class="site-nav main-nav" aria-label="主导航">
           <template v-for="group in desktopNavigation" :key="group.label">
             <WikiLink v-if="group.links.length === 1" :href="group.links[0][1]"
+                :aria-current="isNavLinkCurrent(group.links[0][1], active) ? 'page' : undefined"
               :class="{ active: isNavGroupActive(group, active) }" menu @follow="closeNav">{{ group.label }}</WikiLink>
             <view v-else class="nav-drop-wrap" :class="{ 'is-open': selected === group.label }" :data-label="group.label" :data-active="isNavGroupActive(group, active)" @click.stop>
               <WikiButton class="nav-drop-trigger" :class="{ active: isNavGroupActive(group, active) }"
@@ -242,7 +243,7 @@ onMounted(() => watch(theme, value => {
             <button type="button" class="icon-btn" aria-label="切换主题" @click="toggleTheme"><span class="theme-icon">{{ theme === "night" ? "☾" : "☀" }}</span></button>
           </view>
           <view class="drawer-nav">
-            <view v-for="group in mobileNavigation" :key="group.label" class="drawer-nav-group">
+            <view v-for="group in mobileNavigation" :key="group.links[0][1]" class="drawer-nav-group">
               <p v-if="group.label" class="drawer-nav-title">{{ group.label }}</p>
               <view class="drawer-nav-grid">
                 <WikiLink v-for="[label, href] in group.links" :key="href" :href="href" class="drawer-nav-chip"
@@ -267,14 +268,23 @@ onMounted(() => watch(theme, value => {
     <AnnouncementPanel v-model="announcementOpen" :version="version" :obscured="!!(mobileNav || searchOpen || journal)" />
     <footer class="site-footer official-bottom-bar">
       <view class="official-bottom-inner">
-        <view class="bottom-mascot-brand">
-          <WikiImage class="bottom-mascot" :src="asset('official/mascot-smile.png')" alt="" />
-          <view class="wiki-stack bottom-brand-copy">
-            <strong>{{ SITE_NAME }}</strong>
-            <small v-if="version" class="bottom-brand-sub">数据版本 {{ version }}</small>
+        <view class="bottom-start">
+          <view class="bottom-mascot-brand">
+            <WikiImage class="bottom-mascot" :src="asset('official/mascot-smile.png')" alt="" />
+            <view class="wiki-stack bottom-brand-copy">
+              <strong>{{ SITE_NAME }}</strong>
+              <small v-if="version" class="bottom-brand-sub">数据版本 {{ version }}</small>
+            </view>
+          </view>
+          <view v-if="enablePwa" class="wiki-row">
+            <PwaControls @backup="openJournal('backup')" />
           </view>
         </view>
-        <PwaControls v-if="enablePwa" @backup="openJournal('backup')" />
+        <nav class="bottom-friends" aria-label="友情链接">
+          <text class="bottom-friends-label">友链</text>
+          <WikiLink v-for="link in FRIEND_LINKS" :key="link.href" class="bottom-friend" :href="link.href"
+            target="_blank" rel="noopener noreferrer" :mini-copy-label="'复制' + link.name + '网址'">{{ link.name }}</WikiLink>
+        </nav>
         <view class="bottom-social-row" aria-label="站长个人主页">
           <WikiLink class="bottom-social-icon" href="https://space.bilibili.com/34941738" aria-label="Bilibili 主页"><WikiIcon name="bilibili" /></WikiLink>
           <WikiLink class="bottom-social-icon" href="https://github.com/jesongit/planet_wiki" aria-label="GitHub 仓库"><WikiIcon name="github" /></WikiLink>

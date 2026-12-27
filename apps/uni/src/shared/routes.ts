@@ -20,6 +20,7 @@ interface Route {
 
 export const stage3Routes: Route[] = [
   { web: "/", uni: homePage },
+  { web: "/about/", uni: "/pages/about/index" },
   { web: "/404.html", uni: notFoundPage },
   ...["creatures", "shop"].map(kind => ({ web: `/${kind}/page/:page/`, uni: `/pages/${kind}/index`, param: "page" as const })),
   ...["creatures", "neighbors"].flatMap(kind => [

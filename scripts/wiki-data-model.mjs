@@ -14,7 +14,7 @@ import { codexSuiteId } from "../src/lib/codex-order.ts";
 import { orderCookingRecipes } from "../src/lib/cooking-order.ts";
 import { loadDecorationGuide } from "../src/lib/decoration.ts";
 import { neighborEncounters } from "../src/lib/neighbor-encounters.ts";
-import { navigation } from "../src/lib/navigation.ts";
+import { gameNavigation } from "../src/lib/navigation.ts";
 import { supplementalCatalogs, supplementalEntryId } from "../src/lib/supplemental-catalogs.ts";
 import { consignmentCatalog, consignmentDataRevision } from "../src/lib/consignment.ts";
 import { cookingPrices } from "../src/lib/cooking-prices.ts";
@@ -305,7 +305,7 @@ function homeData(events, neighbors) {
     homepageMetrics: metrics,
     meta: { version, revision, counts },
     updatedAt: events.updatedAt,
-    navigation,
+    navigation: gameNavigation,
     announcement,
     birthdays: neighbors.flatMap(({ birthday, name, npcId, avatar }) => birthday ? [{ name, npcId, avatar, month: birthday.month, day: birthday.day }] : []),
     activities: events.activities,

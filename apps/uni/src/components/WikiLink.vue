@@ -2,10 +2,16 @@
 import { inject } from 'vue';
 import { previewKey } from '../shared/card-preview';
 import { navigateToLegacy, navigateToUni } from "../shared/routes";
+// #ifndef H5
+import { copyShare } from "../shared/copy-share";
+// #endif
 
 defineOptions({ options: { virtualHost: true } });
 
-const props = defineProps<{ href?: string; uniPath?: string; inline?: boolean; menu?: boolean; target?: string; rel?: string }>();
+const props = defineProps<{
+  href?: string; uniPath?: string; inline?: boolean; menu?: boolean;
+  target?: string; rel?: string; miniCopyLabel?: string;
+}>();
 const preview = inject(previewKey, undefined);
 const emit = defineEmits<{ follow: [] }>();
 
@@ -30,6 +36,7 @@ function follow(event?: MouseEvent) {
   <view v-else><slot /></view>
   <!-- #endif -->
   <!-- #ifndef H5 -->
-  <view class="wiki-anchor" :role="href ? 'link' : undefined" @click="follow"><slot /></view>
+  <button v-if="miniCopyLabel && href" :aria-label="miniCopyLabel" @click="copyShare(href)"><slot /></button>
+  <view v-else class="wiki-anchor" :role="href ? 'link' : undefined" @click="follow"><slot /></view>
   <!-- #endif -->
 </template>

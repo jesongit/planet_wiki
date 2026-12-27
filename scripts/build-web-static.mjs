@@ -33,7 +33,7 @@ function styleGuideLink(main, sourceClass, label) {
 
 function staticPage(path, html) {
   const header = html.match(/<header class="site-header">[\s\S]*?<\/header>/)?.[0].replace(scripts, "");
-  const footer = html.match(/<footer class="official-bottom-bar">[\s\S]*?<\/footer>/)?.[0]
+  const footer = html.match(/<footer class="official-bottom-bar"[^>]*>[\s\S]*?<\/footer>/)?.[0]
     .replace('class="official-bottom-bar"', 'class="site-footer official-bottom-bar"');
   const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? html;
   const metadata = head.match(/<title>[\s\S]*?<\/title>|<meta (?:name="(?:description|twitter:card|robots)"|property="og:[^"]+"|http-equiv="refresh")[^>]*>|<link rel="canonical"[^>]*>|<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/g) ?? [];

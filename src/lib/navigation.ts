@@ -33,6 +33,7 @@ export const sections = [
   ["动作", "/actions/"],
   ...supplementalLinks,
   ["市场", "/mutual/"],
+  ["关于", "/about/"],
 ] as const;
 
 type SectionPath = (typeof sections)[number][1];
@@ -53,7 +54,8 @@ export const codexSections = [
 export const codexLinks = codexSections.map(([, , href, menuLabel]) => [menuLabel, href] as const);
 export const CODEX_NAV_LABEL = "万象收藏";
 
-export const navigation = [
+// 游戏资料包只收录游戏栏目，站点说明等独立页面由前端添加。
+export const gameNavigation = [
   { label: "首页", links: linksFor("/") },
   { label: "市场", links: linksFor("/mutual/") },
   { label: "成就", links: linksFor("/achievements/") },
@@ -73,6 +75,9 @@ export const navigation = [
   },
 ];
 
+const about = { label: "关于", links: linksFor("/about/") };
+export const navigation = [...gameNavigation, about];
+
 export const marketTabs = [["crops", "今日菜价"], ["consignments", "物品寄售"], ["shop", "格连商店"]] as const;
 export const marketHref = (channel: string) => `/mutual/#${channel}`;
 
@@ -87,9 +92,10 @@ export const homeNavigation = [
 
 // 桌面保留市场入口，抽屉直接进入各个页签。
 export const mobileNavigation = [
-  { label: "", links: navigation.flatMap(({ label, links }) => links.length === 1 && links[0][1] !== "/mutual/" ? [[label, links[0][1]] as const] : []) },
+  { label: "", links: gameNavigation.flatMap(({ label, links }) => links.length === 1 && links[0][1] !== "/mutual/" ? [[label, links[0][1]] as const] : []) },
   { label: "市场", links: marketLinks },
-  ...navigation.filter(({ links }) => links.length > 1),
+  ...gameNavigation.filter(({ links }) => links.length > 1),
+  { label: "", links: about.links },
 ];
 
 const allNavHrefs: readonly string[] = navigation.flatMap((g) => g.links.map(([, href]) => href));

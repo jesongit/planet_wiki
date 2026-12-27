@@ -84,6 +84,11 @@
     }
   ],
   "subPackages": [{
+    "root": "pages/about",
+    "pages": [
+      { "path": "index", "style": { "navigationBarTitleText": "关于星布谷星笺" } }
+    ]
+  }, {
     "root": "pages/field",
     "pages": [
       { "path": "index", "style": { "navigationBarTitleText": "玩法指南" } },

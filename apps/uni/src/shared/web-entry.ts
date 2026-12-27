@@ -27,7 +27,7 @@ export function webEntry(path: string) {
     case 'gathering': keys.push('gardening'); break;
     case 'creatures': case 'neighbors': keys.push(page === 'index' ? `${kind}Index` : kind); break;
     case 'furniture': case 'appearance': keys.push(page === 'index' ? `${kind}Index` : `${kind}Sets`); break;
-    case 'mutual': case 'errors': break;
+    case 'about': case 'mutual': case 'errors': break;
     default: keys.push(kind as DataKey);
   }
   return { module, keys };

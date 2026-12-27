@@ -1,6 +1,6 @@
 ---
 import { load } from "@/lib/wiki";
-import { SITE_NAME } from "@/lib/site";
+import { FRIEND_LINKS, SITE_NAME } from "@/lib/site";
 const { dataVersion } = load("meta");
 const { id, game } = dataVersion;
 const clientRevisions = [
@@ -18,6 +18,12 @@ const clientRevisions = [
         <small class="bottom-brand-sub" title={clientRevisions || undefined}>数据版本 {id}</small>
       </span>
     </div>
+    <nav class="bottom-friends" aria-label="友情链接">
+      <span class="bottom-friends-label">友链</span>
+      {FRIEND_LINKS.map(({ name, href }) => (
+        <a class="bottom-friend" href={href} target="_blank" rel="noopener noreferrer">{name}</a>
+      ))}
+    </nav>
     <div class="bottom-social-row" aria-label="站长个人主页">
       <a
         class="bottom-social-icon"

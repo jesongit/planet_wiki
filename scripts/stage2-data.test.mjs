@@ -158,6 +158,7 @@ test("页面所需的跨数据关联在构建期完成", () => {
   assert.ok(koi.inHomepageCodex && koi.codexFacts.specs.length);
   const home = readVersion("home");
   assert.ok(home.codexHubEntries.length && home.navigation.some(group => group.links.some(([, href]) => href === "/guides/decoration/")));
+  assert.ok(!home.navigation.some(group => group.links.some(([, href]) => href === "/about/")));
   assert.deepEqual(Object.fromEntries(home.codexHubEntries.map(({ category, total }) => [category, total])), {
     creatures: 317, "crop-variants": 85, flowers: 93, cooking: 157, furniture: 965, appearance: 690, materials: 40,
   });

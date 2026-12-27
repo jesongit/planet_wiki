@@ -5,6 +5,9 @@ import { legacyOrigin, resolveLegacyPath, stage3Routes, splitHref, toLegacyUrl }
 import { wateringRows } from "../apps/uni/src/shared/gardening.ts";
 
 import { fieldGuides, fieldGroups } from '../src/lib/field-guides.ts';
+import { FRIEND_LINKS } from '../src/lib/site.ts';
+import { mobileNavigation, navigation } from '../src/lib/navigation.ts';
+import { webEntry } from '../apps/uni/src/shared/web-entry.ts';
 
 test('目录工具直达内嵌页，12 个旧专题链接仍可独立往返', () => {
   const tools = {
@@ -41,6 +44,20 @@ const htmlFiles = async path => (await readdir(new URL(path, root), { recursive:
 const h5Files = await htmlFiles("dist-h5/");
 const rendered = "apps/uni/dist/static-astro/";
 
+test('关于紧随其他，独立路由不预载图鉴，静态页保留说明与工具箱入口', async () => {
+  for (const menu of [navigation, mobileNavigation]) {
+    const other = menu.findIndex(group => group.label === '其他');
+    assert.ok(other >= 0);
+    assert.deepEqual(menu[other + 1].links, [['关于', '/about/']]);
+    assert.equal(menu.flatMap(group => group.links).filter(([, href]) => href === '/about/').length, 1);
+  }
+  assert.deepEqual(webEntry('/about/'), { module: 'pages-about-about', keys: [] });
+  const html = await read('dist-h5/about/index.html');
+  const main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0];
+  assert.match(main, /关于星布谷星笺[\s\S]*数据来源[\s\S]*星笺工具箱[\s\S]*href="https:\/\/xjtools\.pid\.im\/"/);
+  assert.match(html, /rel="modulepreload" href="\/assets\/pages-about-about\./);
+});
+
 test('网页并行加载当前页脚本和入口清单，静态图片仅在禁用脚本时出现', async () => {
   for (const path of ['', 'guides/', 'guides/uses/', 'guides/friends/', 'entertainment/', 'appearance/sets/',
     'furniture/', 'creatures/', 'cooking/', 'gardening/cultivation/', 'mutual/', 'neighbors/']) {
@@ -50,6 +67,11 @@ test('网页并行加载当前页脚本和入口清单，静态图片仅在禁�
     assert.match(head, /as="fetch" href="\/data\/manifest\.json"/, path);
     assert.doesNotMatch(head, /\/data\/(?:v|releases|market)\//, path);
     assert.equal(body.match(/<\/noscript>/gi)?.length, 1, path);
+    const footer = body.match(/<footer\b[^>]*>[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(footer, path);
+    for (const { name, href } of FRIEND_LINKS) {
+      assert.ok(footer.includes(`href="${href}"`) && footer.includes(name), path);
+    }
     assert.doesNotMatch(body.replace(/<noscript>[\s\S]*?<\/noscript>/, ''), /<img\b/i);
     assert.doesNotMatch(body, /data-(collection-scores|choices)=/);
   }
@@ -74,7 +96,7 @@ test("微信页尾与移动 Web 保持相同入口，弹窗保留搜索分组、
   const component = name => read(`dist-mp-weixin/components/${name}.wxml`);
   const shell = await component("WikiShell");
   const footer = shell.slice(shell.indexOf("official-bottom-bar"));
-  assert.match(footer, /bottom-mascot-brand[\s\S]+bottom-social-row/);
+  assert.match(footer, /bottom-mascot-brand[\s\S]+bottom-friends[\s\S]+bottom-social-row/);
   assert.doesNotMatch(footer, /footer-links|万象收藏|星海奇季/);
   assert.doesNotMatch(await read("dist-mp-weixin/pages/index/index.wxml"), /home-announcement/);
   const announcement = await component("AnnouncementPanel");

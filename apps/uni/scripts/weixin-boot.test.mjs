@@ -36,6 +36,7 @@ test('微信只把公开来信压入友邻分包，主包与专题分包均不�
 });
 
 const expectedPackages = {
+  about: ['index'],
   field: ['index', 'season', 'uses', 'cooking', 'luca', 'recorder', 'homes', 'friends', 'souvenirs', 'islets', 'economy', 'hair', 'voyage', 'codes'],
   gardening: ['index', 'crops', 'chains', 'flowers', 'crossbreeding', 'cultivation'],
   guides: ['appraisal', 'decoration'],
@@ -58,7 +59,7 @@ function checkPackages(main, packages) {
     assert.deepEqual(pkg.pages.toSorted(), expected.toSorted());
   }
   const pages = [...main, ...packages.flatMap(({ root, pages }) => pages.map(path => `${root}/${path}`))];
-  assert.equal(pages.length, 48);
+  assert.equal(pages.length, 49);
   assert.equal(new Set(pages).size, pages.length);
   return pages;
 }

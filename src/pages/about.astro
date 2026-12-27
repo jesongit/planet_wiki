@@ -1,0 +1,31 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { about } from "@/lib/about";
+import { COMMUNITY, TOOLBOX } from "@/lib/site";
+---
+<BaseLayout title="资料站介绍与数据来源" heading={about.title}
+  description="了解《星布谷地》资料站星布谷星笺的数据来源，下载星笺工具箱。">
+  <article class="detail-sheet about-page">
+    <header class="about-heading">
+      <img class="about-mascot" src="/assets/official/mascot-smile.png" alt="" />
+      <div class="about-title">{about.title}</div>
+    </header>
+    <p>{about.intro}</p>
+    <section class="about-section">
+      <h2>数据来源</h2>
+      <p>{about.sources}</p>
+    </section>
+    <div class="about-links">
+      <section class="about-section about-toolbox">
+        <h2>{TOOLBOX.name}</h2>
+        <p>{about.toolbox}</p>
+        <a class="btn-storybook btn-storybook-yellow" href={TOOLBOX.href} target="_blank" rel="noopener noreferrer">下载与使用说明</a>
+      </section>
+      <section class="about-section">
+        <h2>反馈与交流</h2>
+        <p>{about.feedback}</p>
+        <a class="btn-storybook" href={COMMUNITY.href} target="_blank" rel="noopener noreferrer">一键加入 Q 群 {COMMUNITY.group}</a>
+      </section>
+    </div>
+  </article>
+</BaseLayout>

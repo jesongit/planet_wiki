@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import WikiIcon from './WikiIcon.vue';
+import { COMMUNITY } from '../../../../src/lib/site';
 defineOptions({ options: { virtualHost: true } });
 defineProps<{ showNumber?: boolean }>();
-const group = '164102240';
+const { group } = COMMUNITY;
 // #ifdef H5
 const action = '一键加入 Q 群';
 // #endif
@@ -14,7 +15,7 @@ const copy = () => uni.setClipboardData({ data: group });
 
 <template>
   <!-- #ifdef H5 -->
-  <a href="https://qm.qq.com/q/daa2LltuqQ" target="_blank" rel="noopener noreferrer" :title="action + group" :aria-label="action + group">
+  <a :href="COMMUNITY.href" target="_blank" rel="noopener noreferrer" :title="action + group" :aria-label="action + group">
   <!-- #endif -->
   <!-- #ifndef H5 -->
   <button @click="copy" :aria-label="action + group">
