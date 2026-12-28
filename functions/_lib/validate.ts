@@ -118,10 +118,11 @@ export function validateCropEntries(input: unknown, index: CatalogIndex): Result
  * 商店条目：itemId 必须在目录中、不重复、1–30 条。
  * 价格取目录参考价，提交的 price 字段一律忽略。
  */
-export function validateShopItems(input: unknown, index: CatalogIndex): Result<ShopItem[]> {
+export function validateShopItems(input: unknown, index: CatalogIndex, source: "manual" | "world" = "manual"): Result<ShopItem[]> {
+  const max = source === "world" ? 150 : LIMITS.shopItemsMax;
   if (!Array.isArray(input)) return invalid("items", "请至少添加一件商品");
   if (input.length < LIMITS.shopItemsMin) return invalid("items", "请至少添加一件商品");
-  if (input.length > LIMITS.shopItemsMax) return invalid("items", `一次最多添加 ${LIMITS.shopItemsMax} 件商品`);
+  if (input.length > max) return invalid("items", `一次最多添加 ${max} 件商品`);
   const seen = new Set<number>();
   const out: ShopItem[] = [];
   for (let i = 0; i < input.length; i++) {

@@ -105,13 +105,14 @@ export async function requireConsignmentEntry(input: unknown, field: string, ctx
   return validateEntry(value => validateConsignment(value, lookup), input, field);
 }
 
-export async function requireConsignmentEntries(input: unknown, ctx?: MarketContext) {
+export async function requireConsignmentEntries(input: unknown, ctx?: MarketContext, worldLookup?: Awaited<ReturnType<typeof consignmentLookup>>) {
   if (!Array.isArray(input) || input.length === 0 || input.length > 30) {
     throw new HttpError(400, "INVALID_FIELD", "每次请提交 1–30 条寄售信息", "entries");
   }
   const { validateConsignment } = await import("../../src/lib/consignment.ts");
-  const lookup = await consignmentLookup(ctx);
-  return input.map((entry, index) => validateEntry(value => validateConsignment(value, lookup), entry, `entries[${index}]`));
+  const lookup = worldLookup ?? await consignmentLookup(ctx);
+  const source = worldLookup ? "world" : "manual";
+  return input.map((entry, index) => validateEntry(value => validateConsignment(value, lookup, source), entry, `entries[${index}]`));
 }
 
 export function currentConsignmentPeriod(input: unknown, now: number) {

@@ -101,19 +101,36 @@ async function soldOut(kv: MarketStore, period: string) {
   return ids;
 }
 
+// 同一世界的多个售罄通知共享本期数据，避免每个格子都重读整份 D1 事件。
+export async function worldSales(kv: MarketStore, period: PeriodInfo, uid: string) {
+  const [{ rows }, sold] = await Promise.all([players(kv, period.period), soldOut(kv, period.period)]);
+  return async (id: string) => {
+    checkPeriod(period);
+    if (rows.get(id)?.listing.profile.uid !== uid) throw notFound();
+    if (!sold.has(id)) {
+      await writeSold(kv, period, id);
+      sold.add(id);
+    }
+    checkPeriod(period);
+  };
+}
+
+async function writeSold(kv: MarketStore, period: PeriodInfo, id: string) {
+  checkPeriod(period);
+  const key = soldPrefix(period.period) + id;
+  if (kv instanceof D1Market) await kv.append(soldPrefix(period.period), id, '1', expiration(period) * 1000);
+  else await kv.put(key, "1", { expiration: expiration(period) }).catch(async error => {
+    if (await kv.get(key) !== "1") throw error;
+  });
+}
+
 export async function markKVSoldOut(kv: MarketStore, period: PeriodInfo, id: string) {
   const key = soldPrefix(period.period) + id;
   try {
     if (kv instanceof D1Market ? !(await soldOut(kv, period.period)).has(id) : await kv.get(key) === null) {
       const exists = (await players(kv, period.period, id)).rows.has(id) ||
         (await readSnapshot<Listings>(kv, "consignments", period.period))?.some(row => row.period === period.period && row.id === id);
-      if (exists) {
-        checkPeriod(period);
-        if (kv instanceof D1Market) await kv.append(soldPrefix(period.period), id, '1', expiration(period) * 1000);
-        else await kv.put(key, "1", { expiration: expiration(period) }).catch(async error => {
-          if (await kv.get(key) !== "1") throw error;
-        });
-      }
+      if (exists) await writeSold(kv, period, id);
     }
   } catch {
     checkPeriod(period);

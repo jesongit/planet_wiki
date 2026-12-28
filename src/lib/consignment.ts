@@ -89,7 +89,7 @@ export function extractXianyuUrl(text: string): string | null {
   return null;
 }
 
-export function validateConsignment(input: unknown, lookup = getConsignmentItem): ConsignmentValidation {
+export function validateConsignment(input: unknown, lookup = getConsignmentItem, source: "manual" | "world" = "manual"): ConsignmentValidation {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return { ok: false, error: "寄售商品格式无效。" };
   }
@@ -106,7 +106,7 @@ export function validateConsignment(input: unknown, lookup = getConsignmentItem)
     return { ok: false, field: "shiny", error: "该商品不支持所选焕彩状态。" };
   }
   const size = raw.size ?? null;
-  if (item.size && size === null) return { ok: false, field: "size", error: "请填写该生物的体长。" };
+  if (item.size && size === null && source !== "world") return { ok: false, field: "size", error: "请填写该生物的体长。" };
   if (size !== null) {
     const bounds = item.size;
     if (!bounds) return { ok: false, field: "size", error: "该商品没有可填写的体长。" };
@@ -124,7 +124,17 @@ export function validateConsignment(input: unknown, lookup = getConsignmentItem)
   if (quantityMax !== quantityMin) {
     return { ok: false, field: "quantityMax", error: "请选择一个寄售数量。" };
   }
-  const priceRange = getConsignmentPriceRange(item.basePrice, stars);
+  // 货架未提供个体星级时，只接受该物种某一实际星级允许的价格，不反推星级。
+  let priceRange = getConsignmentPriceRange(item.basePrice, stars);
+  if (source === "world" && stars === null && isInteger(priceMin)) {
+    for (const level of item.stars) {
+      const range = getConsignmentPriceRange(item.basePrice, level);
+      if (priceMin >= range.min && priceMin <= range.max) {
+        priceRange = range;
+        break;
+      }
+    }
+  }
   if (!isInteger(priceMin) || priceMin < priceRange.min || priceMin > priceRange.max) {
     return { ok: false, field: "priceMin", error: `单价须为 ${priceRange.min}–${priceRange.max} 之间的整数。` };
   }

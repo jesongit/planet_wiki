@@ -5,6 +5,10 @@ import { readFileSync } from 'node:fs';
 import { D1Market, saveSnapshot } from '../functions/_lib/market-d1.ts';
 import { requireMarketKV } from '../functions/_lib/market-kv.ts';
 import { publishKVConsignments, kvConsignmentView, markKVSoldOut } from '../functions/_lib/kv-consignments.ts';
+import { onRequestPost as world } from '../functions/api/market/world.ts';
+import { cropPeriod, shopPeriod } from '../functions/_lib/period.ts';
+import { resetCatalogCache } from '../functions/_lib/catalog.ts';
+import { validateConsignment } from '../src/lib/consignment.ts';
 
 function fixture(t) {
   const sql = new DatabaseSync(':memory:');
@@ -28,6 +32,62 @@ function fixture(t) {
   assert.ok(store instanceof D1Market);
   return {db,sql,store};
 }
+
+test('世界行情共用一个房主，按组返回回执，缺失体长不编造数据，售罄核对归属', async t => {
+  const { db, store } = fixture(t);
+  resetCatalogCache();
+  t.after(resetCatalogCache);
+  const at = Date.parse('2026-12-16T11:00:00+08:00');
+  t.mock.timers.enable({ apis: ['Date'], now: at });
+  const { period } = shopPeriod(at);
+  const profile = { uid: '000123', nick: '测试' };
+  const catalog = { version: 1,
+    crops: { priceMin: 1, priceMax: 99, crops: [{ cropId: 1, name: '小麦' }] },
+    shop: { items: Array.from({ length: 51 }, (_, i) => ({ itemId: i + 1, name: '摆件' + i, tabs: ['家具'] })) },
+  };
+  const origin = 'https://market.test';
+  async function send(parts, owner = profile, headers = { origin }) {
+    const request = new Request(origin + '/api/market/world', { method:'POST', headers, body: JSON.stringify({profile:owner, parts}) });
+    return world({request, env:{DB:db, MARKET_DEV:'1', ASSETS:{fetch:async()=>Response.json(catalog)}}});
+  }
+  const crops = { channel:'crops', period:cropPeriod(at).period, entries:[{cropId:1, price:41}] };
+  const shop = { channel:'shop', period, items:catalog.shop.items.map(({itemId})=>({itemId, inside:true})) };
+  const fish = {itemId:43018, shiny:true, quantityMin:1, quantityMax:1, priceMin:100, priceMax:100};
+  const rack = {channel:'consignments', period, entries:[fish]};
+  assert.equal(validateConsignment(fish).ok, false);
+  assert.equal((await send([shop], profile, {})).status, 403);
+  assert.equal((await send([shop,shop])).status, 400);
+  assert.equal((await send([{...rack,profile}])).status, 400);
+  const res = await send([crops,shop,rack]);
+  assert.equal(res.status, 200);
+  const { results } = await res.json();
+  assert.deepEqual(results.map(r=>r.status), [201,201,201]);
+  assert.equal(results[0].post.entries[0].price,41);
+  assert.equal(results[1].post.items.length,51);
+  const [row] = results[2].listings;
+  assert.equal(row.profile.uid,profile.uid);
+  assert.equal(row.profile.starCode,'');
+  assert.equal(row.entry.shiny,true);
+  for (const key of ['stars','size','sizeTag']) assert.equal(row.entry[key],null);
+  assert.ok(!JSON.stringify(results).includes('editToken'));
+  const sold = { channel:'sold', period, id:row.id };
+  const other = await (await send([sold],{...profile,uid:'456'})).json();
+  assert.equal(other.results[0].status,404);
+  assert.equal((await kvConsignmentView(store,period)).listings.length,1);
+  const wood = {...fish,itemId:30113,shiny:false,priceMin:5,priceMax:5};
+  const mixed = await (await send([
+    {...crops, entries:[{cropId:1,price:42}]}, {...shop, period:'old'},
+    {...rack,entries:[{...fish,size:99}]}, {...rack,entries:[wood]}, sold,
+  ], {...profile,starCode:'TEST1234'})).json();
+  assert.deepEqual(mixed.results.map(r=>r.status),[409,409,400,201,201]);
+  assert.equal(mixed.results[4].id, row.id);
+  const view = await kvConsignmentView(store,period);
+  assert.deepEqual(view.listings.map(l=>l.entry.itemId),[30113]);
+  assert.equal(view.listings[0].profile.starCode,'TEST1234');
+  const again = await (await send([sold, {...sold,id:view.listings[0].id}])).json();
+  assert.deepEqual(again.results.map(r=>r.status),[201,201]);
+  assert.equal((await kvConsignmentView(store,period)).listings.length,0);
+});
 
 test('D1 分片跨 UTF-8 边界，重复同步不写，批次失败保留旧版本，缩短不残留',async t=>{
   const {db,sql,store}=fixture(t);
