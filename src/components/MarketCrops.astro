@@ -39,7 +39,7 @@ import MarketPublish from "@/components/MarketPublish.astro";
 
   {/* 发布弹窗：内容依赖 JS，未打开时不显示 */}
   <dialog class="market-dialog" data-panel="market-publish-crops" data-market-dialog aria-labelledby="market-dialog-title-crops">
-    <MarketPublish kind="crops" title="发布我的菜价" hint="填一次身份，市场发布时可重复使用">
+    <MarketPublish kind="crops" title="发布我的菜价" hint="只能选择本时段已有报价的作物">
       <MarketProfile id="crops" />
       <div class="market-editor">
         <div data-crop-search></div>
@@ -58,7 +58,7 @@ import MarketPublish from "@/components/MarketPublish.astro";
       <p class="detail-text">暂时无法加载作物目录，请刷新页面再试。</p>
     </div>
     <div class="detail-sheet market-empty" data-empty role="status" hidden>
-      <p class="detail-text" style="margin: 0;">本时段还没有谷民分享菜价，欢迎发布你的报价。</p>
+      <p class="detail-text" style="margin: 0;">本时段暂无菜价，有报价后才能发布。</p>
     </div>
     <p class="market-load-error detail-text" data-load-error hidden></p>
   </section>

@@ -11,6 +11,11 @@ export const CATALOG_PATH = "/data/market/catalog.json";
 export const CATALOG_TTL_MS = 5 * 60 * 1000;
 export const PERSONAL_SHOP_SHELF = "备忘所需";
 
+/** 榜单有效报价与同步快照一致；新报价仍按作物自己的收购价区间校验。 */
+export function isCropQuote(price: number | null): boolean {
+  return price !== null && Number.isInteger(price) && price >= 1 && price <= 99;
+}
+
 export function isShareableShopItem({ tabs = [] }: Pick<MarketCatalog["shop"]["items"][number], "tabs">): boolean {
   return !tabs.includes(PERSONAL_SHOP_SHELF) || tabs.some((tab) => tab !== PERSONAL_SHOP_SHELF);
 }

@@ -1,5 +1,6 @@
 // 今日菜价 /mutual/crops/ ：行式编辑器 + 按作物分组的报价清单。规格见 docs/mutual-market-plan.md §3、§4。
 import { cropPeriod } from "../../functions/_lib/period";
+import { quotedCropOptions } from "../lib/market-crop-options";
 import { initPersonalMarket } from "./market-personal";
 import { shareAllCropsText } from "../lib/market-share-text";
 import { copyShareText } from "./share-text";
@@ -109,14 +110,15 @@ async function boot() {
   profile.refreshSaved();
 
   const rows = new Map<number, { crop: Crop; price: HTMLInputElement }>();
-  const cropOptions = crops.map(({ cropId, name, icon, iconTier }) => ({ value: cropId, label: name, icon, iconTier }));
+  let period = "";
+  let cropOptions = quotedCropOptions(crops, [], period);
   const combo = createCombobox({
     label: "搜索并选择作物",
     placeholder: "作物名、ID 或拼音首字母…",
-    items: cropOptions,
+    items: [],
     onSelect: (cropId) => {
       const crop = cropId === undefined ? undefined : cropById.get(cropId);
-      if (!crop || rows.has(crop.cropId)) return;
+      if (!crop || !cropOptions.has(crop.cropId) || rows.has(crop.cropId)) return;
       combo.set(undefined);
       if (rows.size >= LIMITS.cropEntries) {
         toast(`单次最多提交 ${LIMITS.cropEntries} 条报价`);
@@ -129,7 +131,7 @@ async function boot() {
   cropSearch.append(combo.root);
 
   function syncComboOptions() {
-    combo.setOptions(cropOptions.filter(({ value }) => !rows.has(value)));
+    combo.setOptions([...cropOptions.values()].filter(({ value }) => !rows.has(value)));
   }
 
   const rangeOf = (crop: Crop) => ({
@@ -196,18 +198,20 @@ async function boot() {
   let busy = false;
 
   const myIdentity = () => identityKey(profile.get());
-  const mine = (post: CropPost) => identityKey(post.profile) === myIdentity();
+  const mine = (post: CropPost) => post.period === period && identityKey(post.profile) === myIdentity();
 
   function syncPublishState() {
     const hasMine = posts?.some(mine);
     const label = hasMine ? "更新我的菜价" : "发布菜价";
     // 页头入口按钮跟着变；弹窗里的主按钮在提交过程中保持「发布中…」
     openButton.textContent = label;
+    openButton.disabled = !cropOptions.size;
     if (!busy) publishButton.textContent = label;
     publishStatus.textContent = hasMine ? "你已报过本时段的菜价，可以继续补报别的作物，或修改自己的报价后点「更新」。" : "";
   }
 
   // ---------- 发布弹窗 ----------
+  openButton.disabled = true;
   openButton.hidden = false;
   const marketDialog = initDialog({
     dialog,
@@ -220,7 +224,7 @@ async function boot() {
       const myPost = posts?.find(mine);
       for (const { cropId, price } of myPost?.entries ?? []) {
         const crop = cropById.get(cropId);
-        if (crop && !rows.has(cropId)) addRow(crop, price);
+        if (crop && cropOptions.has(cropId) && !rows.has(cropId)) addRow(crop, price);
       }
       syncComboOptions();
     },
@@ -267,7 +271,12 @@ async function boot() {
     if (at <= shownAt) return;
     shownAt = at;
     myCrops.confirmPeriod(data.period);
+    if (period !== data.period && dialog?.open) marketDialog.close();
+    period = data.period;
     posts = data.posts;
+    cropOptions = quotedCropOptions(crops, posts, period);
+    combo.close();
+    syncComboOptions();
     totals = data.totals;
     rankedCrops = rankCrops(posts);
     syncPublishState();
@@ -296,6 +305,10 @@ async function boot() {
   function collectEntries() {
     const entries: { cropId: number; price: number }[] = [];
     for (const { crop, price } of rows.values()) {
+      if (!cropOptions.has(crop.cropId)) {
+        toast("菜价榜单已更新，请重新选择本时段有报价的作物");
+        return null;
+      }
       const text = price.value.trim();
       const { min, max } = rangeOf(crop);
       const value = Number(text);
@@ -326,7 +339,7 @@ async function boot() {
     publishButton.textContent = "发布中…";
     try {
       // 统一走 POST：没有冲突时服务端直接发布或合并；价格冲突返回 409，由 publish() 弹确认框
-      const data = await publish<{ post: CropPost }>("/api/market/crops", { profile: who, entries });
+      const data = await publish<{ post: CropPost }>("/api/market/crops", { profile: who, period, entries });
       if (!data) return; // 玩家取消了覆盖确认，不做任何修改
       profile.save(who);
       myCrops.record(data.post, data.post.entries.flatMap(({ cropId, price, updatedAt }) => {
@@ -358,6 +371,8 @@ async function boot() {
 
   countdown.onReset = () => {
     myCrops.syncPeriod();
+    marketDialog.close();
+    cropOptions.clear();
     posts = [];
     totals = undefined;
     rankedCrops = [];

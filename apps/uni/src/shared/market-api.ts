@@ -144,7 +144,7 @@ export async function fetchShopPage(filters: ShopFilters & { page?: number; fres
   }, filters.fresh, filters.reuse, isShopPage);
 }
 
-export function publishCrops(body: { profile: Publisher; entries: CropPriceEntry[]; confirmReplace?: true }) {
+export function publishCrops(body: { profile: Publisher; period?: string; entries: CropPriceEntry[]; confirmReplace?: true }) {
   return write<{ post: CropPost }>("/api/market/crops", body);
 }
 

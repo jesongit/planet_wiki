@@ -1,6 +1,7 @@
 <script setup lang="ts">
 defineOptions({ options: { virtualHost: true } });
 import { computed, nextTick, ref } from "vue";
+import { quotedCropOptions } from "../../../../../src/lib/market-crop-options.ts";
 import type { CropConflict } from "../../../../../functions/_lib/merge";
 import { identityKey } from "../../../../../functions/_lib/merge";
 import type { CropPost, MarketCatalog, Publisher, ShopPost } from "../../../../../functions/_lib/types";
@@ -17,7 +18,7 @@ import MarketDialog from "./MarketDialog.vue";
 import MarketProfileFields from "./MarketProfileFields.vue";
 
 type ShopItem = MarketCatalog["shop"]["items"][number];
-const props = defineProps<{ crops: boolean; catalog: MarketCatalog; posts: CropPost[]; shop: ShopItem[] }>();
+const props = defineProps<{ crops: boolean; catalog: MarketCatalog; posts: CropPost[]; period?: string; shop: ShopItem[] }>();
 const emit = defineEmits<{ close: []; published: [post: CropPost | ShopPost] }>();
 const profileForm = ref<InstanceType<typeof MarketProfileFields>>();
 const picker = ref<InstanceType<typeof MarketCombobox>>();
@@ -28,13 +29,14 @@ const cropRows = ref<{ cropId: number; value: string }[]>([]);
 const selected = ref<{ itemId: number; inside: boolean }[]>([]);
 const shelf = ref("");
 const shelves = computed(() => [...new Set(props.shop.flatMap(item => item.tabs))]);
-const mine = computed(() => profile.value && props.posts.find(post => identityKey(post.profile) === identityKey(profile.value!)));
+const mine = computed(() => profile.value && props.posts.find(post => post.period === props.period && identityKey(post.profile) === identityKey(profile.value!)));
 const label = computed(() => props.crops ? mine.value ? "更新我的菜价" : "发布菜价" : "发布商品");
 const cropsById = new Map(props.catalog.crops.crops.map(crop => [crop.cropId, crop]));
+const quoted = computed(() => quotedCropOptions(props.catalog.crops.crops, props.posts, props.period ?? ""));
+const available = ({ cropId }: { cropId: number }) => quoted.value.has(cropId);
 const productsById = new Map(props.shop.map(item => [item.itemId, item]));
-const options = computed(() => props.crops ? props.catalog.crops.crops
-  .filter(crop => !cropRows.value.some(row => row.cropId === crop.cropId))
-  .map(crop => ({ value: crop.cropId, label: crop.name, icon: crop.icon, iconTier: crop.iconTier }))
+const options = computed(() => props.crops ? [...quoted.value.values()]
+  .filter(option => !cropRows.value.some(row => row.cropId === option.value))
   : props.shop.filter(item => (!shelf.value || item.tabs.includes(shelf.value)) && !selected.value.some(row => row.itemId === item.itemId))
     .map(item => ({ value: item.itemId, label: item.name, icon: item.icon, qualityRank: item.qualityRank })));
 
@@ -61,8 +63,8 @@ function loadProfile(value: Publisher) {
   if (previous !== undefined) drafts.set(previous, cropRows.value);
   replacement.value = undefined;
   error.value = '';
-  cropRows.value = drafts.get(next) ?? (mine.value?.entries ?? []).filter(row => cropsById.has(row.cropId))
-    .map(({ cropId, price }) => ({ cropId, value: String(price) }));
+  const rows = drafts.get(next) ?? (mine.value?.entries ?? []).map(({ cropId, price }) => ({ cropId, value: String(price) }));
+  cropRows.value = rows.filter(available);
 }
 
 function currentOwner(owner: Publisher) {
@@ -81,6 +83,7 @@ async function choose(id: number) {
     else selected.value.push({ itemId: id, inside: false });
     return;
   }
+  if (!options.value.some(option => option.value === id)) return;
   if (cropRows.value.length >= LIMITS.cropEntriesMax) {
     error.value = `单次最多提交 ${LIMITS.cropEntriesMax} 条报价`;
     return;
@@ -109,6 +112,12 @@ async function request(send: () => Promise<CropPost | ShopPost | undefined>, own
   }
 }
 
+function checkCrops(rows: { cropId: number }[], period = props.period) {
+  if (period && period === props.period && rows.every(available)) return true;
+  error.value = "菜价榜单已更新，请重新选择本时段有报价的作物";
+  return false;
+}
+
 function submit() {
   if (busy.value || replacement.value) return;
   error.value = "";
@@ -134,6 +143,7 @@ function submit() {
     picker.value?.focus();
     return;
   }
+  if (!checkCrops(cropRows.value)) return;
   const invalid = cropRows.value.find(({ cropId, value }) => {
     const { min, max } = bounds(cropId);
     return !/^\d+$/.test(value) || Number(value) < min || Number(value) > max;
@@ -144,7 +154,7 @@ function submit() {
     focusPrice(invalid.cropId);
     return;
   }
-  const body = { profile: owner, entries: cropRows.value.map(({ cropId, value }) => ({ cropId, price: Number(value) })) };
+  const body = { profile: owner, period: props.period, entries: cropRows.value.map(({ cropId, value }) => ({ cropId, price: Number(value) })) };
   void request(async () => {
     try {
       return (await publishCrops(body)).post;
@@ -161,6 +171,7 @@ function confirmReplacement() {
   const body = replacement.value?.body;
   if (!body || busy.value || !currentOwner(body.profile)) return;
   replacement.value = undefined;
+  if (!checkCrops(body.entries, body.period)) return;
   void request(async () => (await publishCrops({ ...body, confirmReplace: true })).post, body.profile);
 }
 </script>
@@ -168,10 +179,11 @@ function confirmReplacement() {
 <template>
   <MarketDialog :panel="crops ? 'market-publish-crops' : 'market-publish-shop'"
     :title="crops ? '发布我的菜价' : '发布商品'" :busy="busy"
-    :hint="crops ? '填一次身份，市场发布时可重复使用' : '把今天你家格连商店上架的商品晒出来，别人按 UID 找你买'" @close="emit('close')">
+    :hint="crops ? '只能选择本时段已有报价的作物' : '把今天你家格连商店上架的商品晒出来，别人按 UID 找你买'" @close="emit('close')">
     <MarketProfileFields ref="profileForm" @change="loadProfile" />
     <view class="market-editor">
-      <view class="market-publish-picker" :class="{ 'with-shelf': !crops }">
+      <view v-if="crops && !options.length" class="wiki-muted">{{ cropRows.length ? '本时段有报价的作物已全部添加' : '本时段暂无可发布的作物' }}</view>
+      <view v-else class="market-publish-picker" :class="{ 'with-shelf': !crops }">
         <MarketCombobox ref="picker" :items="options" :label="crops ? '搜索并选择作物' : '搜索并选择商品'"
           :placeholder="crops ? '作物名、ID 或拼音首字母…' : '商品名或拼音首字母…'" :name-only="!crops"
           :described-by="crops ? undefined : 'market-shop-position-help'" @select="choose" />
@@ -216,7 +228,7 @@ function confirmReplacement() {
       </template>
     </view>
     <view class="market-actions">
-      <WikiButton class="btn-storybook btn-storybook-yellow" type="button" :disabled="busy" @click="submit">{{ busy ? '发布中…' : label }}</WikiButton>
+      <WikiButton class="btn-storybook btn-storybook-yellow" type="button" :disabled="busy || (crops && !cropRows.length && !options.length)" @click="submit">{{ busy ? '发布中…' : label }}</WikiButton>
       <view class="market-status" :class="{ 'market-publish-error': error }" aria-live="polite">{{ error || (mine ? '你已报过本时段的菜价，可以继续补报别的作物，或修改自己的报价后点「更新」。' : '') }}</view>
     </view>
   </MarketDialog>

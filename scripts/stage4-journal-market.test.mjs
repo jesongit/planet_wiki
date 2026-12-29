@@ -19,6 +19,7 @@ import { onRequestPost as sessionHandler } from "../functions/api/mp/session.ts"
 import { signMpSession, verifyMpSession } from "../functions/_lib/mp-session.ts";
 import { RATE_LIMIT_WINDOW_MS } from "../functions/_lib/http.ts";
 import { resetCatalogCache } from "../functions/_lib/catalog.ts";
+import { cropPeriod } from "../functions/_lib/period.ts";
 import { onRequest as previewGuard } from "../functions/api/_middleware.ts";
 import { isShopPage } from "../src/lib/shop-page-shape.ts";
 
@@ -583,6 +584,19 @@ function localMarket(t, { d1 = false } = {}) {
   return { request, env, kv, links, db };
 }
 
+async function seedCropQuotes(db) {
+  const { period, resetAt } = cropPeriod();
+  const updatedAt = Date.now() - 1;
+  const source = {
+    id: 'initial-snapshot', profile: { nick: '行情来源', uid: '300', starCode: '' }, period,
+    createdAt: updatedAt, updatedAt, entries: [101, 102].map(cropId => ({ cropId, price: 30, updatedAt })),
+  };
+  await saveSnapshot(db, 'crops', period, Date.parse(resetAt), JSON.stringify({
+    posts: [source], totals: { posts: 1, items: 2 },
+  }));
+  return source;
+}
+
 async function errorCode(promise, status, code) {
   const response = await promise;
   assert.equal(response.status, status);
@@ -683,6 +697,7 @@ test('生产手账与市场按 IP 分开限流，超限不创建短链，换窗�
   assert.equal(links.size, 1);
   assert.equal(db.limits.size, 1);
   assert.equal((await share({ ...webHeaders, 'cf-connecting-ip': '192.0.2.2' })).status, 200);
+  await seedCropQuotes(db);
   assert.equal((await request('/api/market/crops', { method: 'POST', headers: webHeaders,
     body: { profile: { uid: '12345' }, entries: [{ cropId: 101, price: 25 }] } })).status, 201);
   t.mock.timers.tick(RATE_LIMIT_WINDOW_MS);
@@ -930,17 +945,19 @@ test("双端真实 Functions 联测，含报价冲突、周期、D1 快照、微
   t.mock.method(globalThis, "fetch", (path, { headers, ...options }) => request(path, { ...options, headers: { ...webHeaders, ...headers } }));
   const profile = { nick: "网页谷民", starCode: "WEB", uid: "100" };
   const mpProfile = { nick: "小程序谷民", starCode: "MINI", uid: "200" };
-  const quote = { profile, entries: [{ cropId: 101, price: 42 }] };
   const periods = await h5Market.marketState();
+  const quote = { profile, period: periods.crop.period, entries: [{ cropId: 101, price: 42 }] };
   assert.deepEqual(await mpMarket.marketState(), periods);
   assert.equal(periods.crop.period, "2026-12-07-1");
   assert.equal(periods.shop.period, "2026-12-07");
   await errorCode(request("/api/market/crops", { body: quote, method: "POST", headers: miniHeaders }), 403, "FORBIDDEN_ORIGIN");
+  await assert.rejects(h5Market.publishCrops(quote), { status: 409, code: "CROP_UNAVAILABLE" });
+  const source = await seedCropQuotes(db);
   const { post } = await h5Market.publishCrops(quote);
-  assert.deepEqual((await mpMarket.marketList("crops")).posts, [post]);
+  assert.deepEqual((await mpMarket.marketList("crops")).posts, [post, source]);
   assert.equal(loginCount, 0);
   rejectOnce = true;
-  const miniQuote = { profile: mpProfile, entries: [{ cropId: 102, price: 29 }] };
+  const miniQuote = { profile: mpProfile, period: periods.crop.period, entries: [{ cropId: 102, price: 29 }] };
   const miniPost = (await mpMarket.publishCrops(miniQuote)).post;
   assert.equal(loginCount, 2);
   assert.equal(loginTokens.length, 2);
@@ -1081,6 +1098,7 @@ test("双端真实 Functions 联测，含报价冲突、周期、D1 快照、微
   assert.deepEqual(await new D1Market(db).snapshot('crops', periods.crop.period), snapshot);
   t.mock.timers.setTime(Date.parse("2026-12-07T12:01:00Z"));
   assert.deepEqual((await h5Market.marketList("crops")).posts, []);
+  await assert.rejects(mpMarket.publishCrops({ ...conflict, confirmReplace: true }), { status: 409, code: "PERIOD_CHANGED" });
   assert.equal((await mpMarket.marketState()).crop.period, "2026-12-07-2");
   const overnight = (await mpMarket.marketState()).crop;
   assert.equal(overnight.resetAt, "2026-12-07T22:00:00.000Z");
@@ -1111,6 +1129,7 @@ test("微信会话限流按用户，浏览器 IP 限流和生产密钥检查保�
   await errorCode(login("dev:one"), 503, "WX_NOT_CONFIGURED");
   env.MARKET_DEV = "1";
   delete env.MP_SESSION_SECRET;
+  await seedCropQuotes(db);
   const body = { profile: { nick: "测试", starCode: "LOCAL", uid: "" }, entries: [{ cropId: 101, price: 21 }] };
   const write = headers => request("/api/market/crops", { method: "POST", headers, body });
   const auth = token => ({ ...miniHeaders, Authorization: "Bearer " + token });

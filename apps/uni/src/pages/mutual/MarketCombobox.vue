@@ -34,7 +34,7 @@ const query = ref("");
 const searchInput = ref<InstanceType<typeof MarketInput>>();
 const matches = computed(() => {
   const terms = searchTerms(query.value);
-  return props.items.filter(item => matchesTerms(terms, item.label, props.nameOnly ? '' : item.value));
+  return props.items.filter(item => matchesTerms(terms, item.label, props.nameOnly ? '' : item.value, props.nameOnly ? '' : item.keywords));
 });
 const labels = computed(() => matches.value.map(item => item.label + ' #' + item.value));
 function pick(index: number) {

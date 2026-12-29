@@ -1,6 +1,6 @@
 import { D1Market, type MarketStore } from './market-d1.ts';
 import { nameSearchQuery } from "../../src/scripts/search-query.ts";
-import { PERSONAL_SHOP_SHELF, type CatalogIndex } from "./catalog.ts";
+import { isCropQuote, PERSONAL_SHOP_SHELF, type CatalogIndex } from "./catalog.ts";
 import { randomId } from "./crypto.ts";
 import { marketView } from "./market-edge.ts";
 import { HttpError } from "./http.ts";
@@ -149,7 +149,7 @@ export async function readKvRanked(ctx: MarketContext, channel: MarketChannel) {
 }
 
 export async function writeKvRanked(kv: MarketStore, catalog: CatalogIndex, channel: MarketChannel,
-  current: PeriodInfo, submission: MarketSubmission, mode: "interactive" | "confirmed") {
+  current: PeriodInfo, submission: MarketSubmission, mode: "interactive" | "confirmed", source: "manual" | "world" = "manual") {
   const { period } = current;
   const resetAt = Date.parse(current.resetAt);
   const { states } = await loadRanked(kv, channel, period, catalog);
@@ -160,6 +160,20 @@ export async function writeKvRanked(kv: MarketStore, catalog: CatalogIndex, chan
     if (Math.max(at, Date.now()) >= resetAt) throw new HttpError(409, "PERIOD_CHANGED", "频道已切换周期，请重新提交");
   };
   ensureOpen();
+  // 手动发布和确认替换都以合并前的当期行情为准。世界行情和同步快照可以提供首报。
+  if (channel === "crops" && source === "manual") {
+    const available = new Set<number>();
+    for (const owner of states.values()) {
+      for (const item of owner.items.values()) {
+        if (isCropQuote(item.price)) available.add(item.catalogId);
+      }
+    }
+    const missing = submission.items.find(item => !available.has(item.catalogId));
+    if (missing) {
+      const name = catalog.catalog.crops.crops.find(crop => crop.cropId === missing.catalogId)?.name ?? "该作物";
+      throw new HttpError(409, "CROP_UNAVAILABLE", `本时段暂无「${name}」的报价，请刷新后重新选择`);
+    }
+  }
   const merged = mergePost(channel, { ...submission, at }, previous ?? null, mode);
   if ("conflicts" in merged) return merged;
   const items = new Map(previous?.items);

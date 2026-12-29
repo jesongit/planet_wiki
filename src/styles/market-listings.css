@@ -48,6 +48,12 @@
   padding-inline: 10px;
   white-space: nowrap;
 }
+.market-hero-actions .btn-storybook[disabled] {
+  background: var(--paper-soft);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+  box-shadow: none;
+}
 .market-hero ~ .wiki-section {
   margin-top: 10px;
 }

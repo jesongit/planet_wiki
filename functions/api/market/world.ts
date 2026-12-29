@@ -73,7 +73,7 @@ export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(a
       items = goods.value.map(({ itemId, inside }) => ({ catalogId: itemId, inside }));
     }
     const mode = channel === "shop" || part.confirmReplace === true ? "confirmed" : "interactive";
-    const result = await writeKvRanked(kv, index, channel, current, { profile, at, items }, mode);
+    const result = await writeKvRanked(kv, index, channel, current, { profile, at, items }, mode, "world");
     if ("conflicts" in result) throw new HttpError(409, "REPLACE_CONFIRM", "存在不同报价");
     dirty.add(channel);
     const { post } = result;

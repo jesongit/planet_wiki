@@ -6,6 +6,12 @@ import { test } from 'node:test';
 import ts from 'typescript';
 import * as vue from 'vue';
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc';
+import { isCropQuote } from '../../../functions/_lib/catalog.ts';
+import { quotedCropOptions } from '../../../src/lib/market-crop-options.ts';
+import { searchQuery } from '../../../src/scripts/search-query.ts';
+import { matchesTerms, searchTerms } from '../src/shared/search.ts';
+import { identityKey } from '../../../functions/_lib/merge.ts';
+import { LIMITS } from '../../../functions/_lib/validate.ts';
 
 const require = createRequire(import.meta.url);
 const mp = createRequire(require.resolve('@dcloudio/uni-mp-weixin/package.json'));
@@ -29,6 +35,7 @@ const index = { ...period, groups: items.map(({ itemId }) => ({ itemId, count: 1
 const catalog = { shop: { items }, crops: { crops: items } };
 const page = { ...period, itemIds: [1, 2, 3, 4], page: 1, pageSize: 4, matchedItems: 6, posts: [] };
 const api = {
+  isCropQuote, quotedCropOptions, identityKey, LIMITS,
   useMobileFeed: () => vue.ref(false),
   loadVersionedData: async () => ({ items }), loadMarketCatalog: async () => catalog,
   searchTerms: query => query ? [query] : [], matchesTerms: (terms, name) => !terms.length || name === terms[0],
@@ -77,8 +84,78 @@ test('三个市场组件的微信及 H5 模板都能独立编译', () => {
   }
 });
 
+test('菜价选择器按作物读音匹配番茄和茄子，搜索不能补入未报价作物', t => {
+  const crops = ['番茄', '茄子'].map((name, cropId) => ({ name, cropId: cropId + 1 }));
+  const props = vue.reactive({ items: [] });
+  const picker = mount(t, 'MarketCombobox', props, { matchesTerms, searchTerms });
+  for (const id of [1, 2]) {
+    const posts = [{ period: period.period, entries: [{ cropId: id, price: 18 }] }];
+    props.items = [...quotedCropOptions(crops, posts, period.period).values()];
+    for (const [term, target] of [['fq', 1], ['qz', 2]]) {
+      picker.query.value = term;
+      const expected = target === id ? [id] : [];
+      assert.deepEqual(picker.matches.value.map(item => item.value), expected);
+      const query = searchQuery(term);
+      assert.deepEqual(props.items.filter(item => query.matches(item.label, item.keywords, item.value)).map(item => item.value), expected);
+    }
+  }
+});
+
+for (const platform of ['h5', 'mp-weixin']) {
+  test(`${platform} 手动发布用刷新后的本期完整榜单，空榜、过期和无效报价不可选`, async t => {
+    const profile = { uid: '123', nick: '', starCode: '' };
+    const other = { ...profile, uid: '456' };
+    const quote = (cropId, price) => ({ cropId, price });
+    const post = { profile, period: period.period, entries: [quote(2, 18), quote(999, 12)] };
+    const current = [post, { ...post, profile: other, entries: [quote(1, 15), quote(2, 16), quote(3, 0)] },
+      { ...post, period: 'old', entries: [quote(4, 10)] }];
+    let posts = [];
+    const board = mount(t, 'MarketBoard', { channel: 'crops' }, {
+      peekCrops: () => undefined, marketList: async (_, fresh) => ({ ...period, posts: fresh ? posts : [post] }),
+    }, platform);
+    await flush();
+    await board.openPublish();
+    assert.equal(board.publishOpen.value, false);
+    posts = current;
+    board.submitSearch('菜2');
+    await board.openPublish();
+    assert.equal(board.publishOpen.value, true);
+    assert.deepEqual(board.groups.value.map(group => group.id), [2]);
+    const props = vue.reactive({ catalog, crops: true, shop: [], posts: board.posts.value, period: period.period });
+    const sent = [];
+    const form = mount(t, 'MarketCropShopPublish', props, {
+      publishCrops: async body => { sent.push(body); return { post }; },
+    }, platform);
+    const options = () => form.options.value.map(option => option.value);
+    assert.deepEqual(options(), [1, 2]);
+    form.profileForm.value = { validate: () => profile, save() {} };
+    form.loadProfile(profile);
+    assert.deepEqual(form.cropRows.value, [{ cropId: 2, value: '18' }]);
+    assert.deepEqual(options(), [1]);
+    for (const id of [3, 4, 999, 1, 1]) await form.choose(id);
+    assert.deepEqual(form.cropRows.value.map(row => row.cropId), [2, 1]);
+    assert.deepEqual(options(), []);
+    form.removeCrop(1);
+    assert.deepEqual(options(), [1]);
+    form.submit();
+    await flush();
+    assert.deepEqual(sent, [{ profile, period: period.period, entries: [quote(2, 18)] }]);
+    form.replacement.value = { body: sent[0] };
+    props.posts = [];
+    form.confirmReplacement();
+    form.submit();
+    assert.equal(sent.length, 1);
+    assert.deepEqual(options(), []);
+    form.loadProfile(other);
+    form.loadProfile(profile);
+    assert.deepEqual(form.cropRows.value, []);
+    board.expirePeriod();
+    assert.equal(board.publishOpen.value, false);
+  });
+}
+
 test('菜价首屏命中缓存，排序和筛选基于全量，主动刷新绕过缓存', async t => {
-  const posts = [{ id: 'a', profile: {}, entries: items.map(({ cropId }) => ({ cropId, price: cropId })) }];
+  const posts = [{ id: 'a', period: period.period, profile: {}, entries: items.map(({ cropId }) => ({ cropId, price: cropId })) }];
   const calls = [];
   const pending = Promise.withResolvers();
   const board = mount(t, 'MarketBoard', { channel: 'crops' }, {
@@ -98,7 +175,7 @@ test('菜价首屏命中缓存，排序和筛选基于全量，主动刷新绕�
 });
 
 test('网页菜价和商店在网络未返回时先显示有效快照，未展开种子时不读种植目录', async t => {
-  const posts = [{ id: 'a', profile: {}, entries: [{ cropId: 1, price: 8 }] }];
+  const posts = [{ id: 'a', period: period.period, profile: {}, entries: [{ cropId: 1, price: 8 }] }];
   const crops = Promise.withResolvers(), shop = Promise.withResolvers();
   let seedLoads = 0;
   const first = mount(t, 'MarketBoard', { channel: 'crops' }, {

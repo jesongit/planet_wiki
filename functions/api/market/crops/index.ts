@@ -19,6 +19,9 @@ export const onRequestPost = (ctx: MarketContext): Promise<Response> => handle(a
   if (!entries.ok) throw badRequest(entries.error);
 
   const current = cropPeriod(at);
+  if (body?.period !== undefined && body.period !== current.period) {
+    throw new HttpError(409, "PERIOD_CHANGED", "菜价已换期，请刷新后重新选择");
+  }
   const items = entries.value.map(({ cropId, price }) => ({ catalogId: cropId, price }));
   const submission = { profile: profile.value, at, items };
   const mode = body?.confirmReplace === true ? "confirmed" : "interactive";

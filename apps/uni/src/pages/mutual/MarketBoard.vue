@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
-import { isShareableShopItem, PERSONAL_SHOP_SHELF } from "../../../../../functions/_lib/catalog.ts";
+import { isCropQuote, isShareableShopItem, PERSONAL_SHOP_SHELF } from "../../../../../functions/_lib/catalog.ts";
 import type { CropPost, MarketCatalog, MarketChannel, PeriodInfo, Publisher, ShopPage, ShopPost } from "../../../../../functions/_lib/types.ts";
 import { identityKey } from "../../../../../functions/_lib/merge.ts";
 import { shareAllCropsText, shareListingText, sharePersonalText } from "../../../../../src/lib/market-share-text.ts";
@@ -130,10 +130,11 @@ function rankCrops(query = "", cropIndex = 0) {
   const byItem = new Map<number, MarketGroup>(cropOptions.value.map(({ cropId, name, icon, iconTier }) =>
     [cropId, { id: cropId, name, icon, iconTier, tabs: [], rows: [] }]));
   for (const post of posts.value) {
+    if (post.period !== period.value?.period) continue;
     for (const entry of post.entries) {
       const id = entry.cropId;
       const group = byItem.get(id);
-      if (!group || (selectedId !== undefined && id !== selectedId)) continue;
+      if (!group || !isCropQuote(entry.price) || (selectedId !== undefined && id !== selectedId)) continue;
       if (!matchesTerms(terms, group.name, id, post.profile.nick, post.profile.starCode, post.profile.uid)) continue;
       group.rows.push({ postId: post.id, profile: post.profile, entry, price: entry.price });
     }
@@ -143,7 +144,8 @@ function rankCrops(query = "", cropIndex = 0) {
     return group;
   });
 }
-const cropGroups = computed(() => rankCrops(keyword.value, filterIndex.value));
+const allCropGroups = computed(() => rankCrops());
+const cropGroups = computed(() => keyword.value || filterIndex.value ? rankCrops(keyword.value, filterIndex.value) : allCropGroups.value);
 const visibleShop = computed(() => shopResult.value?.queryKey === shopQueryKey.value ? shopResult.value : undefined);
 const groups = computed(() => crops ? cropGroups.value : visibleShop.value?.groups ?? []);
 const renderedGroups = useMarketBatch(groups, [shopQueryKey, filterIndex, () => period.value?.period]);
@@ -175,7 +177,7 @@ type MarketRow = {
 };
 
 function shareAllCrops() {
-  const best = rankCrops().map(({ name, rows }) => ({ name, price: rows[0].price, profile: rows[0].profile }));
+  const best = allCropGroups.value.map(({ name, rows }) => ({ name, price: rows[0].price, profile: rows[0].profile }));
   if (!best.length) return uni.showToast({ title: "本时段还没有可以分享的报价", icon: "none" });
   return copyShare(shareAllCropsText(best, period.value?.period));
 }
@@ -226,6 +228,7 @@ async function run(action: () => Promise<void>, message = "") {
 
 function expirePeriod() {
   if (!period.value) return;
+  if (crops) publishOpen.value = false;
   expiredThrough = period.value.period;
   period.value = undefined;
   posts.value = [];
@@ -301,6 +304,16 @@ async function load(fresh = false) {
 
 function refresh(fresh = true, message = "") {
   return run(() => load(fresh), message);
+}
+
+async function openPublish() {
+  if (crops) {
+    if (busy.value) return;
+    // 页面可能已停留很久，发布以最新的完整榜单为准，不受搜索或分页影响。
+    await refresh();
+    if (error.value || personalOnly.value || !period.value || !allCropGroups.value.length) return;
+  }
+  publishOpen.value = true;
 }
 
 const mobile = useMobileFeed(() => {
@@ -447,7 +460,8 @@ function sharePersonalMarket() {
             <WikiLink v-if="!crops" class="btn-storybook" href="/shop/">商店图鉴</WikiLink>
             <WikiButton v-if="crops && period" class="btn btn-storybook" @click="shareAllCrops">分享今日菜价</WikiButton>
             <WikiButton v-if="catalog" type="button" class="btn-storybook" aria-haspopup="dialog" @click="personalOnly = true">{{ crops ? '我的菜价' : '我的商品' }}</WikiButton>
-            <WikiButton v-if="catalog" type="button" class="btn-storybook btn-storybook-yellow" aria-haspopup="dialog" @click="publishOpen = true">{{ crops ? '发布菜价' : '发布商品' }}</WikiButton>
+            <WikiButton v-if="catalog" type="button" class="btn-storybook btn-storybook-yellow" aria-haspopup="dialog"
+              :disabled="crops && (busy || !period || !allCropGroups.length)" @click="openPublish">{{ crops ? '发布菜价' : '发布商品' }}</WikiButton>
           </view>
         </view>
         <text v-if="notice" role="status">{{ notice }}</text>
@@ -533,7 +547,11 @@ function sharePersonalMarket() {
         </view>
         <view v-if="!groups.length && !error && (busy || (!crops && !visibleShop))" class="detail-sheet market-empty" role="status">{{ crops ? '正在读取菜价…' : '正在加载商品…' }}</view>
         <view v-else-if="!error && !groups.length && (crops || visibleShop)" class="detail-sheet market-empty" role="status">
-          <view class="detail-text" style="margin:0">{{ keyword || filterIndex || shelf ? '没有符合筛选条件的发布' : crops ? '本时段还没有谷民分享菜价，欢迎发布你的报价。' : '今天还没有谷民分享上架商品，欢迎发布你家商店的货架。' }}</view>
+          <template v-if="crops && !allCropGroups.length">
+            <view class="detail-text">本时段暂无菜价，有报价后才能发布。</view>
+            <WikiButton class="wiki-button" @click="refresh()">刷新菜价</WikiButton>
+          </template>
+          <view v-else class="detail-text" style="margin:0">{{ crops || keyword || shelf ? '没有符合筛选条件的发布' : '今天还没有谷民分享上架商品，欢迎发布你家商店的货架。' }}</view>
         </view>
         <view v-if="!crops" class="market-list-intro">
           <view class="market-position-legend" role="group" aria-label="商店位置颜色说明">
@@ -554,7 +572,7 @@ function sharePersonalMarket() {
         </view>
       </view>
 
-      <MarketCropShopPublish v-if="publishOpen && catalog" :crops="crops" :catalog="catalog" :posts="posts" :shop="shopOptions"
+      <MarketCropShopPublish v-if="publishOpen && catalog" :crops="crops" :catalog="catalog" :posts="posts" :period="period?.period" :shop="shopOptions"
         @close="publishOpen = false" @published="completePublish" />
     </view>
 </template>

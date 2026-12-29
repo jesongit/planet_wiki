@@ -47,15 +47,50 @@ function fixture(t, channel) {
     return (body === undefined ? handlers.onRequestGet : handlers.onRequestPost)({ request, env });
   }
   function seed(posts, total = posts.length) {
-    data.set(snapshotKey, { posts, totals: { posts: total, items: 1 } });
+    const ids = posts.flatMap(post => (post.entries ?? post.items).map(item => item.cropId ?? item.itemId));
+    data.set(snapshotKey, { posts, totals: { posts: total, items: new Set(ids).size } });
   }
-  return { now, current, request, writes, seed, data, kv };
+  function quote(cropId, price = 20) {
+    return { id: `quote${cropId}`, profile: profile(String(cropId)), period: current.period,
+      createdAt: now - 20, updatedAt: now - 10, entries: [{ cropId, price, updatedAt: now - 10 }] };
+  }
+  return { now, current, request, writes, seed, quote, data, kv };
 }
 
+test('手动发布只接受当期已有有效报价的作物，混报和确认替换均整单拒绝', async t => {
+  const { request, current, seed, quote, writes, kv } = fixture(t, 'crops');
+  const first = { profile: profile(), entries: [{ cropId: 1, price: 42 }] };
+  const both = { ...first, period: current.period, entries: [...first.entries, { cropId: 2, price: 24 }] };
+  async function reject(body, code, name) {
+    const response = await request('', body);
+    assert.equal(response.status, 409);
+    const { error } = await response.json();
+    assert.equal(error.code, code);
+    if (name) assert.ok(error.message.includes(name));
+    assert.equal(writes.length, 0);
+  }
+  await reject(first, 'CROP_UNAVAILABLE', '小麦');
+  seed([quote(1), { ...quote(2), period: '2026-12-15-0' }]);
+  await reject(both, 'CROP_UNAVAILABLE', '番茄');
+  await reject({ ...both, confirmReplace: true, source: 'world' }, 'CROP_UNAVAILABLE', '番茄');
+  for (const price of [null, 0, 1.5, 100]) {
+    seed([quote(1), quote(2, price)]);
+    await reject(both, 'CROP_UNAVAILABLE', '番茄');
+  }
+  seed([quote(1, 1), quote(2, 99)]);
+  await reject({ ...both, period: '2026-12-15-0' }, 'PERIOD_CHANGED');
+  const list = t.mock.method(kv, 'list');
+  assert.equal((await request('', both)).status, 201);
+  assert.equal(list.mock.callCount(), 1);
+  seed([]);
+  assert.equal((await request('', { ...first, profile: profile('456') })).status, 201);
+  assert.equal(writes.length, 2);
+});
+
 test('菜价从快照与玩家独立记录合并，保留冲突确认、旧时间保护与换期隔离', async t => {
-  const { now, current, request, writes, seed } = fixture(t, 'crops');
+  const { now, current, request, writes, seed, quote } = fixture(t, 'crops');
   const base = { id: 'source', profile: profile(), period: current.period, createdAt: now - 50, updatedAt: now - 10 };
-  seed([{ ...base, entries: [{ cropId: 1, price: 32, updatedAt: now - 10, likes: 37, reports: 2 }] }], 48);
+  seed([{ ...base, entries: [{ cropId: 1, price: 32, updatedAt: now - 10, likes: 37, reports: 2 }] }, quote(2)], 48);
   const changes = { profile: profile(), entries: [{ cropId: 1, price: 60 }, { cropId: 2, price: 50 }] };
   const denied = await request('', changes);
   assert.equal(denied.status, 409);
@@ -118,9 +153,10 @@ test('菜价在可见的100条内按价格优先，公开20条，拒绝榜外新
 });
 
 test('同一身份的重叠提交按稳定顺序重放，读取时跨周期自动重查', async t => {
-  const { request, data, kv, current } = fixture(t, 'crops');
+  const { request, data, kv, current, seed, quote } = fixture(t, 'crops');
+  seed([quote(1)]);
   const change = price => request('', { profile: profile(), entries: [{ cropId: 1, price }], confirmReplace: true });
-  await change(15);
+  assert.equal((await change(15)).status, 201);
   t.mock.timers.tick(1);
   await Promise.all([change(21), change(23)]);
   const first = await (await request()).json();
@@ -166,7 +202,8 @@ test('商店分页排除跨期、下架和私人商品，空页回到第一页',
 });
 
 test('同一玩家重复提交不重写报价，限流记录独立计数且超限不再写入', async t => {
-  const { request, writes } = fixture(t, 'crops');
+  const { request, writes, seed, quote } = fixture(t, 'crops');
+  seed([quote(1)]);
   for (let i = 0; i <= 20; i++) {
     const response = await request('', { profile: profile(), entries: [{ cropId: 1, price: 42 }] }, { MARKET_DEV: undefined });
     assert.equal(response.status, i === 20 ? 429 : 201);
