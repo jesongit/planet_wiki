@@ -1,7 +1,6 @@
 ---
 import { homeNavigation } from "@/lib/navigation";
 import CollectionScore from "@/components/CollectionScore.astro";
-import BirthdayCalendar from "@/components/BirthdayCalendar.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import "@/styles/home.css";
 import "../../apps/uni/src/styles/home.css";
@@ -101,6 +100,4 @@ const grandTotal = dashMetrics.reduce((s, m) => s + m.total, 0);
       </div>
     </div>
   </section>
-  <div id="homeCalendar"><BirthdayCalendar /></div>
-
 </BaseLayout>

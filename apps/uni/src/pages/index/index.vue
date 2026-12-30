@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watchPostEffect } from "vue";
-import { onHide, onLoad, onShow, onUnload } from "@dcloudio/uni-app";
+import { onHide, onLoad, onShow } from "@dcloudio/uni-app";
 import { homeNavigation } from "../../../../../src/lib/navigation";
 import { IMPORT_ORIGIN } from "../../../../../src/lib/journal-backup";
 import { SITE_NAME } from "../../../../../src/lib/site";
-import BirthdayCalendar from "../../components/BirthdayCalendar.vue";
 import WikiButton from "../../components/WikiButton.vue";
 import WikiIcon from "../../components/WikiIcon.vue";
 import WikiImage from "../../components/WikiImage.vue";
@@ -24,11 +23,9 @@ function search() { shell.value?.openSearch(); }
 function exportJournal() { shell.value?.openJournal("backup"); }
 const home = ref<HomeData>();
 const failed = ref(false);
-const now = ref(Date.now());
 const journalImport = ref<string>();
 const star = asset("official/star-brown.png");
 let anchor = "";
-let timer: ReturnType<typeof setInterval> | undefined;
 
 // 首页总进度不计成就档位，成就进度在成就页单独统计。
 const metrics = computed(() => home.value?.homepageMetrics ?? []);
@@ -43,7 +40,7 @@ async function load() {
   try {
     const data = await loadVersionedData<HomeData>("home");
     home.value = data;
-    scrollToAnchor(anchor === "homeEventsSection" ? "homeCalendar" : anchor);
+    scrollToAnchor(anchor);
   } catch { failed.value = true; }
 }
 
@@ -65,12 +62,6 @@ watchPostEffect(cleanup => {
   if (shown.value && home.value) cleanup(warmHome());
 });
 // #endif
-onShow(() => {
-  now.value = Date.now();
-  timer = setInterval(() => { now.value = Date.now(); }, 30000);
-});
-onHide(() => clearInterval(timer));
-onUnload(() => clearInterval(timer));
 
 function finishImport() {
   journalImport.value = undefined;
@@ -147,7 +138,6 @@ onShareTimeline(() => shareTimeline(shareOptions));
           </view>
         </view>
       </section>
-      <view id="homeCalendar"><BirthdayCalendar :birthdays="home.birthdays" :now="now" /></view>
     </template>
   </WikiShell>
 </template>
