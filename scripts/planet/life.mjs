@@ -1,3 +1,4 @@
+import { cultivationRoutes as routes } from "../../src/lib/flower-routes.ts";
 const index = (rows = [], key = 'id') => new Map(rows.map(row => [row[key], row]));
 const by = (rows, key) => {
   const groups = new Map();
@@ -291,25 +292,4 @@ function makeGarden(rows, old, item, icon, revision, membership, entries, facts)
     watering: { neighbors: config.watering?.neighbors ?? [], visitors: config.watering?.visitors ?? [],
       visitorDisplayDenominator: old.watering?.visitorDisplayDenominator ?? 4, note: old.watering?.note },
   };
-}
-
-function routes({ flowers, flowerRecipes }) {
-  const plants = index(flowers, 'plantId');
-  return [...flowerRecipes].sort((a, b) => Number(b.species === '百子莲') - Number(a.species === '百子莲')).map(({ species, recipes }) => {
-    const results = index(recipes, 'result');
-    const parents = new Set(recipes.flatMap(x => [x.parentA, x.parentB]));
-    const routes = recipes.filter(x => !parents.has(x.result)).map(({ result }) => {
-      const steps = new Map();
-      function visit(id) {
-        const step = results.get(id);
-        if (!step || steps.has(id)) return;
-        steps.set(id, step);
-        visit(step.parentA);
-        visit(step.parentB);
-      }
-      visit(result);
-      return { goal: plants.get(result), steps: [...steps.values()].reverse().map(x => [x.parentA, x.parentB, x.result].map(id => plants.get(id))) };
-    });
-    return { species, routes };
-  });
 }

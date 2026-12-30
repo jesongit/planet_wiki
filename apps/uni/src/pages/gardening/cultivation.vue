@@ -9,7 +9,8 @@ import CropLayouts from "../../components/CropLayouts.vue";
 import WikiShell from "../../components/WikiShell.vue";
 import { asset } from "../../shared/assets";
 import { catalogError, loadVersionedData } from "./data";
-import { flowerGrowingGuide, flowerName, type Flower } from "../../shared/gardening";
+import { flowerGrowingGuide, flowerName, type Flower, type GardeningData } from "../../shared/gardening";
+import { withPetuniaRoutes } from "../../../../../src/lib/flower-routes";
 import { pageOptions } from "../../shared/routes";
 import { scrollToAnchor } from "../../shared/links";
 import { matchesTerms, searchTerms } from "../../shared/search";
@@ -77,7 +78,8 @@ async function loadFlowers() {
   if (status.value === "loading" || status.value === "ready") return;
   status.value = "loading";
   try {
-    routes.value = await loadVersionedData<typeof routes.value>("cultivation");
+    const groups = await loadVersionedData<typeof routes.value>("cultivation");
+    routes.value = await withPetuniaRoutes(groups, () => loadVersionedData<GardeningData>("gardening"));
   } catch (error) {
     if (tab.value === "flowers") catalogError(error, "杂交路线加载失败");
     status.value = "failed";
@@ -183,6 +185,7 @@ onShareTimeline(() => shareTimeline(shareOptions()));
       <div class="grid compact-grid route-cards">
         <CatalogCard v-for="(tree, index) in trees" :id="index === 0 || trees[index - 1].goal.species !== tree.goal.species ? tree.goal.species : undefined"
           :key="tree.goal.plantId" :name="tree.goal.color + tree.goal.species" :icon="tree.goal.icon" :tier="tree.goal.quality?.code ?? tree.goal.quality?.tier" thumb-size="sm">
+          <text v-if="tree.goal.species === '矮牵牛'" class="wiki-muted">亲本搭配待国服实测</text>
           <div class="route-viewport"><div class="route-tree" :style="{ '--columns': tree.columns, '--levels': tree.levels }" role="img" :aria-label="tree.label">
             <span v-for="(join, i) in tree.joins" :key="i" class="tree-join" :style="{ '--column': join.left, '--span': join.right - join.left, '--row': tree.levels - join.depth }" aria-hidden="true"><view class="tree-arm" /></span>
             <span v-for="(node, i) in tree.nodes" :key="i" class="route-flower" :class="'is-' + node.kind"

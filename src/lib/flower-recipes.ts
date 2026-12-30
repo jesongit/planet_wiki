@@ -1,5 +1,11 @@
 type FlowerRecipe = readonly [parentA: number, parentB: number, result: number];
 
+// 截图收录的三组亲本，游戏配置仅标出可培育的花色。
+export const petunia = {
+  species: "矮牵牛",
+  recipes: [[52072, 52075, 56049], [52078, 52078, 56048], [56049, 56048, 56050]],
+} satisfies { species: string; recipes: FlowerRecipe[] };
+
 // 用户提供的配方，按 D1749617 花株 ID 记录。同品种花色和品质可查原包，亲本关系待同版实测。
 export const flowerRecipeGroups = [
   { species: "百合", recipes: [
@@ -41,4 +47,5 @@ export const flowerRecipeGroups = [
   { species: "百子莲", recipes: [
     [52051, 52048, 56032], [52051, 52045, 56031], [52051, 56031, 56033], [52048, 56032, 56034],
   ] },
+  petunia,
 ] satisfies { species: string; recipes: FlowerRecipe[] }[];

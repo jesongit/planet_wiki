@@ -418,6 +418,13 @@ test('本地签名样本走完 59 张表、整版分片、手账与市场校验'
     for (const mat of row.mats ?? []) assert.equal(mat.price, prices.get(mat.id));
   }
   assert.deepEqual(next.contents.get(m.files.appearanceIndex), bundle.contents.get(m.files.appearanceIndex));
+  const previous = project({ ...entry, sequence: 11 }, data);
+  const updated = project({ ...entry, sequence: 12 }, data);
+  const groups = (bundle,key) => JSON.parse(bundle.contents.get(m.files[key]));
+  assert.ok(!groups(previous,'cultivation').some(group => group.species === '矮牵牛'));
+  assert.ok(!groups(previous,'gardening').flowerRecipes.some(group => group.species === '矮牵牛'));
+  assert.equal(groups(updated,'cultivation').find(group => group.species === '矮牵牛').routes[0].goal.plantId,56050);
+  assert.equal(groups(updated,'gardening').flowerRecipes.find(group => group.species === '矮牵牛').recipes.length,3);
   const metrics=load('home').homepageMetrics;
   assert.equal(metrics.reduce((n,x)=>n+x.total,0),2329);
   assert.equal(metrics.flatMap(r=>Object.values(JSON.parse(r.scores))).reduce((n,v)=>n+(Array.isArray(v)?v.at(-1):v),0),49479);

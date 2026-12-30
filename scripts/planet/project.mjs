@@ -108,6 +108,10 @@ export function project(entry, data) {
   const local = localVersion();
   const read = name => JSON.parse(local.contents.get(name));
   const base = Object.fromEntries(Object.entries(local.files).map(([k,v]) => [k, Array.isArray(v) ? v.map(read) : read(v)]));
+  // 已发布分片不可覆盖，旧客户端数据由新版页面在读取时补足路线。
+  if (entry.sequence <= 11) {
+    base.gardening.flowerRecipes = base.gardening.flowerRecipes.filter(group => group.species !== '矮牵牛');
+  }
   const ctx = context(data, base, revision);
   ctx.schemaVersion = entry.schemaVersion;
   const { furniture, appearance, shop, consignmentCatalog, ...supplemental } = catalog(ctx);

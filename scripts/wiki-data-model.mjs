@@ -1,3 +1,4 @@
+import { cultivationRoutes as cultivationData } from "../src/lib/flower-routes.ts";
 import { islandFacts } from '../src/lib/starsea-facts.ts';
 import { COOKING_STAR_LEVELS } from "../src/lib/journal-backup.ts";
 import { announcement } from "../src/lib/announcement.ts";
@@ -424,29 +425,6 @@ function starseaData({ maps: mapData, islandTypes = {} }, creatures, gardening, 
       (resources?.[key] ?? []).filter(item => item.name.endsWith("种子")).map(item =>
         ({ ...item, islandId: id, island: name, source }))));
   return { islands, maps, seeds, landing };
-}
-
-function cultivationData(gardening) {
-  const flowers = new Map(gardening.flowers.map(flower => [flower.plantId, flower]));
-  return gardening.flowerRecipes.toSorted((a, b) => Number(b.species === "百子莲") - Number(a.species === "百子莲"))
-    .map(({ species, recipes }) => {
-      const byResult = new Map(recipes.map(row => [row.result, row]));
-      const parents = new Set(recipes.flatMap(({ parentA, parentB }) => [parentA, parentB]));
-      const routes = recipes.filter(({ result }) => !parents.has(result)).map(({ result }) => {
-        const steps = new Map();
-        function visit(id) {
-          const step = byResult.get(id);
-          if (!step || steps.has(id)) return;
-          steps.set(id, step);
-          visit(step.parentA);
-          visit(step.parentB);
-        }
-        visit(result);
-        return { goal: flowers.get(result), steps: [...steps.values()].reverse().map(step =>
-          [step.parentA, step.parentB, step.result].map(id => flowers.get(id))) };
-      });
-      return { species, routes };
-    });
 }
 
 export function buildVersionedModel(starseaMap) {

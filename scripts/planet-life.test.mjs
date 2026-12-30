@@ -117,7 +117,9 @@ test('本地 1.2.0 完整样本与版本化网站基线', { skip: !existsSync(sa
   assert.equal(out.creatures.filter(x => x.fishPrice != null).length, 139);
   // NPCs 14, 78012 and 78010 have letters but are absent from the neighbor list.
   assert.equal(out.neighbors.flatMap(x => x.letters).length, 145);
-  assert.equal(out.cultivation.length, 13);
+  assert.equal(out.cultivation.length, 14);
+  const hybridIds = g.flowers.filter(f => f.hybridTag && f.flowerInHomepageCodex).map(f => f.plantId);
+  assert.deepEqual(g.flowerRecipes.flatMap(group => group.recipes.map(r => r.result)).sort(), hybridIds.sort());
   assert.deepEqual(out.cooking.recipes.map(x => x.summary), base.cooking.recipes.map(x => x.summary));
   const slots = recipes => recipes.flatMap(x => x.ingredients.map(y => [x.id, y.slot, y.rule, y.defaultId, y.unverified, y.options.map(z => z.itemId)]));
   assert.deepEqual(slots(out.cooking.recipes), slots(base.cooking.recipes));

@@ -5,6 +5,9 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { decorationChoices } from "../apps/uni/src/shared/decoration.ts";
 import { searchWiki } from '../apps/uni/src/shared/search.ts';
+import { withPetuniaRoutes } from '../src/lib/flower-routes.ts';
+import { buildCatalogIndex } from '../functions/_lib/catalog.ts';
+import { validateShopItems } from '../functions/_lib/validate.ts';
 import { outputFiles, publishedDataFiles, sourceOnlyFiles } from "./pages-assets.mjs";
 import consignmentCatalog from "../src/data/consignment-catalog.ts";
 import { auditDataImages, compareDataImages, privateOutputFiles } from "./verify-pages-output.mjs";
@@ -234,6 +237,39 @@ test("家装候选保留主题标签和最低正价，先比较匹配数量再�
   assert.equal(choices[4].price, undefined);
   assert.deepEqual(decorationChoices(ids, sample, []).map(({ value, status }) => [value, status]),
     [5, 6, 1, 3, 2, 4].map(id => [id, undefined]));
+});
+
+test("矮牵牛三组配方合为浅蓝路线，已发布的旧分片能按同版花株补齐", async () => {
+  const current = manifest();
+  const garden = read(versionDir(current), current.files.gardening);
+  const groups = read(versionDir(current), current.files.cultivation);
+  const old = groups.filter(g => g.species !== "矮牵牛");
+  const { routes } = groups.find(g => g.species === "矮牵牛");
+  assert.equal(routes.length, 1);
+  assert.equal(routes[0].goal.plantId, 56050);
+  assert.deepEqual(routes[0].steps.map(step => step.map(f => f.plantId)),
+    [[52078, 52078, 56048], [52072, 52075, 56049], [56049, 56048, 56050]]);
+  assert.equal(await withPetuniaRoutes(groups, () => assert.fail("已含路线无需加载园艺")), groups);
+  assert.deepEqual(await withPetuniaRoutes(old, async () => garden), groups);
+  assert.equal(await withPetuniaRoutes(old, async () => { throw Error("offline"); }), old);
+  garden.flowers.find(f => f.plantId === 52075).flowerInHomepageCodex = false;
+  assert.equal(await withPetuniaRoutes(old, async () => garden), old);
+});
+
+test("矮牵牛有六色花株，格连商店仅接受配置内的三种种子", () => {
+  const current = manifest();
+  const index = read(versionDir(current), current.files.searchIndex);
+  const seeds = [52074, 52077, 52080];
+  const directory = buildCatalogIndex(read(data, "market/catalog.json"));
+  const results = searchWiki(index, "矮牵牛", Infinity);
+  assert.equal(results.filter(entry => entry.kind === "flower").length, 6);
+  assert.equal(results.filter(entry => entry.kind === "shop").length, 3);
+  assert.deepEqual(directory.catalog.shop.items.filter(item => item.name.includes("矮牵牛")).map(item => item.itemId), seeds);
+  for (const mode of ["manual", "world"]) {
+    const items = seeds.map(itemId => ({ itemId }));
+    assert.deepEqual(validateShopItems(items, directory, mode), { ok: true, value: items });
+    for (const itemId of [52072, 52073, 56050, 310227]) assert.ok(!validateShopItems([{ itemId }], directory, mode).ok);
+  }
 });
 
 test("发布数据边界与格连商店视图模型", async () => {

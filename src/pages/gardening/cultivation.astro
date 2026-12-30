@@ -79,6 +79,7 @@ const speciesOptions = [...new Set(routes.map(({ goal }) => goal.species))];
     <div class="grid compact-grid route-cards">
       {routes.map(({ goal, anchor, nodes, joins, columns, maxDepth, label }) => (
         <Card id={anchor} data-route-species={goal.species} title={`${goal.color}${goal.species}`} path={goal.icon} tier={goal.quality?.code} thumbSize="sm">
+          {goal.species === "矮牵牛" && <span class="muted">亲本搭配待国服实测</span>}
           <div class="route-viewport">
             <div class="route-tree" style={`--columns:${columns};--levels:${maxDepth}`} role="img" aria-label={label}>
               {joins.map(({ left, right, depth }) => (

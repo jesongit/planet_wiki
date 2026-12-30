@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire, stripTypeScriptTypes } from 'node:module';
 import test from 'node:test';
+import { withPetuniaRoutes } from '../../../src/lib/flower-routes.ts';
 
 const require = createRequire(new URL('../package.json', import.meta.url));
 const { ref, shallowRef, computed, nextTick, isReactive } = require('vue');
@@ -33,7 +34,8 @@ function cultivation(anchor) {
     catalogError: (_, message) => message,
     history: { replaceState() {} }, scrollToAnchor: id => scroll.push(id),
     useCatalogBatch: () => ({ afterRender: callback => callback() }),
-    loadVersionedData: () => new Promise((resolve, reject) => calls.push({ resolve, reject })),
+    withPetuniaRoutes,
+    loadVersionedData: key => new Promise((resolve, reject) => calls.push({ key, resolve, reject })),
   }, 'tab, switchTab, status, species, loadFlowers');
   for (const share of [hooks.card, hooks.timeline]) {
     assert.deepEqual(share(), { path: '/pages/gardening/cultivation', title: '种植培育',
@@ -50,16 +52,29 @@ test('作物入口不请求花卉，切换复用请求，过期的花种定位�
     page.switchTab('flowers');
     page.switchTab('crops');
     page.switchTab('flowers');
-    page.calls[0].resolve([]);
-    await nextTick();
+    page.calls[0].resolve([{ species: '矮牵牛' }]);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(page.status.value, 'ready');
     page.switchTab('flowers');
     assert.equal(page.calls.length, 1);
   }
   const page = cultivation('玫瑰');
   page.switchTab('crops');
-  page.calls[0].resolve([{ species: '玫瑰' }]);
-  await nextTick();
+  page.calls[0].resolve([{ species: '玫瑰' }, { species: '矮牵牛' }]);
+  await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(page.scroll, []);
+});
+
+test('旧版路线只补读一次图鉴，按矮牵牛深链定位', async () => {
+  const page = cultivation('矮牵牛');
+  page.calls[0].resolve([{ species: '百合' }]);
+  await nextTick();
+  assert.deepEqual(page.calls.map(call => call.key), ['cultivation', 'gardening']);
+  page.calls[1].resolve({ flowers: [52072, 52075, 52078, 56048, 56049, 56050].map(plantId =>
+    ({ plantId, species: '矮牵牛', flowerInHomepageCodex: true })) });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(page.species.value, '矮牵牛');
+  assert.deepEqual(page.scroll, ['矮牵牛']);
 });
 
 test('种植培育合并作物与花卉，原分享和花卉图鉴入口直达杂交路线', () => {
@@ -83,7 +98,7 @@ test('花种深链加载失败后重试仍可定位', async () => {
   await nextTick();
   assert.equal(page.status.value, 'failed');
   const retry = page.loadFlowers();
-  page.calls[1].resolve([{ species: '玫瑰' }]);
+  page.calls[1].resolve([{ species: '玫瑰' }, { species: '矮牵牛' }]);
   await retry;
   assert.equal(page.species.value, '玫瑰');
   assert.deepEqual(page.scroll, ['玫瑰']);
