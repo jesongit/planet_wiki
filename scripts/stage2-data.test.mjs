@@ -248,7 +248,7 @@ test("矮牵牛三组配方合为浅蓝路线，已发布的旧分片能按同�
   assert.equal(routes.length, 1);
   assert.equal(routes[0].goal.plantId, 56050);
   assert.deepEqual(routes[0].steps.map(step => step.map(f => f.plantId)),
-    [[52078, 52078, 56048], [52072, 52075, 56049], [56049, 56048, 56050]]);
+    [[52072, 52078, 56048], [52072, 52075, 56049], [56049, 56048, 56050]]);
   assert.equal(await withPetuniaRoutes(groups, () => assert.fail("已含路线无需加载园艺")), groups);
   assert.deepEqual(await withPetuniaRoutes(old, async () => garden), groups);
   assert.equal(await withPetuniaRoutes(old, async () => { throw Error("offline"); }), old);
